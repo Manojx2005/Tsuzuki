@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 
 class NeuralChunkQueueTest {
     @Test
-    fun `synthesizes one chunk ahead while audio plays`() = runTest {
+    fun `keeps synthesizing ahead while audio plays`() = runTest {
         val synthesized = mutableListOf<String>()
         val started = mutableListOf<Int>()
         val completed = mutableListOf<Int>()
@@ -34,7 +34,8 @@ class NeuralChunkQueueTest {
             )
         }
         runCurrent()
-        assertEquals(listOf("one", "two"), synthesized)
+        // The producer does not wait for the first audio to finish: up to NEURAL_LOOKAHEAD pieces are ready behind it.
+        assertEquals(listOf("one", "two", "three"), synthesized)
         assertEquals(listOf(4), started)
         assertTrue(completed.isEmpty())
 
@@ -108,7 +109,7 @@ class NeuralChunkQueueTest {
     }
 
     @Test
-    fun `the first chunk is split after its first sentence so the first audio is short`() = runTest {
+    fun `every chunk is played sentence by sentence`() = runTest {
         val synthesized = mutableListOf<String>()
         val started = mutableListOf<Int>()
         val completed = mutableListOf<Int>()
@@ -128,7 +129,12 @@ class NeuralChunkQueueTest {
             onFailure = { _, error -> throw error },
         )
         assertEquals(
-            listOf("The morning began quietly.", "Nobody spoke until the bell rang!", "Second chunk. Stays whole."),
+            listOf(
+                "The morning began quietly.",
+                "Nobody spoke until the bell rang!",
+                "Second chunk.",
+                "Stays whole.",
+            ),
             synthesized,
         )
         assertEquals(synthesized, played)
@@ -192,5 +198,36 @@ class NeuralChunkQueueTest {
         assertEquals(split!!.second, splitFirstSentence(chunks[1])!!.first)
         assertEquals(chunks[2] to "Short", nextNeuralPrefetch(chunks, uncoveredOffset = 1))
         assertEquals(null, nextNeuralPrefetch(chunks, uncoveredOffset = 2))
+    }
+
+    @Test
+    fun `a paragraph is cut into sentences and short tails stay with their sentence`() {
+        assertEquals(
+            // "He waited." is under 12 characters, so it rides with the next sentence.
+            listOf("He waited. Rain hit the glass all night!", "Then, morning came."),
+            neuralPieces("He waited. Rain hit the glass all night! Then, morning came."),
+        )
+        assertEquals(listOf("Mr. A went home."), neuralPieces("Mr. A went home."))
+        assertEquals(listOf("No boundary here"), neuralPieces("No boundary here"))
+    }
+
+    @Test
+    fun `a synthesis failure is reported at its chunk after the earlier audio plays`() = runTest {
+        val played = mutableListOf<String>()
+        val failures = mutableListOf<Int>()
+        playNeuralChunks(
+            listOf("First chunk is fine.", "Broken here."),
+            firstIndex = 7,
+            synthesize = {
+                check(it != "Broken here.")
+                it
+            },
+            play = { played.add(it) },
+            onStart = {},
+            onDone = { error("Unexpected completion") },
+            onFailure = { index, _ -> failures.add(index) },
+        )
+        assertEquals(listOf("First chunk is fine."), played)
+        assertEquals(listOf(8), failures)
     }
 }

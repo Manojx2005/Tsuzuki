@@ -1,10 +1,11 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.launch
 
 private val FIRST_SENTENCE = Regex("^(.{12,}?[.!?][\"'”’)\\]]*)\\s+(\\S.*)$", RegexOption.DOT_MATCHES_ALL)
 
@@ -14,11 +15,28 @@ internal fun splitFirstSentence(chunk: String): Pair<String, String>? =
 
 private class Piece(val offset: Int, val text: String, val first: Boolean, val last: Boolean)
 
+/** How many finished pieces may wait ahead of the one playing (each is a sentence of audio, a few hundred KB). */
+internal const val NEURAL_LOOKAHEAD = 2
+
+/** [chunk] cut after every sentence (the [splitFirstSentence] rule, repeated), so no piece is a whole paragraph. */
+internal fun neuralPieces(chunk: String): List<String> {
+    val pieces = mutableListOf<String>()
+    var rest = chunk
+    while (true) {
+        val (sentence, remainder) = splitFirstSentence(rest) ?: break
+        pieces += sentence
+        rest = remainder
+    }
+    pieces += rest
+    return pieces
+}
+
 /**
- * Synthesize just one piece ahead while the current audio is playing. The first chunk is played as two pieces (its
- * first sentence, then the rest) so the first audio does not wait for a whole 180-character chunk. A chunk that is not
- * [covered] is never synthesized: playback stops there and [onUncovered] names it so the caller can speak that chunk
- * with the phone voice and resume afterwards.
+ * Plays [chunks] with a producer that keeps synthesizing ahead while audio plays (up to [NEURAL_LOOKAHEAD] finished
+ * pieces waiting). Every chunk is played sentence by sentence, so the next paragraph starts with one short sentence
+ * that is usually ready already, instead of a whole chunk synthesized after the previous audio ends (KOKORO-GAP,
+ * owner 2026-11-22: long silences between paragraphs). A chunk that is not [covered] is never synthesized: playback
+ * stops there and [onUncovered] names it so the caller can speak that chunk with the phone voice and resume.
  */
 internal suspend fun <Audio : Any> playNeuralChunks(
     chunks: List<String>,
@@ -34,37 +52,48 @@ internal suspend fun <Audio : Any> playNeuralChunks(
 ) {
     val pieces = buildList {
         chunks.forEachIndexed { offset, chunk ->
-            val split = if (offset == 0) splitFirstSentence(chunk) else null
-            if (split != null) {
-                add(Piece(offset, split.first, first = true, last = false))
-                add(Piece(offset, split.second, first = false, last = true))
-            } else {
-                add(Piece(offset, chunk, first = true, last = true))
+            val sentences = neuralPieces(chunk)
+            sentences.forEachIndexed { n, text ->
+                add(Piece(offset, text, first = n == 0, last = n == sentences.lastIndex))
             }
         }
     }
     var index = firstIndex
     var uncovered: Int? = null
     try {
-        supervisorScope {
-            // null audio means the chunk is not covered by the voice pack.
-            fun fetch(piece: Piece) = async<Audio?> {
-                if (piece.first && !covered(chunks[piece.offset])) null else synthesize(piece.text)
-            }
-            var pending = fetch(pieces.first())
-            for (n in pieces.indices) {
-                val piece = pieces[n]
-                index = firstIndex + piece.offset
-                val audio = pending.await()
-                currentCoroutineContext().ensureActive()
-                if (audio == null) {
-                    uncovered = index
-                    return@supervisorScope
+        coroutineScope {
+            // null audio means the chunk is not covered by the voice pack; the producer stops there.
+            val ready = Channel<Audio?>(capacity = NEURAL_LOOKAHEAD)
+            val producer = launch {
+                try {
+                    for (piece in pieces) {
+                        val audio = if (piece.first && !covered(chunks[piece.offset])) null else synthesize(piece.text)
+                        ready.send(audio)
+                        if (audio == null) break
+                    }
+                    ready.close()
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Throwable) {
+                    // Delivered after the pieces already made, at the piece that failed.
+                    ready.close(error)
                 }
-                if (n < pieces.lastIndex) pending = fetch(pieces[n + 1])
-                if (piece.first) onStart(index)
-                play(audio)
-                if (piece.last) onChunkDone(index)
+            }
+            try {
+                for (piece in pieces) {
+                    index = firstIndex + piece.offset
+                    val audio = ready.receive()
+                    currentCoroutineContext().ensureActive()
+                    if (audio == null) {
+                        uncovered = index
+                        break
+                    }
+                    if (piece.first) onStart(index)
+                    play(audio)
+                    if (piece.last) onChunkDone(index)
+                }
+            } finally {
+                producer.cancel()
             }
         }
     } catch (error: CancellationException) {
