@@ -87,6 +87,7 @@ fun MangaBottomActionMenu(
     onDeleteTranslationClicked: (() -> Unit)? = null,
     onTranslateClicked: (() -> Unit)? = null,
     onRetranslateClicked: (() -> Unit)? = null,
+    onPrepareAudioClicked: (() -> Unit)? = null,
 ) {
     if (isTsuzukiStyle()) {
         if (!visible) return
@@ -104,6 +105,7 @@ fun MangaBottomActionMenu(
             onDeleteTranslationClicked = onDeleteTranslationClicked,
             onTranslateClicked = onTranslateClicked,
             onRetranslateClicked = onRetranslateClicked,
+            onPrepareAudioClicked = onPrepareAudioClicked,
         )
         return
     }

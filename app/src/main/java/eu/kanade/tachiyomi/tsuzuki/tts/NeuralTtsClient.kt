@@ -63,8 +63,20 @@ internal object NeuralTtsProtocol {
     const val FAILED = 5
     const val CHUNK_DONE = 6
     const val UNCOVERED = 7
+
+    /** Make and save a whole chapter's audio (arg1 = job id). */
+    const val RENDER = 8
+    const val RENDER_CANCEL = 9
+
+    /** arg1 = job id, arg2 = pieces done, data [TOTAL]. */
+    const val RENDER_PROGRESS = 10
+
+    /** arg1 = job id, arg2 = 0 finished, 1 failed. */
+    const val RENDER_DONE = 11
     const val CHUNKS = "chunks"
     const val SPEED = "speed"
+    const val SPEAKER = "speaker"
+    const val TOTAL = "total"
     const val CHUNK_LENGTH = 180
     const val SERVICE = "eu.kanade.tachiyomi.tsuzuki.tts.KokoroTtsService"
 }
@@ -202,6 +214,7 @@ internal class NeuralTtsClient private constructor(
                                 message.data = Bundle().apply {
                                     putParcelable(NeuralTtsProtocol.CHUNKS, input)
                                     putFloat(NeuralTtsProtocol.SPEED, speed)
+                                    putInt(NeuralTtsProtocol.SPEAKER, kokoroSpeakerPreference().get())
                                 }
                                 messenger.send(message)
                             }

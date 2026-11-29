@@ -1,5 +1,6 @@
 package eu.kanade.presentation.tsuzuki.settings
 
+import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -14,6 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPack
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPackImporter
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroAudioCache
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroPrepareDownloadsPreference
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroSpeakerPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsDebugPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsSupported
 import eu.kanade.tachiyomi.util.system.toast
@@ -114,6 +118,40 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
             onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) },
         )
         if (installed) {
+            items += Preference.PreferenceItem.ListPreference(
+                preference = remember { kokoroSpeakerPreference() },
+                entries = mapOf(
+                    0 to stringResource(MR.strings.tsz_kokoro_voice_0),
+                    1 to stringResource(MR.strings.tsz_kokoro_voice_1),
+                    2 to stringResource(MR.strings.tsz_kokoro_voice_2),
+                ),
+                title = stringResource(MR.strings.tsz_kokoro_voice),
+                tsuzukiPills = true,
+            )
+            items += Preference.PreferenceItem.SwitchPreference(
+                preference = remember { kokoroPrepareDownloadsPreference() },
+                title = stringResource(MR.strings.tsz_kokoro_prepare_downloads),
+                subtitle = stringResource(MR.strings.tsz_kokoro_prepare_downloads_summary),
+            )
+            val savedBytes by produceState(0L, revision) {
+                value = withContext(Dispatchers.IO) { kokoroAudioCache(context).sizeBytes() }
+            }
+            val deletedMessage = stringResource(MR.strings.tsz_kokoro_saved_audio_deleted)
+            items += Preference.PreferenceItem.TextPreference(
+                title = stringResource(MR.strings.tsz_kokoro_saved_audio),
+                subtitle = stringResource(
+                    MR.strings.tsz_kokoro_saved_audio_summary,
+                    Formatter.formatShortFileSize(context, savedBytes),
+                ),
+                enabled = !busy && savedBytes > 0L,
+                onClick = {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { kokoroAudioCache(context).clear() }
+                        revision++
+                        context.toast(deletedMessage)
+                    }
+                },
+            )
             items += Preference.PreferenceItem.TextPreference(
                 title = stringResource(MR.strings.tsz_kokoro_test_remove),
                 enabled = !busy,

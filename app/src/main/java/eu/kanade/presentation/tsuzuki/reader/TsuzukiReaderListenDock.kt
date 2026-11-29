@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FastRewind
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -73,6 +74,9 @@ internal fun TsuzukiReaderListenDock(
     onClose: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Kokoro only: make this chapter's and the next chapters' audio ahead of time. */
+    onPrepareAudio: (() -> Unit)? = null,
+    prepareProgress: String? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
     var choosingTimer by remember { mutableStateOf(false) }
@@ -88,7 +92,7 @@ internal fun TsuzukiReaderListenDock(
     val paragraph = state?.position?.let {
         stringResource(MR.strings.tsz_reader_listen_position, it.index + 1, it.count)
     }
-    val summary = listOfNotNull(paragraph, "$rate×").joinToString(" · ")
+    val summary = listOfNotNull(paragraph, "$rate×", prepareProgress).joinToString(" · ")
     val shape = RoundedCornerShape(32.dp)
     BoxWithConstraints(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
@@ -132,6 +136,15 @@ internal fun TsuzukiReaderListenDock(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (onPrepareAudio != null) {
+                IconButton(onClick = onPrepareAudio, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Outlined.Download,
+                        stringResource(MR.strings.tsz_kokoro_prepare_ahead),
+                        tint = if (prepareProgress != null) tokens.accent else tokens.dotOn,
+                    )
+                }
             }
             IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Outlined.Tune, stringResource(MR.strings.tsz_tts_settings), tint = tokens.dotOn)

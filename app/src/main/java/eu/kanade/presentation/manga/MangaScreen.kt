@@ -1075,6 +1075,9 @@ private fun SharedMangaBottomActionMenu(
                 selected.fastAny { item -> item.hasTranslation }
             }
         },
+        onPrepareAudioClicked = eu.kanade.presentation.tsuzuki.reader.rememberKokoroPrepareSelected(
+            selected.fastMap { it.chapter },
+        ),
     )
 }
 

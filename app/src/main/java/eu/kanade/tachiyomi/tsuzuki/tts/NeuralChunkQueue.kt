@@ -1,11 +1,16 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 private val FIRST_SENTENCE = Regex("^(.{12,}?[.!?][\"'”’)\\]]*)\\s+(\\S.*)$", RegexOption.DOT_MATCHES_ALL)
 
@@ -27,8 +32,11 @@ private fun splitNeuralPiece(chunk: String): Pair<String, String>? {
     return chunk.substring(0, end).trimEnd() to chunk.substring(end)
 }
 
+/** Pieces at the start of a request whose long sentences may start at a clause (see [playNeuralChunks]). */
+internal const val NEURAL_WARM_UP_PIECES = 6
+
 /** How many finished pieces may wait ahead of the one playing (each is a sentence of audio, a few hundred KB). */
-internal const val NEURAL_LOOKAHEAD = 2
+internal const val NEURAL_LOOKAHEAD = 4
 
 /**
  * Spoken pieces of a chunk, split at sentence ends. With [opening] (the first chunk of a request: start, seek or
@@ -67,10 +75,28 @@ internal suspend fun <Audio : Any> playNeuralChunks(
     covered: suspend (String) -> Boolean = { true },
     onUncovered: (Int) -> Unit = {},
     onFailure: (Int, Throwable) -> Unit,
+    /** Pieces synthesized at the same time (one per engine); they still play in order. */
+    parallelism: Int = 1,
+    /** True when this sentence already has audio, so the opening needs no early clause cut. */
+    isReady: suspend (String) -> Boolean = { false },
 ) {
     val pieces = buildList {
+        // While nothing is buffered yet, a long sentence is started at its first pause so the read-ahead can catch
+        // up; a sentence that already has saved audio stays whole.
+        var warmUp = NEURAL_WARM_UP_PIECES
         chunks.forEachIndexed { offset, chunk ->
-            val sentences = neuralPieces(chunk, opening = offset == 0)
+            val sentences = mutableListOf<String>()
+            var rest = chunk
+            while (true) {
+                val sentence = splitFirstSentence(rest)
+                val split = if (warmUp > 0 && !isReady(sentence?.first ?: rest)) splitNeuralPiece(rest) else sentence
+                val (piece, remainder) = split ?: break
+                sentences += piece
+                rest = remainder
+                warmUp--
+            }
+            sentences += rest
+            warmUp--
             sentences.forEachIndexed { n, text ->
                 add(Piece(offset, text, first = n == 0, last = n == sentences.lastIndex))
             }
@@ -80,27 +106,35 @@ internal suspend fun <Audio : Any> playNeuralChunks(
     var uncovered: Int? = null
     try {
         coroutineScope {
-            // null audio means the chunk is not covered by the voice pack; the producer stops there.
-            val ready = Channel<Audio?>(capacity = NEURAL_LOOKAHEAD)
+            // Each entry resolves to the piece's audio, null when its chunk is not covered by the voice pack (the
+            // producer stops there), or the synthesis error. Errors are held, not thrown, so the pieces made before
+            // a failure still play first.
+            val ready = Channel<Deferred<Result<Audio?>>>(capacity = NEURAL_LOOKAHEAD + parallelism - 1)
+            val permits = Semaphore(parallelism)
             val producer = launch {
-                try {
-                    for (piece in pieces) {
-                        val audio = if (piece.first && !covered(chunks[piece.offset])) null else synthesize(piece.text)
-                        ready.send(audio)
-                        if (audio == null) break
+                for (piece in pieces) {
+                    if (piece.first && !covered(chunks[piece.offset])) {
+                        ready.send(CompletableDeferred(Result.success(null)))
+                        break
                     }
-                    ready.close()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    // Delivered after the pieces already made, at the piece that failed.
-                    ready.close(error)
+                    ready.send(
+                        async {
+                            try {
+                                Result.success(permits.withPermit { synthesize(piece.text) })
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Throwable) {
+                                Result.failure(error)
+                            }
+                        },
+                    )
                 }
+                ready.close()
             }
             try {
                 for (piece in pieces) {
                     index = firstIndex + piece.offset
-                    val audio = ready.receive()
+                    val audio = ready.receive().await().getOrThrow()
                     currentCoroutineContext().ensureActive()
                     if (audio == null) {
                         uncovered = index
@@ -112,6 +146,8 @@ internal suspend fun <Audio : Any> playNeuralChunks(
                 }
             } finally {
                 producer.cancel()
+                // Started syntheses must not outlive this request (they hold an engine).
+                while (true) ready.tryReceive().getOrNull()?.cancel() ?: break
             }
         }
     } catch (error: CancellationException) {
