@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-11-29
+
+### Fixed
+- Anime: scrolling an anime's page no longer stalls for a moment after you open it from the Library; episode,
+  season and refresh work now happens in the background.
+- Anime player: the −85 s and +85 s skip buttons only show with the playback controls, so they no longer sit
+  on the video. The AniSkip button still appears on its own during a known opening or ending.
+
 ## [0.2.5] - 2026-11-29
 
 ### Added

@@ -50,8 +50,8 @@ android {
     defaultConfig {
         applicationId = "io.github.manojx2005.tsuzuki"
 
-        versionCode = 31
-        versionName = "0.2.5"
+        versionCode = 32
+        versionName = "0.2.6"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getLatestCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getLatestCommitSha()}\"")
