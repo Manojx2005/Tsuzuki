@@ -132,7 +132,7 @@ internal fun AnimeHairlineProgress(fraction: Double, modifier: Modifier) {
 }
 
 /**
- * The skip cluster: "+85 s" always (the app's 85 s skip; "−85 s" too while the controls are shown) and the AniSkip
+ * The manual seek buttons follow the playback controls. The player also offers a contextual AniSkip
  * button only while the playhead is inside a segment AniSkip knows. Its underline is how far through that segment.
  */
 @Composable
@@ -149,9 +149,9 @@ internal fun AnimeSkipCluster(
             AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, -SKIP_SECONDS), forward = false) {
                 onSeek(-SKIP_SECONDS)
             }
-        }
-        AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, SKIP_SECONDS), forward = true) {
-            onSeek(SKIP_SECONDS)
+            AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, SKIP_SECONDS), forward = true) {
+                onSeek(SKIP_SECONDS)
+            }
         }
         state.activeAniSkip?.let { segment ->
             val label = when (segment.kind) {

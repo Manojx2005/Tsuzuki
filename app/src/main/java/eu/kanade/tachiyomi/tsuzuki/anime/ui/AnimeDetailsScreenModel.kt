@@ -8,11 +8,13 @@ import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeUserEdits
 
@@ -42,10 +44,12 @@ internal class AnimeDetailsScreenModel(
         refreshJob = scope.launch {
             mutableState.update { it.copy(refreshing = true, refreshFailed = false) }
             try {
-                val cached = library.getAnime(entry.source.id, initial.url)
+                val cached = withContext(Dispatchers.IO) { library.getAnime(entry.source.id, initial.url) }
                 val show = cached?.toSourceAnime() ?: initial
                 mutableState.update { it.copy(display = show, saved = cached) }
-                val saved = checkNotNull(library.refresh(entry, show, fetchDetails = true))
+                val saved = withContext(Dispatchers.IO) {
+                    checkNotNull(library.refresh(entry, show, fetchDetails = true))
+                }
                 mutableState.update { it.copy(display = saved.toSourceAnime(), saved = saved) }
             } catch (e: CancellationException) {
                 throw e

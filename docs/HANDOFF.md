@@ -85,6 +85,14 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
 - Final commit passed 1,724 tests, SQLDelight migration checks, Preview and Release builds, anime ABI, 16 KB alignment and baseline profile checks (3,572 Tsuzuki rules). The first S22 run measured 13.6% slow fling frames, all in one measured fling. The repeat passed on the same commit with 22 ms open, 32 ms Back and 14/718 slow fling frames (1.9%, limit 2%). Local evidence is in `.worktrees/_evidence/watch-extras/`. The merged worktree was removed.
 - Still open for the owner: real Simkl sign-in and sync. The player warm-up and extension-local HTTP server changes below also lack a real-source device check.
 
+### Anime details scrolling and player skip controls (owner 2026-11-29)
+
+**review** on `.worktrees/anime-library-player-fix`, branch `tsuzuki/anime-library-player-fix`. The owner reported that vertical scrolling briefly stalls after opening a saved anime from Library while Back still responds.
+
+- `AnimeLibraryStore.kt` moves episode and season queries, resume calculation and shelf observation to IO. `AnimeDetailsScreenModel.kt` moves the initial cached lookup and refresh database work off the UI thread.
+- `AnimePlayerContent.kt` and `AnimePlayerOverlays.kt` show manual ±85-second seek buttons with the playback controls. Contextual AniSkip follows the active segment.
+- Scoped Spotless and Debug build passed. App unit tests: 1,557 passed. On the S22 Colour scratch build, a saved title scrolled 206 pixels with the refresh spinner still visible, within six seconds of opening and before the fixture returned its ten-second delayed response. Playback XML confirmed +85 hidden, visible on tap, then hidden after auto-hide. The original intermittent stall was not reproduced with the owner's source. Evidence: `app/build/review-evidence/anime-library-player-fix/` in the card worktree. Crash buffer empty. Fixture connection removed and auto-rotation restored.
+
 ### Archived pre-release handoff (Claude, 2026-11-29)
 
 Owner asked (2026-11-28/29): "Release 0.2.4" → "Compare with Aniyomi first, then release" → "also check any other player code"
@@ -1605,7 +1613,7 @@ tablet and the S22** (owner 2026-11-12: anime-lane implementers may use adb; PAR
 script with what you saw at each step in Result. The review lane re-runs it on the merged branch. Aniyomi is
 Apache-2.0: adapting its code is allowed with the header line from §1.
 
-**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Claude 2026-11-28; S22 has the SM6 release build as claudeqa on wireless adb 192.168.40.243:36973, auto-rotate restored; tablet untouched)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
+**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Codex 2026-11-29; S22 rvapscratch has anime-library-player-fix build, auto-rotate restored; tablet untouched)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
 
 **Lane 1 prompt (anime):** `Read AGENTS.md, docs/HANDOFF.md and docs/ANIME_ANIYOMI_PARITY.md. You are the anime lane: finish A6.4 if it is still yours, then take the next ready card in the Batch AY order.`
 
