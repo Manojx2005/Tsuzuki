@@ -86,7 +86,7 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
   - First S22 run: open 26 ms, Back 60 ms (FAIL), flings 1.8 %. The claudeqa Kokoro prepare job was synthesizing in the background, about 900 MB RSS with two engines.
   - Device-only rerun: open 14 ms, Back 28 ms, flings 0 %, PASSED.
   - Watch for this: with two engines the worker's memory is high on the S22, and a prepare job running during heavy UI can cost frames.
-- `update_website.yml` (inherited from Tsundoku) fails on every release with 401: it pings `tsundoku-otaku/website` without a token. Harmless; the owner may want it removed.
+- `update_website.yml` (inherited from Tsundoku, pinged `tsundoku-otaku/website` and failed with 401 on every release) was removed (owner 2026-11-29).
 - Not checked: the owner's own phone.
 
 ## Previous — 0.2.4 released (2026-11-29)
