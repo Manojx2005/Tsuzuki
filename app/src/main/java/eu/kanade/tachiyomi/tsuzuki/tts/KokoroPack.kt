@@ -95,9 +95,11 @@ internal fun kokoroModelText(text: String): String = Normalizer.normalize(text, 
     .replace(EDGE_APOSTROPHE, " ")
 
 /** Match the pinned runtime's ASCII space/punctuation boundaries; unsupported text goes to the phone voice. */
-internal fun isKokoroTextCovered(text: String, words: Set<String>): Boolean {
+internal inline fun isKokoroTextCovered(text: String, vocabulary: () -> Set<String>): Boolean {
     val normalized = kokoroModelText(text).lowercase(Locale.US)
     if (normalized.any { it.code > 127 } || UNSUPPORTED_TEXT.containsMatchIn(normalized)) return false
     val tokens = normalized.split(BOUNDARIES).filter(String::isNotBlank)
-    return tokens.isNotEmpty() && tokens.all { it in words }
+    if (tokens.isEmpty()) return false
+    val words = vocabulary()
+    return tokens.all { it in words }
 }

@@ -176,9 +176,12 @@ class KokoroTtsService : Service() {
     private suspend fun engine(): OfflineTts = tts ?: createKokoro().also { tts = it }
 
     private suspend fun isCovered(text: String): Boolean = withContext(Dispatchers.Default) {
-        runtimeLock.withLock {
-            engine()
-            eu.kanade.tachiyomi.tsuzuki.tts.isKokoroTextCovered(text, vocabulary)
+        // A numbered chapter heading can go straight to the phone while Kokoro warms the next line.
+        isKokoroTextCovered(text) {
+            runtimeLock.withLock {
+                engine()
+                vocabulary
+            }
         }
     }
 
@@ -186,7 +189,7 @@ class KokoroTtsService : Service() {
         val synthesis = currentCoroutineContext()
         runtimeLock.withLock {
             val engine = engine()
-            check(eu.kanade.tachiyomi.tsuzuki.tts.isKokoroTextCovered(text, vocabulary)) {
+            check(isKokoroTextCovered(text) { vocabulary }) {
                 "Phone voice required for uncovered text"
             }
             val started = SystemClock.elapsedRealtime()

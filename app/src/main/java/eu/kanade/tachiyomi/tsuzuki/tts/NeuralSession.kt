@@ -108,9 +108,10 @@ internal class NeuralSession(
         val pending = resume ?: return
         if (pending.queue != queue || pending.index != index + 1) return
         resume = null
-        if (!start(queue, pending.chunks, pending.index, pending.speed)) {
-            speakPhone(queue, pending.index, pending.chunks.lastIndex)
-        }
+        // The worker is preparing this continuation while Android speaks. start() would send STOP
+        // for the handed-off request and discard its audio. An explicit stop already clears resume.
+        val active = checkNotNull(player)
+        begin(active, queue, pending.chunks, pending.index, pending.speed)
     }
 
     fun stop() {

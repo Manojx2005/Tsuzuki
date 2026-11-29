@@ -15,15 +15,27 @@ internal fun splitFirstSentence(chunk: String): Pair<String, String>? =
 
 private class Piece(val offset: Int, val text: String, val first: Boolean, val last: Boolean)
 
+private val CLAUSE_END = Regex("""[,;:]\s+|\s+[—–]\s+""")
+
+private fun splitNeuralPiece(chunk: String): Pair<String, String>? {
+    val sentence = splitFirstSentence(chunk)
+    if ((sentence?.first ?: chunk).length <= 100) return sentence
+    // Start a long sentence at its first substantial pause without cutting a word or adding punctuation.
+    val pause = CLAUSE_END.findAll(chunk).firstOrNull { it.range.first in 24..96 } ?: return sentence
+    val end = pause.range.last + 1
+    if (end == chunk.length) return sentence
+    return chunk.substring(0, end).trimEnd() to chunk.substring(end)
+}
+
 /** How many finished pieces may wait ahead of the one playing (each is a sentence of audio, a few hundred KB). */
 internal const val NEURAL_LOOKAHEAD = 2
 
-/** [chunk] cut after every sentence (the [splitFirstSentence] rule, repeated), so no piece is a whole paragraph. */
+/** Spoken pieces of a chunk, split at sentence ends and substantial pauses within long sentences. */
 internal fun neuralPieces(chunk: String): List<String> {
     val pieces = mutableListOf<String>()
     var rest = chunk
     while (true) {
-        val (sentence, remainder) = splitFirstSentence(rest) ?: break
+        val (sentence, remainder) = splitNeuralPiece(rest) ?: break
         pieces += sentence
         rest = remainder
     }
@@ -119,5 +131,5 @@ internal suspend fun <Audio : Any> playNeuralChunks(
  */
 internal fun nextNeuralPrefetch(chunks: List<String>, uncoveredOffset: Int): Pair<String, String>? {
     val chunk = chunks.getOrNull(uncoveredOffset + 1) ?: return null
-    return chunk to (splitFirstSentence(chunk)?.first ?: chunk)
+    return chunk to (splitNeuralPiece(chunk)?.first ?: chunk)
 }

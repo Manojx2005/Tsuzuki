@@ -87,7 +87,7 @@ internal class NeuralTtsClient private constructor(
     private var sender: Job? = null
     private var watchdog: Job? = null
 
-    /** True until the worker process has answered once: it must start, hash the pack and load the model first. */
+    /** Until the worker produces audio it may still need to hash the pack and load the model. */
     private var cold = true
 
     private fun watch(playing: Playback, chars: Int) {
@@ -144,7 +144,6 @@ internal class NeuralTtsClient private constructor(
                     }
                     NeuralTtsProtocol.UNCOVERED -> {
                         if (message.arg2 !in playing.index..playing.lastIndex) return@Handler true
-                        cold = false
                         stopTarget.uncovered(playing.id)
                         active = null
                         watchdog?.cancel()

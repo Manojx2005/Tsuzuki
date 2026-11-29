@@ -10,29 +10,36 @@ class KokoroCoverageTest {
 
     @Test
     fun quotedKnownWordsRemainCoveredAfterTheExactNativeInputNormalization() {
-        assertTrue(isKokoroTextCovered("\"The quiet morning began.\"", words))
-        assertTrue(isKokoroTextCovered("Don't!", words))
+        assertTrue(isKokoroTextCovered("\"The quiet morning began.\"") { words })
+        assertTrue(isKokoroTextCovered("Don't!") { words })
     }
 
     @Test
     fun unknownNamesNumbersAndWebAddressesGoToPhoneVoice() {
-        assertFalse(isKokoroTextCovered("The Zylvarion morning began.", words))
-        assertFalse(isKokoroTextCovered("The morning began at 12.", words))
-        assertFalse(isKokoroTextCovered("https://the.quiet/morning", words))
-        assertFalse(isKokoroTextCovered("the@quiet", words))
+        assertFalse(isKokoroTextCovered("The Zylvarion morning began.") { words })
+        assertFalse(isKokoroTextCovered("The morning began at 12.") { words })
+        assertFalse(isKokoroTextCovered("https://the.quiet/morning") { words })
+        assertFalse(isKokoroTextCovered("the@quiet") { words })
+    }
+
+    @Test
+    fun numberedHeadingsAndUnsupportedScriptsCanHandOffBeforeTheModelLoads() {
+        for (text in listOf("Chapter 1", "猫", "...", "https://example.com")) {
+            assertFalse(isKokoroTextCovered(text) { error("Unexpected model load for $text") })
+        }
     }
 
     @Test
     fun typographyThatTheModelTextNormalizesIsCovered() {
-        assertTrue(isKokoroTextCovered("The quiet… morning began…", words))
-        assertTrue(isKokoroTextCovered("Don’t “began”", words))
-        assertTrue(isKokoroTextCovered("The quiet — morning began", words))
-        assertTrue(isKokoroTextCovered("The quiet–morning began", words))
-        assertTrue(isKokoroTextCovered("the quiet - morning", words))
-        assertTrue(isKokoroTextCovered("the quiet-morning began", words))
-        assertTrue(isKokoroTextCovered("café", words))
-        assertTrue(isKokoroTextCovered("café", words))
-        assertTrue(isKokoroTextCovered("'the' morning", words))
+        assertTrue(isKokoroTextCovered("The quiet… morning began…") { words })
+        assertTrue(isKokoroTextCovered("Don’t “began”") { words })
+        assertTrue(isKokoroTextCovered("The quiet — morning began") { words })
+        assertTrue(isKokoroTextCovered("The quiet–morning began") { words })
+        assertTrue(isKokoroTextCovered("the quiet - morning") { words })
+        assertTrue(isKokoroTextCovered("the quiet-morning began") { words })
+        assertTrue(isKokoroTextCovered("café") { words })
+        assertTrue(isKokoroTextCovered("café") { words })
+        assertTrue(isKokoroTextCovered("'the' morning") { words })
     }
 
     @Test
@@ -45,11 +52,11 @@ class KokoroCoverageTest {
 
     @Test
     fun unicodeThatCannotBeNormalizedAndUnknownPartsStayUncovered() {
-        assertFalse(isKokoroTextCovered("猫", words))
-        assertFalse(isKokoroTextCovered("the/quiet", words))
-        assertFalse(isKokoroTextCovered("quiet-zylvarion", words))
-        assertFalse(isKokoroTextCovered("the 'zylvarion' morning", words))
-        assertFalse(isKokoroTextCovered("...", words))
-        assertFalse(isKokoroTextCovered("…", words))
+        assertFalse(isKokoroTextCovered("猫") { words })
+        assertFalse(isKokoroTextCovered("the/quiet") { words })
+        assertFalse(isKokoroTextCovered("quiet-zylvarion") { words })
+        assertFalse(isKokoroTextCovered("the 'zylvarion' morning") { words })
+        assertFalse(isKokoroTextCovered("...") { words })
+        assertFalse(isKokoroTextCovered("…") { words })
     }
 }

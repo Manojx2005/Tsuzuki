@@ -63,7 +63,9 @@ class NeuralSessionTest {
         session.phoneChunkDone(8, 1)
         assertEquals(listOf(0), first.starts)
 
+        val stopsBeforeContinuation = first.stops
         session.phoneChunkDone(7, 1)
+        assertEquals(stopsBeforeContinuation, first.stops, "Resuming must preserve the worker's prefetched audio")
         assertSame(first, players.single())
         assertEquals(listOf(0, 2), first.starts)
         first.listener!!.onStart(2)

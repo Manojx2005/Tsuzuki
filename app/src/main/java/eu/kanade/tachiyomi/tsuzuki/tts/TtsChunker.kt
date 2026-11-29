@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsTextUtils
+import java.text.BreakIterator
+import java.util.Locale
 
 /** A chapter cut into speakable chunks, with where each chunk sits in the source text. */
 internal class ChunkPlan(
@@ -19,23 +21,28 @@ internal object TtsChunker {
         val paragraphs = TtsTextUtils.newlineParagraphBounds(text).map { (start, end) -> text.substring(start, end) }
         val paragraphIndexes = mutableListOf<Int>()
 
-        val chunks = if (paragraphs.size > 1) {
-            paragraphs.flatMapIndexed { paragraphIndex, para ->
-                val c = if (para.length <= maxLength) {
-                    listOf(para)
-                } else {
-                    TtsTextUtils.splitTextForTts(para, maxLength, allowLongWords = !forNeural)
+        val chunks = buildList {
+            val sentences = if (forNeural) null else BreakIterator.getSentenceInstance(Locale.ROOT)
+            paragraphs.forEachIndexed { paragraphIndex, paragraph ->
+                val startSize = size
+                var rest = paragraph
+                // Some phone engines synthesize an entire utterance before the first audible word.
+                // Give a long paragraph a short opening utterance when it has a natural sentence break.
+                if (sentences != null && paragraph.length > 320) {
+                    sentences.setText(paragraph)
+                    val end = sentences.next()
+                    if (end in 1..minOf(180, maxLength)) {
+                        add(paragraph.substring(0, end).trimEnd())
+                        rest = paragraph.substring(end)
+                    }
                 }
-                repeat(c.size) { paragraphIndexes.add(paragraphIndex) }
-                c
+                if (rest.length <= maxLength) {
+                    add(rest)
+                } else {
+                    addAll(TtsTextUtils.splitTextForTts(rest, maxLength, allowLongWords = false))
+                }
+                repeat(size - startSize) { paragraphIndexes.add(paragraphIndex) }
             }
-        } else if (text.length <= maxLength) {
-            paragraphIndexes.add(0)
-            listOf(text)
-        } else {
-            val c = TtsTextUtils.splitTextForTts(text, maxLength, allowLongWords = !forNeural)
-            repeat(c.size) { paragraphIndexes.add(0) }
-            c
         }
 
         // Char offset per chunk so Spannable-based highlight can locate the right occurrence.

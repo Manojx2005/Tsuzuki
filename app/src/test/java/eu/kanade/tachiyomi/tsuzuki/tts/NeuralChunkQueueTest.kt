@@ -212,6 +212,15 @@ class NeuralChunkQueueTest {
     }
 
     @Test
+    fun `prefetch and playback start a long line at the same clause boundary`() {
+        val opening = "When the lights along the shore grew dim,"
+        val rest = "the people who had waited on the pier began walking down the road in silence."
+        val line = "$opening $rest"
+        assertEquals(listOf(opening, rest), neuralPieces(line))
+        assertEquals(line to opening, nextNeuralPrefetch(listOf("Chapter 1", line), 0))
+    }
+
+    @Test
     fun `a synthesis failure is reported at its chunk after the earlier audio plays`() = runTest {
         val played = mutableListOf<String>()
         val failures = mutableListOf<Int>()
