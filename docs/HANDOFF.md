@@ -77,7 +77,19 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
 - **Follow-up (same day):** A6.8 empty local folder now shows the board's folder layout (merged). **A6.7 checked on the S22** (rvapscratch debug build, Colour, AY0 fixture over adb reverse): Settings menu shows スクリーンショット only once the picture is up; tapping saved `Pictures/Tsuzuki/01 plain mp4 - EP 2 - 00-00-00.png`, a clean 1280×720 video frame (no controls, no subtitles), snackbar 「Pictures/Tsuzuki に保存しました」 with 共有; crash buffer empty. rvapscratch now runs this build. Menus: the motion board's 150 ms / 0.92 scale is **not** applied — Material 3's DropdownMenu animation (120 ms, 0.8) is fixed inside the library; matching it needs a custom popup, left as is.
 - **Still owner-only:** A5.4 Simkl (API client), other tracker registrations, anime schema questions.
 
-## Current state — 0.2.4 released (2026-11-29)
+## Current state — 0.2.5 released (2026-11-29)
+
+[Tsuzuki v0.2.5](https://github.com/Manojx2005/Tsuzuki/releases/tag/v0.2.5) is the latest stable release, versionCode 31, tagged at `fc0069d6f` (owner: "Do all of that and then relese"). The [Release workflow](https://github.com/Manojx2005/Tsuzuki/actions/runs/46228288516) succeeded. All five uploaded APK digests match the SHA-256 values in the release notes. Contents: Kokoro read-aloud without waits, audio prepared ahead, fewer phone-voice fallbacks, More voices (`voices-v2`).
+
+- Release build (claudeqa, R8) on the S22: both packs were downloaded in the app and Lewis played. `KokoroPrepareJob` started under WorkManager, the worker loaded v1en with both lexicons, the bar showed CH 2–5, and the crash buffer was empty.
+- Release gate on `fc0069d6f`: 1,742 tests / 0, anime ABI ok, 16 KB ok, profile 3,572 rules.
+  - First S22 run: open 26 ms, Back 60 ms (FAIL), flings 1.8 %. The claudeqa Kokoro prepare job was synthesizing in the background, about 900 MB RSS with two engines.
+  - Device-only rerun: open 14 ms, Back 28 ms, flings 0 %, PASSED.
+  - Watch for this: with two engines the worker's memory is high on the S22, and a prepare job running during heavy UI can cost frames.
+- `update_website.yml` (inherited from Tsundoku) fails on every release with 401: it pings `tsundoku-otaku/website` without a token. Harmless; the owner may want it removed.
+- Not checked: the owner's own phone.
+
+## Previous — 0.2.4 released (2026-11-29)
 
 [Tsuzuki v0.2.4](https://github.com/Manojx2005/Tsuzuki/releases/tag/v0.2.4) is the latest stable release, versionCode 30, tagged at `8bad91450`. The [Release workflow](https://github.com/Manojx2005/Tsuzuki/actions/runs/46163192171) succeeded. All five uploaded APK digests match the SHA-256 values in the release notes.
 
