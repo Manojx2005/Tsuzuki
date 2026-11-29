@@ -216,8 +216,16 @@ class NeuralChunkQueueTest {
         val opening = "When the lights along the shore grew dim,"
         val rest = "the people who had waited on the pier began walking down the road in silence."
         val line = "$opening $rest"
-        assertEquals(listOf(opening, rest), neuralPieces(line))
+        assertEquals(listOf(opening, rest), neuralPieces(line, opening = true))
         assertEquals(line to opening, nextNeuralPrefetch(listOf("Chapter 1", line), 0))
+    }
+
+    @Test
+    fun `only the opening piece of a request is cut at a clause`() {
+        val long = "When the lights along the shore grew dim, the people who had waited on the pier began walking slowly home."
+        val line = "$long $long"
+        assertEquals(listOf(long, long), neuralPieces(line))
+        assertEquals(3, neuralPieces(line, opening = true).size)
     }
 
     @Test

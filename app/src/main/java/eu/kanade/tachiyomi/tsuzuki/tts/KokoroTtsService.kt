@@ -105,6 +105,7 @@ class KokoroTtsService : Service() {
         client = receiver
         val requestedAt = SystemClock.elapsedRealtime()
         var firstAudioLogged = false
+        var lastAudioEnd = 0L
         playback = scope.launch {
             try {
                 val chunks = ParcelFileDescriptor.AutoCloseInputStream(input).use { stream ->
@@ -120,7 +121,15 @@ class KokoroTtsService : Service() {
                     firstIndex = first,
                     synthesize = { synthesizeOrPrefetched(it, speed) },
                     covered = ::isCovered,
-                    play = ::playAudio,
+                    play = { audio ->
+                        // Silence between two pieces of one request: waiting for synthesis, not the audio itself.
+                        if (lastAudioEnd > 0L) {
+                            val silenceMs = SystemClock.elapsedRealtime() - lastAudioEnd
+                            logcat(LogPriority.INFO) { "KokoroTiming silenceMs=$silenceMs" }
+                        }
+                        playAudio(audio)
+                        lastAudioEnd = SystemClock.elapsedRealtime()
+                    },
                     onStart = {
                         if (!firstAudioLogged) {
                             firstAudioLogged = true

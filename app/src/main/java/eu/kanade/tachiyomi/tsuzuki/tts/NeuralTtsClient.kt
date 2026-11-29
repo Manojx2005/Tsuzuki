@@ -308,8 +308,7 @@ internal class NeuralTtsClient private constructor(
 
     companion object {
         fun createIfEnabled(context: Context, scope: CoroutineScope): NeuralTtsClient? =
-            if (neuralTtsSupported() && neuralTtsDebugPreference().get()
-            ) {
+            if (neuralTtsSupported() && neuralTtsDebugPreference().get()) {
                 NeuralTtsClient(context, scope)
             } else {
                 null

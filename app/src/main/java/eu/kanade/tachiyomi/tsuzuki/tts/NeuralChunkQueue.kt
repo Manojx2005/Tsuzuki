@@ -30,12 +30,18 @@ private fun splitNeuralPiece(chunk: String): Pair<String, String>? {
 /** How many finished pieces may wait ahead of the one playing (each is a sentence of audio, a few hundred KB). */
 internal const val NEURAL_LOOKAHEAD = 2
 
-/** Spoken pieces of a chunk, split at sentence ends and substantial pauses within long sentences. */
-internal fun neuralPieces(chunk: String): List<String> {
+/**
+ * Spoken pieces of a chunk, split at sentence ends. With [opening] (the first chunk of a request: start, seek or
+ * the line after a phone-voice hand-off) a long first sentence also starts at its first substantial pause, so the
+ * first audio is short. Later sentences stay whole: the lookahead has them ready, and a cut there would add a
+ * pause and a falling tone mid-sentence.
+ */
+internal fun neuralPieces(chunk: String, opening: Boolean = false): List<String> {
     val pieces = mutableListOf<String>()
     var rest = chunk
     while (true) {
-        val (sentence, remainder) = splitNeuralPiece(rest) ?: break
+        val split = if (opening && pieces.isEmpty()) splitNeuralPiece(rest) else splitFirstSentence(rest)
+        val (sentence, remainder) = split ?: break
         pieces += sentence
         rest = remainder
     }
@@ -64,7 +70,7 @@ internal suspend fun <Audio : Any> playNeuralChunks(
 ) {
     val pieces = buildList {
         chunks.forEachIndexed { offset, chunk ->
-            val sentences = neuralPieces(chunk)
+            val sentences = neuralPieces(chunk, opening = offset == 0)
             sentences.forEachIndexed { n, text ->
                 add(Piece(offset, text, first = n == 0, last = n == sentences.lastIndex))
             }

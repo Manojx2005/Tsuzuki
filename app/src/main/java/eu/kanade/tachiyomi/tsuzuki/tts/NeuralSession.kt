@@ -110,7 +110,11 @@ internal class NeuralSession(
         resume = null
         // The worker is preparing this continuation while Android speaks. start() would send STOP
         // for the handed-off request and discard its audio. An explicit stop already clears resume.
-        val active = checkNotNull(player)
+        val active = player
+        if (active == null || phoneOnly) {
+            speakPhone(queue, pending.index, pending.chunks.lastIndex)
+            return
+        }
         begin(active, queue, pending.chunks, pending.index, pending.speed)
     }
 

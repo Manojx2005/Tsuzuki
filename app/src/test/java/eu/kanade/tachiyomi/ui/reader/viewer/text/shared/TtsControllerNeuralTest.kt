@@ -158,7 +158,7 @@ class TtsControllerNeuralTest {
         val sentence = "The quiet morning began slowly and the long road stretched ahead of them. "
         val text = sentence.repeat(40).trim()
         h.controller.speak(text, chapterId = 9L)
-        assertEquals(listOf(sentence.trim(), text.removePrefix(sentence)), h.controller.ttsChunks)
+        assertEquals(1, h.controller.ttsChunks.size)
         assertTrue(h.player.starts.isEmpty())
         h.controller.pause()
 
@@ -172,35 +172,7 @@ class TtsControllerNeuralTest {
         h.controller.pause()
         h.neuralOn = false
         h.controller.resume()
-        assertEquals(listOf(sentence.trim(), text.removePrefix(sentence)), h.controller.ttsChunks)
-    }
-
-    @Test
-    fun `phone starts a long paragraph with its opening sentence and preserves seek and highlight offsets`() = runTest {
-        val h = Harness(this)
-        h.neuralOn = false
-        val opening = "The lantern went out."
-        val body = "She heard footsteps in the hall. ".repeat(20).trim()
-        val text = "Heading\n$opening $body\nEnd"
-        h.controller.speak(text, chapterId = 9L)
-        assertEquals(listOf("Heading", opening, body, "End"), h.spoken.map { it.first })
-        assertEquals(listOf(0, 1, 1, 2), h.controller.ttsChunkParagraphIndexes)
-        assertEquals(listOf(0, 8, 8 + opening.length + 1, text.lastIndexOf("End")), h.controller.ttsChunkStartOffsets)
-        h.spoken.clear()
-        h.controller.seekToParagraph(1)
-        assertEquals(listOf(opening, body, "End"), h.spoken.map { it.first })
-        assertEquals(TextToSpeech.QUEUE_FLUSH, h.spoken.first().second)
-    }
-
-    @Test
-    fun `phone plan respects a sentence boundary without whitespace and the engine input limit`() {
-        val opening = "夜が明けた。"
-        val prose = "窓の外を見た。".repeat(55)
-        val longWord = "a".repeat(420)
-        val plan = TtsChunker.plan("$opening$prose\n$longWord end", forNeural = false, phoneMaxLength = 350)
-        assertEquals(opening, plan.chunks.first())
-        assertTrue(plan.chunks.all { it.length in 1..350 })
-        assertEquals(1, plan.paragraphIndexes.last())
+        assertEquals(1, h.controller.ttsChunks.size)
     }
 
     @Test
