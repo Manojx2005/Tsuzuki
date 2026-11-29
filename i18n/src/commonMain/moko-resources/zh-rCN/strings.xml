@@ -1737,4 +1737,11 @@
     <string name="tsz_kokoro_prepare_listening">收听时提前准备</string>
     <string name="tsz_kokoro_prepare_listening_summary">开始朗读后立即生成后续章节的音频，播放时无需等待</string>
     <string name="tsz_kokoro_chapters_ahead">提前准备的章节数</string>
+    <string name="tsz_kokoro_accent_us_female">美国 · 女声</string>
+    <string name="tsz_kokoro_accent_us_male">美国 · 男声</string>
+    <string name="tsz_kokoro_accent_uk_female">英国 · 女声</string>
+    <string name="tsz_kokoro_accent_uk_male">英国 · 男声</string>
+    <string name="tsz_kokoro_more_voices">更多声音</string>
+    <string name="tsz_kokoro_more_voices_summary">再增加 27 种英语声音，包括男声 · 约 116 MB，仅一次</string>
+    <string name="tsz_kokoro_more_voices_remove">删除更多声音</string>
 </resources>

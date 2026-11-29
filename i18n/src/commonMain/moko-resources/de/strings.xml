@@ -1737,4 +1737,11 @@
     <string name="tsz_kokoro_prepare_listening">Beim Zuhören vorausbereiten</string>
     <string name="tsz_kokoro_prepare_listening_summary">Audio für die nächsten Kapitel erstellen, sobald das Vorlesen beginnt, damit sie ohne Warten abgespielt werden</string>
     <string name="tsz_kokoro_chapters_ahead">Kapitel im Voraus</string>
+    <string name="tsz_kokoro_accent_us_female">US, weiblich</string>
+    <string name="tsz_kokoro_accent_us_male">US, männlich</string>
+    <string name="tsz_kokoro_accent_uk_female">UK, weiblich</string>
+    <string name="tsz_kokoro_accent_uk_male">UK, männlich</string>
+    <string name="tsz_kokoro_more_voices">Weitere Stimmen</string>
+    <string name="tsz_kokoro_more_voices_summary">27 weitere englische Stimmen, auch männliche · etwa 116 MB, einmalig</string>
+    <string name="tsz_kokoro_more_voices_remove">Weitere Stimmen entfernen</string>
 </resources>

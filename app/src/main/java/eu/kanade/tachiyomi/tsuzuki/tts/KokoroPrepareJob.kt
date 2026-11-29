@@ -105,7 +105,8 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         }.build()
 
     override suspend fun doWork(): Result {
-        if (!neuralTtsSupported() || !KokoroPack(applicationContext).isInstalled()) return Result.failure()
+        val voice = currentKokoroVoice()
+        if (!neuralTtsSupported() || !KokoroPack(applicationContext, voice.pack).isInstalled()) return Result.failure()
         val mangaId = inputData.getLong(KEY_MANGA, -1L)
         val chapterIds = inputData.getLongArray(KEY_CHAPTERS)?.toList().orEmpty()
         val manga = Injekt.get<GetManga>().await(mangaId) ?: return Result.failure()
@@ -115,7 +116,6 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         setForegroundSafely()
         val source = Injekt.get<SourceManager>().getOrStub(manga.source)
         val speed = Injekt.get<ReaderPreferences>().novelTtsSpeed.get()
-        val speaker = kokoroSpeakerPreference().get().coerceIn(0, KOKORO_SPEAKERS - 1)
         val client = KokoroRenderClient(applicationContext)
         val ids = chapters.map { it.id }
         val labels = chapters.map { chapter ->
@@ -133,7 +133,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                         false
                     } else {
                         val chunks = TtsChunker.plan(text, forNeural = true, phoneMaxLength = 0).chunks
-                        client.render(chunks, speed, speaker) { done, total ->
+                        client.render(chunks, speed, voice) { done, total ->
                             report(KokoroPrepareProgress(step, chapters.size, done, total, ids, labels))
                         }
                     }
@@ -203,9 +203,9 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         /** Read-aloud started on [chapterId]: prepare ahead once per chapter when the setting is on. */
         suspend fun autoPrepare(context: Context, mangaId: Long, chapterId: Long) {
             if (!kokoroPrepareWhileListeningPreference().get() || !neuralTtsDebugPreference().get()) return
-            if (!KokoroPack(context).isInstalled()) return
+            if (!KokoroPack(context, currentKokoroVoice().pack).isInstalled()) return
             val speed = Injekt.get<ReaderPreferences>().novelTtsSpeed.get()
-            val key = "$mangaId|$chapterId|$speed|${kokoroSpeakerPreference().get()}"
+            val key = "$mangaId|$chapterId|$speed|${currentKokoroVoice().key}"
             if (lastAuto == key) return
             lastAuto = key
             enqueueFrom(context, mangaId, chapterId)

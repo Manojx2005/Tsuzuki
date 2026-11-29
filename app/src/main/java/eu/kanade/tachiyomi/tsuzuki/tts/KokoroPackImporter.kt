@@ -57,11 +57,11 @@ internal class KokoroPackImporter(private val pack: KokoroPack, private val stag
             throw RejectedPackException("Unsafe entry: $raw")
         }
         if (directory) {
-            if (raw.trimEnd('/') == KokoroPack.NAME) return null
+            if (raw.trimEnd('/') == pack.kind.id) return null
             throw RejectedPackException("Unexpected folder: $raw")
         }
         val parts = raw.split('/')
-        if (parts.size != 2 || parts[0] != KokoroPack.NAME) throw RejectedPackException("Unexpected entry: $raw")
+        if (parts.size != 2 || parts[0] != pack.kind.id) throw RejectedPackException("Unexpected entry: $raw")
         val name = parts[1]
         if (name != KokoroPack.MANIFEST && name !in allowed) throw RejectedPackException("Unexpected file: $name")
         return name

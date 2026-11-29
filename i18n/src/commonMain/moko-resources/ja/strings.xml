@@ -1953,4 +1953,11 @@
     <string name="tsz_kokoro_prepare_listening">聴いている間に先の章を準備</string>
     <string name="tsz_kokoro_prepare_listening_summary">読み上げを始めるとすぐに次の章の音声を作り、待たずに再生できるようにします</string>
     <string name="tsz_kokoro_chapters_ahead">先に準備する章数</string>
+    <string name="tsz_kokoro_accent_us_female">米国・女性</string>
+    <string name="tsz_kokoro_accent_us_male">米国・男性</string>
+    <string name="tsz_kokoro_accent_uk_female">英国・女性</string>
+    <string name="tsz_kokoro_accent_uk_male">英国・男性</string>
+    <string name="tsz_kokoro_more_voices">ほかの声</string>
+    <string name="tsz_kokoro_more_voices_summary">男性を含む英語の声を27種類追加 · 約116 MB、1回だけ</string>
+    <string name="tsz_kokoro_more_voices_remove">ほかの声を削除</string>
 </resources>

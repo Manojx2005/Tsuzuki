@@ -53,16 +53,21 @@ class KokoroTtsService : Service() {
     private val pool by lazy { PriorityPool(engineCount()) }
     private val engines by lazy { arrayOfNulls<OfflineTts>(pool.size) }
     private val vocabularyLock = Mutex()
-    private var vocabulary: Set<String>? = null
+    /** Each verified pack's lexicon words. */
+    private val packWords = mutableMapOf<String, Set<String>>()
 
-    /** Pack words plus [KokoroLexiconExtras] entries learned for this device (names, word forms). */
-    private var allWords: Set<String>? = null
+    /** Learned [KokoroLexiconExtras] words (names, word forms), shared by both packs. */
+    private var extraWords: Set<String>? = null
+
+    /** Pack words plus learned words, per pack; cleared when words are learned. */
+    private val allWords = mutableMapOf<String, Set<String>>()
     private val extraLexicon by lazy { File(filesDir, "tts/kokoro-extra-lexicon.txt") }
     private var packLexicon: Map<String, String>? = null
 
     /** Bumped when the extra lexicon grows; an engine built with an older one is rebuilt before its next sentence. */
     @Volatile private var lexiconVersion = 0
     private val engineVersions by lazy { IntArray(pool.size) }
+    private val enginePacks by lazy { arrayOfNulls<KokoroVoicePack>(pool.size) }
     private val audioCache by lazy { KokoroAudioCache(File(filesDir, KokoroAudioCache.DIRECTORY)) }
 
     private var playback: Job? = null
@@ -75,6 +80,9 @@ class KokoroTtsService : Service() {
 
     /** When the latest playback request started: preparation keeps clear while its read-ahead fills. */
     @Volatile private var playbackStartedAt = 0L
+
+    /** The pack the current playback uses; preparing another pack would swap engines (seconds each) mid-chapter. */
+    @Volatile private var playbackPack: KokoroVoicePack? = null
 
     /**
      * Audio being prepared for the next request's first piece while the phone voice speaks a chunk Kokoro can't
@@ -125,12 +133,14 @@ class KokoroTtsService : Service() {
         return if (memory.totalMem >= 6L * 1024 * 1024 * 1024) 2 else 1
     }
 
-    private class Voice(val speaker: Int, val speed: Float)
+    private class Voice(val pack: KokoroVoicePack, val speaker: Int, val speed: Float)
 
-    private fun voice(data: Bundle) = Voice(
-        speaker = data.getInt(Protocol.SPEAKER, 0).coerceIn(0, KOKORO_SPEAKERS - 1),
-        speed = data.getFloat(Protocol.SPEED, 1f),
-    )
+    private fun voice(data: Bundle): Voice {
+        val pack = KokoroVoicePack.of(data.getString(Protocol.PACK))
+        val speakers = KOKORO_VOICES.filter { it.pack == pack }.map { it.speaker }
+        val speaker = data.getInt(Protocol.SPEAKER, 0).takeIf { it in speakers } ?: speakers.first()
+        return Voice(pack, speaker, data.getFloat(Protocol.SPEED, 1f))
+    }
 
     private suspend fun readChunks(input: ParcelFileDescriptor): List<String> =
         ParcelFileDescriptor.AutoCloseInputStream(input).use { stream ->
@@ -158,17 +168,18 @@ class KokoroTtsService : Service() {
         client = receiver
         val requestedAt = SystemClock.elapsedRealtime()
         playbackStartedAt = requestedAt
+        playbackPack = voice.pack
         var firstAudioLogged = false
         var lastAudioEnd = 0L
         playback = scope.launch {
             try {
                 val chunks = readChunks(input)
-                learn(chunks)
+                learn(chunks, voice.pack)
                 playNeuralChunks(
                     chunks = chunks,
                     firstIndex = first,
                     synthesize = { synthesizeOrPrefetched(it, voice) },
-                    covered = ::isCovered,
+                    covered = { isCovered(it, voice.pack) },
                     isReady = { withContext(Dispatchers.IO) { audioCache.contains(cacheKey(it, voice)) } },
                     parallelism = pool.size,
                     play = { audio ->
@@ -231,8 +242,8 @@ class KokoroTtsService : Service() {
         renders[id] = scope.launch {
             val ok = try {
                 val chunks = readChunks(input)
-                learn(chunks)
-                val words = words()
+                learn(chunks, voice.pack)
+                val words = words(voice.pack)
                 val pieces = chunks.filter { isKokoroTextCovered(it) { words } }.flatMap { neuralPieces(it) }
                 val total = pieces.size
                 var done = 0
@@ -243,8 +254,10 @@ class KokoroTtsService : Service() {
                         // A sentence cannot be interrupted once started, so it waits until playback is ahead.
                         while (
                             listening.get() > 0 ||
-                            playback?.isActive == true &&
-                            SystemClock.elapsedRealtime() - playbackStartedAt < PLAYBACK_WARM_UP_MS
+                            playback?.isActive == true && (
+                                playbackPack != voice.pack ||
+                                    SystemClock.elapsedRealtime() - playbackStartedAt < PLAYBACK_WARM_UP_MS
+                                )
                         ) {
                             delay(100)
                         }
@@ -293,14 +306,18 @@ class KokoroTtsService : Service() {
         false
     }
 
-    /** The pack's words (verified once) and learned extras. A heading can go to the phone voice before any model loads. */
-    private suspend fun words(): Set<String> = vocabularyLock.withLock {
-        allWords ?: run {
-            val base = vocabulary ?: KokoroPack(this).verify().also { vocabulary = it }
-            val extras = withContext(Dispatchers.IO) {
-                if (extraLexicon.isFile) extraLexicon.readLines().mapNotNull { it.substringBefore(' ').ifBlank { null } } else emptyList()
-            }
-            (base + extras).also { allWords = it }
+    /** [pack]'s words (verified once) plus learned extras. A heading can go to the phone voice before any model loads. */
+    private suspend fun words(pack: KokoroVoicePack): Set<String> = vocabularyLock.withLock {
+        allWords[pack.id] ?: run {
+            val base = packWords[pack.id] ?: KokoroPack(this, pack).verify().also { packWords[pack.id] = it }
+            val extras = extraWords ?: withContext(Dispatchers.IO) {
+                if (extraLexicon.isFile) {
+                    extraLexicon.readLines().mapNotNull { it.substringBefore(' ').ifBlank { null } }.toSet()
+                } else {
+                    emptySet()
+                }
+            }.also { extraWords = it }
+            (base + extras).also { allWords[pack.id] = it }
         }
     }
 
@@ -309,11 +326,12 @@ class KokoroTtsService : Service() {
      * those sentences stay in the Kokoro voice. New words rebuild the engines once (about 2 s), so this runs before
      * a chapter plays or while it is prepared, not mid-chapter.
      */
-    private suspend fun learn(texts: List<String>) = withContext(Dispatchers.IO) {
-        val known = words()
+    private suspend fun learn(texts: List<String>, pack: KokoroVoicePack) = withContext(Dispatchers.IO) {
+        val known = words(pack)
         val unknown = texts.asSequence().flatMap { kokoroUnknownWords(it, known) }.distinct().take(2_000).toList()
         if (unknown.isEmpty()) return@withContext
-        val lexicon = packLexicon ?: File(KokoroPack(this@KokoroTtsService).directory, "lexicon-us-en.txt")
+        // Both packs carry the same reviewed lexicon.
+        val lexicon = packLexicon ?: File(KokoroPack(this@KokoroTtsService, pack).directory, "lexicon-us-en.txt")
             .useLines { lines ->
                 lines.mapNotNull { line ->
                     val space = line.indexOf(' ')
@@ -324,11 +342,13 @@ class KokoroTtsService : Service() {
         if (entries.isEmpty()) return@withContext
         val added = vocabularyLock.withLock {
             // Playback and preparation can learn the same chapter at once: write each word once.
-            val fresh = entries.filter { it.substringBefore(' ') !in (allWords ?: emptySet()) }
+            val learned = extraWords.orEmpty()
+            val fresh = entries.filter { it.substringBefore(' ') !in learned }.distinctBy { it.substringBefore(' ') }
             if (fresh.isNotEmpty()) {
                 extraLexicon.parentFile?.mkdirs()
                 extraLexicon.appendText(fresh.joinToString(separator = NEWLINE, postfix = NEWLINE))
-                allWords = (allWords ?: emptySet()) + fresh.map { it.substringBefore(' ') }
+                extraWords = learned + fresh.map { it.substringBefore(' ') }
+                allWords.clear()
                 lexiconVersion++
             }
             fresh
@@ -337,22 +357,22 @@ class KokoroTtsService : Service() {
         logcat(LogPriority.INFO) { "Kokoro: learned ${added.size} words, e.g. ${added.take(3)}" }
     }
 
-    private suspend fun isCovered(text: String): Boolean = withContext(Dispatchers.Default) {
-        isKokoroTextCovered(text) { words() }.also { covered ->
+    private suspend fun isCovered(text: String, pack: KokoroVoicePack): Boolean = withContext(Dispatchers.Default) {
+        isKokoroTextCovered(text) { words(pack) }.also { covered ->
             if (!covered) {
-                val missing = vocabulary?.let { kokoroMissingWords(text, it).distinct().take(6) }
+                val missing = allWords[pack.id]?.let { kokoroMissingWords(text, it).distinct().take(6) }
                 logcat(LogPriority.INFO) { "Kokoro: phone voice for a line; missing words $missing" }
             }
         }
     }
 
-    private fun cacheKey(text: String, voice: Voice) = audioCache.key(KokoroPack.NAME, voice.speaker, voice.speed, text)
+    private fun cacheKey(text: String, voice: Voice) = audioCache.key(voice.pack.id, voice.speaker, voice.speed, text)
 
     /** Saved audio when there is some; otherwise synthesize on the next free engine and save the result. */
     private suspend fun synthesize(text: String, voice: Voice, priority: Int = PriorityPool.LISTENING): PcmAudio {
         val key = cacheKey(text, voice)
         withContext(Dispatchers.IO) { audioCache.read(key) }?.let { return it }
-        val words = words()
+        val words = words(voice.pack)
         check(isKokoroTextCovered(text) { words }) { "Phone voice required for uncovered text" }
         val audio = withContext(Dispatchers.Default) {
             val synthesis = currentCoroutineContext()
@@ -360,13 +380,14 @@ class KokoroTtsService : Service() {
             if (live) listening.incrementAndGet()
             try { pool.use(priority) { slot ->
                 val version = lexiconVersion
-                if (engines[slot] != null && engineVersions[slot] != version) {
+                if (engines[slot] != null && (engineVersions[slot] != version || enginePacks[slot] != voice.pack)) {
                     engines[slot]?.release()
                     engines[slot] = null
                 }
-                val engine = engines[slot] ?: createKokoro(slot).also {
+                val engine = engines[slot] ?: createKokoro(slot, voice.pack).also {
                     engines[slot] = it
                     engineVersions[slot] = version
+                    enginePacks[slot] = voice.pack
                 }
                 val started = SystemClock.elapsedRealtime()
                 val result = engine.generateWithCallback(
@@ -426,16 +447,16 @@ class KokoroTtsService : Service() {
         if (audioCache.contains(cacheKey(whole, voice))) return
         prefetch.prepare(
             prefetchKey(text, voice),
-            scope.async { if (isCovered(chunk)) synthesize(text, voice) else null },
+            scope.async { if (isCovered(chunk, voice.pack)) synthesize(text, voice) else null },
         )
     }
 
-    private fun prefetchKey(text: String, voice: Voice) = "${voice.speaker}|${voice.speed}|$text"
+    private fun prefetchKey(text: String, voice: Voice) = "${voice.pack.id}|${voice.speaker}|${voice.speed}|$text"
 
-    private suspend fun createKokoro(slot: Int): OfflineTts {
+    private suspend fun createKokoro(slot: Int, kind: KokoroVoicePack): OfflineTts {
         val loadStarted = SystemClock.elapsedRealtime()
-        words()
-        val pack = KokoroPack(this).directory
+        words(kind)
+        val pack = KokoroPack(this, kind).directory
         require(!File(pack, "espeak-ng-data").exists()) { "Only the lexicon-only pack is supported" }
         fun packFile(name: String): String {
             val file = File(pack, name)

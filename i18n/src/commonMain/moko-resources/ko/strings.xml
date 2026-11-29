@@ -1736,4 +1736,11 @@
     <string name="tsz_kokoro_prepare_listening">듣는 동안 미리 준비</string>
     <string name="tsz_kokoro_prepare_listening_summary">읽어주기를 시작하면 바로 다음 장의 오디오를 만들어 기다림 없이 재생합니다</string>
     <string name="tsz_kokoro_chapters_ahead">미리 준비할 장 수</string>
+    <string name="tsz_kokoro_accent_us_female">미국 · 여성</string>
+    <string name="tsz_kokoro_accent_us_male">미국 · 남성</string>
+    <string name="tsz_kokoro_accent_uk_female">영국 · 여성</string>
+    <string name="tsz_kokoro_accent_uk_male">영국 · 남성</string>
+    <string name="tsz_kokoro_more_voices">더 많은 목소리</string>
+    <string name="tsz_kokoro_more_voices_summary">남성을 포함한 영어 목소리 27개 추가 · 약 116MB, 한 번만</string>
+    <string name="tsz_kokoro_more_voices_remove">추가 목소리 삭제</string>
 </resources>

@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPack
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPackDownload
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPackImporter
+import eu.kanade.tachiyomi.tsuzuki.tts.KokoroVoicePack
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +48,8 @@ private sealed interface DownloadState {
 }
 
 /** The zip is kept between Pause and Resume, next to the install folder, so it shares its volume. */
-internal fun kokoroDownloadFile(context: Context) = File(context.filesDir, "tts/kokoro-cmu-v1.download.zip")
+internal fun kokoroDownloadFile(context: Context, pack: KokoroVoicePack = KokoroVoicePack.STANDARD) =
+    File(context.filesDir, "tts/${pack.id}.download.zip")
 
 /**
  * Debug Kokoro listening test: download the voice pack from [url] with progress, Pause/Resume and Cancel, then
@@ -57,10 +59,15 @@ internal fun kokoroDownloadFile(context: Context) = File(context.filesDir, "tts/
  * survives process death; here the download lives while the dialog is open.
  */
 @Composable
-internal fun KokoroDownloadDialog(url: String, onDismiss: () -> Unit, onInstalled: () -> Unit) {
+internal fun KokoroDownloadDialog(
+    url: String,
+    onDismiss: () -> Unit,
+    onInstalled: () -> Unit,
+    pack: KokoroVoicePack = KokoroVoicePack.STANDARD,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val target = remember { kokoroDownloadFile(context) }
+    val target = remember(pack) { kokoroDownloadFile(context, pack) }
     var state by remember { mutableStateOf<DownloadState>(DownloadState.Running(target.lengthOrZero(), -1)) }
     var job by remember { mutableStateOf<Job?>(null) }
     // KOKORO-TRANSFER-F: every Resume/Pause/Cancel bumps this; callbacks from an older transfer are ignored.
@@ -96,7 +103,7 @@ internal fun KokoroDownloadDialog(url: String, onDismiss: () -> Unit, onInstalle
                 if (generation.get() != current) return@launch
                 state = DownloadState.Installing
                 withContext(Dispatchers.IO) {
-                    target.inputStream().use { KokoroPackImporter(KokoroPack(context)).import(it) }
+                    target.inputStream().use { KokoroPackImporter(KokoroPack(context, pack)).import(it) }
                     target.delete()
                 }
                 onInstalled()
@@ -113,7 +120,8 @@ internal fun KokoroDownloadDialog(url: String, onDismiss: () -> Unit, onInstalle
     LaunchedEffect(Unit) { start() }
 
     val freeSpace = remember { StatFs(context.filesDir.path).availableBytes }
-    val installedBytes = remember { runCatching { KokoroPack(context).expectedSizes().values.sum() }.getOrDefault(0) }
+    val installedBytes =
+        remember { runCatching { KokoroPack(context, pack).expectedSizes().values.sum() }.getOrDefault(0) }
     val tokens = TsuzukiTheme.tokens
     AlertDialog(
         onDismissRequest = {},

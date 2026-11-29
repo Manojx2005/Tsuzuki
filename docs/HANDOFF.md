@@ -127,9 +127,16 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
     - S22 set up: onboarding with the existing `Test` folder, Kokoro pack downloaded, Royal Road "Mother of Learning".
     - S22, before learning: per-engine rtf median 1.29, silences ≤ 3 ms with two engines, but 10+ phone fallbacks ("Zorian", "cheekily", "annoyingly", "convulsed").
     - S22, after learning: no phone-voice lines in 90 s, silences ≤ 3 ms, crash buffer empty.
+  - More voices (owner 2026-11-29: "add the more English and male voices pack"; download and publish approved):
+    - Pack `kokoro-v1en.zip` is 116,009,719 bytes, SHA-256 `c6d88d84…de35`, built by `scripts/package-kokoro-v1en.py` and published as GitHub release `voices-v2`.
+    - Settings › Read aloud › "More voices" downloads it. The voice list then has 30 voices (Maple, Sol and Vale, plus 11 US female, 8 US male, 4 UK female and 4 UK male), labelled by accent. "Remove more voices" removes the pack.
+    - The voice is saved as `tsz_kokoro_voice` = "pack:speaker". The old speaker setting is still read.
+    - Engines rebuild when the voice changes pack. Preparation in another pack waits during playback, and changing the voice cancels the prepare job.
+    - Tab S11: v1en sideloaded, Michael played; both lexicons loaded; silences 0–2 ms after one 442 ms pause at the start.
+    - S22: real download from `voices-v2`, George played. The first run had 4–12 s silences (the old prepare job swapped engines between packs), fixed. After the fix: 90 s, worst silence 4 ms, first audio 659 ms, no phone voice.
+    - 1,575 unit tests passed.
   - Still open:
     - Owner's own phone not tested.
-    - More English or male voices need the Kokoro v1.0 pack hosted on GitHub (owner decision).
     - Spelling-rule names are approximate.
     - Saved audio is per speed and voice.
 

@@ -14,9 +14,10 @@ import java.util.Locale
 
 internal class KokoroPack(
     private val context: Context,
-    val directory: File = File(context.filesDir, "tts/$NAME"),
+    val kind: KokoroVoicePack = KokoroVoicePack.STANDARD,
+    val directory: File = File(context.filesDir, "tts/${kind.id}"),
 ) {
-    private fun files() = context.assets.open("kokoro-test-manifest.json").bufferedReader().use {
+    private fun files() = context.assets.open(kind.manifestAsset).bufferedReader().use {
         Json.parseToJsonElement(it.readText()).jsonObject.getValue("files").jsonObject
     }
 
@@ -65,6 +66,7 @@ internal class KokoroPack(
     }
 
     companion object {
+        /** The standard pack (kept for callers that predate [KokoroVoicePack]). */
         const val NAME = "kokoro-cmu-v1"
         const val MANIFEST = "manifest.json"
     }

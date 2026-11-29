@@ -76,6 +76,7 @@ internal object NeuralTtsProtocol {
     const val CHUNKS = "chunks"
     const val SPEED = "speed"
     const val SPEAKER = "speaker"
+    const val PACK = "pack"
     const val TOTAL = "total"
     const val CHUNK_LENGTH = 180
     const val SERVICE = "eu.kanade.tachiyomi.tsuzuki.tts.KokoroTtsService"
@@ -214,7 +215,9 @@ internal class NeuralTtsClient private constructor(
                                 message.data = Bundle().apply {
                                     putParcelable(NeuralTtsProtocol.CHUNKS, input)
                                     putFloat(NeuralTtsProtocol.SPEED, speed)
-                                    putInt(NeuralTtsProtocol.SPEAKER, kokoroSpeakerPreference().get())
+                                    val voice = currentKokoroVoice()
+                                    putString(NeuralTtsProtocol.PACK, voice.pack.id)
+                                    putInt(NeuralTtsProtocol.SPEAKER, voice.speaker)
                                 }
                                 messenger.send(message)
                             }

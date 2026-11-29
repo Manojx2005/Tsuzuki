@@ -1724,4 +1724,11 @@
     <string name="tsz_kokoro_prepare_listening">Preparar por adelantado al escuchar</string>
     <string name="tsz_kokoro_prepare_listening_summary">Crear el audio de los siguientes capítulos en cuanto empieza la lectura, para que se reproduzcan sin esperas</string>
     <string name="tsz_kokoro_chapters_ahead">Capítulos por adelantado</string>
+    <string name="tsz_kokoro_accent_us_female">EE. UU., femenina</string>
+    <string name="tsz_kokoro_accent_us_male">EE. UU., masculina</string>
+    <string name="tsz_kokoro_accent_uk_female">R. U., femenina</string>
+    <string name="tsz_kokoro_accent_uk_male">R. U., masculina</string>
+    <string name="tsz_kokoro_more_voices">Más voces</string>
+    <string name="tsz_kokoro_more_voices_summary">27 voces en inglés más, también masculinas · unos 116 MB, una vez</string>
+    <string name="tsz_kokoro_more_voices_remove">Quitar más voces</string>
 </resources>

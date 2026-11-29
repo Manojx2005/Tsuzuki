@@ -2113,4 +2113,11 @@
     <string name="tsz_kokoro_prepare_listening">Prepare ahead while listening</string>
     <string name="tsz_kokoro_prepare_listening_summary">Make audio for the next chapters as soon as read-aloud starts, so they play without waiting</string>
     <string name="tsz_kokoro_chapters_ahead">Chapters ahead</string>
+    <string name="tsz_kokoro_accent_us_female">US, female</string>
+    <string name="tsz_kokoro_accent_us_male">US, male</string>
+    <string name="tsz_kokoro_accent_uk_female">UK, female</string>
+    <string name="tsz_kokoro_accent_uk_male">UK, male</string>
+    <string name="tsz_kokoro_more_voices">More voices</string>
+    <string name="tsz_kokoro_more_voices_summary">27 more English voices, male voices included · about 116 MB, once</string>
+    <string name="tsz_kokoro_more_voices_remove">Remove more voices</string>
 </resources>

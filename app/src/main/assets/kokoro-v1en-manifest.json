@@ -1,0 +1,42 @@
+{
+  "archiveSha256": "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653",
+  "files": {
+    "CMUDICT-LICENSE.txt": {
+      "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+      "size": 1754
+    },
+    "CMUDICT-NOTICE.txt": {
+      "sha256": "12910124f8414238a78711e414af47704e4cd09999c6b754d719c15b6acd2717",
+      "size": 454
+    },
+    "LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358
+    },
+    "NOTICE.txt": {
+      "sha256": "3595b8bcb42a94bb6e09c99263d4ce3e7d7b4325cef3de77c6e6aa7fb52f2861",
+      "size": 382
+    },
+    "lexicon-us-en.txt": {
+      "sha256": "3f9d023400a8b0c4730c095729363c9374c8e8efbf65ad62e2df67f0d18efb50",
+      "size": 3537261
+    },
+    "model.int8.onnx": {
+      "sha256": "75635ea3b85a32d00094dcdd61a258aba87c160f7c264c304a7b3ae9d734195e",
+      "size": 114202993
+    },
+    "tokens.txt": {
+      "sha256": "6ebb6bb288f20f3ae8d004d3c2ca27697da27c037d75e81a60e2a6a663f95425",
+      "size": 687
+    },
+    "voices.bin": {
+      "sha256": "1c5a5b983d3d50d8586d437a51f3faa2da7919ce76a013c081e65671a3447c29",
+      "size": 28200960
+    }
+  },
+  "language": "en",
+  "lexiconSha256": "3f9d023400a8b0c4730c095729363c9374c8e8efbf65ad62e2df67f0d18efb50",
+  "pack": "kokoro-v1en",
+  "schema": 1,
+  "speakers": "0-27"
+}

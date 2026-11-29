@@ -56,7 +56,7 @@ internal class KokoroRenderClient(context: Context) {
     suspend fun render(
         chunks: List<String>,
         speed: Float,
-        speaker: Int,
+        voice: KokoroVoice,
         onProgress: (Int, Int) -> Unit,
     ): Boolean {
         if (chunks.isEmpty()) return true
@@ -92,7 +92,8 @@ internal class KokoroRenderClient(context: Context) {
                         data = Bundle().apply {
                             putParcelable(NeuralTtsProtocol.CHUNKS, input)
                             putFloat(NeuralTtsProtocol.SPEED, speed)
-                            putInt(NeuralTtsProtocol.SPEAKER, speaker)
+                            putString(NeuralTtsProtocol.PACK, voice.pack.id)
+                            putInt(NeuralTtsProtocol.SPEAKER, voice.speaker)
                         }
                     },
                 )

@@ -13,13 +13,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.tsuzuki.tts.KOKORO_VOICES
+import eu.kanade.tachiyomi.tsuzuki.tts.KokoroAccent
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPack
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPackImporter
+import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPrepareJob
+import eu.kanade.tachiyomi.tsuzuki.tts.KokoroVoicePack
+import eu.kanade.tachiyomi.tsuzuki.tts.currentKokoroVoice
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroAudioCache
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroChaptersAheadPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroPrepareDownloadsPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroPrepareWhileListeningPreference
-import eu.kanade.tachiyomi.tsuzuki.tts.kokoroSpeakerPreference
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroVoicePreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsDebugPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsSupported
 import eu.kanade.tachiyomi.util.system.toast
@@ -47,21 +52,29 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
     val switchOn by switch.collectAsState()
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var downloading by remember { mutableStateOf(false) }
-    val installed by produceState(false, interactive, revision) {
+    var downloading by remember { mutableStateOf<KokoroVoicePack?>(null) }
+    val standardInstalled by produceState(false, interactive, revision) {
         if (interactive) value = KokoroPack(context).isInstalled()
     }
+    val moreInstalled by produceState(false, interactive, revision) {
+        if (interactive) value = KokoroPack(context, KokoroVoicePack.MORE).isInstalled()
+    }
+    val installed = standardInstalled || moreInstalled
     val scope = rememberCoroutineScope()
     val installedMessage = stringResource(MR.strings.tsz_kokoro_test_imported)
     val removedMessage = stringResource(MR.strings.tsz_kokoro_test_removed)
     val failedMessage = stringResource(MR.strings.tsz_kokoro_test_import_failed)
-    if (downloading && interactive) {
-        val packUrl = remember { kokoroPackUrlPreference().get() }
+    val downloadingPack = downloading
+    if (downloadingPack != null && interactive) {
+        val packUrl = remember(downloadingPack) {
+            if (downloadingPack == KokoroVoicePack.STANDARD) kokoroPackUrlPreference().get() else downloadingPack.url
+        }
         KokoroDownloadDialog(
             url = packUrl,
-            onDismiss = { downloading = false },
+            pack = downloadingPack,
+            onDismiss = { downloading = null },
             onInstalled = {
-                downloading = false
+                downloading = null
                 revision++
                 context.toast(installedMessage)
             },
@@ -109,7 +122,7 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
             title = stringResource(MR.strings.tsz_kokoro_download),
             subtitle = stringResource(MR.strings.tsz_kokoro_download_summary),
             enabled = !busy,
-            onClick = { downloading = true },
+            onClick = { downloading = KokoroVoicePack.STANDARD },
         )
         items += Preference.PreferenceItem.TextPreference(
             title = stringResource(MR.strings.tsz_kokoro_test_import),
@@ -120,16 +133,52 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
             onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) },
         )
         if (installed) {
-            items += Preference.PreferenceItem.ListPreference(
-                preference = remember { kokoroSpeakerPreference() },
-                entries = mapOf(
-                    0 to stringResource(MR.strings.tsz_kokoro_voice_0),
-                    1 to stringResource(MR.strings.tsz_kokoro_voice_1),
-                    2 to stringResource(MR.strings.tsz_kokoro_voice_2),
-                ),
-                title = stringResource(MR.strings.tsz_kokoro_voice),
-                tsuzukiPills = true,
+            val accents = mapOf(
+                KokoroAccent.US_FEMALE to stringResource(MR.strings.tsz_kokoro_accent_us_female),
+                KokoroAccent.US_MALE to stringResource(MR.strings.tsz_kokoro_accent_us_male),
+                KokoroAccent.UK_FEMALE to stringResource(MR.strings.tsz_kokoro_accent_uk_female),
+                KokoroAccent.UK_MALE to stringResource(MR.strings.tsz_kokoro_accent_uk_male),
             )
+            val voicePreference = remember {
+                kokoroVoicePreference().also { if (it.get().isEmpty()) it.set(currentKokoroVoice().key) }
+            }
+            val available = KOKORO_VOICES.filter {
+                (it.pack == KokoroVoicePack.STANDARD && standardInstalled) ||
+                    (it.pack == KokoroVoicePack.MORE && moreInstalled)
+            }
+            items += Preference.PreferenceItem.ListPreference(
+                preference = voicePreference,
+                entries = available.associate { it.key to "${it.name} · ${accents.getValue(it.accent)}" },
+                title = stringResource(MR.strings.tsz_kokoro_voice),
+                // Three voices fit as pills; the larger pack's 27 voices open as a list.
+                tsuzukiPills = available.size <= 3,
+                onValueChanged = {
+                    // Audio being prepared in the old voice would only slow the new one down.
+                    KokoroPrepareJob.cancel(context)
+                    true
+                },
+            )
+            if (moreInstalled) {
+                items += Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.tsz_kokoro_more_voices_remove),
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            if (currentKokoroVoice().pack == KokoroVoicePack.MORE) voicePreference.set("")
+                            KokoroPack(context, KokoroVoicePack.MORE).remove()
+                            revision++
+                            context.toast(removedMessage)
+                        }
+                    },
+                )
+            } else {
+                items += Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.tsz_kokoro_more_voices),
+                    subtitle = stringResource(MR.strings.tsz_kokoro_more_voices_summary),
+                    enabled = !busy,
+                    onClick = { downloading = KokoroVoicePack.MORE },
+                )
+            }
             items += Preference.PreferenceItem.SwitchPreference(
                 preference = remember { kokoroPrepareWhileListeningPreference() },
                 title = stringResource(MR.strings.tsz_kokoro_prepare_listening),
