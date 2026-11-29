@@ -1935,4 +1935,22 @@
     <string name="tsz_a11y_current_step">現在のステップ</string>
     <string name="tsz_reverse_chapter_list">章の順番を逆にする</string>
     <string name="tsz_reverse_chapter_list_summary">このソースから取得した章を逆順に並べます</string>
+    <string name="tsz_kokoro_prepare_running">読み上げ音声を準備中</string>
+    <string name="tsz_kokoro_prepare">音声を準備</string>
+    <string name="tsz_kokoro_prepare_ahead">この章と次の3章の音声を先に作り、待たずに再生できるようにします</string>
+    <string name="tsz_kokoro_prepare_progress">先読み %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_queued">バックグラウンドで音声を準備しています</string>
+    <string name="tsz_kokoro_prepare_selected">読み上げ音声を準備</string>
+    <string name="tsz_kokoro_prepare_downloads">ダウンロードした章の音声を準備</string>
+    <string name="tsz_kokoro_prepare_downloads_summary">章のダウンロード後に Kokoro の音声を作り、待たずに再生できるようにします</string>
+    <string name="tsz_kokoro_voice">Kokoro の声</string>
+    <string name="tsz_kokoro_voice_0">Maple（米国）</string>
+    <string name="tsz_kokoro_voice_1">Sol（米国）</string>
+    <string name="tsz_kokoro_voice_2">Vale（英国）</string>
+    <string name="tsz_kokoro_saved_audio">保存した音声</string>
+    <string name="tsz_kokoro_saved_audio_summary">%s · タップして削除</string>
+    <string name="tsz_kokoro_saved_audio_deleted">保存した音声を削除しました</string>
+    <string name="tsz_kokoro_prepare_listening">聴いている間に先の章を準備</string>
+    <string name="tsz_kokoro_prepare_listening_summary">読み上げを始めるとすぐに次の章の音声を作り、待たずに再生できるようにします</string>
+    <string name="tsz_kokoro_chapters_ahead">先に準備する章数</string>
 </resources>

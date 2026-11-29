@@ -44,6 +44,7 @@ internal fun TsuzukiChapterSelectionBar(
     onDeleteTranslationClicked: (() -> Unit)?,
     onTranslateClicked: (() -> Unit)?,
     onRetranslateClicked: (() -> Unit)?,
+    onPrepareAudioClicked: (() -> Unit)? = null,
 ) {
     // Anime screens set LocalSelectionEpisodes so the same bar speaks of episodes (watched, not read).
     val episodes = LocalSelectionEpisodes.current
@@ -153,6 +154,9 @@ internal fun TsuzukiChapterSelectionBar(
         },
         onRetranslateClicked?.let {
             SelectionAction(stringResource(TDMR.strings.action_retranslate), Icons.Outlined.MoreVert, it)
+        },
+        onPrepareAudioClicked?.let {
+            SelectionAction(stringResource(MR.strings.tsz_kokoro_prepare_selected), Icons.Outlined.Download, it)
         },
     )
     TsuzukiSelectionBar(actions, modifier, more)

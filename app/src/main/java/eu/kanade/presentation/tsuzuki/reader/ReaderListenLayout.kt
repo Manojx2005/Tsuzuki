@@ -203,11 +203,20 @@ internal fun rememberTsuzukiListenPanel(
                 viewportChapterTitle =
                 state.novelVisibleChapter?.name ?: state.viewerChapters?.currChapter?.chapter?.name,
             )
+            val prepare = rememberKokoroPrepareAction(
+                mangaId = state.manga?.id,
+                chapterId = snapshot?.playbackChapterId ?: state.novelVisibleChapter?.id
+                    ?: state.viewerChapters?.currChapter?.chapter?.id,
+                listening = snapshot?.active == true && snapshot.paused != true,
+            )
             TsuzukiReaderListenDock(
                 manga = state.manga,
                 chapterTitle = title,
                 state = snapshot,
                 speed = speed,
+                onPrepareAudio = prepare.onPrepare,
+                prepareProgress = prepare.progressLabel,
+                prepareSegments = prepare.segments,
                 onTogglePlayback = toggle,
                 onStepParagraph = onStepParagraph,
                 onSetTimer = controller::setSleepTimer,

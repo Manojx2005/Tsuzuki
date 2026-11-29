@@ -63,8 +63,20 @@ internal object NeuralTtsProtocol {
     const val FAILED = 5
     const val CHUNK_DONE = 6
     const val UNCOVERED = 7
+
+    /** Make and save a whole chapter's audio (arg1 = job id). */
+    const val RENDER = 8
+    const val RENDER_CANCEL = 9
+
+    /** arg1 = job id, arg2 = pieces done, data [TOTAL]. */
+    const val RENDER_PROGRESS = 10
+
+    /** arg1 = job id, arg2 = 0 finished, 1 failed. */
+    const val RENDER_DONE = 11
     const val CHUNKS = "chunks"
     const val SPEED = "speed"
+    const val SPEAKER = "speaker"
+    const val TOTAL = "total"
     const val CHUNK_LENGTH = 180
     const val SERVICE = "eu.kanade.tachiyomi.tsuzuki.tts.KokoroTtsService"
 }
@@ -87,7 +99,7 @@ internal class NeuralTtsClient private constructor(
     private var sender: Job? = null
     private var watchdog: Job? = null
 
-    /** True until the worker process has answered once: it must start, hash the pack and load the model first. */
+    /** Until the worker produces audio it may still need to hash the pack and load the model. */
     private var cold = true
 
     private fun watch(playing: Playback, chars: Int) {
@@ -144,7 +156,6 @@ internal class NeuralTtsClient private constructor(
                     }
                     NeuralTtsProtocol.UNCOVERED -> {
                         if (message.arg2 !in playing.index..playing.lastIndex) return@Handler true
-                        cold = false
                         stopTarget.uncovered(playing.id)
                         active = null
                         watchdog?.cancel()
@@ -203,6 +214,7 @@ internal class NeuralTtsClient private constructor(
                                 message.data = Bundle().apply {
                                     putParcelable(NeuralTtsProtocol.CHUNKS, input)
                                     putFloat(NeuralTtsProtocol.SPEED, speed)
+                                    putInt(NeuralTtsProtocol.SPEAKER, kokoroSpeakerPreference().get())
                                 }
                                 messenger.send(message)
                             }
@@ -309,8 +321,7 @@ internal class NeuralTtsClient private constructor(
 
     companion object {
         fun createIfEnabled(context: Context, scope: CoroutineScope): NeuralTtsClient? =
-            if (neuralTtsSupported() && neuralTtsDebugPreference().get()
-            ) {
+            if (neuralTtsSupported() && neuralTtsDebugPreference().get()) {
                 NeuralTtsClient(context, scope)
             } else {
                 null

@@ -2095,4 +2095,22 @@
     <string name="tsz_a11y_current_step">Current step</string>
     <string name="tsz_reverse_chapter_list">Reverse chapter list</string>
     <string name="tsz_reverse_chapter_list_summary">Reverse the order of chapters fetched from this source</string>
+    <string name="tsz_kokoro_prepare_running">Preparing read-aloud audio</string>
+    <string name="tsz_kokoro_prepare">Prepare audio</string>
+    <string name="tsz_kokoro_prepare_ahead">Prepare audio for this chapter and the next 3, so they play without waiting</string>
+    <string name="tsz_kokoro_prepare_progress">Ahead %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_queued">Preparing audio in the background</string>
+    <string name="tsz_kokoro_prepare_selected">Prepare read-aloud audio</string>
+    <string name="tsz_kokoro_prepare_downloads">Prepare audio for downloads</string>
+    <string name="tsz_kokoro_prepare_downloads_summary">Make Kokoro audio for each chapter after it downloads, so it plays without waiting</string>
+    <string name="tsz_kokoro_voice">Kokoro voice</string>
+    <string name="tsz_kokoro_voice_0">Maple (US)</string>
+    <string name="tsz_kokoro_voice_1">Sol (US)</string>
+    <string name="tsz_kokoro_voice_2">Vale (UK)</string>
+    <string name="tsz_kokoro_saved_audio">Saved audio</string>
+    <string name="tsz_kokoro_saved_audio_summary">%s · tap to delete</string>
+    <string name="tsz_kokoro_saved_audio_deleted">Saved audio deleted</string>
+    <string name="tsz_kokoro_prepare_listening">Prepare ahead while listening</string>
+    <string name="tsz_kokoro_prepare_listening_summary">Make audio for the next chapters as soon as read-aloud starts, so they play without waiting</string>
+    <string name="tsz_kokoro_chapters_ahead">Chapters ahead</string>
 </resources>

@@ -1,0 +1,97 @@
+package eu.kanade.tachiyomi.tsuzuki.tts
+
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.MessageDigest
+
+/** The saved Kokoro audio, shared by the worker process and the settings screen. */
+internal fun kokoroAudioCache(context: android.content.Context) =
+    KokoroAudioCache(File(context.filesDir, KokoroAudioCache.DIRECTORY))
+
+/** Mono speech, samples in -1..1. */
+internal class PcmAudio(val samples: FloatArray, val sampleRate: Int) {
+    val durationMs: Long get() = samples.size * 1_000L / sampleRate.coerceAtLeast(1)
+}
+
+/**
+ * Kokoro audio saved on disk, one file per spoken piece, keyed by everything that changes the sound (pack, voice,
+ * speed, exact text). Playback reads it instead of synthesizing, so prepared chapters play without waiting.
+ * 16-bit PCM: about 2.9 MB per minute at 24 kHz. Oldest files are removed past [maxBytes].
+ */
+internal class KokoroAudioCache(private val dir: File, private val maxBytes: Long = DEFAULT_MAX_BYTES) {
+
+    fun key(pack: String, speaker: Int, speed: Float, text: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest("$pack|$speaker|$speed|$text".toByteArray())
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun file(key: String) = File(dir, "$key.pcm")
+
+    fun contains(key: String): Boolean = file(key).isFile
+
+    fun read(key: String): PcmAudio? {
+        val file = file(key)
+        if (!file.isFile) return null
+        return try {
+            DataInputStream(file.inputStream().buffered()).use { input ->
+                if (input.readInt() != MAGIC) return null
+                val rate = input.readInt()
+                val count = input.readInt()
+                if (rate <= 0 || count <= 0 || count > MAX_SAMPLES) return null
+                val bytes = ByteArray(count * 2)
+                input.readFully(bytes)
+                val shorts = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                val samples = FloatArray(count) { shorts.get(it) / 32_767f }
+                file.setLastModified(System.currentTimeMillis())
+                PcmAudio(samples, rate)
+            }
+        } catch (_: Exception) {
+            file.delete()
+            null
+        }
+    }
+
+    fun write(key: String, audio: PcmAudio) {
+        if (audio.samples.isEmpty() || audio.samples.size > MAX_SAMPLES) return
+        dir.mkdirs()
+        val target = file(key)
+        val temp = File(dir, "$key.tmp")
+        val buffer = ByteBuffer.allocate(audio.samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (sample in audio.samples) buffer.putShort((sample.coerceIn(-1f, 1f) * 32_767f).toInt().toShort())
+        DataOutputStream(temp.outputStream().buffered()).use { output ->
+            output.writeInt(MAGIC)
+            output.writeInt(audio.sampleRate)
+            output.writeInt(audio.samples.size)
+            output.write(buffer.array())
+        }
+        if (!temp.renameTo(target)) temp.delete()
+    }
+
+    fun sizeBytes(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
+
+    fun clear() {
+        dir.listFiles()?.forEach { it.delete() }
+    }
+
+    /** Remove the least recently used files until the cache fits. */
+    fun trim() {
+        val files = dir.listFiles()?.filter { it.isFile } ?: return
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return
+        for (file in files.sortedBy { it.lastModified() }) {
+            if (total <= maxBytes) break
+            total -= file.length()
+            file.delete()
+        }
+    }
+
+    companion object {
+        private const val MAGIC = 0x4B4F4B31 // "KOK1"
+        private const val MAX_SAMPLES = 24_000 * 120
+        const val DEFAULT_MAX_BYTES = 2L * 1024 * 1024 * 1024
+        const val DIRECTORY = "tts/audio"
+    }
+}

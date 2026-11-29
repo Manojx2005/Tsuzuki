@@ -147,6 +147,7 @@ internal class NovelDownloadEngine(
     /** Queues the chapter for translation when auto-translate of downloads is on. */
     fun onDownloaded(manga: Manga?, chapter: Chapter?) {
         if (manga == null || chapter == null) return
+        eu.kanade.tachiyomi.tsuzuki.tts.prepareKokoroAfterDownload(context, manga.id, chapter.id)
         if (!translationPreferences.translationEnabled().get()) return
         if (!translationPreferences.autoTranslateDownloads().get()) return
         translationService.enqueue(manga = manga, chapter = chapter, priority = TranslationService.PRIORITY_LOW)
