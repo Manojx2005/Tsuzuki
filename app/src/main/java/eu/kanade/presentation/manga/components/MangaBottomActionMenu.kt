@@ -215,7 +215,7 @@ fun MangaBottomActionMenu(
                 }
                 // Overflow menu with additional actions
                 if (onDeleteRangeClicked != null || onDeleteTranslationClicked != null || onTranslateClicked != null ||
-                    onRetranslateClicked != null
+                    onRetranslateClicked != null || onPrepareAudioClicked != null
                 ) {
                     var overflowMenuOpen by remember { mutableStateOf(false) }
                     Button(
@@ -263,6 +263,15 @@ fun MangaBottomActionMenu(
                                     onClick = {
                                         overflowMenuOpen = false
                                         onRetranslateClicked()
+                                    },
+                                )
+                            }
+                            if (onPrepareAudioClicked != null) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(MR.strings.tsz_kokoro_prepare_selected)) },
+                                    onClick = {
+                                        overflowMenuOpen = false
+                                        onPrepareAudioClicked()
                                     },
                                 )
                             }

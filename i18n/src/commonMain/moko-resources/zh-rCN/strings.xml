@@ -1719,4 +1719,22 @@
     <string name="tsz_a11y_current_step">当前步骤</string>
     <string name="tsz_reverse_chapter_list">倒转章节列表</string>
     <string name="tsz_reverse_chapter_list_summary">将从此来源获取的章节顺序倒转</string>
+    <string name="tsz_kokoro_prepare_running">正在准备朗读音频</string>
+    <string name="tsz_kokoro_prepare">准备音频</string>
+    <string name="tsz_kokoro_prepare_ahead">提前生成本章和后续章节的音频，播放时无需等待</string>
+    <string name="tsz_kokoro_prepare_progress">已提前 %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_queued">正在后台准备音频</string>
+    <string name="tsz_kokoro_prepare_selected">准备朗读音频</string>
+    <string name="tsz_kokoro_prepare_downloads">为下载的章节准备音频</string>
+    <string name="tsz_kokoro_prepare_downloads_summary">章节下载后生成 Kokoro 音频，播放时无需等待</string>
+    <string name="tsz_kokoro_voice">Kokoro 声音</string>
+    <string name="tsz_kokoro_voice_0">Maple（美国）</string>
+    <string name="tsz_kokoro_voice_1">Sol（美国）</string>
+    <string name="tsz_kokoro_voice_2">Vale（英国）</string>
+    <string name="tsz_kokoro_saved_audio">已保存的音频</string>
+    <string name="tsz_kokoro_saved_audio_summary">%s · 点按删除</string>
+    <string name="tsz_kokoro_saved_audio_deleted">已删除保存的音频</string>
+    <string name="tsz_kokoro_prepare_listening">收听时提前准备</string>
+    <string name="tsz_kokoro_prepare_listening_summary">开始朗读后立即生成后续章节的音频，播放时无需等待</string>
+    <string name="tsz_kokoro_chapters_ahead">提前准备的章节数</string>
 </resources>

@@ -179,8 +179,11 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         private const val KEY_IDS = "ids"
         private const val KEY_LABELS = "labels"
 
-        /** The chapter auto-prepare last queued from, so playback that restarts does not queue it again. */
-        @Volatile private var lastAuto: Pair<Long, Long>? = null
+        /**
+         * What auto-prepare last queued (book, chapter, speed, voice), so playback that restarts does not queue it
+         * again, while a new speed or voice (saved audio is per speed and voice) prepares the chapters again.
+         */
+        @Volatile private var lastAuto: String? = null
 
         /** Queue [chapterIds] of [mangaId] after anything already being prepared. */
         fun enqueue(context: Context, mangaId: Long, chapterIds: List<Long>) {
@@ -201,7 +204,8 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         suspend fun autoPrepare(context: Context, mangaId: Long, chapterId: Long) {
             if (!kokoroPrepareWhileListeningPreference().get() || !neuralTtsDebugPreference().get()) return
             if (!KokoroPack(context).isInstalled()) return
-            val key = mangaId to chapterId
+            val speed = Injekt.get<ReaderPreferences>().novelTtsSpeed.get()
+            val key = "$mangaId|$chapterId|$speed|${kokoroSpeakerPreference().get()}"
             if (lastAuto == key) return
             lastAuto = key
             enqueueFrom(context, mangaId, chapterId)

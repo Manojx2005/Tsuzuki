@@ -201,6 +201,16 @@ internal fun kokoroSpokenText(text: String, words: Set<String>): String =
         word.substring(0, head.length) + " " + word.substring(head.length)
     }
 
+private val LEARNABLE = Regex("[a-z][a-z']*")
+
+/** Words of [text] Kokoro cannot say yet but could learn (plain letters; numbers and addresses are handled apart). */
+internal fun kokoroUnknownWords(text: String, words: Set<String>): List<String> {
+    val normalized = kokoroModelText(text).lowercase(Locale.US)
+    if (normalized.any { it.code > 127 } || UNSUPPORTED_TEXT.containsMatchIn(normalized)) return emptyList()
+    return kokoroSpokenText(text, words).lowercase(Locale.US).split(BOUNDARIES)
+        .filter { it.isNotBlank() && it !in words && LEARNABLE.matches(it) }
+}
+
 /** Match the pinned runtime's ASCII space/punctuation boundaries; unsupported text goes to the phone voice. */
 internal inline fun isKokoroTextCovered(text: String, vocabulary: () -> Set<String>): Boolean {
     val normalized = kokoroModelText(text).lowercase(Locale.US)

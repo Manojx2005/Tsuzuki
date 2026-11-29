@@ -1716,4 +1716,22 @@
     <string name="tsz_a11y_current_step">Etapa atual</string>
     <string name="tsz_reverse_chapter_list">Inverter lista de capítulos</string>
     <string name="tsz_reverse_chapter_list_summary">Inverte a ordem dos capítulos obtidos desta fonte</string>
+    <string name="tsz_kokoro_prepare_running">Preparando o áudio de leitura</string>
+    <string name="tsz_kokoro_prepare">Preparar áudio</string>
+    <string name="tsz_kokoro_prepare_ahead">Preparar o áudio deste capítulo e dos próximos para tocar sem espera</string>
+    <string name="tsz_kokoro_prepare_progress">Adiantado %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_queued">Preparando o áudio em segundo plano</string>
+    <string name="tsz_kokoro_prepare_selected">Preparar áudio de leitura</string>
+    <string name="tsz_kokoro_prepare_downloads">Preparar áudio dos downloads</string>
+    <string name="tsz_kokoro_prepare_downloads_summary">Criar o áudio Kokoro de cada capítulo após o download, para tocar sem espera</string>
+    <string name="tsz_kokoro_voice">Voz do Kokoro</string>
+    <string name="tsz_kokoro_voice_0">Maple (EUA)</string>
+    <string name="tsz_kokoro_voice_1">Sol (EUA)</string>
+    <string name="tsz_kokoro_voice_2">Vale (Reino Unido)</string>
+    <string name="tsz_kokoro_saved_audio">Áudio salvo</string>
+    <string name="tsz_kokoro_saved_audio_summary">%s · toque para apagar</string>
+    <string name="tsz_kokoro_saved_audio_deleted">Áudio salvo apagado</string>
+    <string name="tsz_kokoro_prepare_listening">Preparar com antecedência ao ouvir</string>
+    <string name="tsz_kokoro_prepare_listening_summary">Criar o áudio dos próximos capítulos assim que a leitura começar, para tocar sem espera</string>
+    <string name="tsz_kokoro_chapters_ahead">Capítulos adiantados</string>
 </resources>

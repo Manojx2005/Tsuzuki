@@ -1718,4 +1718,22 @@
     <string name="tsz_a11y_current_step">현재 단계</string>
     <string name="tsz_reverse_chapter_list">챕터 목록 뒤집기</string>
     <string name="tsz_reverse_chapter_list_summary">이 소스에서 가져온 챕터의 순서를 뒤집습니다</string>
+    <string name="tsz_kokoro_prepare_running">읽어주기 오디오 준비 중</string>
+    <string name="tsz_kokoro_prepare">오디오 준비</string>
+    <string name="tsz_kokoro_prepare_ahead">이 장과 다음 장의 오디오를 미리 만들어 기다림 없이 재생합니다</string>
+    <string name="tsz_kokoro_prepare_progress">미리 %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_queued">백그라운드에서 오디오를 준비하는 중</string>
+    <string name="tsz_kokoro_prepare_selected">읽어주기 오디오 준비</string>
+    <string name="tsz_kokoro_prepare_downloads">다운로드한 장의 오디오 준비</string>
+    <string name="tsz_kokoro_prepare_downloads_summary">장을 다운로드한 뒤 Kokoro 오디오를 만들어 기다림 없이 재생합니다</string>
+    <string name="tsz_kokoro_voice">Kokoro 목소리</string>
+    <string name="tsz_kokoro_voice_0">Maple (미국)</string>
+    <string name="tsz_kokoro_voice_1">Sol (미국)</string>
+    <string name="tsz_kokoro_voice_2">Vale (영국)</string>
+    <string name="tsz_kokoro_saved_audio">저장된 오디오</string>
+    <string name="tsz_kokoro_saved_audio_summary">%s · 탭하여 삭제</string>
+    <string name="tsz_kokoro_saved_audio_deleted">저장된 오디오를 삭제했습니다</string>
+    <string name="tsz_kokoro_prepare_listening">듣는 동안 미리 준비</string>
+    <string name="tsz_kokoro_prepare_listening_summary">읽어주기를 시작하면 바로 다음 장의 오디오를 만들어 기다림 없이 재생합니다</string>
+    <string name="tsz_kokoro_chapters_ahead">미리 준비할 장 수</string>
 </resources>

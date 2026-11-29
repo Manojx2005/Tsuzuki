@@ -54,6 +54,15 @@ class KokoroTtsService : Service() {
     private val engines by lazy { arrayOfNulls<OfflineTts>(pool.size) }
     private val vocabularyLock = Mutex()
     private var vocabulary: Set<String>? = null
+
+    /** Pack words plus [KokoroLexiconExtras] entries learned for this device (names, word forms). */
+    private var allWords: Set<String>? = null
+    private val extraLexicon by lazy { File(filesDir, "tts/kokoro-extra-lexicon.txt") }
+    private var packLexicon: Map<String, String>? = null
+
+    /** Bumped when the extra lexicon grows; an engine built with an older one is rebuilt before its next sentence. */
+    @Volatile private var lexiconVersion = 0
+    private val engineVersions by lazy { IntArray(pool.size) }
     private val audioCache by lazy { KokoroAudioCache(File(filesDir, KokoroAudioCache.DIRECTORY)) }
 
     private var playback: Job? = null
@@ -154,6 +163,7 @@ class KokoroTtsService : Service() {
         playback = scope.launch {
             try {
                 val chunks = readChunks(input)
+                learn(chunks)
                 playNeuralChunks(
                     chunks = chunks,
                     firstIndex = first,
@@ -221,6 +231,7 @@ class KokoroTtsService : Service() {
         renders[id] = scope.launch {
             val ok = try {
                 val chunks = readChunks(input)
+                learn(chunks)
                 val words = words()
                 val pieces = chunks.filter { isKokoroTextCovered(it) { words } }.flatMap { neuralPieces(it) }
                 val total = pieces.size
@@ -282,9 +293,48 @@ class KokoroTtsService : Service() {
         false
     }
 
-    /** The pack's words, verified once. A numbered heading can go to the phone voice before any model loads. */
+    /** The pack's words (verified once) and learned extras. A heading can go to the phone voice before any model loads. */
     private suspend fun words(): Set<String> = vocabularyLock.withLock {
-        vocabulary ?: KokoroPack(this).verify().also { vocabulary = it }
+        allWords ?: run {
+            val base = vocabulary ?: KokoroPack(this).verify().also { vocabulary = it }
+            val extras = withContext(Dispatchers.IO) {
+                if (extraLexicon.isFile) extraLexicon.readLines().mapNotNull { it.substringBefore(' ').ifBlank { null } } else emptyList()
+            }
+            (base + extras).also { allWords = it }
+        }
+    }
+
+    /**
+     * Give Kokoro a pronunciation for every word in [texts] it does not know yet (see [KokoroLexiconExtras]), so
+     * those sentences stay in the Kokoro voice. New words rebuild the engines once (about 2 s), so this runs before
+     * a chapter plays or while it is prepared, not mid-chapter.
+     */
+    private suspend fun learn(texts: List<String>) = withContext(Dispatchers.IO) {
+        val known = words()
+        val unknown = texts.asSequence().flatMap { kokoroUnknownWords(it, known) }.distinct().take(2_000).toList()
+        if (unknown.isEmpty()) return@withContext
+        val lexicon = packLexicon ?: File(KokoroPack(this@KokoroTtsService).directory, "lexicon-us-en.txt")
+            .useLines { lines ->
+                lines.mapNotNull { line ->
+                    val space = line.indexOf(' ')
+                    if (space > 0) line.substring(0, space) to line.substring(space + 1) else null
+                }.toMap()
+            }.also { packLexicon = it }
+        val entries = unknown.mapNotNull { word -> KokoroLexiconExtras.entry(word) { lexicon[it] } }
+        if (entries.isEmpty()) return@withContext
+        val added = vocabularyLock.withLock {
+            // Playback and preparation can learn the same chapter at once: write each word once.
+            val fresh = entries.filter { it.substringBefore(' ') !in (allWords ?: emptySet()) }
+            if (fresh.isNotEmpty()) {
+                extraLexicon.parentFile?.mkdirs()
+                extraLexicon.appendText(fresh.joinToString(separator = NEWLINE, postfix = NEWLINE))
+                allWords = (allWords ?: emptySet()) + fresh.map { it.substringBefore(' ') }
+                lexiconVersion++
+            }
+            fresh
+        }
+        if (added.isEmpty()) return@withContext
+        logcat(LogPriority.INFO) { "Kokoro: learned ${added.size} words, e.g. ${added.take(3)}" }
     }
 
     private suspend fun isCovered(text: String): Boolean = withContext(Dispatchers.Default) {
@@ -309,7 +359,15 @@ class KokoroTtsService : Service() {
             val live = priority == PriorityPool.LISTENING
             if (live) listening.incrementAndGet()
             try { pool.use(priority) { slot ->
-                val engine = engines[slot] ?: createKokoro(slot).also { engines[slot] = it }
+                val version = lexiconVersion
+                if (engines[slot] != null && engineVersions[slot] != version) {
+                    engines[slot]?.release()
+                    engines[slot] = null
+                }
+                val engine = engines[slot] ?: createKokoro(slot).also {
+                    engines[slot] = it
+                    engineVersions[slot] = version
+                }
                 val started = SystemClock.elapsedRealtime()
                 val result = engine.generateWithCallback(
                     text = kokoroSpokenText(text, words),
@@ -394,7 +452,8 @@ class KokoroTtsService : Service() {
                         model = packFile("model.int8.onnx"),
                         voices = packFile("voices.bin"),
                         tokens = packFile("tokens.txt"),
-                        lexicon = packFile("lexicon-us-en.txt"),
+                        lexicon = packFile("lexicon-us-en.txt") +
+                            if (extraLexicon.isFile && extraLexicon.length() > 0L) ",${extraLexicon.absolutePath}" else "",
                     ),
                     numThreads = 2,
                 ),
@@ -407,6 +466,8 @@ class KokoroTtsService : Service() {
         return loaded
     }
 }
+
+private const val NEWLINE = "\n"
 
 /** Preparation waits this long after playback starts, so the listener's read-ahead fills first. */
 private const val PLAYBACK_WARM_UP_MS = 20_000L
