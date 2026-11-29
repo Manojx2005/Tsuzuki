@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,7 +47,9 @@ internal data class ContinueAnime(val anime: Anime, val episode: Episode, val fr
 
 /** The first episode to start in playback order, skipping watched ones and excluded subtitle groups. */
 internal fun firstUnwatchedEpisode(episodes: List<Episode>, excluded: Set<String>): Episode? =
-    episodes.sortedWith(animeEpisodeNumberOrder).firstOrNull { !it.seen && !it.scanlator.isExcludedAnimeGroup(excluded) }
+    episodes.sortedWith(animeEpisodeNumberOrder).firstOrNull {
+        !it.seen && !it.scanlator.isExcludedAnimeGroup(excluded)
+    }
 
 internal data class AnimeEpisodes(
     val items: List<Episode>,
@@ -130,9 +133,9 @@ internal class AnimeLibraryStore(
             rows.mapNotNull { (entry, visible) -> entry.takeIf { visible } }
         }
 
-    fun observeShelves() = shelves.subscribeAll()
+    fun observeShelves() = shelves.subscribeAll().flowOn(Dispatchers.IO)
 
-    fun observeSeasons(parentId: Long) = anime.subscribeSeasons(parentId)
+    fun observeSeasons(parentId: Long) = anime.subscribeSeasons(parentId).flowOn(Dispatchers.IO)
 
     /** The library as shown: the user's edited details applied (AP7-EDIT). Never save these entries. */
     fun observeLibrary() = combine(anime.subscribeLibrary(), shelves.subscribeMemberships()) { items, memberships ->
@@ -204,7 +207,7 @@ internal class AnimeLibraryStore(
                 .distinctBy { it.lowercase(Locale.ROOT) }
                 .sortedWith(String.CASE_INSENSITIVE_ORDER)
             AnimeEpisodes(visible, chooseAnimeEpisode(visible, history.latestInProgressEpisodeId(animeId)), groups)
-        }
+        }.flowOn(Dispatchers.IO)
 
     suspend fun getShelves() = shelves.awaitAll()
     suspend fun shelfIds(animeId: Long) = shelves.awaitByAnimeId(animeId).mapTo(mutableSetOf(), AnimeCategory::id)

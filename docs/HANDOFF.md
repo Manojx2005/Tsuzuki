@@ -99,7 +99,7 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
 
 ### Anime details scrolling and player skip controls (owner 2026-11-29)
 
-**review** on `.worktrees/anime-library-player-fix`, branch `tsuzuki/anime-library-player-fix`, commit `2ba339533`. The owner reported that vertical scrolling briefly stalls after opening a saved anime from Library while Back still responds.
+**done (Claude review, 2026-11-29)** — `tsuzuki/anime-library-player-fix` (`2ba339533`) merged into `main` after 0.2.5 shipped without it (owner: "The anime player fixes were not in the current release"). Not released yet. The owner reported that vertical scrolling briefly stalls after opening a saved anime from Library while Back still responds.
 
 - `AnimeLibraryStore.kt` moves episode and season queries, resume calculation and shelf observation to IO. `AnimeDetailsScreenModel.kt` moves the initial cached lookup and refresh database work off the UI thread.
 - `AnimePlayerContent.kt` and `AnimePlayerOverlays.kt` show manual ±85-second seek buttons with the playback controls. Contextual AniSkip follows the active segment.

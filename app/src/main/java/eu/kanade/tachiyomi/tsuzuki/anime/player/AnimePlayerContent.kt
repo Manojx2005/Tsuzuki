@@ -308,7 +308,7 @@ internal fun AnimePlayerContent(
             }
         }
         if (!locked && sheet == null && !covered && !state.loading && !state.failed && state.nextIn == null &&
-            state.duration > 0
+            state.duration > 0 && (showControls || state.activeAniSkip != null)
         ) {
             AnimeSkipCluster(
                 state = state,
