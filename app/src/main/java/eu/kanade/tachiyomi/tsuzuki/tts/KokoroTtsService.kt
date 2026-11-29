@@ -64,6 +64,9 @@ class KokoroTtsService : Service() {
     /** Listening syntheses waiting for or holding an engine; preparation only starts a sentence when this is 0. */
     private val listening = java.util.concurrent.atomic.AtomicInteger()
 
+    /** When the latest playback request started: preparation keeps clear while its read-ahead fills. */
+    @Volatile private var playbackStartedAt = 0L
+
     /**
      * Audio being prepared for the next request's first piece while the phone voice speaks a chunk Kokoro can't
      * say (keyed by voice, speed and text). Kept for the matching continuation, cancelled on STOP, unbind or another
@@ -145,6 +148,7 @@ class KokoroTtsService : Service() {
         request = id
         client = receiver
         val requestedAt = SystemClock.elapsedRealtime()
+        playbackStartedAt = requestedAt
         var firstAudioLogged = false
         var lastAudioEnd = 0L
         playback = scope.launch {
@@ -226,7 +230,13 @@ class KokoroTtsService : Service() {
                     val key = cacheKey(piece, voice)
                     if (!withContext(Dispatchers.IO) { audioCache.contains(key) }) {
                         // A sentence cannot be interrupted once started, so it waits until playback is ahead.
-                        while (listening.get() > 0) delay(100)
+                        while (
+                            listening.get() > 0 ||
+                            playback?.isActive == true &&
+                            SystemClock.elapsedRealtime() - playbackStartedAt < PLAYBACK_WARM_UP_MS
+                        ) {
+                            delay(100)
+                        }
                         synthesize(piece, voice, PriorityPool.PREPARING)
                     }
                     done++
@@ -278,7 +288,12 @@ class KokoroTtsService : Service() {
     }
 
     private suspend fun isCovered(text: String): Boolean = withContext(Dispatchers.Default) {
-        isKokoroTextCovered(text) { words() }
+        isKokoroTextCovered(text) { words() }.also { covered ->
+            if (!covered) {
+                val missing = vocabulary?.let { kokoroMissingWords(text, it).distinct().take(6) }
+                logcat(LogPriority.INFO) { "Kokoro: phone voice for a line; missing words $missing" }
+            }
+        }
     }
 
     private fun cacheKey(text: String, voice: Voice) = audioCache.key(KokoroPack.NAME, voice.speaker, voice.speed, text)
@@ -297,7 +312,7 @@ class KokoroTtsService : Service() {
                 val engine = engines[slot] ?: createKokoro(slot).also { engines[slot] = it }
                 val started = SystemClock.elapsedRealtime()
                 val result = engine.generateWithCallback(
-                    text = kokoroModelText(text),
+                    text = kokoroSpokenText(text, words),
                     sid = voice.speaker,
                     speed = voice.speed,
                     callback = KokoroProgressCallback { synthesis.isActive },
@@ -392,6 +407,9 @@ class KokoroTtsService : Service() {
         return loaded
     }
 }
+
+/** Preparation waits this long after playback starts, so the listener's read-ahead fills first. */
+private const val PLAYBACK_WARM_UP_MS = 20_000L
 
 private suspend fun playAudio(audio: PcmAudio) = withContext(Dispatchers.IO) {
     val samples = audio.samples

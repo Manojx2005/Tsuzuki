@@ -13,13 +13,36 @@ internal class ChunkPlan(
 )
 
 internal object TtsChunker {
+    /** [paragraph] cut after each sentence ([splitFirstSentence], the same rule Kokoro's pieces use). */
+    private fun sentences(paragraph: String): List<String> {
+        val out = mutableListOf<String>()
+        var rest = paragraph
+        while (true) {
+            val (sentence, remainder) = splitFirstSentence(rest) ?: break
+            out += sentence
+            rest = remainder
+        }
+        if (rest.isNotBlank()) out += rest
+        return out
+    }
+
     /** Cut [text] for the neural worker, or for the phone engine whose limit is [phoneMaxLength]. */
     fun plan(text: String, forNeural: Boolean, phoneMaxLength: Int): ChunkPlan {
         val maxLength = if (forNeural) NeuralTtsProtocol.CHUNK_LENGTH else phoneMaxLength.takeIf { it > 0 } ?: 4000
         val paragraphs = TtsTextUtils.newlineParagraphBounds(text).map { (start, end) -> text.substring(start, end) }
         val paragraphIndexes = mutableListOf<Int>()
 
-        val chunks = if (paragraphs.size > 1) {
+        val chunks = if (forNeural) {
+            // One sentence per chunk: a sentence Kokoro cannot say goes to the phone voice alone, not its paragraph.
+            val source = paragraphs.ifEmpty { listOf(text) }
+            source.flatMapIndexed { paragraphIndex, para ->
+                val c = sentences(para).flatMap {
+                    if (it.length <= maxLength) listOf(it) else TtsTextUtils.splitTextForTts(it, maxLength, false)
+                }
+                repeat(c.size) { paragraphIndexes.add(paragraphIndex) }
+                c
+            }
+        } else if (paragraphs.size > 1) {
             paragraphs.flatMapIndexed { paragraphIndex, para ->
                 val c = if (para.length <= maxLength) {
                     listOf(para)

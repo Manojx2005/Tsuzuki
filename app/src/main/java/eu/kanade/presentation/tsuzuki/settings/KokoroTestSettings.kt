@@ -16,7 +16,9 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPack
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPackImporter
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroAudioCache
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroChaptersAheadPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroPrepareDownloadsPreference
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroPrepareWhileListeningPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.kokoroSpeakerPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsDebugPreference
 import eu.kanade.tachiyomi.tsuzuki.tts.neuralTtsSupported
@@ -126,6 +128,17 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
                     2 to stringResource(MR.strings.tsz_kokoro_voice_2),
                 ),
                 title = stringResource(MR.strings.tsz_kokoro_voice),
+                tsuzukiPills = true,
+            )
+            items += Preference.PreferenceItem.SwitchPreference(
+                preference = remember { kokoroPrepareWhileListeningPreference() },
+                title = stringResource(MR.strings.tsz_kokoro_prepare_listening),
+                subtitle = stringResource(MR.strings.tsz_kokoro_prepare_listening_summary),
+            )
+            items += Preference.PreferenceItem.ListPreference(
+                preference = remember { kokoroChaptersAheadPreference() },
+                entries = mapOf(1 to "1", 3 to "3", 5 to "5"),
+                title = stringResource(MR.strings.tsz_kokoro_chapters_ahead),
                 tsuzukiPills = true,
             )
             items += Preference.PreferenceItem.SwitchPreference(

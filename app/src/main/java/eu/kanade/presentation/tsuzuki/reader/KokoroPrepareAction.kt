@@ -1,6 +1,7 @@
 package eu.kanade.presentation.tsuzuki.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -44,22 +45,39 @@ internal fun rememberKokoroPrepareSelected(chapters: List<Chapter>): (() -> Unit
     }
 }
 
-/** The read-aloud bar's "Prepare audio" button: null when Kokoro is off; the label while a preparation runs. */
-internal class KokoroPrepareAction(val onPrepare: (() -> Unit)?, val progressLabel: String?)
+/** One chapter in the read-aloud bar's "audio ahead" bar. */
+internal class PrepareSegment(val label: String, val fraction: Float, val playing: Boolean)
+
+/** The read-aloud bar's "Prepare audio" button (null when Kokoro is off) and its segmented progress. */
+internal class KokoroPrepareAction(
+    val onPrepare: (() -> Unit)?,
+    val progressLabel: String?,
+    val segments: List<PrepareSegment>?,
+)
 
 @Composable
-internal fun rememberKokoroPrepareAction(mangaId: Long?, chapterId: Long?): KokoroPrepareAction {
+internal fun rememberKokoroPrepareAction(mangaId: Long?, chapterId: Long?, listening: Boolean): KokoroPrepareAction {
     val context = LocalContext.current
     val kokoroOn by remember { neuralTtsDebugPreference() }.collectPreference()
     val progress by remember(context) { KokoroPrepareJob.progress(context) }.collectAsState(null)
     val scope = rememberCoroutineScope()
     val queued = stringResource(MR.strings.tsz_kokoro_prepare_queued)
-    val label = progress?.let {
-        stringResource(
-            MR.strings.tsz_kokoro_prepare_progress,
-            it.chapter.coerceAtLeast(1),
-            it.chapters.coerceAtLeast(1),
-        )
+    // Read-aloud started (or moved on to a new chapter): prepare the chapters after it in the background.
+    LaunchedEffect(listening, mangaId, chapterId, kokoroOn) {
+        if (listening && kokoroOn && mangaId != null && chapterId != null && neuralTtsSupported()) {
+            KokoroPrepareJob.autoPrepare(context, mangaId, chapterId)
+        }
+    }
+    val current = progress?.takeIf { it.chapters > 0 }
+    val label = current?.let { stringResource(MR.strings.tsz_kokoro_prepare_progress, it.ready, it.chapters) }
+    val segments = current?.let { p ->
+        p.fractions.mapIndexed { i, fraction ->
+            PrepareSegment(
+                label = p.labels.getOrNull(i)?.let { "CH $it" } ?: "${i + 1}",
+                fraction = fraction,
+                playing = p.chapterIds.getOrNull(i) == chapterId,
+            )
+        }
     }
     val onPrepare = if (neuralTtsSupported() && kokoroOn && mangaId != null && chapterId != null) {
         {
@@ -72,5 +90,5 @@ internal fun rememberKokoroPrepareAction(mangaId: Long?, chapterId: Long?): Koko
     } else {
         null
     }
-    return KokoroPrepareAction(onPrepare, label)
+    return KokoroPrepareAction(onPrepare, label, segments)
 }

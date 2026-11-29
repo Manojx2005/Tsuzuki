@@ -77,6 +77,8 @@ internal fun TsuzukiReaderListenDock(
     /** Kokoro only: make this chapter's and the next chapters' audio ahead of time. */
     onPrepareAudio: (() -> Unit)? = null,
     prepareProgress: String? = null,
+    /** The chapters being prepared (board "Audio ahead", 2026-11-29); null hides the bar. */
+    prepareSegments: List<PrepareSegment>? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
     var choosingTimer by remember { mutableStateOf(false) }
@@ -98,121 +100,125 @@ internal fun TsuzukiReaderListenDock(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
     ) {
         val phone = maxWidth < 450.dp
-        Row(
-            Modifier.fillMaxWidth().height(64.dp).clip(shape).background(tokens.readerDockFill)
-                .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(tokens.readerDockFill)
+                .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier),
         ) {
-            val close = stringResource(MR.strings.action_close)
-            if (phone && manga != null) {
-                Box(
-                    Modifier.size(48.dp).tsuzukiClickable(role = Role.Button, onClick = onClose)
-                        .semantics { contentDescription = close },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    MangaCover.Book(data = manga, modifier = Modifier.width(28.dp).height(44.dp))
-                }
-            } else {
-                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Outlined.KeyboardArrowDown, close, tint = tokens.dotOn)
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                chapterTitle?.takeIf(String::isNotBlank)?.let {
-                    Text(
-                        tsuzukiMenuLabel(it),
-                        color = tokens.dotOn,
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    tsuzukiMenuLabel(summary),
-                    color = tokens.mutedText,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (onPrepareAudio != null) {
-                IconButton(onClick = onPrepareAudio, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        Icons.Outlined.Download,
-                        stringResource(MR.strings.tsz_kokoro_prepare_ahead),
-                        tint = if (prepareProgress != null) tokens.accent else tokens.dotOn,
-                    )
-                }
-            }
-            IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Outlined.Tune, stringResource(MR.strings.tsz_tts_settings), tint = tokens.dotOn)
-            }
-            Box(
-                Modifier.height(48.dp).widthIn(max = 120.dp).tsuzukiClickable(role = Role.Button) {
-                    choosingTimer = true
-                }
-                    .semantics { contentDescription = timerDescription },
-                contentAlignment = Alignment.Center,
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(
-                    Modifier.height(32.dp).border(
-                        1.dp,
-                        if (timer ==
-                            TtsSleepTimer.Off
-                        ) {
-                            tokens.track
-                        } else {
-                            tokens.accent
-                        },
-                        CircleShape,
-                    )
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    val ink = if (timer == TtsSleepTimer.Off) tokens.dotOn else tokens.accent
-                    Icon(Icons.Outlined.Timer, null, Modifier.size(14.dp), tint = ink)
+                val close = stringResource(MR.strings.action_close)
+                if (phone && manga != null) {
+                    Box(
+                        Modifier.size(48.dp).tsuzukiClickable(role = Role.Button, onClick = onClose)
+                            .semantics { contentDescription = close },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        MangaCover.Book(data = manga, modifier = Modifier.width(28.dp).height(44.dp))
+                    }
+                } else {
+                    IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Outlined.KeyboardArrowDown, close, tint = tokens.dotOn)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    chapterTitle?.takeIf(String::isNotBlank)?.let {
+                        Text(
+                            tsuzukiMenuLabel(it),
+                            color = tokens.dotOn,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Text(
-                        tsuzukiMenuLabel(timerText),
-                        color = ink,
+                        tsuzukiMenuLabel(summary),
+                        color = tokens.mutedText,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            if (!phone) {
-                IconButton(onClick = { onStepParagraph(false) }, modifier = Modifier.size(48.dp)) {
+                if (onPrepareAudio != null) {
+                    IconButton(onClick = onPrepareAudio, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Outlined.Download,
+                            stringResource(MR.strings.tsz_kokoro_prepare_ahead),
+                            tint = if (prepareProgress != null) tokens.accent else tokens.dotOn,
+                        )
+                    }
+                }
+                IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Tune, stringResource(MR.strings.tsz_tts_settings), tint = tokens.dotOn)
+                }
+                Box(
+                    Modifier.height(48.dp).widthIn(max = 120.dp).tsuzukiClickable(role = Role.Button) {
+                        choosingTimer = true
+                    }
+                        .semantics { contentDescription = timerDescription },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        Modifier.height(32.dp).border(
+                            1.dp,
+                            if (timer ==
+                                TtsSleepTimer.Off
+                            ) {
+                                tokens.track
+                            } else {
+                                tokens.accent
+                            },
+                            CircleShape,
+                        )
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        val ink = if (timer == TtsSleepTimer.Off) tokens.dotOn else tokens.accent
+                        Icon(Icons.Outlined.Timer, null, Modifier.size(14.dp), tint = ink)
+                        Text(
+                            tsuzukiMenuLabel(timerText),
+                            color = ink,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (!phone) {
+                    IconButton(onClick = { onStepParagraph(false) }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Outlined.FastRewind,
+                            stringResource(TDMR.strings.tts_prev_paragraph),
+                            tint = tokens.dotOn,
+                        )
+                    }
+                }
+                Box(
+                    Modifier.size(48.dp).clip(CircleShape).background(tokens.accent)
+                        .tsuzukiClickable(role = Role.Button, onClick = onTogglePlayback),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val playing = state?.active == true && !state.paused
                     Icon(
-                        Icons.Outlined.FastRewind,
-                        stringResource(TDMR.strings.tts_prev_paragraph),
-                        tint = tokens.dotOn,
+                        if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        stringResource(if (playing) MR.strings.action_pause else MR.strings.tsz_widget_listening_play),
+                        tint = tokens.onAccent,
                     )
                 }
-            }
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(tokens.accent)
-                    .tsuzukiClickable(role = Role.Button, onClick = onTogglePlayback),
-                contentAlignment = Alignment.Center,
-            ) {
-                val playing = state?.active == true && !state.paused
-                Icon(
-                    if (playing) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
-                    stringResource(if (playing) MR.strings.action_pause else MR.strings.tsz_widget_listening_play),
-                    tint = tokens.onAccent,
-                )
-            }
-            if (!phone) {
-                IconButton(onClick = { onStepParagraph(true) }, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        Icons.Outlined.FastForward,
-                        stringResource(TDMR.strings.tts_next_paragraph),
-                        tint = tokens.dotOn,
-                    )
+                if (!phone) {
+                    IconButton(onClick = { onStepParagraph(true) }, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            Icons.Outlined.FastForward,
+                            stringResource(TDMR.strings.tts_next_paragraph),
+                            tint = tokens.dotOn,
+                        )
+                    }
                 }
             }
+            prepareSegments?.takeIf { it.isNotEmpty() }?.let { PrepareSegmentsBar(it) }
         }
     }
     if (choosingTimer) {
@@ -238,5 +244,37 @@ internal fun TsuzukiReaderListenDock(
                 TextButton(onClick = { choosingTimer = false }) { Text(stringResource(MR.strings.action_cancel)) }
             },
         )
+    }
+}
+
+/** Board "Audio ahead": one thin bar per queued chapter, filled by sentences saved; the playing one is outlined. */
+@Composable
+private fun PrepareSegmentsBar(segments: List<PrepareSegment>) {
+    val tokens = TsuzukiTheme.tokens
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        segments.forEach { segment ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val bar = RoundedCornerShape(2.dp)
+                Box(
+                    Modifier.fillMaxWidth().height(4.dp).clip(bar).background(tokens.track)
+                        .then(if (segment.playing) Modifier.border(1.dp, tokens.accent, bar) else Modifier),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(segment.fraction.coerceIn(0f, 1f)).height(4.dp)
+                            .background(if (segment.fraction >= 1f) tokens.dotOn else tokens.accent),
+                    )
+                }
+                Text(
+                    tsuzukiMenuLabel(segment.label),
+                    color = if (segment.playing) tokens.accent else tokens.mutedText,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

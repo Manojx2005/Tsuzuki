@@ -2098,7 +2098,7 @@
     <string name="tsz_kokoro_prepare_running">Preparing read-aloud audio</string>
     <string name="tsz_kokoro_prepare">Prepare audio</string>
     <string name="tsz_kokoro_prepare_ahead">Prepare audio for this chapter and the next 3, so they play without waiting</string>
-    <string name="tsz_kokoro_prepare_progress">Preparing %1$d / %2$d</string>
+    <string name="tsz_kokoro_prepare_progress">Ahead %1$d / %2$d</string>
     <string name="tsz_kokoro_prepare_queued">Preparing audio in the background</string>
     <string name="tsz_kokoro_prepare_selected">Prepare read-aloud audio</string>
     <string name="tsz_kokoro_prepare_downloads">Prepare audio for downloads</string>
@@ -2110,4 +2110,7 @@
     <string name="tsz_kokoro_saved_audio">Saved audio</string>
     <string name="tsz_kokoro_saved_audio_summary">%s · tap to delete</string>
     <string name="tsz_kokoro_saved_audio_deleted">Saved audio deleted</string>
+    <string name="tsz_kokoro_prepare_listening">Prepare ahead while listening</string>
+    <string name="tsz_kokoro_prepare_listening_summary">Make audio for the next chapters as soon as read-aloud starts, so they play without waiting</string>
+    <string name="tsz_kokoro_chapters_ahead">Chapters ahead</string>
 </resources>

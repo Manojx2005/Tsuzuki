@@ -49,11 +49,35 @@ internal fun prepareKokoroAfterDownload(context: Context, mangaId: Long, chapter
     KokoroPrepareJob.enqueue(context, mangaId, listOf(chapterId))
 }
 
-/** How many chapters after the current one the reader's "Prepare audio" button covers. */
-internal const val KOKORO_PREPARE_AHEAD = 3
+/** Prepare the next chapters as soon as read-aloud starts with Kokoro (on by default, owner 2026-11-29). */
+internal fun kokoroPrepareWhileListeningPreference() =
+    Injekt.get<PreferenceStore>().getBoolean("tsz_kokoro_prepare_listening", true)
 
-/** Where a chapter's prepared audio stands, for the reader button and the notification. */
-internal data class KokoroPrepareProgress(val chapter: Int, val chapters: Int, val done: Int, val total: Int)
+/** How many chapters after the current one are prepared (1, 3 or 5). */
+internal fun kokoroChaptersAheadPreference() = Injekt.get<PreferenceStore>().getInt("tsz_kokoro_chapters_ahead", 3)
+
+/** Where the prepared audio stands, for the read-aloud bar's segmented bar and the notification. */
+internal data class KokoroPrepareProgress(
+    val chapter: Int,
+    val chapters: Int,
+    val done: Int,
+    val total: Int,
+    val chapterIds: List<Long> = emptyList(),
+    val labels: List<String> = emptyList(),
+) {
+    /** 0..1 for each queued chapter: finished ones full, the current one by sentences, later ones empty. */
+    val fractions: List<Float>
+        get() = List(chapters) { i ->
+            when {
+                i < chapter - 1 -> 1f
+                i == chapter - 1 -> if (total > 0) done.toFloat() / total else 0f
+                else -> 0f
+            }
+        }
+
+    /** Chapters fully prepared. */
+    val ready: Int get() = fractions.count { it >= 1f }
+}
 
 /**
  * Makes and saves the Kokoro audio for chapters ahead of time, so they later play straight from storage with no
@@ -93,11 +117,16 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         val speed = Injekt.get<ReaderPreferences>().novelTtsSpeed.get()
         val speaker = kokoroSpeakerPreference().get().coerceIn(0, KOKORO_SPEAKERS - 1)
         val client = KokoroRenderClient(applicationContext)
+        val ids = chapters.map { it.id }
+        val labels = chapters.map { chapter ->
+            chapter.chapterNumber.takeIf { it >= 0 }
+                ?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: chapter.name
+        }
         var failed = 0
         try {
             chapters.forEachIndexed { index, chapter ->
                 val step = index + 1
-                report(KokoroPrepareProgress(step, chapters.size, 0, 0))
+                report(KokoroPrepareProgress(step, chapters.size, 0, 0, ids, labels))
                 val ok = try {
                     val text = chapterSpeechText(applicationContext, manga, chapter, source)
                     if (text.isNullOrBlank()) {
@@ -105,7 +134,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                     } else {
                         val chunks = TtsChunker.plan(text, forNeural = true, phoneMaxLength = 0).chunks
                         client.render(chunks, speed, speaker) { done, total ->
-                            report(KokoroPrepareProgress(step, chapters.size, done, total))
+                            report(KokoroPrepareProgress(step, chapters.size, done, total, ids, labels))
                         }
                     }
                 } catch (error: CancellationException) {
@@ -130,6 +159,8 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                 KEY_CHAPTER_COUNT to progress.chapters,
                 KEY_DONE to progress.done,
                 KEY_TOTAL to progress.total,
+                KEY_IDS to progress.chapterIds.toLongArray(),
+                KEY_LABELS to progress.labels.toTypedArray(),
             ),
         )
         applicationContext.notify(NOTIFICATION_ID, notification(progress))
@@ -145,6 +176,11 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         private const val KEY_DONE = "done"
         private const val KEY_TOTAL = "total"
         private const val KEY_FAILED = "failed"
+        private const val KEY_IDS = "ids"
+        private const val KEY_LABELS = "labels"
+
+        /** The chapter auto-prepare last queued from, so playback that restarts does not queue it again. */
+        @Volatile private var lastAuto: Pair<Long, Long>? = null
 
         /** Queue [chapterIds] of [mangaId] after anything already being prepared. */
         fun enqueue(context: Context, mangaId: Long, chapterIds: List<Long>) {
@@ -161,13 +197,29 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
             context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
-        /** The reader's button: [chapterId] and the [KOKORO_PREPARE_AHEAD] chapters after it, in reading order. */
+        /** Read-aloud started on [chapterId]: prepare ahead once per chapter when the setting is on. */
+        suspend fun autoPrepare(context: Context, mangaId: Long, chapterId: Long) {
+            if (!kokoroPrepareWhileListeningPreference().get() || !neuralTtsDebugPreference().get()) return
+            if (!KokoroPack(context).isInstalled()) return
+            val key = mangaId to chapterId
+            if (lastAuto == key) return
+            lastAuto = key
+            enqueueFrom(context, mangaId, chapterId)
+        }
+
+        /** The reader's button: [chapterId] and the chapters ahead of it (setting), in reading order. */
         suspend fun enqueueFrom(context: Context, mangaId: Long, chapterId: Long) {
             val manga = Injekt.get<GetManga>().await(mangaId) ?: return
             val ordered = Injekt.get<GetChaptersByMangaId>().await(mangaId, applyScanlatorFilter = true)
                 .sortedWith(getChapterSort(manga, sortDescending = false))
             val start = ordered.indexOfFirst { it.id == chapterId }.takeIf { it >= 0 } ?: return
-            enqueue(context, mangaId, ordered.drop(start).take(KOKORO_PREPARE_AHEAD + 1).map { it.id })
+            enqueue(
+                context,
+                mangaId,
+                ordered.drop(start).take(kokoroChaptersAheadPreference().get().coerceIn(1, 10) + 1).map {
+                    it.id
+                },
+            )
         }
 
         fun cancel(context: Context) {
@@ -190,6 +242,8 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                     chapters = data.getInt(KEY_CHAPTER_COUNT, 0),
                     done = data.getInt(KEY_DONE, 0),
                     total = data.getInt(KEY_TOTAL, 0),
+                    chapterIds = data.getLongArray(KEY_IDS)?.toList().orEmpty(),
+                    labels = data.getStringArray(KEY_LABELS)?.toList().orEmpty(),
                 )
             }
     }
