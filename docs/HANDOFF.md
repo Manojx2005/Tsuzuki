@@ -85,6 +85,54 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
 - Final commit passed 1,724 tests, SQLDelight migration checks, Preview and Release builds, anime ABI, 16 KB alignment and baseline profile checks (3,572 Tsuzuki rules). The first S22 run measured 13.6% slow fling frames, all in one measured fling. The repeat passed on the same commit with 22 ms open, 32 ms Back and 14/718 slow fling frames (1.9%, limit 2%). Local evidence is in `.worktrees/_evidence/watch-extras/`. The merged worktree was removed.
 - Still open for the owner: real Simkl sign-in and sync. The player warm-up and extension-local HTTP server changes below also lack a real-source device check.
 
+### Anime details scrolling and player skip controls (owner 2026-11-29)
+
+**review** on `.worktrees/anime-library-player-fix`, branch `tsuzuki/anime-library-player-fix`, commit `2ba339533`. The owner reported that vertical scrolling briefly stalls after opening a saved anime from Library while Back still responds.
+
+- `AnimeLibraryStore.kt` moves episode and season queries, resume calculation and shelf observation to IO. `AnimeDetailsScreenModel.kt` moves the initial cached lookup and refresh database work off the UI thread.
+- `AnimePlayerContent.kt` and `AnimePlayerOverlays.kt` show manual ±85-second seek buttons with the playback controls. Contextual AniSkip follows the active segment.
+- Scoped Spotless and Debug build passed. App unit tests: 1,557 passed. On the S22 Colour scratch build, a saved title scrolled 206 pixels with the refresh spinner still visible, within six seconds of opening and before the fixture returned its ten-second delayed response. Playback XML confirmed +85 hidden, visible on tap, then hidden after auto-hide. The original intermittent stall was not reproduced in the fixture, and the owner's source was not available for comparison. Evidence: `app/build/review-evidence/anime-library-player-fix/` in the card worktree. Crash buffer empty. Fixture connection removed and auto-rotation restored.
+
+### Download check popup and TTS latency (owner 2026-11-29)
+
+- **codex-working · Sol** — `f4ccab16d` on `tsuzuki/download-popup-fix` removes the startup download-index banner from MainActivity. The index and other status banners retain their existing paths. Compile and device smoke pending.
+- **done (Claude, owner 2026-11-29; owner listens with Kokoro)** — `tsuzuki/tts-latency` merged into `main` as `645de8806` (owner: "Merge into main"); follow-up `3f49f8771` on `main`. Not pushed.
+  - Owner asks (2026-11-29): "make it flawless without any wait", a button to make whole chapters' audio ahead (reader bar, chapter download, book selection), more Kokoro voices, a progress bar, auto-prepare while listening ("use claude design"), and "use kokoro throughout and only use the fallback if it is really necessary".
+  - Live playback: two Kokoro engines run side by side on devices with ≥ 6 GB (one engine is about real time on the Tab S11, rtf ≈ 0.9; 4 threads did not help), and the read-ahead holds 4 sentences. The first 6 pieces of a request start long sentences at a clause. The phone-voice hand-off keeps the audio prepared for the next line.
+  - Saved audio: every sentence is saved (`files/tts/audio`, 16-bit PCM, about 2.9 MB/min, 2 GB oldest-first limit), keyed by pack, voice, speed and text. `KokoroPrepareJob` (WorkManager, foreground notification) prepares whole chapters. Entry points: the read-aloud bar button (this chapter plus the next N), the book selection action, "Prepare audio for downloads" (`NovelDownloadEngine.onDownloaded` one-line hook), and "Prepare ahead while listening" (default on, 1 / 3 / 5 chapters, default 3). Preparation waits 20 s after playback starts and whenever a live sentence is waiting.
+  - Fewer fallbacks: Kokoro gets one sentence per chunk, so a sentence it can't say goes to the phone voice alone. Numbers are read as words (including ordinals, percent and years), regnal numbers after a name ("III" → "the third") are spelled out, and made-up compounds are split into known words ("Graycastle"). `Kokoro: phone voice for a line; missing words [...]` is logged.
+  - Voices: the pack's `voices.bin` (Kokoro v1.1) has English speakers 0–2, offered as Maple (US), Sol (US) and Vale (UK). More English or male voices need the v1.0 model as a second pack hosted on GitHub, which needs an owner decision.
+  - Design: Claude Design canvas "Tsuzuki read-aloud prepare progress" (https://claude.ai/artifact/7AV7ENSSzXfWpn7WckvFqz) has three boards: Dot and Colour bars, and Dot settings rows. The bar is built to it.
+  - Tab S11, Release That Witch (AllNovel):
+    - Live, before: silences up to 2.9 s.
+    - Live with two engines: one 192 ms pause, otherwise 0–4 ms.
+    - While preparing: maximum 1 ms.
+    - Chapter 2 after the fallback work: no phone fallbacks in 90 s, worst silence 2 ms, first audio 69 ms.
+    - Prepare bar shows CH 1–4 with "先読み n / 4".
+    - Crash buffer empty.
+  - Tests: 1,562+ unit tests passed earlier, and the TTS suites pass after each change.
+  - Not done:
+    - S22 and the owner's phone not tested.
+    - Only base and ja strings (other locales fall back to English).
+    - A paused-then-resumed chapter re-prepares only missing sentences.
+    - Translated chapters are not prepared.
+  - Owner, after the merge: "do all the undone work". Done in `3f49f8771`:
+    - Strings in all 8 locales.
+    - Prepare action in the stock selection bar.
+    - Auto-prepare runs again after a voice or speed change.
+    - Translated chapters are prepared with the reader's smart auto-translate.
+    - Kokoro learns words the pack lacks (`KokoroLexiconExtras`: endings on known words, spelling rules for names). They go to `files/tts/kokoro-extra-lexicon.txt`, which is passed as a second lexicon; engines rebuild lazily.
+    - Merged `main`: 1,575 unit tests passed, debug build passed.
+    - Colour checked on the Tab S11: the bar matches the board (CH 1–2 full, CH 3 gold and outlined, "先読み 2 / 4"); silences ≤ 4 ms.
+    - S22 set up: onboarding with the existing `Test` folder, Kokoro pack downloaded, Royal Road "Mother of Learning".
+    - S22, before learning: per-engine rtf median 1.29, silences ≤ 3 ms with two engines, but 10+ phone fallbacks ("Zorian", "cheekily", "annoyingly", "convulsed").
+    - S22, after learning: no phone-voice lines in 90 s, silences ≤ 3 ms, crash buffer empty.
+  - Still open:
+    - Owner's own phone not tested.
+    - More English or male voices need the Kokoro v1.0 pack hosted on GitHub (owner decision).
+    - Spelling-rule names are approximate.
+    - Saved audio is per speed and voice.
+
 ### Archived pre-release handoff (Claude, 2026-11-29)
 
 Owner asked (2026-11-28/29): "Release 0.2.4" → "Compare with Aniyomi first, then release" → "also check any other player code"
@@ -1605,7 +1653,7 @@ tablet and the S22** (owner 2026-11-12: anime-lane implementers may use adb; PAR
 script with what you saw at each step in Result. The review lane re-runs it on the merged branch. Aniyomi is
 Apache-2.0: adapting its code is allowed with the header line from §1.
 
-**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Claude 2026-11-28; S22 has the SM6 release build as claudeqa on wireless adb 192.168.40.243:36973, auto-rotate restored; tablet untouched)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
+**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Claude 2026-11-29; tablet has tts-latency debug build with Kokoro pack; S22 debug app at onboarding)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
 
 **Lane 1 prompt (anime):** `Read AGENTS.md, docs/HANDOFF.md and docs/ANIME_ANIYOMI_PARITY.md. You are the anime lane: finish A6.4 if it is still yours, then take the next ready card in the Batch AY order.`
 
