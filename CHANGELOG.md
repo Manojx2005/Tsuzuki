@@ -9,6 +9,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-11-29
+
+### Added
+- Read aloud (natural voice, Kokoro): More voices. Settings › Read aloud › More voices downloads 27 more English
+  voices once (about 116 MB), including male voices: 11 US female, 8 US male, 4 UK female and 4 UK male.
+  Choose any of them under Kokoro voice; the three original voices stay.
+- Read aloud: prepare audio ahead. The read-aloud bar's download button makes the audio for this chapter and the
+  next ones, and a bar under it shows how far each chapter is. Prepared chapters play straight from storage with
+  no waiting. Also from the book page (select chapters › Prepare read-aloud audio) and, if you turn it on, after
+  each chapter downloads.
+- Read aloud: Prepare ahead while listening (on by default) prepares the next 1, 3 or 5 chapters as soon as you
+  start listening. Saved audio and its size are in Settings › Read aloud, with Delete.
+
+### Changed
+- Read aloud with Kokoro no longer pauses between sentences and paragraphs: it now makes speech on two engines
+  side by side and keeps several sentences ready.
+- Kokoro now reads nearly everything itself instead of switching to the phone voice: numbers ("90%", "3rd",
+  years), names and words missing from its dictionary (it works out a pronunciation), and made-up compound
+  names. When it really cannot read something, only that sentence uses the phone voice, not the whole paragraph.
+- After the phone voice reads a line, Kokoro continues right away instead of after a pause.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
