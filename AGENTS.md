@@ -243,3 +243,5 @@ done
   (favourites; filters inside groups; presets match filters by name), `ui/browse/source/browse/BrowseSourceViewModel.kt`,
   `BrowseSourceScreen.kt` and `FilterPresetsDialog.kt` (one call each). Chips in `presentation/tsuzuki/browse/FavouritePresetChips.kt`.
   Search in long filter groups (`FilterGroupSearch.kt`): `ui/browse/source/browse/SourceFilterDialog.kt`.
+  Refresh by type (`tsuzuki/update/ExtensionTypeRefresh.kt`): `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
+  `ui/browse/extension/{ExtensionsViewModel,NovelExtensionsViewModel,ExtensionsTab,NovelExtensionsTab}.kt`.

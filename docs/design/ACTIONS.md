@@ -43,6 +43,14 @@ the others, or write down why not. No layout was changed for this card: only nam
 | Pick a preset in the list | Opens it in the filters, to change before applying | The same | Fixed (P3.3): anime applied it at once |
 | Search a long filter list | Field over a group with more than 15 filters; what is set stays in sight | The same field | Yes (P3.3) |
 
+## Extensions
+
+| Action | Books | Anime | Same? |
+|---|---|---|---|
+| Refresh | Pull down: only the open tab's type | Button in the top bar: only anime | Yes (P3.3): one type at a time. Books have no button, anime no pull |
+| Update all | Over the updates, only the open tab's type | The same | Yes |
+| Number of updates | On the Extensions segment, all of that type, also while searching | The same | Fixed (P3.3): Manga counted novels too, anime had no number |
+
 ## Kept on purpose
 
 - **Mark as unread** asks first for books and offers Undo for anime. Undo for books would lose the earlier page

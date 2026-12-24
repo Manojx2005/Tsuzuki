@@ -178,9 +178,9 @@ class NovelExtensionsViewModel(
                     val jsInstalledExt = allJsExtensions.filter { it.isInstalled && !it.hasUpdate }
                     val jsAvailableExt = allJsExtensions.filter { !it.isInstalled && it.lang in enabledLanguages }
 
-                    val updates = (_updates.filter { it.isNovel } + jsUpdates)
-                        .filter(queryFilter(searchQuery)).map(extensionMapper(downloads))
-                    updatesCount = updates.size
+                    val novelUpdates = _updates.filter { it.isNovel } + jsUpdates
+                    val updates = novelUpdates.filter(queryFilter(searchQuery)).map(extensionMapper(downloads))
+                    updatesCount = novelUpdates.size
                     if (updates.isNotEmpty()) {
                         put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
                     }
@@ -228,7 +228,7 @@ class NovelExtensionsViewModel(
                 }
         }
 
-        viewModelScope.launchIO { findAvailableExtensions() }
+        viewModelScope.launchIO { findAvailableExtensions(onlyThisType = false) }
 
         basePreferences.extensionInstaller.changes()
             .onEach { mutableState.update { state -> state.copy(installer = it) } }
@@ -327,11 +327,12 @@ class NovelExtensionsViewModel(
             .onCompletion { removeDownloadState(extension) }
             .collect()
 
-    fun findAvailableExtensions() {
+    /** Pulling to refresh asks only for this tab's type; the first load is shared with the other tab. */
+    fun findAvailableExtensions(onlyThisType: Boolean = true) {
         viewModelScope.launchIO {
             mutableState.update { it.copy(isRefreshing = true) }
 
-            extensionManager.findAvailableExtensions()
+            extensionManager.findAvailableExtensions(isNovel = true.takeIf { onlyThisType })
             jsPluginManager.refreshAvailablePlugins(forceRefresh = true)
 
             // Fake slower refresh so it doesn't seem like it's not doing anything
