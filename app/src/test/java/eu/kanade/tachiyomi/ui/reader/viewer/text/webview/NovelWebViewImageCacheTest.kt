@@ -226,4 +226,24 @@ class NovelWebViewImageCacheTest {
             assert(loadCount == 0) { "Counting loader must not be called when cache is warm" }
         }
     }
+
+    @Test
+    fun `a retry of a named chapter asks its loader again`(@TempDir tempDir: Path) {
+        var answer = byteArrayOf(1)
+        val loader = object : PageLoader() {
+            override var isLocal = true
+            override suspend fun getPages(): List<ReaderPage> = emptyList()
+            override suspend fun getPageDataStream(url: String) = ByteArrayInputStream(answer)
+        }
+        val cache = makeCache(tempDir.toFile())
+        val url = "tsundoku-novel-image://7/a%2Fb.png"
+        fun load() = cache.intercept(url, 1L, loader)!!.data.use { it.readBytes() }
+
+        assertArrayEquals(byteArrayOf(1), load())
+        answer = byteArrayOf(2)
+        assertArrayEquals(byteArrayOf(1), load())
+        cache.forget("https://example.com/7/a.png")
+        cache.forget(url)
+        assertArrayEquals(byteArrayOf(2), load())
+    }
 }

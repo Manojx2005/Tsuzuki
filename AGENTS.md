@@ -239,3 +239,6 @@ done
   `presentation/tsuzuki/settings/TsuzukiPreferenceInfo.kt`), and the app name in the requests of `data/track/`: `AnilistInterceptor.kt`,
   `KavitaApi.kt`, `KavitaInterceptor.kt`, `KitsuInterceptor.kt`, `KomgaApi.kt`, `MangaBakaApi.kt`, `MangaUpdatesInterceptor.kt`,
   `MyAnimeListInterceptor.kt`. Shikimori and Bangumi keep "Tsundoku" while they use its registered client.
+- **Novel reader (2026-12-25):** P1.5b failed pictures: `ui/reader/viewer/text/textview/{NovelImageGetter,NovelTextRenderer,NovelViewer,ChapterTextBlock}.kt`,
+  `webview/{NovelWebViewStyler,NovelWebViewDocumentBuilder,NovelWebViewViewer,NovelWebViewImageCache}.kt`. The box is drawn in
+  `tsuzuki/reader/FailedPicture.kt` and `assets/novel-reader/failed-pictures.js`; saved edits go through its `chapterHtml()`.

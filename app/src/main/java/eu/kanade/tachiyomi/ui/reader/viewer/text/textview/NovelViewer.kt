@@ -34,6 +34,7 @@ import eu.kanade.presentation.tsuzuki.reader.createNovelRecapView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
@@ -210,6 +211,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 if (e.eventTime - e.downTime >= android.view.ViewConfiguration.getLongPressTimeout()) return true
                 // The chapter-end card's buttons handle their own taps; don't also toggle the menu.
                 if (touchDownOnEndCard) return true
+                failedPictureRetryAt(loadedChapters.flatMap { it.block.chunkViews }, e.rawX, e.rawY)?.let {
+                    it.onRetry()
+                    return true
+                }
                 // Never toggle menu while text is selected
                 if (loadedChapters.any { it.block.hasSelection() }) return false
 
@@ -2038,6 +2043,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         textRenderer.render(
             block = loaded.block,
             processed = processed,
+            pageLoader = loaded.chapter.pageLoader,
             onTextSet = { onChapterTextSet(loaded) },
         )
     }

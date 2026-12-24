@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.reader
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -12,16 +14,20 @@ import android.text.style.CharacterStyle
 import android.text.style.ImageSpan
 import android.view.View.MeasureSpec
 import android.widget.TextView
+import androidx.core.content.getSystemService
 
 internal class NovelIllustration : Drawable() {
     var image: Drawable? = null
+
+    /** Set while the picture's box says it didn't load. */
+    val failure: FailedPictureDrawable? get() = image as? FailedPictureDrawable
 
     fun fitToWidth(width: Int) {
         val drawable = image ?: return
         val height = if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
             (drawable.intrinsicHeight * (width.toFloat() / drawable.intrinsicWidth)).toInt().coerceAtLeast(1)
         } else {
-            bounds.height()
+            (drawable as? FailedPictureDrawable)?.heightFor(width) ?: bounds.height()
         }
         if (drawable.bounds.width() == width && drawable.bounds.height() == height &&
             bounds.width() == width && bounds.height() == height
@@ -87,16 +93,31 @@ internal class NovelIllustrationTextView(context: Context) : TextView(context) {
         }
     }
 
+    override fun onTextContextMenuItem(id: Int): Boolean {
+        val copied = if (id == android.R.id.copy && hasSelection()) {
+            text.substring(minOf(selectionStart, selectionEnd), maxOf(selectionStart, selectionEnd))
+        } else {
+            null
+        }
+        val handled = super.onTextContextMenuItem(id)
+        // Android copies a picture as a placeholder character.
+        if (handled && copied != null && PICTURE_CHAR in copied) {
+            context.getSystemService<ClipboardManager>()
+                ?.setPrimaryClip(ClipData.newPlainText(null, copied.withoutPictures()))
+        }
+        return handled
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val availableWidth = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
-        if (availableWidth > 0 && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY &&
-            (fittedIllustrations || usesNovelReadingColumn(resources.configuration.smallestScreenWidthDp))
-        ) {
+        if (availableWidth > 0 && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+            val refit = fittedIllustrations ||
+                usesNovelReadingColumn(resources.configuration.smallestScreenWidthDp)
             val spanned = text as? Spanned
             spanned?.getSpans(0, spanned.length, ImageSpan::class.java)?.forEach { span ->
-                (span.drawable as? NovelIllustration)?.let {
+                (span.drawable as? NovelIllustration)?.takeIf { refit || it.failure != null }?.let {
                     it.fitToWidth(availableWidth)
-                    fittedIllustrations = true
+                    if (refit) fittedIllustrations = true
                 }
             }
         }

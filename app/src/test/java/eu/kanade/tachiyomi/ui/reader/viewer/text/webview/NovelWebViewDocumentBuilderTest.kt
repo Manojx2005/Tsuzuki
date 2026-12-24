@@ -185,4 +185,12 @@ class NovelWebViewDocumentBuilderTest {
             ),
         )
     }
+
+    @Test
+    fun `the failed picture script comes before the content and only when pictures are shown`() {
+        val input = minimalInput().copy(failedPicturesScript = "PICTURES")
+        val html = NovelWebViewDocumentBuilder.assemble(input)
+        assertTrue(html.indexOf("PICTURES") in 0 until html.indexOf("<body>"))
+        assertFalse(NovelWebViewDocumentBuilder.assemble(input.copy(blockMedia = true)).contains("PICTURES"))
+    }
 }
