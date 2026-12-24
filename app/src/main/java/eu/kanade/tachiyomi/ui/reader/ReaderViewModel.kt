@@ -47,8 +47,8 @@ import eu.kanade.tachiyomi.tsuzuki.NovelReadingSession
 import eu.kanade.tachiyomi.tsuzuki.download.isChapterOnDisk
 import eu.kanade.tachiyomi.tsuzuki.reader.LinkableChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelChapterLinks
-import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelJump
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLookUp
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelNextChapterWarmup
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
