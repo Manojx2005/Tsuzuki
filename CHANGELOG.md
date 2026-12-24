@@ -44,7 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   cause. Pictures that load late now appear, and pictures from other sites load more often.
 - Novel reader: paged mode no longer cuts lines or shows part of the next page. Footnote links jump inside the
   chapter, and web links open in the browser.
-- Translation: OpenAI and DeepSeek work again. A translation that stops carries on where it left off, and translating
+- Translation: OpenAI and DeepSeek now get the model name they need. A translation that stops carries on where it left off, and translating
   all downloaded chapters asks first. SYSTRAN can now be used; choosing it used to run HuggingFace.
 - Manga reader: the page you open loads first. Jumping around a chapter no longer waits for the pages you left.
 - Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates
