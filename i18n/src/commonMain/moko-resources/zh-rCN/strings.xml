@@ -1791,4 +1791,13 @@
     <string name="tsz_source_health_passive">根据此设备已发出的请求统计。</string>
     <string name="tsz_action_reload_library">重新加载书架</string>
     <string name="duplicate_find_duplicates">查找重复项</string>
+    <string name="tsz_similar_novels">相似小说</string>
+    <string name="tsz_similar_novels_summary">书库中标题相似的小说，可能是重复或相关作品。</string>
+    <string name="tsz_similar_novels_none">书库中没有标题相似的小说。</string>
+    <string name="tsz_select">选择</string>
+    <string name="tsz_library_reloading">正在重新加载书库…</string>
+    <string name="tsz_leave_source_title">离开此来源？</string>
+    <string name="tsz_leave_source_text">已加载 %d 页。返回后将从第一页重新开始。</string>
+    <string name="tsz_add_alternative_titles">添加别名</string>
+    <string name="tsz_no_novels_selected">未选择小说</string>
 </resources>

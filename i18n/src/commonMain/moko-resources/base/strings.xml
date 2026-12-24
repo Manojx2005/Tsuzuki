@@ -2166,4 +2166,13 @@
     <string name="tsz_source_health_migrate">Migrate (%1$d)</string>
     <string name="tsz_source_health_passive">Based on requests this device already made.</string>
     <string name="tsz_action_reload_library">Reload library</string>
+    <string name="tsz_similar_novels">Similar novels</string>
+    <string name="tsz_similar_novels_summary">Novels in your library with a similar title. They may be duplicates or related works.</string>
+    <string name="tsz_similar_novels_none">No novel in your library has a similar title.</string>
+    <string name="tsz_select">Select</string>
+    <string name="tsz_library_reloading">Reloading the library…</string>
+    <string name="tsz_leave_source_title">Leave this source?</string>
+    <string name="tsz_leave_source_text">%d pages are loaded. Going back starts again from the first page.</string>
+    <string name="tsz_add_alternative_titles">Add alternative titles</string>
+    <string name="tsz_no_novels_selected">No novels are selected</string>
 </resources>

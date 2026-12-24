@@ -1572,7 +1572,9 @@ class LibraryViewModel(
         if (selectedNovels.isEmpty()) {
             viewModelScope.launchIO {
                 withUIContext {
-                    snackbarHostState.showSnackbar("No novels selected for export")
+                    snackbarHostState.showSnackbar(
+                        Injekt.get<android.app.Application>().stringResource(MR.strings.tsz_no_novels_selected),
+                    )
                 }
             }
             return

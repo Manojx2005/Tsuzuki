@@ -89,6 +89,12 @@ The owner's answers, given in one go so that nothing waits overnight:
   aloud (P3.4), tracking (P3.1), updates (P3.2), Browse filters (P3.3), keyboard and mouse (P3.9), tap count and
   accessibility (P2.0, P2.8), C1; clean-up of old logs and merged worktrees; morning summary for the owner.
 
+**01:20 update.** `tsuzuki/p2.5` is merged into local `main` (`cdde1ea6a`, 2,015 tests, 0 failures), not pushed. Failing sites:
+0.2.6 cannot run plugin 2.4.0 (missing `@libs/pluginError` and parser `pause()`); already fixed by `549b4845d`. AllNovelFull and
+AllNovel (same site and template as NovelFull) checked on the S22 from list to chapter text; the owner's phone needs a newer
+app version. Small fixes (1)-(4) and five more fixed English texts are on `tsuzuki/n-flaws`; still to do there: see the build result, tests,
+phone check (filter without a match, "Similar novels" with and without results, German). Then text (5) for the menus.
+
 ### Codex queue, night of 2026-12-25
 
 Rules for all of them: own worktree and branch from `main`, one card at a time and in this order, **no behaviour change**, tests

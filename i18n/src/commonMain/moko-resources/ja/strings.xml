@@ -1048,7 +1048,7 @@
     <string name="tsz_rs_volume_keys">音量キーでスクロール</string>
     <string name="tsz_rs_swipe_chapter">スワイプで章を移動</string>
     <string name="tsz_rs_all_settings">すべての設定</string>
-    <string name="tsz_rs_page_book">作品</string>
+    <string name="tsz_rs_page_book">本</string>
     <string name="tsz_rs_page_paper">紙</string>
     <string name="tsz_rs_page_sepia">セピア</string>
     <string name="tsz_rs_page_sage">セージ</string>
@@ -2006,4 +2006,13 @@
     <string name="tsz_source_health_migrate">移行（%1$d）</string>
     <string name="tsz_source_health_passive">この端末が既に行った通信をもとに表示しています。</string>
     <string name="tsz_action_reload_library">ライブラリを再読み込み</string>
+    <string name="tsz_similar_novels">似ている小説</string>
+    <string name="tsz_similar_novels_summary">ライブラリ内のタイトルが似ている小説です。重複や関連作品の可能性があります。</string>
+    <string name="tsz_similar_novels_none">ライブラリに似たタイトルの小説はありません。</string>
+    <string name="tsz_select">選択</string>
+    <string name="tsz_library_reloading">ライブラリを再読み込みしています…</string>
+    <string name="tsz_leave_source_title">このソースを離れますか？</string>
+    <string name="tsz_leave_source_text">%dページ読み込み済みです。戻ると最初のページからやり直しになります。</string>
+    <string name="tsz_add_alternative_titles">別名を追加</string>
+    <string name="tsz_no_novels_selected">小説が選択されていません</string>
 </resources>

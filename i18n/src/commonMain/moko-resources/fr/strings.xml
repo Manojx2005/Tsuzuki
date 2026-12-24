@@ -1784,4 +1784,13 @@
     <string name="tsz_source_health_passive">D’après les requêtes déjà effectuées par cet appareil.</string>
     <string name="tsz_action_reload_library">Recharger la bibliothèque</string>
     <string name="duplicate_find_duplicates">Rechercher les doublons</string>
+    <string name="tsz_similar_novels">Romans similaires</string>
+    <string name="tsz_similar_novels_summary">Romans de votre bibliothèque au titre similaire. Il peut s\'agir de doublons ou d\'œuvres liées.</string>
+    <string name="tsz_similar_novels_none">Aucun roman de votre bibliothèque n\'a un titre similaire.</string>
+    <string name="tsz_select">Sélectionner</string>
+    <string name="tsz_library_reloading">Rechargement de la bibliothèque…</string>
+    <string name="tsz_leave_source_title">Quitter cette source ?</string>
+    <string name="tsz_leave_source_text">%d pages sont chargées. En revenant, vous repartirez de la première page.</string>
+    <string name="tsz_add_alternative_titles">Ajouter des titres alternatifs</string>
+    <string name="tsz_no_novels_selected">Aucun roman sélectionné</string>
 </resources>

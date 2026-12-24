@@ -446,7 +446,7 @@ fun SimilarNovelsDialog(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
         ) {
             Text(
-                text = "Similar Novels",
+                text = stringResource(MR.strings.tsz_similar_novels),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier
                     .then(horizontalPaddingModifier)
@@ -454,7 +454,13 @@ fun SimilarNovelsDialog(
             )
 
             Text(
-                text = "These novels have similar titles and might be duplicates or related works.",
+                text = stringResource(
+                    if (similarNovels.isEmpty()) {
+                        MR.strings.tsz_similar_novels_none
+                    } else {
+                        MR.strings.tsz_similar_novels_summary
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.then(horizontalPaddingModifier),
             )
