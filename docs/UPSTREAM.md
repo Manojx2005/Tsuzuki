@@ -439,3 +439,22 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 |---|---|
 | `e973d060d` | Adapted (P3.6). Stored chapters are not rewritten: a missing name counts as empty in the queries and in `42.sqm`, because backups and imports keep writing missing names. The choice is left out of books without any group. |
 | `9668cbaf6` | Adapted (P3.9): same step per notch and easing, for our View based readers. The long strip also zooms at the pointer, not at the middle. |
+| `2cf5477dd` | Not built (P3.6b): no extension can hand the app a chapter picture today, see below. |
+
+**Chapter pictures (P3.6b), what is missing.** Checked 2026-12-25 in the public source code, not in published APKs:
+
+- Keiyoushi's extensions still say 1.6, which we load. Their shared code (`keiyoushi/source/internal/AppSupport.kt`) asks the
+  app for each 1.7 member separately. It hands over a chapter picture only if our `SChapter` has `getThumbnail`. It has not.
+- LNReader's `ChapterItem` has no picture field, and no key for one in `SChapter.memo` was found.
+- So neither the 1.7 loader nor the rest of `f8d0357e2` (103 files) is needed for this, and waiting for lists that say 1.7 is
+  the wrong sign to wait for.
+
+Smallest later step, which adds to the source interface and so needs the owner's yes and a run of `scripts/anime-abi/`:
+
+1. `SChapter.thumbnail`, getter and setter with default bodies as `read` has, together with the nested
+   `SChapter.Thumbnail(url: String, aspectRatio: Double)` exactly as in Mihon 1.7; `SChapterImpl` and `copyFrom` keep it. All
+   of it at once: extensions check only the getter, so half of it would crash them. No existing member changes.
+2. A nullable column on `chapters` (own migration), the chapter models, the sync and the backup field.
+3. An image fetcher that uses the source's own client and headers, then the row and the switch as drawn.
+
+Mihon shows the book's cover for a chapter without a picture; the approved board starts the text at the left instead.
