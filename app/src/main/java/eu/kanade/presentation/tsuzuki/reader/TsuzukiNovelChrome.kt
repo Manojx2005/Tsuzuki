@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NavigateBefore
 import androidx.compose.material.icons.automirrored.outlined.NavigateNext
@@ -41,8 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Slider
@@ -151,8 +154,12 @@ private fun NovelActionButton(action: NovelChromeAction, modifier: Modifier = Mo
     Column(
         modifier = modifier
             .heightIn(min = 56.dp)
-            .clip(CircleShape)
-            .background(if (action.active) tokens.tile else androidx.compose.ui.graphics.Color.Transparent)
+            // Less round than the pill behind it: a full circle cut the last letter of a long label.
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (action.active) tokens.tile else androidx.compose.ui.graphics.Color.Transparent,
+                CircleShape,
+            )
             .semantics { contentDescription = action.label }
             .combinedClickable(role = Role.Button, onClick = action.onClick, onLongClick = action.onLongClick)
             .padding(horizontal = 2.dp, vertical = 6.dp),
@@ -160,10 +167,12 @@ private fun NovelActionButton(action: NovelChromeAction, modifier: Modifier = Mo
         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
     ) {
         Icon(action.icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = color)
+        val style = MaterialTheme.typography.labelSmall
         Text(
             text = tsuzukiMenuLabel(action.shortLabel),
             modifier = Modifier.clearAndSetSemantics {},
-            style = MaterialTheme.typography.labelSmall,
+            style = style,
+            autoSize = OneLineAutoSize(oneWordMinSize(style.fontSize), style.fontSize),
             color = color,
             textAlign = TextAlign.Center,
             // One line per action: two-line labels collided with their neighbours at 360 dp (S22, 2026-11-07).

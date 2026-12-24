@@ -3595,19 +3595,23 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 logcat(LogPriority.DEBUG) { "TTS (WebView): Starting to speak ${text.length} characters" }
                 ttsController.speak(text, chapterIdx, chapterId)
 
-                // Inf-scroll TTS reads in place; the JS scroll threshold that normally kicks
-                // the prefetch may never fire. Start it when playback begins on the last loaded
-                // chapter so the next chapter is cached before onLastChunkDone hands off,
-                // instead of stalling on a cold fetch. Idempotent via the handoffState guard.
-                if (preferences.novelInfiniteScroll.get() &&
-                    handoffState.isIdle &&
-                    loadedChapters.getOrNull(currentChapterIndex + 1) == null
-                ) {
-                    scope.launch { preFetchNextChapterForTts() }
-                }
+                preFetchAfterTtsStart()
             } else {
                 logcat(LogPriority.WARN) { "TTS (WebView): No text to speak" }
             }
+        }
+    }
+
+    private fun preFetchAfterTtsStart() {
+        // Inf-scroll TTS reads in place; the JS scroll threshold that normally kicks
+        // the prefetch may never fire. Start it when playback begins on the last loaded
+        // chapter so the next chapter is cached before onLastChunkDone hands off,
+        // instead of stalling on a cold fetch. Idempotent via the handoffState guard.
+        if (preferences.novelInfiniteScroll.get() &&
+            handoffState.isIdle &&
+            loadedChapters.getOrNull(currentChapterIndex + 1) == null
+        ) {
+            scope.launch { preFetchNextChapterForTts() }
         }
     }
 
@@ -3764,6 +3768,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     ttsController.ttsViewportOffset = place.getOrElse(1) { 0 }
                     ttsController.hasViewportStartOverride = true
                     ttsController.speak(text, chapterIdx, chapterId)
+                    preFetchAfterTtsStart()
                 } else {
                     logcat(LogPriority.WARN) { "TTS (WebView): No text available for viewport start" }
                 }

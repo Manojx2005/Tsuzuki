@@ -1203,14 +1203,14 @@ class ReaderActivity : BaseActivity() {
                             when (viewer) {
                                 is NovelViewer -> {
                                     startBackgroundTtsIfEnabled()
-                                    viewer.startTts()
+                                    viewer.startTtsFromViewport()
                                     isTtsActive = true
                                     isTtsPaused = false
                                     syncBackgroundTtsState()
                                 }
                                 is NovelWebViewViewer -> {
                                     startBackgroundTtsIfEnabled()
-                                    viewer.startTts()
+                                    viewer.startTtsFromViewport()
                                     isTtsActive = true
                                     isTtsPaused = false
                                     syncBackgroundTtsState()
@@ -1253,7 +1253,7 @@ class ReaderActivity : BaseActivity() {
                                 syncBackgroundTtsState()
                             } else {
                                 startBackgroundTtsIfEnabled()
-                                viewer.startTts()
+                                viewer.startTtsFromViewport()
                                 isTtsActive = true
                                 isTtsPaused = false
                                 syncBackgroundTtsState()
@@ -1271,7 +1271,7 @@ class ReaderActivity : BaseActivity() {
                                 syncBackgroundTtsState()
                             } else {
                                 startBackgroundTtsIfEnabled()
-                                viewer.startTts()
+                                viewer.startTtsFromViewport()
                                 isTtsActive = true
                                 isTtsPaused = false
                                 syncBackgroundTtsState()

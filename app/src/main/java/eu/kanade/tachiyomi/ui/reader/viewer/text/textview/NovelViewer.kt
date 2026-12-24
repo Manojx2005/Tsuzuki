@@ -1311,6 +1311,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             chapterId = currentPage?.chapter?.chapter?.id ?: currentChapters?.currChapter?.chapter?.id,
         )
 
+        preFetchAfterTtsStart()
+    }
+
+    private fun preFetchAfterTtsStart() {
         // Inf-scroll TTS reads in place, so the scroll listener that normally kicks the
         // prefetch may never reach the load threshold (keep-in-view off, or a chapter shorter
         // than the viewport). Start the prefetch when playback begins on the last loaded
@@ -1419,6 +1423,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             chapterIndex = currentChapterIndex,
             chapterId = currentPage?.chapter?.chapter?.id ?: currentChapters?.currChapter?.chapter?.id,
         )
+        preFetchAfterTtsStart()
     }
 
     /**

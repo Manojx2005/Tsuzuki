@@ -95,6 +95,12 @@ internal fun TsuzukiReaderListenDock(
         stringResource(MR.strings.tsz_reader_listen_position, it.index + 1, it.count)
     }
     val summary = listOfNotNull(paragraph, "$rate×", prepareProgress).joinToString(" · ")
+    // On a phone the word would push the number out, and the bars below say how far the audio is.
+    val shortSummary = listOfNotNull(
+        state?.position?.let { "${it.index + 1}/${it.count}" },
+        "$rate×",
+        prepareProgress.takeIf { prepareSegments.isNullOrEmpty() },
+    ).joinToString(" · ")
     val shape = RoundedCornerShape(32.dp)
     BoxWithConstraints(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 16.dp),
@@ -136,7 +142,8 @@ internal fun TsuzukiReaderListenDock(
                         )
                     }
                     Text(
-                        tsuzukiMenuLabel(summary),
+                        tsuzukiMenuLabel(if (phone) shortSummary else summary),
+                        modifier = Modifier.semantics { contentDescription = summary },
                         color = tokens.mutedText,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
