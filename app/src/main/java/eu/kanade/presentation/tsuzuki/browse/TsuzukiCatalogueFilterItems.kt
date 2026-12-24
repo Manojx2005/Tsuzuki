@@ -147,9 +147,11 @@ internal fun TsuzukiCatalogueFilterItem(filter: Filter<*>, revision: Int, onUpda
                     ) { expanded = !expanded }
                 }
                 if (expanded) {
-                    filter.state.filterIsInstance<Filter<*>>().forEach { child ->
-                        TsuzukiCatalogueFilterItem(child, revision, onUpdate)
-                    }
+                    SearchableFilterGroup(
+                        filters = filter.state.filterIsInstance<Filter<*>>(),
+                        name = { it.name },
+                        isSet = { it.isSet() },
+                    ) { child -> TsuzukiCatalogueFilterItem(child, revision, onUpdate) }
                 }
             }
         }

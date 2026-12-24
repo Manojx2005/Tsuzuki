@@ -41,6 +41,7 @@ the others, or write down why not. No layout was changed for this card: only nam
 | Mark a filter preset as favourite | Heart in the presets list | The same list | Yes (P3.3) |
 | Use a favourite preset | Chip beside Filter, shows the results at once | Chip on a line under Popular / Latest / Search, only there while a favourite exists | Yes (P3.3). Anime has no chip line to put it in |
 | Pick a preset in the list | Opens it in the filters, to change before applying | The same | Fixed (P3.3): anime applied it at once |
+| Search a long filter list | Field over a group with more than 15 filters; what is set stays in sight | The same field | Yes (P3.3) |
 
 ## Kept on purpose
 

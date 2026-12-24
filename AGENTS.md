@@ -242,3 +242,4 @@ done
 - **P3.3 Browse (2026-12-25):** `domain/source/model/FilterPreset.kt` (`isFavorite`), `domain/source/interactor/ManageFilterPresets.kt`
   (favourites; filters inside groups; presets match filters by name), `ui/browse/source/browse/BrowseSourceViewModel.kt`,
   `BrowseSourceScreen.kt` and `FilterPresetsDialog.kt` (one call each). Chips in `presentation/tsuzuki/browse/FavouritePresetChips.kt`.
+  Search in long filter groups (`FilterGroupSearch.kt`): `ui/browse/source/browse/SourceFilterDialog.kt`.
