@@ -24,6 +24,7 @@ the others, or write down why not. No layout was changed for this card: only nam
 
 | Action | Books | Anime | Same? |
 |---|---|---|---|
+| Change category | Tap the title, or swipe sideways. While searching: one line of categories | The same | Fixed (2026-12-25): anime had no swipe, and its list was in ⋮ |
 | Search options | Icon beside the search field, only while searching | The same, with the three options its search follows (other titles, URL, regular expressions) | Fixed (P2.5): they were in the filter sheet of books, which anime did not show |
 | ⋮ | Update library, Update category, Reload library, Open random entry, mass import, Import EPUB, Find duplicates, saved filters | Update library, Update category, Open random entry | Fixed: books had no Update category, anime no icons. The rest is for files and books only |
 | Pull down | Updates the open category | The same | Yes |

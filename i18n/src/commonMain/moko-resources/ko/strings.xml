@@ -991,8 +991,6 @@
     <string name="tsz_theme_dot_sub">흑백과 하나의 빨간 강조색</string>
     <string name="tsz_settings">설정</string>
     <string name="tsz_library_all">전부</string>
-    <string name="tsz_library_novel_count">소설 %1$d권</string>
-    <string name="tsz_library_manga_count">만화 %1$d권</string>
     <string name="tsz_chapter_filter_saved">저장됨</string>
     <string name="tsz_chapter_filter_any">모두</string>
     <string name="tsz_chapter_filter_only">표시만</string>

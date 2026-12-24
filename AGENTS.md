@@ -231,3 +231,7 @@ done
   `onClickUpdateCategory` slot), `LibrarySettingsDialog.kt` (search block removed), `LibraryTab.kt`, `NovelsTab.kt` (one line
   each), `MangaToolbar.kt`, `MangaBottomActionMenu.kt` (labels). **`docs/design/ACTIONS.md` lists where each action is for
   books and anime: update it when you add or move one.**
+- **Library categories in the title (owner 2026-12-25):** `LibraryToolbar.kt` (`LibraryToolbarTitle.categories`),
+  `LibraryContent.kt` (`categoryJump`), `LibraryTab.kt`, `NovelsTab.kt`, `LibraryViewModel.kt` (totals removed),
+  `LibrarySettingsDialog.kt` (tab switches only in the stock style). Logic in `presentation/tsuzuki/library/LibraryCategoryTitle.kt`.
+  **Do not bring back a category bar.**

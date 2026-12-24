@@ -61,6 +61,7 @@ internal fun LibraryContent(
     isCategoryLoading: (Category) -> Boolean = { false },
     mixedLibrary: Boolean = false,
     animeSelection: AnimeLibrarySelection? = null,
+    categoryJump: eu.kanade.presentation.tsuzuki.library.LibraryCategoryJump? = null,
 ) {
     val selecting = selection.isNotEmpty() || animeSelection?.ids?.isNotEmpty() == true
     Column(
@@ -71,6 +72,7 @@ internal fun LibraryContent(
         ),
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
+        categoryJump?.Follow { pagerState.scrollToPage(it) }
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }

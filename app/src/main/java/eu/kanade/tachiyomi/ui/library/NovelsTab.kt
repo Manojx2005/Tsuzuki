@@ -71,6 +71,7 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -159,6 +160,12 @@ data object NovelsTab : Tab {
         } else {
             emptyList()
         }
+        val shelves = eu.kanade.presentation.tsuzuki.anime.allPageShelves(
+            state.displayedCategories,
+            state.libraryData.categories,
+            allPageAnime.isNotEmpty(),
+        )
+        val categoryJump = remember { eu.kanade.presentation.tsuzuki.library.LibraryCategoryJump() }
         val selectedAnime = allPageAnime.filter { it.id in animeSelection.ids }
         val selecting = state.selectionMode || selectedAnime.isNotEmpty()
         val clearSelection = {
@@ -203,11 +210,6 @@ data object NovelsTab : Tab {
                         if (mixedLibrary) {
                             val animeTabs = cafe.adriel.voyager.navigator.tab.LocalTabNavigator.current
                             eu.kanade.presentation.tsuzuki.library.TsuzukiMixedLibraryHeader(
-                                novelCount = state.libraryData.novelCount,
-                                mangaCount = state.libraryData.mangaCount,
-                                // Library totals, so hidden while a search narrows the grid (V8.5).
-                                showCounts = !viewModel.paginationEnabled && !state.isLoading &&
-                                    state.searchQuery.isNullOrBlank(),
                                 onFilterChanged = clearSelection,
                                 onOpenAnime = if (TsuzukiAnime.enabled) {
                                     {
@@ -224,9 +226,17 @@ data object NovelsTab : Tab {
                     },
                     hasActiveFilters = state.hasActiveFilters,
                     selectedCount = state.selection.size + selectedAnime.size,
-                    title = if (mixedLibrary) {
-                        eu.kanade.presentation.library.components.LibraryToolbarTitle(
-                            stringResource(MR.strings.label_library),
+                    title = if (tsuzuki) {
+                        eu.kanade.presentation.tsuzuki.library.libraryToolbarTitle(
+                            libraryTitle = stringResource(
+                                if (isJoined) MR.strings.label_library else TDMR.strings.label_novels,
+                            ),
+                            categories = shelves,
+                            selected = state.coercedActiveCategoryIndex,
+                            paginated = viewModel.paginationEnabled,
+                            count = { state.getItemCountForCategory(it, showAlways = true) },
+                            jump = categoryJump,
+                            firstPageExtra = allPageAnime.size,
                         )
                     } else {
                         title
@@ -353,18 +363,15 @@ data object NovelsTab : Tab {
                     LibraryContent(
                         mixedLibrary = mixedLibrary,
                         animeSelection = animeSelection.takeIf { mixedLibrary },
-                        categories = eu.kanade.presentation.tsuzuki.anime.allPageShelves(
-                            state.displayedCategories,
-                            state.libraryData.categories,
-                            allPageAnime.isNotEmpty(),
-                        ),
+                        categories = shelves,
+                        categoryJump = categoryJump,
                         searchQuery = state.searchQuery,
                         selection = state.selection,
                         contentPadding = contentPadding,
                         currentPage = state.coercedActiveCategoryIndex,
                         hasActiveFilters = state.hasActiveFilters,
                         isQueryRunning = state.isQueryRunning,
-                        showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
+                        showPageTabs = (state.showCategoryTabs && !tsuzuki) || !state.searchQuery.isNullOrEmpty(),
                         onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
                         onClickManga = { navigator.push(MangaScreen(it)) },
                         onContinueReadingClicked = { it: LibraryManga ->

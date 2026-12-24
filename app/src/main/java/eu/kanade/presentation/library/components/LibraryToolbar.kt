@@ -178,7 +178,15 @@ private fun LibraryRegularToolbar(
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
-        titleContent = {
+        titleContent = title@{
+            if (title.categories != null) {
+                eu.kanade.presentation.tsuzuki.library.TsuzukiLibraryTitle(
+                    title.text,
+                    title.numberOfManga,
+                    title.categories,
+                )
+                return@title
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Shared title: picks up the Tsuzuki display face (and stays stock in other themes).
                 eu.kanade.presentation.components.AppBarTitle(
@@ -336,4 +344,6 @@ internal fun LibrarySelectionToolbar(
 data class LibraryToolbarTitle(
     val text: String,
     val numberOfManga: Int? = null,
+    /** Tsuzuki themes: the categories the title lets you choose from. */
+    val categories: eu.kanade.presentation.tsuzuki.library.LibraryCategories? = null,
 )

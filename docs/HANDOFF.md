@@ -32,12 +32,13 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
   At most two threads build with Gradle at the same time.
 - Log entries: newest first, one short paragraph, with commit hashes and evidence paths.
 
-## Current state (2026-12-24, Claude)
+## Current state (2026-12-25, Claude)
 
 - Latest release: **0.2.6** (versionCode 32). The next one needs versionCode 33 or higher, because `main` has database
   migration 40.
 - `main` is ahead of GitHub and **not pushed**: the whole-app check, the anime gaps, Phase 1 (P1.1 to P1.8), and from
-  Phase 2 Settings, More, Source health and the smaller top on Browse and Home. No push or release until the owner asks.
+  Phase 2 Settings, More, Source health, the smaller top on Browse and Home, the Library search options, matching menus
+  for books and anime, and Library categories in the title. No push or release until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
 
 **Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free`
@@ -46,12 +47,55 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 
 | What | State |
 |---|---|
-| Rest of the plan: P1.5b, P2.0, P2.5, P2.6, P2.8, then Phase 3 | `docs/PLAN-NEXT.md`; check every layout change against "Owner 2026-12-24 (later)" below |
+| Rest of the plan: P1.5b, P2.0, P2.8, then Phase 3 | `docs/PLAN-NEXT.md`; check every layout change against "Owner 2026-12-24 (later)" below |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
 | Owner names two sites that fail today (P1.4) | waits for the owner |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
 | Four branches with work that is not in `main`: `tsuzuki/details-refresh-tracking` (no spinner while a cover refreshes), `tsuzuki/dict-hint-f` (dictionary picks its language from the selected text), `tsuzuki/tts-polish` (translated speech controls), `tsuzuki/download-popup-fix` (hides the download indexing banner) | not checked against today's code; ask the owner whether they are still wanted |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
+
+## Owner 2026-12-25, night: finish the list while they sleep
+
+The owner's answers, given in one go so that nothing waits overnight:
+
+- **Allowed without asking again (this night):** push `main` to GitHub; delete the old untracked build logs and screenshots
+  in the main folder after looking at them; remove merged worktrees without unsaved changes (branches stay).
+- **Not allowed:** publishing a release (it was offered and not chosen). Nothing goes on the owner's own phone.
+- **Bring up to date, test and merge:** `details-refresh-tracking`, `dict-hint-f`, `tts-polish`, `download-popup-fix`.
+- **Three drawings approved:** `docs/design/boards/pictures-2026-12/` (failed picture box P1.5b, chapter pictures P3.6, seek
+  preview P3.7).
+- **Sites that fail (P1.4):** AllNovelFull, NovelFull and AllNovel, on the owner's own phone with the last release (0.2.6).
+- **Merging sources:** write a plan and draw it. Build nothing yet.
+- **Codex and several Claude agents may work at the same time** (owner, later the same night). Codex takes the cards in
+  "Codex queue, night of 2026-12-25". Claude continues when its limit resets.
+
+### Codex queue, night of 2026-12-25
+
+Rules for all of them: own worktree and branch from `main`, one card at a time and in this order, **no behaviour change**, tests
+first. No adb, no push, no merge into `main`, no deleting. At most one Gradle build at a time. Commit on the card branch
+with the owner as the only author, write the result in the commit message body, then take the next card. Only
+Tsuzuki's own files; do not touch files named under "Claude works on" below.
+
+| Card | Status | What |
+|---|---|---|
+| **C5** (`tsuzuki/c5`) | `ready` | Go through the places in `tsuzuki` packages that swallow an error silently (empty `catch`, `runCatching` without a use of the failure). Log the ones that matter with the existing loggers, always rethrow `CancellationException`, and list in the commit which ones stay silent and why. No new messages on screen |
+| **C2** (`tsuzuki/c2`) | `ready` | Split `TsuzukiHomeScreen.kt` into section files in the same package. The Home layout must stay exactly as it is |
+| **C6** (`tsuzuki/c6`) | `ready` | One shared, tested set of rules where books and anime do the same: shelf include/exclude, what may be deleted automatically, next unread or unwatched. First write tests for today's behaviour of both, then share only what is really the same |
+
+**Claude works on** (Codex: keep out): the Library, chapter and episode lists, the novel reader and read-aloud, the anime player
+and `AnimeDetailsScreen.kt`, Browse and its filters, trackers and update jobs, all `strings.xml`, `docs/`.
+
+## Owner 2026-12-25: Library categories live in the title
+
+The owner found that the category pills took too much of the screen and chose "In the title" from the options shown. Rules:
+
+- **No category bar.** The title names the open category with its count; tapping it lists all categories with counts;
+  swiping sideways still changes category (now also for anime). With only the default category the title is "Library"
+  (or "Novels" / "Manga" when the libraries are separate) and has no arrow.
+- While searching, the search field covers the title, so the categories show as **one** line that slides sideways.
+- The media bar is 44 dp instead of 56, and the line with the novel and manga totals is gone.
+- "Show category tabs" and "Show number of items" are gone from the display options, because they no longer do anything.
+  The stored settings stay for backups and the stock style.
 
 ## Owner 2026-12-24 (later): old Browse and Home stay
 

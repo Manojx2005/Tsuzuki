@@ -317,8 +317,6 @@ class LibraryViewModel(
                     showSystemCategory = showSystemCategory,
                     categories = categories,
                     favorites = filteredFavorites,
-                    novelCount = favorites.count { it.libraryManga.manga.isNovel },
-                    mangaCount = favorites.count { !it.libraryManga.manga.isNovel },
                     tracksMap = tracksMap,
                     loggedInTrackerIds = trackingFilters.keys,
                 )
@@ -2111,8 +2109,6 @@ class LibraryViewModel(
         val showSystemCategory: Boolean = false,
         val categories: List<Category> = emptyList(),
         val favorites: List<LibraryItem> = emptyList(),
-        val novelCount: Int = 0,
-        val mangaCount: Int = 0,
         val tracksMap: Map</* Manga */ Long, List<Track>> = emptyMap(),
         val loggedInTrackerIds: Set<Long> = emptySet(),
     ) {

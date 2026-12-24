@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.presentation.category.visualName
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.tachiyomi.tsuzuki.normalizedShelfName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
@@ -18,18 +18,22 @@ import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
+/** The categories while searching: the search field covers the title that names them otherwise. */
 @Composable
 internal fun TsuzukiShelfPills(
     categories: List<Category>,
     selected: Int,
     getItemCountForCategory: (Category) -> Int?,
     onClick: (Int) -> Unit,
-) {
+) = TsuzukiPillStrip(shelfLabels(categories), selected, onClick, counts = categories.map(getItemCountForCategory))
+
+@Composable
+internal fun shelfLabels(categories: List<Category>): List<String> {
     val novels = stringResource(MR.strings.tsz_storage_novels)
     val manga = stringResource(MR.strings.tsz_storage_manga)
     val all = stringResource(MR.strings.tsz_library_all)
     val names = categories.map { it.visualName }
-    val labels = remember(categories, names, novels, manga, all) {
+    return remember(categories, names, novels, manga, all) {
         distinctShelfLabels(categories, names) { type ->
             when (type) {
                 Category.CONTENT_TYPE_NOVEL -> novels
@@ -38,7 +42,6 @@ internal fun TsuzukiShelfPills(
             }
         }
     }
-    TsuzukiPillRow(labels, selected, onClick, counts = categories.map(getItemCountForCategory))
 }
 
 /** Keep the localized system name and disambiguate user shelves even when they share a content type. */

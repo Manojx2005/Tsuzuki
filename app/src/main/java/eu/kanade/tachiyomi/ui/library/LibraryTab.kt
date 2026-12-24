@@ -131,6 +131,7 @@ data object LibraryTab : Tab {
             started
         }
 
+        val categoryJump = remember { eu.kanade.presentation.tsuzuki.library.LibraryCategoryJump() }
         Scaffold(
             topBar = { scrollBehavior ->
                 val title = state.getToolbarTitle(
@@ -142,7 +143,18 @@ data object LibraryTab : Tab {
                     below = { eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(isManga = true) },
                     hasActiveFilters = state.hasActiveFilters,
                     selectedCount = state.selection.size,
-                    title = title,
+                    title = if (isTsuzukiStyle()) {
+                        eu.kanade.presentation.tsuzuki.library.libraryToolbarTitle(
+                            libraryTitle = stringResource(TDMR.strings.label_manga),
+                            categories = state.displayedCategories,
+                            selected = state.coercedActiveCategoryIndex,
+                            paginated = viewModel.paginationEnabled,
+                            count = { state.getItemCountForCategory(it, showAlways = true) },
+                            jump = categoryJump,
+                        )
+                    } else {
+                        title
+                    },
                     onClickUnselectAll = viewModel::clearSelection,
                     onClickSelectAll = viewModel::selectAll,
                     onClickInvertSelection = viewModel::invertSelection,
@@ -231,13 +243,15 @@ data object LibraryTab : Tab {
                 else -> {
                     LibraryContent(
                         categories = state.displayedCategories,
+                        categoryJump = categoryJump,
                         searchQuery = state.searchQuery,
                         selection = state.selection,
                         contentPadding = contentPadding,
                         currentPage = state.coercedActiveCategoryIndex,
                         hasActiveFilters = state.hasActiveFilters,
                         isQueryRunning = state.isQueryRunning,
-                        showPageTabs = state.showCategoryTabs || !state.searchQuery.isNullOrEmpty(),
+                        showPageTabs = (state.showCategoryTabs && !isTsuzukiStyle()) ||
+                            !state.searchQuery.isNullOrEmpty(),
                         onChangeCurrentPage = viewModel::updateActiveCategoryIndex,
                         onClickManga = { navigator.push(MangaScreen(it)) },
                         onContinueReadingClicked = { it: LibraryManga ->
