@@ -3293,7 +3293,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
      */
     fun scrollToTop() {
         activity.discardNovelReadingSample()
-        webView.scrollTo(0, 0)
+        // Pages sit side by side: there is nothing to scroll up.
+        if (isPagedModeActive()) setProgressPercent(0) else webView.scrollTo(0, 0)
     }
 
     /** Find in chapter: highlights matches of [query]; [onResult] gets (0-based active match, total). */
