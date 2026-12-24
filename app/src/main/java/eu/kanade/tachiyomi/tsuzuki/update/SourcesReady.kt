@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.tsuzuki.update
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
@@ -23,4 +25,24 @@ internal suspend fun awaitSourcesReady(
 ): Boolean {
     if (initialized.value) return true
     return withTimeoutOrNull(timeout) { initialized.first { it } } ?: false
+}
+
+/**
+ * What [find] gives, for a source that may still be loading. Once everything is loaded ([initialized]) a source that
+ * isn't there is not installed, so the answer comes at once; until then each change of [sources] is looked at, for at
+ * most [timeout].
+ */
+internal suspend fun <T : Any> findUntilLoaded(
+    initialized: StateFlow<Boolean>,
+    sources: Flow<*>,
+    timeout: Duration = 5.seconds,
+    find: () -> T?,
+): T? {
+    find()?.let { return it }
+    if (initialized.value) return find()
+    return withTimeoutOrNull(timeout) {
+        combine(initialized, sources) { loaded, _ -> loaded to find() }
+            .first { (loaded, found) -> loaded || found != null }
+            .second
+    }
 }

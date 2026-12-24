@@ -245,3 +245,4 @@ done
   Search in long filter groups (`FilterGroupSearch.kt`): `ui/browse/source/browse/SourceFilterDialog.kt`.
   Refresh by type (`tsuzuki/update/ExtensionTypeRefresh.kt`): `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
   `ui/browse/extension/{ExtensionsViewModel,NovelExtensionsViewModel,ExtensionsTab,NovelExtensionsTab}.kt`.
+  No wait for a source that isn't installed (`findUntilLoaded` in `tsuzuki/update/SourcesReady.kt`): `ui/reader/loader/ChapterLoader.kt`.
