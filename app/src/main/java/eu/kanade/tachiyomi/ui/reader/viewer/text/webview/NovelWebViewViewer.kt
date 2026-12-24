@@ -1047,7 +1047,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 } finally {
                     // The reload leaves only this chapter queued
                     if (keepPausedTtsOnReload) {
-                        ttsController.shiftPlaybackChapterIndex(ttsController.ttsPlaybackChapterIndex - currentChapterIndex)
+                        ttsController.shiftPlaybackChapterIndex(
+                            ttsController.ttsPlaybackChapterIndex - currentChapterIndex,
+                        )
                     }
                     keepPausedTtsOnReload = false
                 }
