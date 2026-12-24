@@ -107,10 +107,17 @@ phone check (filter without a match, "Similar novels" with and without results, 
   bottom bar labels, action tiles and the "LN" badge no longer cut.
 - Taps counted (P2.0): continue reading from Home 1; save 25 chapters from a book page 2.
 
-**Reviewed, not merged yet:** `tsuzuki/n-reader` `28b41a108` (P1.5b failed picture line), `tsuzuki/n-track` `d7191ebc9` and
-`0998afaa6` (P3.1 offer tracking, take over watched episodes). **Still being worked on:** the rest of `n-reader` (P3.4, P3.5,
-volume keys), `n-track` (P3.2, no migration), `n-chapters` (P3.6, P3.9 wheel zoom, uses migration **41**; merge after
-`n-track`). **Next:** about 190 texts per language are still missing in `i18n/` (branch `tsuzuki/n-texts`, merge `night` first).
+**02:45 update (Claude).** Also merged into `tsuzuki/night`, all reviewed: P1.5b failed picture line; P3.1 (offer tracking when added,
+take over watched episodes); P3.2 (weekly and monthly release patterns for books and anime, largest sources first, an interval set by
+hand stays); P3.6a (hide chapters without a group, migration **41**); P3.9 Ctrl and wheel zoom. 2,145 tests, 0 failures. Installed
+over the old version on the S22: the database upgrade kept everything, no crash.
+
+- **Next free migration: 42.** **Next release: versionCode 33 or higher.**
+- **Not checked on a device:** failed picture line, offer to track (needs a signed-in account), taking over watched episodes, preset
+  chips, search in filter lists, hiding chapters without a group, wheel zoom (needs a mouse), anything on the tablet, Dot for tonight's changes.
+- **Left:** cards R1, R2, R3 and T1 below; C1 (split the player files).
+- **For the owner:** chapter pictures (P3.6b): no extension can supply them until the app's `SChapter` gets a `thumbnail` field; may
+  the source interface get it? Comick tracking needs the owner's own registered client. `docs/PLAN-MERGE-SOURCES.md` has questions.
 
 **Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`
 are merged but hold uncommitted changes, so they stay until the owner decides.
