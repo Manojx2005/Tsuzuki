@@ -463,6 +463,7 @@ class MangaRestorer(
         val toInsert = excludedScanlators.filter { it !in existingExcludedScanlators }
         if (toInsert.isEmpty()) return
         toInsert.forEach { database.excluded_scanlatorsQueries.insert(manga.id, it) }
+        database.mangasQueries.recomputeAggregatesForManga(manga.id)
     }
 }
 
