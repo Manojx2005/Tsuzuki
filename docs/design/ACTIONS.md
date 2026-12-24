@@ -47,7 +47,7 @@ the others, or write down why not. No layout was changed for this card: only nam
 
 | Action | Books | Anime | Same? |
 |---|---|---|---|
-| Refresh | Pull down: only the open tab's type | Button in the top bar: only anime | Yes (P3.3): one type at a time. Books have no button, anime no pull |
+| Refresh | Pull down: only the open tab's type | In the top bar, under ⋮ on a phone: only anime | Yes (P3.3): one type at a time. Books have no button, anime no pull |
 | Update all | Over the updates, only the open tab's type | The same | Yes |
 | Number of updates | On the Extensions segment, all of that type, also while searching | The same | Fixed (P3.3): Manga counted novels too, anime had no number |
 
