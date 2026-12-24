@@ -402,9 +402,9 @@ data class BrowseSourceScreen(
                             label = {
                                 Text(
                                     text = if (state.selectionMode && state.selection.isNotEmpty()) {
-                                        stringResource(MR.strings.duplicate_n_selected, state.selection.size)
+                                        stringResource(MR.strings.tsz_q9_selection_count, state.selection.size)
                                     } else {
-                                        stringResource(MR.strings.tsz_select)
+                                        stringResource(MR.strings.tsz_action_select)
                                     },
                                 )
                             },

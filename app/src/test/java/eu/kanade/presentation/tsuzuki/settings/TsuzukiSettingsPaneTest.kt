@@ -50,4 +50,11 @@ class TsuzukiSettingsPaneTest {
         showsValueLabel(TsuzukiStyle.DOT, "  ", "  ") shouldBe false
         showsValueLabel(TsuzukiStyle.DOT, "Auto", null) shouldBe false
     }
+
+    @Test
+    fun `a value moves below its title only when both do not fit on one line`() {
+        valueGoesBelow(titleWidth = 100, valueWidth = 88, gap = 12, available = 200) shouldBe false
+        valueGoesBelow(titleWidth = 100, valueWidth = 89, gap = 12, available = 200) shouldBe true
+        valueGoesBelow(titleWidth = 300, valueWidth = 10, gap = 12, available = 200) shouldBe true
+    }
 }

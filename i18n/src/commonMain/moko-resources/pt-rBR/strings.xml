@@ -1327,6 +1327,9 @@
     <string name="tsz_q9_pending_delete_downloads">Os downloads serão excluídos</string>
     <string name="tsz_q9_pending_history_remove">O histórico selecionado será removido</string>
     <string name="tsz_q9_selection_count">%d selecionados</string>
+    <string name="tsz_reset_screen_title">Redefinir configurações</string>
+    <string name="tsz_reset_screen_body">Redefinir todas as configurações desta tela para os valores padrão?</string>
+    <string name="tsz_action_select">Selecionar</string>
     <string name="tsz_q9_mark_read">Marcar lido</string>
     <string name="tsz_x3_test_passed">Teste concluído com sucesso</string>
     <string name="tsz_x3_test_failed">O teste falhou</string>
@@ -1390,6 +1393,8 @@
     <string name="tsz_dictionary_get_pack">Obter dicionário offline</string>
     <string name="tsz_dictionary_no_handler">Nenhum app pode executar esta ação.</string>
     <string name="tsz_dictionary_no_match">Nenhuma definição encontrada.</string>
+    <string name="tsz_dictionary_no_language">O app não tem um dicionário para este idioma.</string>
+    <string name="tsz_dictionary_borrowed">O app não tem um dicionário para este idioma. Estes significados vêm de outro: %1$s.</string>
     <string name="tsz_dictionary_pack_error">Não foi possível carregar ou atualizar este dicionário.</string>
     <string name="tsz_dictionary_pack_unavailable">Nenhum pacote foi publicado ainda.</string>
     <string name="tsz_dictionary_save">Adicionar ao caderno</string>
@@ -1791,7 +1796,6 @@
     <string name="tsz_similar_novels">Novels semelhantes</string>
     <string name="tsz_similar_novels_summary">Novels da sua biblioteca com título semelhante. Podem ser duplicatas ou obras relacionadas.</string>
     <string name="tsz_similar_novels_none">Nenhuma novel da sua biblioteca tem título semelhante.</string>
-    <string name="tsz_select">Selecionar</string>
     <string name="tsz_library_reloading">Recarregando a biblioteca…</string>
     <string name="tsz_leave_source_title">Sair desta fonte?</string>
     <string name="tsz_leave_source_text">%d páginas carregadas. Ao voltar, você recomeça da primeira página.</string>

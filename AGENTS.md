@@ -235,3 +235,7 @@ done
   `LibraryContent.kt` (`categoryJump`), `LibraryTab.kt`, `NovelsTab.kt`, `LibraryViewModel.kt` (totals removed),
   `LibrarySettingsDialog.kt` (tab switches only in the stock style). Logic in `presentation/tsuzuki/library/LibraryCategoryTitle.kt`.
   **Do not bring back a category bar.**
+- **Old branches ported (2026-12-25):** `SearchableSettings.kt` (reset texts translated), `InfoWidget.kt` (one line →
+  `presentation/tsuzuki/settings/TsuzukiPreferenceInfo.kt`), and the app name in the requests of `data/track/`: `AnilistInterceptor.kt`,
+  `KavitaApi.kt`, `KavitaInterceptor.kt`, `KitsuInterceptor.kt`, `KomgaApi.kt`, `MangaBakaApi.kt`, `MangaUpdatesInterceptor.kt`,
+  `MyAnimeListInterceptor.kt`. Shikimori and Bangumi keep "Tsundoku" while they use its registered client.

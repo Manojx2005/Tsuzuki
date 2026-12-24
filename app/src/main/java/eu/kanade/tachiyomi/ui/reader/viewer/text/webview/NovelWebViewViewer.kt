@@ -327,6 +327,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
     var pendingSelectedText: String? = null
     var pendingParagraphIndex: Int? = null
+    var pendingChapterName: String? = null
 
     private val gestureDetector = GestureDetector(
         activity,
@@ -3704,9 +3705,11 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             var node = range.startContainer;
             if (node && node.nodeType === 3) node = node.parentNode;
             var para = -1;
+            var chapterId = '';
             try {
                 var chapterEl = (node && node.closest) ? node.closest('tsundoku-chapter') : null;
                 if (chapterEl) {
+                    chapterId = chapterEl.getAttribute('data-chapter-id') || '';
                     var plain = chapterEl.querySelector('[data-tsundoku-plain-text]');
                     if (plain) {
                         var pre = document.createRange();
@@ -3728,7 +3731,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             } catch (e) {
                 para = -1;
             }
-            return para + '\n' + text;
+            return para + '|' + chapterId + '\n' + text;
         })();
             """.trimIndent(),
         ) { result ->
@@ -3736,10 +3739,12 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 actionMode?.finish() // finish AFTER JS has read the selection
                 val raw = if (result != "null") unescapeJsResult(result) else null
                 val newlineIdx = raw?.indexOf('\n') ?: -1
-                val paragraphIndex = raw?.takeIf { newlineIdx >= 0 }
-                    ?.substring(0, newlineIdx)
-                    ?.toIntOrNull()
-                    ?.takeIf { it >= 0 }
+                // First line: "<paragraph>|<id of the chapter holding the selection>".
+                val header = raw?.takeIf { newlineIdx >= 0 }?.substring(0, newlineIdx)
+                val paragraphIndex = header?.substringBefore('|')?.toIntOrNull()?.takeIf { it >= 0 }
+                val chapterId = header?.substringAfter('|', "")?.toLongOrNull()
+                val chapter = loadedChapters.firstOrNull { it.chapter.id == chapterId }?.chapter
+                    ?: loadedChapters.getOrNull(currentChapterIndex)?.chapter
                 val selectedText = when {
                     raw == null -> null
                     newlineIdx >= 0 -> raw.substring(newlineIdx + 1).trim().ifEmpty { null }
@@ -3748,10 +3753,11 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
                 if (!selectedText.isNullOrBlank()) {
                     if (forDictionary) {
-                        activity.openReaderDictionary(selectedText, getCurrentChapterName(), paragraphIndex)
+                        activity.openReaderDictionary(selectedText, chapter?.name, paragraphIndex, chapter?.id)
                     } else {
                         pendingSelectedText = selectedText
                         pendingParagraphIndex = paragraphIndex
+                        pendingChapterName = chapter?.name
                         activity.onRememberSelectedText()
                     }
                     clearTextSelection()

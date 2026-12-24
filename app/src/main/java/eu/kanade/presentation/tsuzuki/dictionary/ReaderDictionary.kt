@@ -34,6 +34,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryEntry
+import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryLanguage
 import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryPacks
 import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryTerm
 import eu.kanade.tachiyomi.util.system.toast
@@ -72,7 +73,7 @@ internal fun ReaderDictionarySheet(
     var showPacks by remember(term) { mutableStateOf(false) }
     val result by produceState<LookupResult?>(null, term, showPacks) {
         if (!showPacks) {
-            value = LookupResult(packs.installed(term.language) != null, packs.lookup(term))
+            value = LookupResult(term.language?.let { packs.installed(it) } != null, packs.lookup(term))
         }
     }
 
@@ -104,11 +105,37 @@ internal fun ReaderDictionarySheet(
                 val current = result
                 when {
                     current == null -> Text(stringResource(MR.strings.loading))
+                    term.language == null -> Text(stringResource(MR.strings.tsz_dictionary_no_language))
                     !current.hasPack -> TextButton(onClick = { showPacks = true }) {
                         Text(tsuzukiCase(stringResource(MR.strings.tsz_dictionary_get_pack)).orEmpty())
                     }
-                    current.entries.isEmpty() -> Text(stringResource(MR.strings.tsz_dictionary_no_match))
-                    else -> current.entries.forEach { entry -> DefinitionTile(entry, first) }
+                    current.entries.isEmpty() -> Text(
+                        stringResource(
+                            if (term.isBorrowed) {
+                                MR.strings.tsz_dictionary_no_language
+                            } else {
+                                MR.strings.tsz_dictionary_no_match
+                            },
+                        ),
+                    )
+                    else -> {
+                        if (term.isBorrowed) {
+                            Text(
+                                stringResource(
+                                    MR.strings.tsz_dictionary_borrowed,
+                                    stringResource(
+                                        when (term.language) {
+                                            DictionaryLanguage.English -> MR.strings.tsz_dictionary_english
+                                            DictionaryLanguage.Japanese -> MR.strings.tsz_dictionary_japanese
+                                        },
+                                    ),
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TsuzukiTheme.tokens.mutedText,
+                            )
+                        }
+                        current.entries.forEach { entry -> DefinitionTile(entry, first) }
+                    }
                 }
                 DictionaryFallbacks(term.value)
                 Button(onClick = { close(onSave) }, modifier = Modifier.fillMaxWidth()) {

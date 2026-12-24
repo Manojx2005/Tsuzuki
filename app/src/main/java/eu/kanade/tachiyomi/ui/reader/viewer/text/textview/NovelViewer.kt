@@ -787,8 +787,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                                 getSelectedText()?.let {
                                     activity.openReaderDictionary(
                                         it,
-                                        getCurrentChapterName(),
+                                        getSelectedChapterName(),
                                         getSelectedParagraphIndex(),
+                                        selectionChapter()?.chapter?.chapter?.id,
                                     )
                                 }
                                 mode.finish()
@@ -2372,15 +2373,21 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         return false
     }
 
+    /** The chapter holding the selection, which can be below the one the scroll position counts as current. */
+    private fun selectionChapter(): LoadedChapter? =
+        loadedChapters.firstOrNull { it.block.hasSelection() } ?: loadedChapters.getOrNull(currentChapterIndex)
+
     fun getSelectedText(): String? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
+        val loaded = selectionChapter() ?: return null
         return loaded.block.selectedText()
     }
 
     fun getSelectedParagraphIndex(): Int? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
+        val loaded = selectionChapter() ?: return null
         return loaded.block.selectedParagraphIndex()
     }
+
+    fun getSelectedChapterName(): String? = selectionChapter()?.chapter?.chapter?.name
 
     fun getCurrentChapterName(): String? {
         val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
@@ -2388,13 +2395,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     fun clearTextSelection() {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return
-        loaded.block.clearSelections()
+        loadedChapters.forEach { it.block.clearSelections() }
     }
 
     private fun onRememberSelectedText() {
         val selectedText = getSelectedText()
-        val chapterName = getCurrentChapterName()
+        val chapterName = getSelectedChapterName()
 
         if (selectedText != null && chapterName != null) {
             activity.onRememberSelectedText()

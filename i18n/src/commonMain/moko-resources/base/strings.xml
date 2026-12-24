@@ -1694,6 +1694,9 @@
     <string name="tsz_q9_pending_delete_downloads">Downloads will be deleted</string>
     <string name="tsz_q9_pending_history_remove">Selected history will be removed</string>
     <string name="tsz_q9_selection_count">%d selected</string>
+    <string name="tsz_reset_screen_title">Reset settings</string>
+    <string name="tsz_reset_screen_body">Reset all settings on this screen to their default values?</string>
+    <string name="tsz_action_select">Select</string>
     <string name="tsz_q9_mark_read">Mark read</string>
     <string name="tsz_x3_test_passed">Test passed</string>
     <string name="tsz_x3_test_failed">Test failed</string>
@@ -1772,6 +1775,8 @@
     <string name="tsz_dictionary_get_pack">Get offline dictionary</string>
     <string name="tsz_dictionary_no_handler">No app can handle this action.</string>
     <string name="tsz_dictionary_no_match">No definition found.</string>
+    <string name="tsz_dictionary_no_language">There is no dictionary for this language in the app.</string>
+    <string name="tsz_dictionary_borrowed">There is no dictionary for this language in the app. These meanings come from another one: %1$s.</string>
     <string name="tsz_dictionary_pack_error">Could not load or update this dictionary.</string>
     <string name="tsz_dictionary_pack_unavailable">No pack has been published yet.</string>
     <string name="tsz_dictionary_save">Add to notebook</string>
@@ -2169,7 +2174,6 @@
     <string name="tsz_similar_novels">Similar novels</string>
     <string name="tsz_similar_novels_summary">Novels in your library with a similar title. They may be duplicates or related works.</string>
     <string name="tsz_similar_novels_none">No novel in your library has a similar title.</string>
-    <string name="tsz_select">Select</string>
     <string name="tsz_library_reloading">Reloading the library…</string>
     <string name="tsz_leave_source_title">Leave this source?</string>
     <string name="tsz_leave_source_text">%d pages are loaded. Going back starts again from the first page.</string>

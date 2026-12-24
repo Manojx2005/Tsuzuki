@@ -1330,6 +1330,9 @@
     <string name="tsz_q9_pending_delete_downloads">将删除下载内容</string>
     <string name="tsz_q9_pending_history_remove">将删除选中的历史记录</string>
     <string name="tsz_q9_selection_count">已选 %d 项</string>
+    <string name="tsz_reset_screen_title">重置设置</string>
+    <string name="tsz_reset_screen_body">要将此页面的所有设置恢复为默认值吗？</string>
+    <string name="tsz_action_select">选择</string>
     <string name="tsz_q9_mark_read">标为已读</string>
     <string name="tsz_x3_test_passed">测试通过</string>
     <string name="tsz_x3_test_failed">测试失败</string>
@@ -1393,6 +1396,8 @@
     <string name="tsz_dictionary_get_pack">获取离线词典</string>
     <string name="tsz_dictionary_no_handler">没有应用可处理此操作。</string>
     <string name="tsz_dictionary_no_match">未找到释义。</string>
+    <string name="tsz_dictionary_no_language">应用中没有该语言的词典。</string>
+    <string name="tsz_dictionary_borrowed">应用中没有该语言的词典。以下释义来自其他词典：%1$s。</string>
     <string name="tsz_dictionary_pack_error">无法加载或更新此词典。</string>
     <string name="tsz_dictionary_pack_unavailable">词典包尚未发布。</string>
     <string name="tsz_dictionary_save">添加到笔记本</string>
@@ -1794,7 +1799,6 @@
     <string name="tsz_similar_novels">相似小说</string>
     <string name="tsz_similar_novels_summary">书库中标题相似的小说，可能是重复或相关作品。</string>
     <string name="tsz_similar_novels_none">书库中没有标题相似的小说。</string>
-    <string name="tsz_select">选择</string>
     <string name="tsz_library_reloading">正在重新加载书库…</string>
     <string name="tsz_leave_source_title">离开此来源？</string>
     <string name="tsz_leave_source_text">已加载 %d 页。返回后将从第一页重新开始。</string>

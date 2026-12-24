@@ -1323,6 +1323,9 @@
     <string name="tsz_q9_pending_delete_downloads">Les téléchargements seront supprimés</string>
     <string name="tsz_q9_pending_history_remove">L’historique sélectionné sera supprimé</string>
     <string name="tsz_q9_selection_count">%d sélectionnés</string>
+    <string name="tsz_reset_screen_title">Réinitialiser les réglages</string>
+    <string name="tsz_reset_screen_body">Rétablir les valeurs par défaut de tous les réglages de cet écran ?</string>
+    <string name="tsz_action_select">Sélectionner</string>
     <string name="tsz_q9_mark_read">Marquer lu</string>
     <string name="tsz_x3_test_passed">Test réussi</string>
     <string name="tsz_x3_test_failed">Échec du test</string>
@@ -1386,6 +1389,8 @@
     <string name="tsz_dictionary_get_pack">Obtenir un dictionnaire hors ligne</string>
     <string name="tsz_dictionary_no_handler">Aucune application ne peut effectuer cette action.</string>
     <string name="tsz_dictionary_no_match">Aucune définition trouvée.</string>
+    <string name="tsz_dictionary_no_language">L’application n’a pas de dictionnaire pour cette langue.</string>
+    <string name="tsz_dictionary_borrowed">L’application n’a pas de dictionnaire pour cette langue. Ces définitions viennent d’un autre : %1$s.</string>
     <string name="tsz_dictionary_pack_error">Impossible de charger ou de mettre à jour ce dictionnaire.</string>
     <string name="tsz_dictionary_pack_unavailable">Aucun pack n’a encore été publié.</string>
     <string name="tsz_dictionary_save">Ajouter au carnet</string>
@@ -1787,7 +1792,6 @@
     <string name="tsz_similar_novels">Romans similaires</string>
     <string name="tsz_similar_novels_summary">Romans de votre bibliothèque au titre similaire. Il peut s\'agir de doublons ou d\'œuvres liées.</string>
     <string name="tsz_similar_novels_none">Aucun roman de votre bibliothèque n\'a un titre similaire.</string>
-    <string name="tsz_select">Sélectionner</string>
     <string name="tsz_library_reloading">Rechargement de la bibliothèque…</string>
     <string name="tsz_leave_source_title">Quitter cette source ?</string>
     <string name="tsz_leave_source_text">%d pages sont chargées. En revenant, vous repartirez de la première page.</string>

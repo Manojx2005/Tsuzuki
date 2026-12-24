@@ -1317,6 +1317,9 @@
     <string name="tsz_q9_pending_delete_downloads">Se eliminarán las descargas</string>
     <string name="tsz_q9_pending_history_remove">Se eliminará el historial seleccionado</string>
     <string name="tsz_q9_selection_count">%d seleccionados</string>
+    <string name="tsz_reset_screen_title">Restablecer ajustes</string>
+    <string name="tsz_reset_screen_body">¿Restablecer todos los ajustes de esta pantalla a sus valores predeterminados?</string>
+    <string name="tsz_action_select">Seleccionar</string>
     <string name="tsz_q9_mark_read">Marcar leído</string>
     <string name="tsz_x3_test_passed">Prueba superada</string>
     <string name="tsz_x3_test_failed">Prueba fallida</string>
@@ -1380,6 +1383,8 @@
     <string name="tsz_dictionary_get_pack">Obtener diccionario sin conexión</string>
     <string name="tsz_dictionary_no_handler">Ninguna aplicación puede realizar esta acción.</string>
     <string name="tsz_dictionary_no_match">No se encontró ninguna definición.</string>
+    <string name="tsz_dictionary_no_language">La app no tiene un diccionario para este idioma.</string>
+    <string name="tsz_dictionary_borrowed">La app no tiene un diccionario para este idioma. Estos significados vienen de otro: %1$s.</string>
     <string name="tsz_dictionary_pack_error">No se pudo cargar o actualizar este diccionario.</string>
     <string name="tsz_dictionary_pack_unavailable">Todavía no se ha publicado ningún paquete.</string>
     <string name="tsz_dictionary_save">Añadir al cuaderno</string>
@@ -1781,7 +1786,6 @@
     <string name="tsz_similar_novels">Novelas similares</string>
     <string name="tsz_similar_novels_summary">Novelas de tu biblioteca con un título similar. Pueden ser duplicados u obras relacionadas.</string>
     <string name="tsz_similar_novels_none">Ninguna novela de tu biblioteca tiene un título similar.</string>
-    <string name="tsz_select">Seleccionar</string>
     <string name="tsz_library_reloading">Recargando la biblioteca…</string>
     <string name="tsz_leave_source_title">¿Salir de esta fuente?</string>
     <string name="tsz_leave_source_text">Hay %d páginas cargadas. Si vuelves, empezarás de nuevo en la primera.</string>

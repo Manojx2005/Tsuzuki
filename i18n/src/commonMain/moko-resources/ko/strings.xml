@@ -1329,6 +1329,9 @@
     <string name="tsz_q9_pending_delete_downloads">다운로드를 삭제합니다</string>
     <string name="tsz_q9_pending_history_remove">선택한 기록을 삭제합니다</string>
     <string name="tsz_q9_selection_count">%d개 선택됨</string>
+    <string name="tsz_reset_screen_title">설정 초기화</string>
+    <string name="tsz_reset_screen_body">이 화면의 모든 설정을 기본값으로 되돌릴까요?</string>
+    <string name="tsz_action_select">선택</string>
     <string name="tsz_q9_mark_read">읽음 표시</string>
     <string name="tsz_x3_test_passed">테스트 성공</string>
     <string name="tsz_x3_test_failed">테스트 실패</string>
@@ -1392,6 +1395,8 @@
     <string name="tsz_dictionary_get_pack">오프라인 사전 받기</string>
     <string name="tsz_dictionary_no_handler">이 작업을 처리할 앱이 없습니다.</string>
     <string name="tsz_dictionary_no_match">정의를 찾을 수 없습니다.</string>
+    <string name="tsz_dictionary_no_language">앱에 이 언어의 사전이 없습니다.</string>
+    <string name="tsz_dictionary_borrowed">앱에 이 언어의 사전이 없습니다. 다른 사전(%1$s)의 뜻을 표시합니다.</string>
     <string name="tsz_dictionary_pack_error">이 사전을 불러오거나 업데이트할 수 없습니다.</string>
     <string name="tsz_dictionary_pack_unavailable">아직 공개된 팩이 없습니다.</string>
     <string name="tsz_dictionary_save">노트에 추가</string>
@@ -1793,7 +1798,6 @@
     <string name="tsz_similar_novels">비슷한 소설</string>
     <string name="tsz_similar_novels_summary">서재에서 제목이 비슷한 소설입니다. 중복이거나 관련 작품일 수 있습니다.</string>
     <string name="tsz_similar_novels_none">서재에 제목이 비슷한 소설이 없습니다.</string>
-    <string name="tsz_select">선택</string>
     <string name="tsz_library_reloading">서재를 다시 불러오는 중…</string>
     <string name="tsz_leave_source_title">이 소스에서 나갈까요?</string>
     <string name="tsz_leave_source_text">%d페이지를 불러왔습니다. 돌아가면 첫 페이지부터 다시 시작합니다.</string>

@@ -1329,6 +1329,9 @@
     <string name="tsz_q9_pending_delete_downloads">ダウンロードを削除します</string>
     <string name="tsz_q9_pending_history_remove">選択した履歴を削除します</string>
     <string name="tsz_q9_selection_count">%d 件選択</string>
+    <string name="tsz_reset_screen_title">設定をリセット</string>
+    <string name="tsz_reset_screen_body">この画面の設定をすべて既定値に戻しますか？</string>
+    <string name="tsz_action_select">選択</string>
     <string name="tsz_q9_mark_read">既読にする</string>
     <string name="tsz_x3_test_passed">テストに成功しました</string>
     <string name="tsz_x3_test_failed">テストに失敗しました</string>
@@ -1612,6 +1615,8 @@
     <string name="tsz_dictionary_get_pack">オフライン辞書を入手</string>
     <string name="tsz_dictionary_no_handler">この操作に対応するアプリがありません。</string>
     <string name="tsz_dictionary_no_match">定義が見つかりませんでした。</string>
+    <string name="tsz_dictionary_no_language">この言語の辞書はアプリにありません。</string>
+    <string name="tsz_dictionary_borrowed">この言語の辞書はアプリにありません。別の辞書（%1$s）の意味を表示しています。</string>
     <string name="tsz_dictionary_pack_error">辞書を読み込むか更新できませんでした。</string>
     <string name="tsz_dictionary_pack_unavailable">辞書パックはまだ公開されていません。</string>
     <string name="tsz_dictionary_save">ノートに追加</string>
@@ -2009,7 +2014,6 @@
     <string name="tsz_similar_novels">似ている小説</string>
     <string name="tsz_similar_novels_summary">ライブラリ内のタイトルが似ている小説です。重複や関連作品の可能性があります。</string>
     <string name="tsz_similar_novels_none">ライブラリに似たタイトルの小説はありません。</string>
-    <string name="tsz_select">選択</string>
     <string name="tsz_library_reloading">ライブラリを再読み込みしています…</string>
     <string name="tsz_leave_source_title">このソースを離れますか？</string>
     <string name="tsz_leave_source_text">%dページ読み込み済みです。戻ると最初のページからやり直しになります。</string>
