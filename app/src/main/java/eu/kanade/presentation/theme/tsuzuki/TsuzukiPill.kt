@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -56,6 +57,8 @@ fun TsuzukiPill(
     count: Int? = null,
     role: Role = Role.Tab,
     minHeight: Dp = 48.dp,
+    horizontalPadding: Dp = 14.dp,
+    labelStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(percent = 50)
@@ -85,14 +88,14 @@ fun TsuzukiPill(
                 role = role,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = horizontalPadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(
             text = if (t.isDot) text.uppercase() else text,
             color = ink,
-            style = MaterialTheme.typography.labelLarge,
+            style = labelStyle,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
             softWrap = false,
