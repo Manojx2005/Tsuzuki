@@ -411,8 +411,9 @@ internal fun AnimePlayerContent(
                 }
             }
         }
+        // Not while dragging: the preview and its time take this place.
         if (!locked && sheet == null && !covered && !state.loading && !state.failed && state.nextIn == null &&
-            state.duration > 0 && (showControls || state.activeAniSkip != null)
+            state.duration > 0 && !scrubbing && (showControls || state.activeAniSkip != null)
         ) {
             AnimeSkipCluster(
                 state = state,
@@ -430,7 +431,6 @@ internal fun AnimePlayerContent(
                     .padding(end = 24.dp, bottom = if (showControls) 104.dp else 40.dp),
             )
         }
-        // After the skip buttons, which it covers near the end of the bar.
         AnimeSeekPreviewOverlay(seekDrag, state.duration, seekPictures)
         if (locked) {
             Box(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
