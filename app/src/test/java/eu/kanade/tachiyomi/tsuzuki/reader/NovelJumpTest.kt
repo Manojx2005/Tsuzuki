@@ -37,6 +37,30 @@ class NovelJumpTest {
     }
 
     @Test
+    fun `Top near the start does not let a false zero through later`() {
+        jump.chose(1, 0)
+        maySave(0, 5) shouldBe true
+        maySave(60, 0) shouldBe true
+        maySave(0, 60) shouldBe false
+    }
+
+    @Test
+    fun `reading on from the top ends the choice`() {
+        jump.chose(1, 0)
+        maySave(30, 0) shouldBe true
+        maySave(0, 30) shouldBe false
+    }
+
+    @Test
+    fun `a save from the old place that was still waiting does not end the choice`() {
+        jump.chose(1, 0)
+        maySave(46, 45) shouldBe true
+        jump.isPending(1) shouldBe true
+        maySave(0, 46) shouldBe true
+        jump.isPending(1) shouldBe false
+    }
+
+    @Test
     fun `another chapter is not affected`() {
         jump.chose(1, 0)
         maySave(0, 45, chapter = 2) shouldBe false

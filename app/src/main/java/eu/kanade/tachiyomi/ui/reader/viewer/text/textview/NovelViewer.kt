@@ -463,8 +463,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     fun flushProgress() {
         progressSaveJob?.cancel()
         if (awaitingFirstScrollSample) return
-        if (lastSavedProgress > 0f) saveProgress(lastSavedProgress)
+        if (hasProgressToSave()) saveProgress(lastSavedProgress)
     }
+
+    /** 0 usually means that nothing is known yet, unless the reader chose to go to the top. */
+    private fun hasProgressToSave(): Boolean =
+        lastSavedProgress > 0f || activity.viewModel.novelJump.isPending(currentPage?.chapter?.chapter?.id)
 
     private fun saveProgress(progress: Float) {
         currentPage?.let { page ->
@@ -1469,7 +1473,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         // lock recreates the activity) must not persist 0 and wipe the saved progress.
         // Flush synchronously, cancel the debounce first so scope.cancel() can't drop a pending save.
         progressSaveJob?.cancel()
-        if (lastSavedProgress > 0f && !awaitingFirstScrollSample) saveProgress(lastSavedProgress)
+        if (hasProgressToSave() && !awaitingFirstScrollSample) saveProgress(lastSavedProgress)
 
         ttsController.destroy()
         scope.cancel() // cancels loadJob and all other child coroutines
@@ -2353,7 +2357,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     fun isAutoScrollActive(): Boolean = isAutoScrolling
 
     fun scrollToTop() {
-        activity.viewModel.onNovelJump(currentPage, 0)
+        // With several chapters loaded this is the top of the first one.
+        activity.viewModel.onNovelJump(loadedChapters.firstOrNull()?.chapter?.pages?.firstOrNull() ?: currentPage, 0)
         scrollView.scrollTo(0, 0)
     }
 

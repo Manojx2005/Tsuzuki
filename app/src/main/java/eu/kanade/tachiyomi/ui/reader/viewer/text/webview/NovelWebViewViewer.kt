@@ -1253,7 +1253,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // until onPageFinished restores or the user scrolls. Saving 0 here on an early
         // teardown (orientation lock recreates the activity before restore runs) would
         // wipe the chapter's saved progress.
-        if (lastSavedProgress > 0f && !awaitingFirstScrollSample) saveProgress()
+        if (hasProgressToSave() && !awaitingFirstScrollSample) saveProgress()
 
         ttsController.destroy()
         imageCache.clear()
@@ -1302,12 +1302,17 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
      */
     fun flushProgress() {
         if (awaitingFirstScrollSample) return
-        if (lastSavedProgress > 0f && NovelProgress.progressToPercent(lastSavedProgress) != lastPersistedPercent) {
+        if (hasProgressToSave() && NovelProgress.progressToPercent(lastSavedProgress) != lastPersistedPercent) {
             saveProgress()
         }
     }
 
     private var lastPersistedPercent = -1
+
+    /** 0 usually means that nothing is known yet, unless the reader chose to go to the top. */
+    private fun hasProgressToSave(): Boolean =
+        lastSavedProgress > 0f || activity.viewModel.novelJump.isPending(currentPage?.chapter?.chapter?.id)
+
     private fun saveProgress() {
         currentPage?.let { page ->
             val progressValue = NovelProgress.progressToPercent(lastSavedProgress)
@@ -3292,9 +3297,19 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
      * Scroll to the top of the content
      */
     fun scrollToTop() {
-        activity.viewModel.onNovelJump(currentPage, 0)
         // Pages sit side by side: there is nothing to scroll up.
-        if (isPagedModeActive()) setProgressPercent(0) else webView.scrollTo(0, 0)
+        if (isPagedModeActive()) {
+            setProgressPercent(0)
+            return
+        }
+        // With several chapters loaded this is the top of the first one.
+        activity.viewModel.onNovelJump(loadedChapters.firstOrNull()?.pages?.firstOrNull() ?: currentPage, 0)
+        if (loadedChapters.size < 2) {
+            // The page reports its place a moment later; leaving before that must not lose the choice.
+            lastSavedProgress = 0f
+            awaitingFirstScrollSample = false
+        }
+        webView.scrollTo(0, 0)
     }
 
     /** Find in chapter: highlights matches of [query]; [onResult] gets (0-based active match, total). */

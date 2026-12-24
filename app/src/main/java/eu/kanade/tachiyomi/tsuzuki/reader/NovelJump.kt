@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.reader
 
+import kotlin.math.abs
+
 /**
  * Remembers that the reader chose to go back, with Top or the progress slider.
  *
@@ -17,15 +19,21 @@ internal class NovelJump {
         target = chapterId?.let { Target(it, percent) }
     }
 
+    /** Whether the chosen place of this chapter still has to be saved. */
+    fun isPending(chapterId: Long?): Boolean = chapterId != null && target?.chapterId == chapterId
+
     /**
-     * Whether [percent] may be saved over [savedPercent]. [allowance] is the step back that is always fine. The choice
-     * counts for one saved step back; after that the saved place is the new one.
+     * Whether [percent] may be saved over [savedPercent]. [allowance] is the step back that is always fine.
+     *
+     * The choice ends as soon as the saved or the new place is at the chosen one. If it stayed, a false 0 % much later
+     * would pass for it. A save from the old place that was still waiting does not end it.
      */
     fun maySave(chapterId: Long?, percent: Int, savedPercent: Int, allowance: Int): Boolean {
-        if (percent >= savedPercent - allowance) return true
-        val chosen = target ?: return false
-        if (chosen.chapterId != chapterId || percent < chosen.percent - allowance) return false
-        target = null
-        return true
+        val smallStep = percent >= savedPercent - allowance
+        val chosen = target?.takeIf { it.chapterId == chapterId } ?: return smallStep
+        val landed = abs(percent - chosen.percent) <= allowance || abs(savedPercent - chosen.percent) <= allowance
+        val chosenStep = !smallStep && percent >= chosen.percent - allowance
+        if (landed || chosenStep) target = null
+        return smallStep || chosenStep
     }
 }

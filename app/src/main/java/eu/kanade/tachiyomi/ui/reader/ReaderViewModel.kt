@@ -1218,7 +1218,8 @@ class ReaderViewModel @JvmOverloads constructor(
     /** The reader moved to [percent] of [page]'s chapter with Top or the slider. */
     internal fun onNovelJump(page: ReaderPage?, percent: Int) {
         discardNovelReadingSample()
-        novelJump.chose(page?.chapter?.chapter?.id, percent)
+        // Nothing is saved while something is only looked up.
+        if (!novelLookUp.isActive) novelJump.chose(page?.chapter?.chapter?.id, percent)
     }
 
     fun restartReadTimer() {
