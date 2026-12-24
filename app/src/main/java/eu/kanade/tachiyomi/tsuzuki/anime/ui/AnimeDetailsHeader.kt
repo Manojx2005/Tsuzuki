@@ -37,7 +37,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,8 +60,6 @@ import eu.kanade.presentation.manga.components.MangaActionButton
 import eu.kanade.presentation.manga.components.MangaSummary
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
-import eu.kanade.presentation.tsuzuki.anime.animeDetailsCover
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
@@ -88,15 +88,20 @@ internal fun AnimeDetailsHeader(
     isTabletUi: Boolean = false,
     appBarPadding: Dp = 0.dp,
     onCoverClick: (() -> Unit)? = null,
-    sharedCoverKey: String? = null,
     /** Tapping the title or author searches it, as in book details; null where there is no navigator. */
     onSearch: ((String) -> Unit)? = null,
+    /** Tapping the source name opens its catalogue, as in book details. */
+    onSourceClick: (() -> Unit)? = null,
 ) {
     Box {
         // Backdrop, as MangaInfoBox draws it.
         val backdropGradientColors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
+        // The source's own background when it has one; the cover otherwise, and when the background does not load.
+        val background = anime.background_url?.takeIf(String::isNotBlank)
+        var backgroundFailed by remember(background) { mutableStateOf(false) }
         AsyncImage(
-            model = rememberAnimeImage(source, anime.thumbnail_url),
+            model = rememberAnimeImage(source, background.takeUnless { backgroundFailed } ?: anime.thumbnail_url),
+            onError = { if (background != null) backgroundFailed = true },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -113,8 +118,6 @@ internal fun AnimeDetailsHeader(
         )
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             val coverLabel = stringResource(MR.strings.manga_cover)
-            val cover = Modifier.animeDetailsCover(anime.url)
-                .then(if (sharedCoverKey != null) Modifier.tsuzukiSharedCover(sharedCoverKey) else Modifier)
             if (isTabletUi) {
                 Column(
                     modifier = Modifier
@@ -122,9 +125,9 @@ internal fun AnimeDetailsHeader(
                         .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AnimeCover(source, anime, Modifier.fillMaxWidth(0.65f).then(cover), onCoverClick, coverLabel)
+                    AnimeCover(source, anime, Modifier.fillMaxWidth(0.65f), onCoverClick, coverLabel)
                     Spacer(modifier = Modifier.height(16.dp))
-                    AnimeContentInfo(anime, source?.name, TextAlign.Center, onSearch)
+                    AnimeContentInfo(anime, source?.name, TextAlign.Center, onSearch, onSourceClick)
                 }
             } else {
                 Row(
@@ -137,12 +140,12 @@ internal fun AnimeDetailsHeader(
                     AnimeCover(
                         source,
                         anime,
-                        Modifier.sizeIn(maxWidth = 100.dp).align(Alignment.Top).then(cover),
+                        Modifier.sizeIn(maxWidth = 100.dp).align(Alignment.Top),
                         onCoverClick,
                         coverLabel,
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        AnimeContentInfo(anime, source?.name, null, onSearch)
+                        AnimeContentInfo(anime, source?.name, null, onSearch, onSourceClick)
                     }
                 }
             }
@@ -150,13 +153,14 @@ internal fun AnimeDetailsHeader(
     }
 }
 
-/** MangaContentInfo for an anime: no alternative titles or shelves row, and no tap-to-search yet. */
+/** MangaContentInfo for an anime: no alternative titles or shelves row. */
 @Composable
 private fun ColumnScope.AnimeContentInfo(
     anime: SAnime,
     sourceName: String?,
     textAlign: TextAlign?,
     onSearch: ((String) -> Unit)?,
+    onSourceClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val tokens = TsuzukiTheme.tokens
@@ -212,7 +216,7 @@ private fun ColumnScope.AnimeContentInfo(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.clickableNoIndication(
                     onLongClick = { context.copyToClipboard(artist, artist) },
-                    onClick = {},
+                    onClick = { onSearch?.invoke(artist) },
                 ),
                 textAlign = textAlign,
             )
@@ -260,7 +264,7 @@ private fun ColumnScope.AnimeContentInfo(
                     text = sourceName,
                     modifier = Modifier.clickableNoIndication(
                         onLongClick = { context.copyToClipboard(sourceName, sourceName) },
-                        onClick = {},
+                        onClick = { onSourceClick?.invoke() },
                     ),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,

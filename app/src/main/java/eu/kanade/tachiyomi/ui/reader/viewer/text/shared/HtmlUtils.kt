@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.ui.reader.viewer.text.shared
 
+import eu.kanade.tachiyomi.tsuzuki.reader.removeActiveContent
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.HtmlUtils.titlePatterns
 import logcat.LogPriority
 import logcat.logcat
@@ -226,6 +227,7 @@ object HtmlUtils {
         if (stripJs) {
             result = result.replace(scriptTagRegex, "")
             result = result.replace(scriptSelfClosingRegex, "")
+            if (target == RenderTarget.WEB_VIEW) result = removeActiveContent(result)
         }
 
         if (stripCss) {

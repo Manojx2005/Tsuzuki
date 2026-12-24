@@ -36,9 +36,13 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.SharedPreferencesDataStore
+import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.sourcePreferences
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncognito
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.source.service.SourceManager
@@ -131,10 +135,12 @@ class SourcePreferencesFragment : PreferenceFragmentCompat() {
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        preferenceScreen = populateScreen()
+        preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
+        // Starting a novel plugin to read its settings takes a moment, so the page opens before they are ready.
+        lifecycleScope.launch { preferenceScreen = populateScreen() }
     }
 
-    private fun populateScreen(): PreferenceScreen {
+    private suspend fun populateScreen(): PreferenceScreen {
         val sourceId = requireArguments().getLong(SOURCE_ID)
         val source = Injekt.get<SourceManager>().getOrStub(sourceId)
         val libraryPreferences: LibraryPreferences = Injekt.get()
@@ -170,6 +176,7 @@ class SourcePreferencesFragment : PreferenceFragmentCompat() {
             val dataStore = SharedPreferencesDataStore(source.sourcePreferences())
             preferenceManager.preferenceDataStore = dataStore
 
+            if (source is JsSource) withContext(Dispatchers.IO) { source.preparePreferences() }
             source.setupPreferenceScreen(sourceScreen)
             sourceScreen.forEach { pref ->
                 pref.isIconSpaceReserved = false

@@ -7,6 +7,10 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import okhttp3.Headers
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -17,6 +21,7 @@ import okio.ByteString.Companion.encodeUtf8
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 internal data class AnimeDownloadProgress(
@@ -30,7 +35,9 @@ internal class AnimeVideoTransfer(
     video: Video,
     private val preferredHeight: Int,
 ) {
-    private val client = client.newBuilder().cache(null).followRedirects(false).build()
+    // The app client ends every call after 2 minutes, body included, which cuts off long videos. A stalled connection
+    // still ends through the read timeout.
+    private val client = client.newBuilder().cache(null).followRedirects(false).callTimeout(0, TimeUnit.SECONDS).build()
     private val original = video.videoUrl.toHttpUrlOrNull()
         ?.takeIf { it.username.isEmpty() && it.password.isEmpty() }
         ?: throw UnsupportedAnimeDownload()
@@ -131,28 +138,22 @@ internal class AnimeVideoTransfer(
                     ?: throw UnsupportedAnimeDownload()
             }
         }
-        val temporary = File(folder, "asset.part")
+        val slots = Semaphore(PARALLEL_SEGMENTS)
+        val progress = Mutex()
         var completed = 0L
         var received = 0
-        for ((name, url) in hls.resources) {
-            coroutineContext.ensureActive()
-            val asset = File(folder, name)
-            if (!asset.isFile) {
-                get(url) { response ->
-                    if (response.code != 200) throw IOException("HLS asset request failed: ${response.code}")
-                    if (response.body.contentType()?.subtype in setOf("html", "json")) throw UnsupportedAnimeDownload()
-                    val expected = response.body.contentLength()
-                    val bytes = response.copyTo(temporary)
-                    if (bytes <= 0 || (expected >= 0 && bytes != expected)) throw IOException("Incomplete HLS asset")
-                    if (name.endsWith(".key.ts") && bytes != 16L) throw UnsupportedAnimeDownload()
+        coroutineScope {
+            for ((name, url) in hls.resources) {
+                launch {
+                    val asset = File(folder, name)
+                    if (!asset.isFile) slots.withPermit { saveAsset(name, url, asset) }
+                    progress.withLock {
+                        completed += asset.length()
+                        received++
+                        onProgress(AnimeDownloadProgress(completed, fraction = received.toFloat() / hls.resources.size))
+                    }
                 }
-                // AP3: keep only the transport stream when the host hides it behind an image.
-                if (!name.endsWith(".key.ts")) HlsSegmentPrefix.strip(temporary)
-                publish(temporary, asset)
             }
-            completed += asset.length()
-            received++
-            onProgress(AnimeDownloadProgress(completed, fraction = received.toFloat() / hls.resources.size))
         }
 
         coroutineContext.ensureActive()
@@ -164,6 +165,21 @@ internal class AnimeVideoTransfer(
         folder.listFiles()?.forEach { file ->
             if (file.name != PLAYLIST && file.name != ".segments-clean" && file.name !in hls.resources) file.delete()
         }
+    }
+
+    private suspend fun saveAsset(name: String, url: HttpUrl, asset: File) {
+        val temporary = File(asset.path + ".part")
+        get(url) { response ->
+            if (response.code != 200) throw IOException("HLS asset request failed: ${response.code}")
+            if (response.body.contentType()?.subtype in setOf("html", "json")) throw UnsupportedAnimeDownload()
+            val expected = response.body.contentLength()
+            val bytes = response.copyTo(temporary)
+            if (bytes <= 0 || (expected >= 0 && bytes != expected)) throw IOException("Incomplete HLS asset")
+            if (name.endsWith(".key.ts") && bytes != 16L) throw UnsupportedAnimeDownload()
+        }
+        // AP3: keep only the transport stream when the host hides it behind an image.
+        if (!name.endsWith(".key.ts")) HlsSegmentPrefix.strip(temporary)
+        publish(temporary, asset)
     }
 
     private suspend fun Response.copyTo(
@@ -271,6 +287,9 @@ internal class AnimeVideoTransfer(
     companion object {
         const val VIDEO = "video.media"
         const val PLAYLIST = "index.m3u8"
+
+        // Below OkHttp's five connections per host, so the episode page and covers still load meanwhile.
+        const val PARALLEL_SEGMENTS = 4
         private const val MAX_PLAYLIST = 2L * 1024 * 1024
         private val contentRange = Regex("bytes ([0-9]+)-([0-9]+)/([0-9]+)")
         private val binaryMedia = setOf("octet-stream", "mp4", "ogg", "x-matroska", "webm")

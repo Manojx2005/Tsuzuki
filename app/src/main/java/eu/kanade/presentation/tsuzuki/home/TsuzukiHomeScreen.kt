@@ -67,15 +67,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
 import eu.kanade.presentation.tsuzuki.anime.TsuzukiAnimeWatch
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.ui.tsuzuki.home.ChapterStatus
@@ -348,9 +349,10 @@ private fun PhoneHeroText(book: HomeBook, count: Int, activeIndex: Int, modifier
         }
         Text(
             t.case(book.title),
-            style = displayStyle(30.sp),
+            style = displayStyle(30.sp).copy(lineHeight = 0.98.em),
             color = Color.White,
-            maxLines = 2,
+            autoSize = WholeWordAutoSize(min = 16.sp, max = 30.sp),
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
         book.chapterLabel?.let {
@@ -984,9 +986,7 @@ private fun ShelfSection(
                         Box {
                             Cover(
                                 book,
-                                Modifier.fillMaxWidth().then(
-                                    if (onSelect == null) Modifier.tsuzukiSharedCover(book.mangaId) else Modifier,
-                                ),
+                                Modifier.fillMaxWidth(),
                             )
                             if (book.unread > 0) {
                                 UnreadChip(book.unread, Modifier.align(Alignment.TopEnd).padding(6.dp), compact = true)

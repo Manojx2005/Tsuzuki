@@ -62,13 +62,15 @@ internal enum class AnimePlayerSheet(@StringRes val title: Int) {
     VIDEO(R.string.tsz_anime_player_video),
     EPISODES(R.string.tsz_anime_player_episodes),
     AUDIO_SUBS(R.string.tsz_anime_player_audio_subtitles),
+    CHAPTERS(R.string.tsz_anime_player_chapters),
+    SLEEP(R.string.tsz_anime_player_sleep_timer),
 }
 
 private val panelSheets = listOf(AnimePlayerSheet.QUALITY, AnimePlayerSheet.SPEED, AnimePlayerSheet.VIDEO)
 
 internal val animePlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
-/** Quality and servers, speed and the video decoder, in the right-hand drawer from the Episodes board. */
+/** Quality and servers, speed and the video options, in the right-hand drawer from the Episodes board. */
 @Composable
 internal fun AnimePlayerSheets(
     active: AnimePlayerSheet,
@@ -150,6 +152,18 @@ internal fun AnimePlayerSheets(
                     }
                 }
                 AnimePlayerSheet.SPEED -> {
+                    item {
+                        AnimePlayerStepper(
+                            label = null,
+                            value = formatAnimeSpeed(settings.speed),
+                            decrease = {
+                                model.setSettings(settings.copy(speed = stepAnimeSpeed(settings.speed, faster = false)))
+                            },
+                            increase = {
+                                model.setSettings(settings.copy(speed = stepAnimeSpeed(settings.speed, faster = true)))
+                            },
+                        )
+                    }
                     items(animePlaybackSpeeds) { speed ->
                         AnimePlayerOption(formatAnimeSpeed(speed), selected = speed == settings.speed) {
                             model.setSettings(settings.copy(speed = speed))
@@ -157,20 +171,18 @@ internal fun AnimePlayerSheets(
                     }
                 }
                 AnimePlayerSheet.VIDEO -> {
-                    item {
-                        AnimePlayerOption(
-                            stringResource(R.string.tsz_anime_player_decoder_hardware),
-                            selected = settings.hardwareDecoding,
-                        ) { model.setSettings(settings.copy(hardwareDecoding = true)) }
+                    items(AnimeDecoder.entries) { decoder ->
+                        AnimePlayerOption(stringResource(decoder.label), selected = decoder == settings.decoder) {
+                            model.setSettings(settings.withDecoder(decoder))
+                        }
                     }
-                    item {
-                        AnimePlayerOption(
-                            stringResource(R.string.tsz_anime_player_decoder_software),
-                            selected = !settings.hardwareDecoding,
-                        ) { model.setSettings(settings.copy(hardwareDecoding = false)) }
-                    }
+                    item { AnimeVideoOptions(state, model) }
                 }
-                AnimePlayerSheet.EPISODES, AnimePlayerSheet.AUDIO_SUBS -> Unit
+                AnimePlayerSheet.EPISODES,
+                AnimePlayerSheet.AUDIO_SUBS,
+                AnimePlayerSheet.CHAPTERS,
+                AnimePlayerSheet.SLEEP,
+                -> Unit
             }
         }
     }

@@ -113,6 +113,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     entries = ids.zip(labels).toMap(),
                     title = stringResource(MR.strings.default_category),
                 ),
+                eu.kanade.presentation.tsuzuki.anime.animeDefaultShelfPreference(),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.categorizedDisplaySettings,
                     title = stringResource(MR.strings.categorized_display_settings),
@@ -221,6 +222,7 @@ object SettingsLibraryScreen : SearchableSettings {
                     ),
                     onClick = { showCategoriesDialog = true },
                 ),
+                *listOfNotNull(eu.kanade.presentation.tsuzuki.anime.animeUpdateShelvesPreference()).toTypedArray(),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoUpdateMetadata,
                     title = stringResource(MR.strings.pref_library_update_refresh_metadata),

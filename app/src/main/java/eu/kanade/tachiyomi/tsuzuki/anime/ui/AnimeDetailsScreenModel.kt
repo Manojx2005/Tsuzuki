@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodeDisplay
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
+import eu.kanade.tachiyomi.tsuzuki.anime.refreshAndDownloadNew
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,8 @@ internal class AnimeDetailsScreenModel(
     private val mutableState = MutableStateFlow(AnimeDetailsState(initial, saved = initialSaved))
     val state = mutableState.asStateFlow()
     private var refreshJob: Job? = null
+    private val defaults = AnimeEpisodeDefaults(library)
+    private var defaultsApplied = false
 
     fun refresh() {
         if (refreshJob?.isActive == true) return
@@ -45,12 +48,16 @@ internal class AnimeDetailsScreenModel(
             mutableState.update { it.copy(refreshing = true, refreshFailed = false) }
             try {
                 val cached = withContext(Dispatchers.IO) { library.getAnime(entry.source.id, initial.url) }
+                    ?.let { withDefaultDisplay(it) }
                 val show = cached?.toSourceAnime() ?: initial
                 mutableState.update { it.copy(display = show, saved = cached) }
                 val saved = withContext(Dispatchers.IO) {
-                    checkNotNull(library.refresh(entry, show, fetchDetails = true))
+                    refreshAndDownloadNew(library, cached, entry.source.name) {
+                        checkNotNull(library.refresh(entry, show, fetchDetails = true))
+                    }
                 }
-                mutableState.update { it.copy(display = saved.toSourceAnime(), saved = saved) }
+                val shown = withDefaultDisplay(saved)
+                mutableState.update { it.copy(display = shown.toSourceAnime(), saved = shown) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -65,10 +72,33 @@ internal class AnimeDetailsScreenModel(
     suspend fun setFavorite(favorite: Boolean, shelves: Set<Long>) {
         // The stored row when there is one: the first frame may show the Library's entry with the user's edits.
         val display = state.value.display
-        val show = library.getAnime(entry.source.id, display.url)?.toSourceAnime() ?: display
+        val stored = library.getAnime(entry.source.id, display.url)
+        val show = stored?.toSourceAnime() ?: display
         val id = library.setFavorite(entry.source.id, show, favorite, shelves)
         val saved = library.getAnime(id)
-        mutableState.update { it.copy(saved = saved) }
+        val startsWithDefault = favorite && !defaultsApplied && stored?.favorite != true
+        val shown = if (startsWithDefault && saved != null) defaults.applyTo(saved) else saved
+        if (favorite) defaultsApplied = true
+        mutableState.update { it.copy(saved = shown) }
+    }
+
+    /** As book details do: a show outside the library starts with the default episode display, once per visit. */
+    private suspend fun withDefaultDisplay(saved: Anime): Anime {
+        if (defaultsApplied) return saved
+        defaultsApplied = true
+        return if (saved.favorite) saved else defaults.applyTo(saved)
+    }
+
+    /** Saves this show's display as the one new shows start with, and gives it to every library show if asked. */
+    suspend fun setDefaultEpisodeDisplay(applyToLibrary: Boolean) {
+        withContext(Dispatchers.IO) { defaults.display = state.value.episodeDisplay }
+        if (applyToLibrary) defaults.applyToLibrary()
+    }
+
+    suspend fun resetEpisodeDisplay() {
+        val id = state.value.saved?.id ?: return
+        library.setEpisodeDisplay(id, defaults.display)
+        reloadSaved()
     }
 
     suspend fun setEpisodeDisplay(display: AnimeEpisodeDisplay, excludedGroups: Set<String>) {

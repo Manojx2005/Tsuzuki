@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
+import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
@@ -89,8 +90,6 @@ internal fun AnimeCatalogueItem(
     inLibrary: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    // ANIME-MOTION: the catalogue cover hands over to the details cover (animeCatalogueCover).
-    coverModifier: Modifier = Modifier,
 ) {
     val tokens = TsuzukiTheme.tokens
     val haptic = LocalHapticFeedback.current
@@ -111,7 +110,7 @@ internal fun AnimeCatalogueItem(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.padding(vertical = 4.dp).fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(4.dp))) {
-                AnimeCover(source, anime, Modifier.fillMaxWidth().then(coverModifier).graphicsAlpha(coverAlpha))
+                AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
             }
             Text(
                 text = tsuzukiMenuLabel(anime.title),
@@ -124,7 +123,7 @@ internal fun AnimeCatalogueItem(
             if (inLibrary) TsuzukiInLibraryBadge()
         }
         LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> Box(clickable) {
-            AnimeCover(source, anime, Modifier.fillMaxWidth().then(coverModifier).graphicsAlpha(coverAlpha))
+            AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
             if (mode == LibraryDisplayMode.CompactGrid) {
                 Box(
                     Modifier.matchParentSize().clip(RoundedCornerShape(6.dp)).background(
@@ -144,7 +143,7 @@ internal fun AnimeCatalogueItem(
         }
         LibraryDisplayMode.ComfortableGrid -> Column(clickable, horizontalAlignment = Alignment.CenterHorizontally) {
             Box {
-                AnimeCover(source, anime, Modifier.fillMaxWidth().then(coverModifier).graphicsAlpha(coverAlpha))
+                AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
                 if (inLibrary) Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { TsuzukiInLibraryBadge() }
             }
             Text(
@@ -223,7 +222,7 @@ internal fun rememberAnimeCatalogueLongPress(
                 }
                 val existing = store.findDuplicate(adding)
                 if (existing == null) {
-                    state.shelves = id to store.shelfIds(id)
+                    addToDefaultShelfOrAsk(state, store, id)
                 } else {
                     state.duplicate = existing to adding
                 }
@@ -253,7 +252,7 @@ internal fun AnimeCatalogueLongPressDialogs(
             onAdd = {
                 state.duplicate = null
                 scope.launch {
-                    runCatalogueAction(context) { state.shelves = adding.id to store.shelfIds(adding.id) }
+                    runCatalogueAction(context) { addToDefaultShelfOrAsk(state, store, adding.id) }
                 }
             },
             onOpen = {
@@ -270,7 +269,7 @@ internal fun AnimeCatalogueLongPressDialogs(
         AnimeShelfPicker(shelves, initial, onDismiss = { state.shelves = null }) { selected ->
             state.shelves = null
             scope.launch {
-                runCatalogueAction(context) { store.setCachedFavorite(id, favorite = true, shelfIds = selected) }
+                runCatalogueAction(context) { addToShelves(store, id, selected) }
             }
         }
     }
@@ -309,6 +308,17 @@ internal fun AnimeCatalogueLongPressDialogs(
             },
         )
     }
+}
+
+/** Adds the show to the default shelf, or opens the shelf picker when there is none, as adding a book does. */
+private suspend fun addToDefaultShelfOrAsk(state: AnimeCatalogueLongPress, store: AnimeLibraryStore, id: Long) {
+    val shelves = defaultAnimeShelves(store)
+    if (shelves == null) state.shelves = id to store.shelfIds(id) else addToShelves(store, id, shelves)
+}
+
+private suspend fun addToShelves(store: AnimeLibraryStore, id: Long, shelves: Set<Long>) {
+    store.getAnime(id)?.takeUnless { it.favorite }?.let { AnimeEpisodeDefaults(store).applyTo(it) }
+    store.setCachedFavorite(id, favorite = true, shelfIds = shelves)
 }
 
 private suspend fun runCatalogueAction(context: Context, block: suspend () -> Unit) {

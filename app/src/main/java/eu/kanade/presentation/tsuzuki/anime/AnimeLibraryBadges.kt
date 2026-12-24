@@ -8,6 +8,7 @@ import eu.kanade.presentation.tsuzuki.browse.rememberAnimeBrowseSources
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadQueue
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.presentation.core.util.collectAsState
@@ -18,17 +19,20 @@ internal data class AnimeCoverBadges(
     val unwatched: Long = 0,
     val downloaded: Int = 0,
     val language: String = "",
+    val isLocal: Boolean = false,
 )
 
 internal class AnimeLibraryBadges(
     private val showUnwatched: Boolean,
     private val savedCounts: Map<Long, Int>,
     private val sourceLanguages: Map<Long, String>,
+    private val showLocal: Boolean,
 ) {
     fun forAnime(anime: Anime) = AnimeCoverBadges(
         unwatched = if (showUnwatched) anime.totalCount - anime.seenCount else 0,
         downloaded = savedCounts[anime.id] ?: 0,
         language = sourceLanguages[anime.source].orEmpty(),
+        isLocal = showLocal && anime.source == LocalAnimeSource.LOCAL_ANIME_SOURCE_ID,
     )
 }
 
@@ -38,6 +42,7 @@ internal fun rememberAnimeLibraryBadges(downloads: AnimeDownloadQueue? = null): 
     val showUnwatched by preferences.unreadBadge.collectAsState()
     val showDownloaded by preferences.downloadBadge.collectAsState()
     val showLanguage by preferences.languageBadge.collectAsState()
+    val showLocal by preferences.localBadge.collectAsState()
     val savedCounts = if (showDownloaded) {
         val queue = downloads ?: remember { Injekt.get<AnimeDownloads>().state }.collectAsState().value
         remember(queue) {
@@ -52,7 +57,7 @@ internal fun rememberAnimeLibraryBadges(downloads: AnimeDownloadQueue? = null): 
     } else {
         emptyMap()
     }
-    return remember(showUnwatched, savedCounts, sourceLanguages) {
-        AnimeLibraryBadges(showUnwatched, savedCounts, sourceLanguages)
+    return remember(showUnwatched, savedCounts, sourceLanguages, showLocal) {
+        AnimeLibraryBadges(showUnwatched, savedCounts, sourceLanguages, showLocal)
     }
 }

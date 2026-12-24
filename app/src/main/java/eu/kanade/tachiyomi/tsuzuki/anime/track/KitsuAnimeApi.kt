@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.track
 
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.serialization.SerialName
@@ -26,6 +27,8 @@ internal class KitsuAnimeApi(
     private val base: HttpUrl,
     private val userId: () -> String,
 ) : AnimeTrackerApi {
+    override val canDelete = true
+
     override suspend fun search(query: String): List<AnimeTrackSearch> {
         if (query.isBlank()) return emptyList()
         val url = base.newBuilder()
@@ -69,6 +72,7 @@ internal class KitsuAnimeApi(
             }
             edit.startDate?.let { put("startedAt", it.toKitsuDate()) }
             edit.finishDate?.let { put("finishedAt", it.toKitsuDate()) }
+            edit.isPrivate?.let { put("private", it) }
         }
         if (attributes.isEmpty()) return track
 
@@ -103,6 +107,16 @@ internal class KitsuAnimeApi(
             requestTo(url.addPathSegment(libraryId.toString()).build()).patch(body)
         }
         return request<EntryResponse>(call.build()).data.toTrack(track)
+    }
+
+    override suspend fun delete(track: AnimeTrack) {
+        val libraryId = track.libraryId ?: return
+        val url = base.newBuilder().addPathSegment("library-entries").addPathSegment(libraryId.toString()).build()
+        try {
+            client.newCall(requestTo(url).delete().build()).awaitSuccess().close()
+        } catch (e: HttpException) {
+            if (e.code != 404) throw e
+        }
     }
 
     private fun requestTo(url: HttpUrl): Request.Builder = Request.Builder().url(url).header("Accept", JSON_API)

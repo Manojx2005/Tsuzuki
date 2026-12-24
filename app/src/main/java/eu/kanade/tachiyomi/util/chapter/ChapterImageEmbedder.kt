@@ -5,11 +5,22 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import coil3.imageLoader
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.interceptor.topPrivateDomainOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.archive.HtmlAssetRewriter
 import mihon.core.archive.novelImageUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import tachiyomi.core.common.util.system.logcat
@@ -48,43 +59,49 @@ class ChapterImageEmbedder(
 
         logcat { "ChapterImageEmbedder: Found ${imageUrls.size} images to process" }
 
+        val slots = Semaphore(PARALLEL_IMAGES)
+        val storing = Mutex()
         var imageCounter = 0
         val replacements = mutableMapOf<String, String>()
-        for (imageUrl in imageUrls) {
-            try {
-                val absoluteUrl = resolveUrl(imageUrl, baseUrl)
-                val imageResponse = downloadAndEncodeImage(absoluteUrl)
+        coroutineScope {
+            for (imageUrl in imageUrls) {
+                launch {
+                    slots.withPermit {
+                        try {
+                            val (imageBytes, mimeType) = downloadImage(resolveUrl(imageUrl, baseUrl), baseUrl)
+                                ?: return@withPermit
+                            storing.withLock {
+                                replacements[imageUrl] = if (tmpDir != null) {
+                                    // Save image to chapter's zip as a local file
+                                    val extension = when (mimeType) {
+                                        "image/png" -> "png"
+                                        "image/gif" -> "gif"
+                                        "image/webp" -> "webp"
+                                        "image/svg+xml" -> "svg"
+                                        "image/avif" -> "avif"
+                                        else -> "jpg"
+                                    }
+                                    var filename: String
+                                    do {
+                                        filename = "image_${imageCounter++}.$extension"
+                                    } while (tmpDir.findFile(filename) != null)
 
-                if (imageResponse != null) {
-                    val (imageBytes, mimeType) = imageResponse
-                    val finalUrl = if (tmpDir != null) {
-                        // Save image to chapter's zip as a local file
-                        val extension = when (mimeType) {
-                            "image/png" -> "png"
-                            "image/gif" -> "gif"
-                            "image/webp" -> "webp"
-                            "image/svg+xml" -> "svg"
-                            "image/avif" -> "avif"
-                            else -> "jpg"
+                                    tmpDir.createFile(filename)?.openOutputStream()?.use { it.write(imageBytes) }
+                                    novelImageUrl(filename)
+                                } else {
+                                    // Fallback to base64 if not actively zipping
+                                    val base64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
+                                    "data:$mimeType;base64,$base64"
+                                }
+                            }
+                            logcat { "ChapterImageEmbedder: Embedded image $imageUrl" }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logcat(LogPriority.WARN, e) { "ChapterImageEmbedder: Failed to process image $imageUrl" }
                         }
-                        var filename: String
-                        do {
-                            filename = "image_${imageCounter++}.$extension"
-                        } while (tmpDir.findFile(filename) != null)
-
-                        tmpDir.createFile(filename)?.openOutputStream()?.use { it.write(imageBytes) }
-                        novelImageUrl(filename)
-                    } else {
-                        // Fallback to base64 if not actively zipping
-                        val base64 = Base64.encodeToString(imageBytes, Base64.NO_WRAP)
-                        "data:$mimeType;base64,$base64"
                     }
-
-                    replacements[imageUrl] = finalUrl
-                    logcat { "ChapterImageEmbedder: Embedded image $imageUrl" }
                 }
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "ChapterImageEmbedder: Failed to process image $imageUrl" }
             }
         }
 
@@ -122,9 +139,26 @@ class ChapterImageEmbedder(
     }
 
     /**
-     * Download an image and encode it as base64 data URI.
+     * The site's own pacing covers images it serves itself. An image host on another domain is not the site, and pacing
+     * it like one made illustrated chapters wait about half a second per picture.
      */
-    private suspend fun downloadAndEncodeImage(url: String): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {
+    private fun clientFor(url: String, baseUrl: String?): OkHttpClient =
+        if (isSameSite(url, baseUrl)) client else client.rateLimitExempt()
+
+    internal fun isSameSite(url: String, baseUrl: String?): Boolean {
+        val image = url.toHttpUrlOrNull() ?: return true
+        val site = baseUrl?.toHttpUrlOrNull() ?: return true
+        val imageDomain = image.host.topPrivateDomainOrNull()
+        return image.host == site.host || (imageDomain != null && imageDomain == site.host.topPrivateDomainOrNull())
+    }
+
+    /**
+     * Download an image, compressed to the size limit when one is set.
+     */
+    private suspend fun downloadImage(
+        url: String,
+        baseUrl: String?,
+    ): Pair<ByteArray, String>? = withContext(Dispatchers.IO) {
         try {
             var imageBytes: ByteArray? = null
             var mimeType = "image/jpeg"
@@ -162,7 +196,7 @@ class ChapterImageEmbedder(
                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                     .build()
 
-                val response = client.newCall(request).execute()
+                val response = clientFor(url, baseUrl).newCall(request).await()
                 response.use { resp ->
                     if (!resp.isSuccessful) {
                         logcat(LogPriority.WARN) { "ChapterImageEmbedder: Failed to download $url - ${resp.code}" }
@@ -200,6 +234,8 @@ class ChapterImageEmbedder(
             val finalMimeType = if (finalBytes !== validImageBytes) "image/jpeg" else mimeType
 
             Pair(finalBytes, finalMimeType)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.WARN, e) { "ChapterImageEmbedder: Error downloading image $url" }
             null
@@ -230,5 +266,9 @@ class ChapterImageEmbedder(
             logcat(LogPriority.WARN, e) { "ChapterImageEmbedder: Error compressing image" }
             imageBytes
         }
+    }
+
+    private companion object {
+        const val PARALLEL_IMAGES = 4
     }
 }

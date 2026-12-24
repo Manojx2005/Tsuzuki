@@ -51,6 +51,8 @@ https://claude.ai/artifact/BsV5GpMxfMVQ4ku4KHEg2r. It replaces board `MotionSpec
   toggles, nav pill, tab fade-through (70 out + 130 in), sheet exit · 300 ms push/pop, sheet enter, reader and player
   open · 180 ms book details open (cover flies; owner 2026-11-14, 300 ms total budget) · 250 ms Back release,
   reader/player close · 400 ms stack shuffle · 600 ms theme reveal.
+- **Owner 2026-12-24: simple transitions.** Screens, reader and player: one linear 150 ms fade; tabs: 100 ms. The
+  Navigation, Back, tab, cover and Reader/player lines below are kept as history only.
 - **Navigation:** shared axis X — new screen +30 dp → 0 and fades in from 90 ms; old screen 0 → −30 dp and fades
   out in 90 ms; Back mirrors it. Predictive Back: page follows the finger (scale to 0.90, 28 dp corners, up to 24 dp
   sideways), commit past 35 % or a flick, 250 ms either way.

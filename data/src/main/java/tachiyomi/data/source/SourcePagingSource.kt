@@ -74,7 +74,8 @@ abstract class BaseSourcePagingSource(
             val startTime = System.currentTimeMillis()
             val mangasPage = withIOContext {
                 requestNextPage(page.toInt())
-                    .takeIf { it.mangas.isNotEmpty() }
+                    // Past the first page an empty page is the end of the list, not an error.
+                    .takeIf { it.mangas.isNotEmpty() || page > 1 }
                     ?: throw NoResultsException()
             }
             lastLoadTime = System.currentTimeMillis()
@@ -93,7 +94,12 @@ abstract class BaseSourcePagingSource(
             LoadResult.Page(
                 data = manga,
                 prevKey = null,
-                nextKey = if (mangasPage.hasNextPage) page + 1 else null,
+                // Some novel plugins ignore the page number; a page that adds nothing new would repeat forever.
+                nextKey = if (mangasPage.hasNextPage && (manga.isNotEmpty() || !source.isNovelSource())) {
+                    page + 1
+                } else {
+                    null
+                },
             )
         } catch (e: Exception) {
             LoadResult.Error(e)

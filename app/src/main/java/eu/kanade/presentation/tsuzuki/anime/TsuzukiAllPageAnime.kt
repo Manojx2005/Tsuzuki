@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import eu.kanade.tachiyomi.ui.library.LibrarySearchSpec
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.entries.anime.model.Anime
@@ -55,8 +57,9 @@ internal fun rememberAllPageAnime(searchQuery: String? = null): List<Anime> {
 }
 
 /**
- * The anime shown on Library › All: alphabetical, only downloaded ones while Downloaded only is on, and only
- * titles containing [searchQuery] (ignoring case) while the library is searched.
+ * The anime shown on Library › All: alphabetical, only downloaded ones while Downloaded only is on, and only those
+ * matching [searchQuery] by the book search's rules while the library is searched (source names are matched on the
+ * Anime page only).
  */
 internal fun allPageAnime(
     library: List<Anime>,
@@ -64,10 +67,11 @@ internal fun allPageAnime(
     savedAnimeIds: Set<Long>,
     searchQuery: String? = null,
 ): List<Anime> {
-    val query = searchQuery?.trim().orEmpty()
+    val search = searchQuery?.trim()?.takeIf(String::isNotEmpty)
+        ?.let { LibrarySearchSpec.parse(it, useRegex = false, searchByUrl = false) }
     return library.asSequence()
         .filter { !downloadedOnly || it.id in savedAnimeIds }
-        .filter { query.isEmpty() || it.title.contains(query, ignoreCase = true) }
+        .filter { search == null || matchesAnimeSearch(it, search) }
         .distinctBy { it.id }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         .toList()
@@ -113,6 +117,9 @@ internal fun LazyGridScope.allPageAnimeSection(
                 selectionMode = selecting,
                 onLongClick = longClick,
                 badges = badges.forAnime(item),
+                // The books above use this radius (board LibraryMixed).
+                coverShape = RoundedCornerShape(14.dp),
+                onContinue = rememberContinueWatching(item, selecting),
                 onOpen = open,
             )
         }
@@ -142,10 +149,11 @@ internal fun LazyListScope.allPageAnimeRows(
                 badge = {
                     DownloadsBadge(itemBadges.downloaded)
                     UnreadBadge(itemBadges.unwatched)
-                    LanguageBadge(isLocal = false, sourceLanguage = itemBadges.language)
+                    LanguageBadge(isLocal = itemBadges.isLocal, sourceLanguage = itemBadges.language)
                 },
                 isSelected = selected,
                 coverAlpha = if (selecting && !selected) 0.55f else 1f,
+                onClickContinueReading = rememberContinueWatching(item, selecting),
                 cover = { MangaCover.Square(item.thumbnailUrl, modifier = it, generatedTitle = item.title) },
             )
         }

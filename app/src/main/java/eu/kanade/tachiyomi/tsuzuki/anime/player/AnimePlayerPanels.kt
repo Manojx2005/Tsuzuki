@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -141,14 +142,17 @@ private fun AnimeEpisodeRow(episode: Episode, state: AnimePlayerState, current: 
 
 /**
  * Board "Dot · Audio & subtitles": audio, subtitles and the subtitle look side by side over the dimmed video.
- * The look column keeps the in-player subtitle delay, which the board doesn't show.
+ * The look column keeps the in-player subtitle delay, which the board doesn't show. On a narrow (portrait) screen the
+ * three parts stand below each other in one scrolling list.
  */
 @Composable
-internal fun AnimeAudioSubsPanel(state: AnimePlayerState, model: AnimePlayerModel, onDismiss: () -> Unit) {
+internal fun AnimeAudioSubsPanel(
+    state: AnimePlayerState,
+    model: AnimePlayerModel,
+    onAddFile: (AnimeTrackKind) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val tokens = TsuzukiTheme.tokens
-    val settings = state.settings
-    val audio = state.tracks.filter { it.kind == AnimeTrackKind.AUDIO }
-    val subtitles = state.tracks.filter { it.kind == AnimeTrackKind.SUBTITLE }
     Box(
         Modifier.fillMaxSize().background(tokens.background.copy(alpha = 0.82f))
             .tsuzukiClickable(role = Role.Button, onClick = {}),
@@ -174,61 +178,36 @@ internal fun AnimeAudioSubsPanel(state: AnimePlayerState, model: AnimePlayerMode
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                AnimeTrackColumn(stringResource(R.string.tsz_anime_player_audio), Modifier.weight(1f)) {
-                    if (audio.isEmpty()) AnimePlayerEmptyOptions()
-                    audio.forEach { track ->
-                        AnimePlayerOption(track.displayLabel(), detail = track.codec, selected = track.selected) {
-                            model.setTrack(AnimeTrackKind.AUDIO, track)
-                        }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                if (maxWidth >= 600.dp) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        AnimeAudioColumn(
+                            state,
+                            model,
+                            onAddFile,
+                            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        )
+                        AnimeSubtitleColumn(
+                            state,
+                            model,
+                            onAddFile,
+                            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        )
+                        AnimeSubtitleLookColumn(
+                            state,
+                            model,
+                            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                        )
                     }
-                }
-                AnimeTrackColumn(stringResource(R.string.tsz_anime_player_subtitles), Modifier.weight(1f)) {
-                    AnimePlayerOption(
-                        stringResource(R.string.tsz_anime_player_track_off),
-                        selected = subtitles.none(AnimePlayerTrack::selected),
-                    ) { model.setTrack(AnimeTrackKind.SUBTITLE, null) }
-                    subtitles.forEach { track ->
-                        AnimePlayerOption(track.displayLabel(), detail = track.codec, selected = track.selected) {
-                            model.setTrack(AnimeTrackKind.SUBTITLE, track)
-                        }
+                } else {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(24.dp),
+                    ) {
+                        AnimeAudioColumn(state, model, onAddFile, Modifier.fillMaxWidth())
+                        AnimeSubtitleColumn(state, model, onAddFile, Modifier.fillMaxWidth())
+                        AnimeSubtitleLookColumn(state, model, Modifier.fillMaxWidth())
                     }
-                }
-                AnimeTrackColumn(stringResource(R.string.tsz_anime_player_subtitle_look), Modifier.weight(1f)) {
-                    val scale = settings.subtitleScale
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        subtitleSizes.forEach { (preset, label) ->
-                            AnimeLookChip(
-                                stringResource(label),
-                                selected = kotlin.math.abs(scale - preset) < 0.01f,
-                                modifier = Modifier.weight(1f),
-                            ) { model.setSettings(settings.copy(subtitleScale = preset)) }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                        val style = settings.subtitleStyle
-                        AnimeLookChip(
-                            stringResource(R.string.tsz_anime_player_sub_border),
-                            selected = !style.background,
-                            modifier = Modifier.weight(1f),
-                        ) { model.setSettings(settings.copy(subtitleStyle = style.copy(background = false))) }
-                        AnimeLookChip(
-                            stringResource(R.string.tsz_anime_player_sub_box),
-                            selected = style.background,
-                            modifier = Modifier.weight(1f),
-                        ) { model.setSettings(settings.copy(subtitleStyle = style.copy(background = true))) }
-                    }
-                    AnimePlayerStepper(
-                        label = stringResource(R.string.tsz_anime_player_subtitle_delay),
-                        value = formatAnimeSeconds(settings.subtitleDelay),
-                        decrease = {
-                            model.setSettings(settings.copy(subtitleDelay = settings.subtitleDelay - 0.25f))
-                        },
-                        increase = {
-                            model.setSettings(settings.copy(subtitleDelay = settings.subtitleDelay + 0.25f))
-                        },
-                    )
-                    AnimeSubtitleSample(scale, settings.subtitleStyle)
                 }
             }
         }
@@ -236,24 +215,136 @@ internal fun AnimeAudioSubsPanel(state: AnimePlayerState, model: AnimePlayerMode
 }
 
 @Composable
-private fun AnimeTrackColumn(title: String, modifier: Modifier, content: @Composable () -> Unit) {
-    val tokens = TsuzukiTheme.tokens
-    Column(
-        modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            tsuzukiMenuLabel(title),
-            modifier = Modifier.padding(bottom = 6.dp),
-            color = tokens.mutedText,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 2.sp),
+private fun AnimeAudioColumn(
+    state: AnimePlayerState,
+    model: AnimePlayerModel,
+    onAddFile: (AnimeTrackKind) -> Unit,
+    modifier: Modifier,
+) {
+    val settings = state.settings
+    val audio = state.tracks.filter { it.kind == AnimeTrackKind.AUDIO }
+    AnimeTrackColumn(stringResource(R.string.tsz_anime_player_audio), modifier) {
+        if (audio.isEmpty()) AnimePlayerEmptyOptions()
+        audio.forEach { track ->
+            AnimePlayerOption(track.displayLabel(), detail = track.codec, selected = track.selected) {
+                model.setTrack(AnimeTrackKind.AUDIO, track)
+            }
+        }
+        AnimePlayerOption(
+            stringResource(R.string.tsz_anime_player_add_audio),
+            enabled = !state.loading && !state.failed,
+        ) { onAddFile(AnimeTrackKind.AUDIO) }
+        AnimePlayerStepper(
+            label = stringResource(R.string.tsz_anime_player_audio_delay),
+            value = formatAnimeSeconds(settings.audioDelay),
+            decrease = {
+                model.setSettings(settings.copy(audioDelay = stepAnimeAudioDelay(settings.audioDelay, later = false)))
+            },
+            increase = {
+                model.setSettings(settings.copy(audioDelay = stepAnimeAudioDelay(settings.audioDelay, later = true)))
+            },
         )
+    }
+}
+
+@Composable
+private fun AnimeSubtitleColumn(
+    state: AnimePlayerState,
+    model: AnimePlayerModel,
+    onAddFile: (AnimeTrackKind) -> Unit,
+    modifier: Modifier,
+) {
+    val subtitles = state.tracks.filter { it.kind == AnimeTrackKind.SUBTITLE }
+    AnimeTrackColumn(stringResource(R.string.tsz_anime_player_subtitles), modifier) {
+        AnimePlayerOption(
+            stringResource(R.string.tsz_anime_player_track_off),
+            selected = subtitles.none(AnimePlayerTrack::selected),
+        ) { model.setTrack(AnimeTrackKind.SUBTITLE, null) }
+        subtitles.forEach { track ->
+            AnimePlayerOption(track.displayLabel(), detail = track.codec, selected = track.selected) {
+                model.setTrack(AnimeTrackKind.SUBTITLE, track)
+            }
+        }
+        AnimePlayerOption(
+            stringResource(R.string.tsz_anime_player_add_subtitle),
+            enabled = !state.loading && !state.failed,
+        ) { onAddFile(AnimeTrackKind.SUBTITLE) }
+        if (subtitles.size > 1) {
+            AnimeColumnTitle(stringResource(R.string.tsz_anime_player_second_subtitle), Modifier.padding(top = 10.dp))
+            AnimePlayerOption(
+                stringResource(R.string.tsz_anime_player_track_off),
+                selected = subtitles.none(AnimePlayerTrack::secondary),
+            ) { model.setSecondSubtitle(null) }
+            subtitles.filterNot(AnimePlayerTrack::selected).forEach { track ->
+                AnimePlayerOption(track.displayLabel(), detail = track.codec, selected = track.secondary) {
+                    model.setSecondSubtitle(track)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimeSubtitleLookColumn(state: AnimePlayerState, model: AnimePlayerModel, modifier: Modifier) {
+    val settings = state.settings
+    AnimeTrackColumn(stringResource(R.string.tsz_anime_player_subtitle_look), modifier) {
+        val scale = settings.subtitleScale
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            subtitleSizes.forEach { (preset, label) ->
+                AnimeLookChip(
+                    stringResource(label),
+                    selected = kotlin.math.abs(scale - preset) < 0.01f,
+                    modifier = Modifier.weight(1f),
+                ) { model.setSettings(settings.copy(subtitleScale = preset)) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+            val style = settings.subtitleStyle
+            AnimeLookChip(
+                stringResource(R.string.tsz_anime_player_sub_border),
+                selected = !style.background,
+                modifier = Modifier.weight(1f),
+            ) { model.setSettings(settings.copy(subtitleStyle = style.copy(background = false))) }
+            AnimeLookChip(
+                stringResource(R.string.tsz_anime_player_sub_box),
+                selected = style.background,
+                modifier = Modifier.weight(1f),
+            ) { model.setSettings(settings.copy(subtitleStyle = style.copy(background = true))) }
+        }
+        AnimePlayerStepper(
+            label = stringResource(R.string.tsz_anime_player_subtitle_delay),
+            value = formatAnimeSeconds(settings.subtitleDelay),
+            decrease = {
+                model.setSettings(settings.copy(subtitleDelay = settings.subtitleDelay - 0.25f))
+            },
+            increase = {
+                model.setSettings(settings.copy(subtitleDelay = settings.subtitleDelay + 0.25f))
+            },
+        )
+        AnimeSubtitleSample(scale, settings.subtitleStyle)
+    }
+}
+
+@Composable
+private fun AnimeTrackColumn(title: String, modifier: Modifier, content: @Composable () -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        AnimeColumnTitle(title)
         content()
     }
 }
 
 @Composable
-private fun AnimeLookChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun AnimeColumnTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        tsuzukiMenuLabel(title),
+        modifier = modifier.padding(bottom = 6.dp),
+        color = TsuzukiTheme.tokens.mutedText,
+        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 2.sp),
+    )
+}
+
+@Composable
+internal fun AnimeLookChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val tokens = TsuzukiTheme.tokens
     val dot = tokens.isDot
     Surface(

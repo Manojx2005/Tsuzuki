@@ -28,7 +28,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.tsuzuki.browse.RepoLinkConfirmDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -63,10 +63,7 @@ class NovelExtensionReposScreen(
         val screenModel = viewModel<NovelExtensionReposViewModel>()
         val state by screenModel.state.collectAsState()
 
-        LaunchedEffect(url) {
-            val repoUrl = url ?: return@LaunchedEffect
-            screenModel.createJsRepo(repoUrl, repoUrl)
-        }
+        RepoLinkConfirmDialog(url) { screenModel.createJsRepo(it, it) }
 
         Scaffold(
             topBar = {

@@ -22,6 +22,8 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
+import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 
 class AnimeDownloadTest {
     @TempDir
@@ -174,14 +176,18 @@ class AnimeDownloadTest {
     @Test
     fun `failed HLS transfer publishes no playlist and retries only missing assets`() = runBlocking {
         val playlist = "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\na.ts\n#EXTINF:5,\nb.ts\n#EXT-X-ENDLIST\n"
-        val requests = mutableListOf<String>()
+        val requests = java.util.Collections.synchronizedList(mutableListOf<String>())
         var failing = true
         val client = client { request ->
             val name = request.url.pathSegments.last()
             requests += name
             when (name) {
                 "episode" -> response(request, 200, playlist, "application/vnd.apple.mpegurl").build()
-                "b.ts" -> response(request, if (failing) 503 else 200, "bbb").build()
+                "b.ts" -> {
+                    // Segments load side by side: let the first one land before this one fails.
+                    if (failing) Thread.sleep(300)
+                    response(request, if (failing) 503 else 200, "bbb").build()
+                }
                 else -> response(request, 200, "aaa").build()
             }
         }
@@ -190,13 +196,54 @@ class AnimeDownloadTest {
         assertFalse(File(folder, AnimeVideoTransfer.PLAYLIST).exists())
         failing = false
         transfer.download(folder) {}
-        assertEquals(listOf("episode", "a.ts", "b.ts", "episode", "b.ts"), requests)
+        assertEquals(setOf("a.ts", "b.ts"), requests.subList(1, 3).toSet())
+        assertEquals(listOf("episode", "b.ts"), requests.drop(3))
         assertTrue(File(folder, AnimeVideoTransfer.PLAYLIST).isFile)
         // Playlist, two segments and the AP3 marker saying the segments are already clean.
         val names = folder.list().orEmpty().toList()
         assertEquals(4, names.size)
         assertTrue(AnimeVideoTransfer.PLAYLIST in names && ".segments-clean" in names)
         assertEquals(2, names.count { it.endsWith(".ts") })
+    }
+
+    @Test
+    fun `HLS segments load side by side within the limit and keep the playlist order`() = runBlocking {
+        val count = 24
+        val lines = (0 until count).joinToString("\n") { "#EXTINF:5,\ns$it.ts" }
+        val playlist = "#EXTM3U\n#EXT-X-TARGETDURATION:5\n$lines\n#EXT-X-ENDLIST\n"
+        val active = AtomicInteger()
+        val most = AtomicInteger()
+        val client = client { request ->
+            val name = request.url.pathSegments.last()
+            if (name == "episode") {
+                response(request, 200, playlist, "application/vnd.apple.mpegurl").build()
+            } else {
+                most.accumulateAndGet(active.incrementAndGet(), ::maxOf)
+                Thread.sleep(50)
+                active.decrementAndGet()
+                response(request, 200, "body-$name").build()
+            }
+        }
+        val fractions = mutableListOf<Float>()
+        AnimeVideoTransfer(client, Video(videoUrl = start), 0).download(folder) { fractions += it.fraction!! }
+
+        assertEquals(AnimeVideoTransfer.PARALLEL_SEGMENTS, most.get())
+        assertEquals(fractions.sorted(), fractions)
+        assertEquals(1f, fractions.last())
+        val saved = File(folder, AnimeVideoTransfer.PLAYLIST).readLines().filterNot { it.startsWith("#") }
+        assertEquals((0 until count).map { "body-s$it.ts" }, saved.map { File(folder, it).readText() })
+        assertTrue(folder.list().orEmpty().none { it.endsWith(".part") })
+    }
+
+    @Test
+    fun `a video may take longer than the app client's call limit`() = runBlocking {
+        val client = OkHttpClient.Builder().callTimeout(Duration.ofMillis(100)).addInterceptor { chain ->
+            Thread.sleep(300)
+            if (chain.call().isCanceled()) throw IOException("timeout")
+            response(chain.request(), 200, "video", "video/mp4").build()
+        }.build()
+        AnimeVideoTransfer(client, Video(videoUrl = start), 0).download(folder) {}
+        assertEquals("video", File(folder, AnimeVideoTransfer.VIDEO).readText())
     }
 
     private fun client(block: (Request) -> Response): OkHttpClient = OkHttpClient.Builder()

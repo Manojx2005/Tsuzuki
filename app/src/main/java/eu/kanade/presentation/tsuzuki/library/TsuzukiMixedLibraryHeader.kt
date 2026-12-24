@@ -44,7 +44,7 @@ fun TsuzukiMixedLibraryHeader(
             ).joinToString(" · ")
             Text(
                 text = tsuzukiMenuLabel(counts),
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(top = if (onOpenAnime != null) 10.dp else 0.dp),
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

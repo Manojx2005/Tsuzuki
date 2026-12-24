@@ -16,10 +16,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -29,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,11 +43,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiModalBottomSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
@@ -55,18 +64,26 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
+import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackEdit
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackSearch
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
+import eu.kanade.tachiyomi.tsuzuki.anime.track.continuousWatchedNumber
+import eu.kanade.tachiyomi.tsuzuki.anime.track.showsAnimeDates
 import eu.kanade.tachiyomi.tsuzuki.anime.track.toTrackDate
 import eu.kanade.tachiyomi.tsuzuki.anime.track.toTrackLocalDate
+import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.track.anime.model.AnimeTrack
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.WheelNumberPicker
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -77,7 +94,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import androidx.compose.ui.res.stringResource as androidStringResource
 
-private enum class EditTrackField { STATUS, SCORE, START, FINISH }
+private enum class EditTrackField { STATUS, EPISODES, SCORE, START, FINISH }
+
+/** How far the episode wheel goes while the total is unknown, as in the book trackers. */
+private const val UNKNOWN_TOTAL_EPISODES = 10_000
 
 @Composable
 internal fun AnimeTrackingSheet(anime: Anime, onDismiss: () -> Unit) {
@@ -153,6 +173,9 @@ internal fun AnimeTrackingSheet(anime: Anime, onDismiss: () -> Unit) {
                         enabled = !busy,
                         onSearch = { search = service },
                         onEdit = { field -> track?.let { edit = it to field } },
+                        onTogglePrivate = track?.takeIf { service.supportsPrivateTracking }?.let { linked ->
+                            { runTask { tracking.edit(linked, AnimeTrackEdit(isPrivate = !linked.isPrivate)) } }
+                        },
                         onUnlink = { unlink = track },
                     )
                 }
@@ -190,14 +213,34 @@ internal fun AnimeTrackingSheet(anime: Anime, onDismiss: () -> Unit) {
         }
     }
     unlink?.let { track ->
+        val service = tracking.services.firstOrNull { it.id == track.syncId }
+        var deleteRemote by remember(track.syncId) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { unlink = null },
             title = { Text(androidStringResource(R.string.tsz_anime_track_unlink)) },
-            text = { Text(track.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(track.title)
+                    if (service != null && tracking.canDeleteRemote(track.syncId)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().toggleable(
+                                value = deleteRemote,
+                                role = Role.Checkbox,
+                                onValueChange = { deleteRemote = it },
+                            ).padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = deleteRemote, onCheckedChange = null)
+                            Text(stringResource(MR.strings.track_delete_remote_text, service.name))
+                        }
+                    }
+                }
+            },
             confirmButton = {
                 TextButton(onClick = {
                     unlink = null
-                    runTask { tracking.unlink(track) }
+                    runTask { tracking.unlink(track, deleteRemote) }
                 }) { Text(stringResource(MR.strings.action_remove)) }
             },
             dismissButton = {
@@ -215,6 +258,7 @@ private fun AnimeTrackerTile(
     enabled: Boolean,
     onSearch: () -> Unit,
     onEdit: (EditTrackField) -> Unit,
+    onTogglePrivate: (() -> Unit)?,
     onUnlink: () -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
@@ -239,8 +283,16 @@ private fun AnimeTrackerTile(
                     style = MaterialTheme.typography.titleMedium,
                     color = tokens.dotOn,
                 )
+                if (track?.isPrivate == true) {
+                    Icon(
+                        Icons.Filled.VisibilityOff,
+                        contentDescription = stringResource(MR.strings.tracked_privately),
+                        modifier = Modifier.size(18.dp),
+                        tint = tokens.mutedText,
+                    )
+                }
                 if (loggedIn && track != null) {
-                    val status = AnimeTrackStatus.entries.firstOrNull { it.idFor(service.id) == track.status }
+                    val status = AnimeTrackStatus.of(service.id, track.status)
                     TextButton(
                         enabled = enabled,
                         onClick = { onEdit(EditTrackField.STATUS) },
@@ -252,6 +304,9 @@ private fun AnimeTrackerTile(
                     ) {
                         Text(tsuzukiMenuLabel(status?.label() ?: stringResource(MR.strings.status)))
                     }
+                }
+                if (track != null) {
+                    AnimeTrackerMenu(track, onTogglePrivate.takeIf { enabled && loggedIn })
                 }
             }
             if (!loggedIn) {
@@ -273,11 +328,13 @@ private fun AnimeTrackerTile(
                     progress
                 }
                 val canEdit = enabled && loggedIn
+                val moreToWatch = track.totalEpisodes <= 0 || track.lastEpisodeSeen < track.totalEpisodes
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TrackMetric(
                         stringResource(MR.strings.tsz_anime_debug_episodes),
                         episodes,
                         Modifier.weight(1f).fillMaxHeight(),
+                        { onEdit(EditTrackField.EPISODES) }.takeIf { canEdit && moreToWatch },
                         highlighted = true,
                     )
                     TrackMetric(
@@ -286,14 +343,16 @@ private fun AnimeTrackerTile(
                         Modifier.weight(1f).fillMaxHeight(),
                         { onEdit(EditTrackField.SCORE) }.takeIf { canEdit },
                     )
-                    TrackMetric(
-                        stringResource(MR.strings.track_started_reading_date),
-                        track.startDate.displayDate(),
-                        Modifier.weight(1f).fillMaxHeight(),
-                        { onEdit(EditTrackField.START) }.takeIf { canEdit },
-                    )
+                    if (service.showsAnimeDates) {
+                        TrackMetric(
+                            stringResource(MR.strings.track_started_reading_date),
+                            track.startDate.displayDate(),
+                            Modifier.weight(1f).fillMaxHeight(),
+                            { onEdit(EditTrackField.START) }.takeIf { canEdit },
+                        )
+                    }
                 }
-                if (loggedIn) {
+                if (loggedIn && service.showsAnimeDates) {
                     TextButton(onClick = { onEdit(EditTrackField.FINISH) }, enabled = enabled) {
                         val label = stringResource(MR.strings.track_finished_reading_date)
                         Text(tsuzukiMenuLabel(label + " · " + track.finishDate.displayDate()))
@@ -302,6 +361,46 @@ private fun AnimeTrackerTile(
                 TextButton(onClick = onUnlink, enabled = enabled) {
                     Text(tsuzukiMenuLabel(androidStringResource(R.string.tsz_anime_track_unlink)))
                 }
+            }
+        }
+    }
+}
+
+/** The linked entry's page and its privacy, as in the book tracking sheet's tile menu. */
+@Composable
+private fun AnimeTrackerMenu(track: AnimeTrack, onTogglePrivate: (() -> Unit)?) {
+    val context = LocalContext.current
+    var expanded by remember { mutableStateOf(false) }
+    if (track.remoteUrl.isBlank() && onTogglePrivate == null) return
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Filled.MoreVert,
+                contentDescription = stringResource(MR.strings.label_more),
+                tint = TsuzukiTheme.tokens.dotOn,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (track.remoteUrl.isNotBlank()) {
+                TsuzukiMenuItem(stringResource(MR.strings.action_open_in_browser), onClick = {
+                    context.openInBrowser(track.remoteUrl)
+                    expanded = false
+                })
+                TsuzukiMenuItem(stringResource(MR.strings.action_copy_link), onClick = {
+                    context.copyToClipboard(track.remoteUrl, track.remoteUrl)
+                    expanded = false
+                })
+            }
+            if (onTogglePrivate != null) {
+                val action = if (track.isPrivate) {
+                    MR.strings.action_toggle_private_off
+                } else {
+                    MR.strings.action_toggle_private_on
+                }
+                TsuzukiMenuItem(stringResource(action), onClick = {
+                    onTogglePrivate()
+                    expanded = false
+                })
             }
         }
     }
@@ -365,6 +464,33 @@ private fun EditTrackDialog(
             },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) } },
         )
+        EditTrackField.EPISODES -> {
+            // Progress on a service only goes up, so the wheel starts at what it has now.
+            val first = track.lastEpisodeSeen.toInt()
+            val last = track.totalEpisodes.takeIf { it > 0 }?.toInt() ?: UNKNOWN_TOTAL_EPISODES
+            val episodes = remember(first, last) { (first..last.coerceAtLeast(first)).toList() }
+            var selection by remember { mutableIntStateOf(first) }
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                title = { Text(stringResource(MR.strings.tsz_anime_debug_episodes)) },
+                text = {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        WheelNumberPicker(
+                            items = episodes,
+                            onSelectionChanged = { index -> episodes.getOrNull(index)?.let { selection = it } },
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { onSave(AnimeTrackEdit(progress = selection)) }) {
+                        Text(stringResource(MR.strings.action_ok))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
+                },
+            )
+        }
         EditTrackField.SCORE -> Dialog(onDismissRequest = onDismiss) {
             val steps = when (track.syncId) {
                 TrackerManager.ANILIST -> 10
@@ -464,14 +590,18 @@ private fun AnimeTrackSearchDialog(
             queryResult = results,
             selected = selected,
             onSelectedChange = { if (!binding) selected = it },
-            onConfirmSelection = {
+            onConfirmSelection = { isPrivate ->
                 val choice = selected?.let { choices[it.remote_id] }
                 if (choice != null && !binding) {
                     binding = true
                     selected = null
                     scope.launch {
                         try {
-                            tracking.bind(anime.id, service.id, choice)
+                            val watched = continuousWatchedNumber(
+                                Injekt.get<AnimeLibraryStore>().getEpisodes(anime.id)
+                                    .filterAnimeGroups(anime.memo.excludedAnimeGroups()),
+                            )
+                            tracking.bind(anime.id, service.id, choice, isPrivate, watched)
                             onDismiss()
                         } catch (e: CancellationException) {
                             throw e
@@ -484,7 +614,7 @@ private fun AnimeTrackSearchDialog(
                 }
             },
             onDismissRequest = onDismiss,
-            supportsPrivateTracking = false,
+            supportsPrivateTracking = service.supportsPrivateTracking,
             altTitles = anime.alternativeTitles.orEmpty(),
             countLabel = { androidStringResource(R.string.tsz_anime_track_episode_count, it) },
         )

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">Prateleiras de anime a atualizar</string>
+    <string name="tsz_anime_lib_download_shelves">Prateleiras para novos episódios</string>
+    <string name="tsz_anime_lib_default_shelf">Prateleira de anime padrão</string>
+    <string name="tsz_anime_lib_delete_bookmarked">Permitir excluir episódios favoritos</string>
+    <string name="tsz_anime_lib_delete_excluded">Prateleiras que mantêm episódios assistidos</string>
+    <string name="tsz_anime_lib_sort_airing">Próxima exibição</string>
+    <string name="tsz_anime_lib_continue_button">Botão de continuar assistindo</string>
+    <string name="tsz_anime_lib_no_next">Nenhum episódio para assistir</string>
+    <string name="tsz_anime_lib_update_errors">Animes que não foram atualizados: %1$d</string>
+</resources>

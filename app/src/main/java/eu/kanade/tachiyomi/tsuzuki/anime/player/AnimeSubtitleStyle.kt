@@ -29,6 +29,7 @@ internal data class AnimeSubtitleStyle(
     val background: Boolean = false,
     val position: Int = DEFAULT_POSITION,
     val overrideAss: Boolean = false,
+    val italic: Boolean = false,
 ) {
     /** Clamps every number into its range, so stored or restored values can't reach mpv out of range. */
     fun bounded() = copy(
@@ -56,6 +57,7 @@ internal fun subtitleStyleOptions(style: AnimeSubtitleStyle): List<Pair<String, 
     return listOf(
         "sub-font-size" to s.fontSize.toString(),
         "sub-bold" to if (s.bold) "yes" else "no",
+        "sub-italic" to if (s.italic) "yes" else "no",
         "sub-color" to s.color.mpv,
         "sub-border-color" to (border ?: "#00000000"),
         "sub-border-size" to if (border == null) "0" else s.borderSize.toString(),
@@ -87,6 +89,7 @@ internal class AnimeSubtitleStylePreferences(store: PreferenceStore) {
     val background = store.getBoolean("tsuzuki_anime_player_sub_background", false)
     private val position = store.getInt("tsuzuki_anime_player_sub_position", AnimeSubtitleStyle.DEFAULT_POSITION)
     val overrideAss = store.getBoolean("tsuzuki_anime_player_sub_override_ass", false)
+    val italic = store.getBoolean("tsuzuki_anime_player_sub_italic", false)
 
     fun get() = AnimeSubtitleStyle(
         fontSize = fontSize.get(),
@@ -97,6 +100,7 @@ internal class AnimeSubtitleStylePreferences(store: PreferenceStore) {
         background = background.get(),
         position = position.get(),
         overrideAss = overrideAss.get(),
+        italic = italic.get(),
     ).bounded()
 
     fun set(style: AnimeSubtitleStyle) {
@@ -109,5 +113,6 @@ internal class AnimeSubtitleStylePreferences(store: PreferenceStore) {
         background.set(s.background)
         position.set(s.position)
         overrideAss.set(s.overrideAss)
+        italic.set(s.italic)
     }
 }

@@ -290,6 +290,8 @@ dependencies {
     implementation(libs.androidx.compose.uiUtil)
 
     implementation(libs.androidx.interpolator)
+    // Newer than activity-compose brings: a back gesture on a screen being closed crashed (Mihon 43de88c71).
+    implementation(libs.androidx.navigationEvent)
 
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)

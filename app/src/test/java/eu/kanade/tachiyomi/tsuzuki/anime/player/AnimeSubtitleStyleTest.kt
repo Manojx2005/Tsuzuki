@@ -12,6 +12,7 @@ class AnimeSubtitleStyleTest {
             mapOf(
                 "sub-font-size" to "55",
                 "sub-bold" to "no",
+                "sub-italic" to "no",
                 "sub-color" to "#FFFFFFFF",
                 "sub-border-color" to "#FF000000",
                 "sub-border-size" to "3",
@@ -35,10 +36,12 @@ class AnimeSubtitleStyleTest {
             background = true,
             position = 60,
             overrideAss = true,
+            italic = true,
         )
         val o = options(style)
         assertEquals("30", o["sub-font-size"])
         assertEquals("yes", o["sub-bold"])
+        assertEquals("yes", o["sub-italic"])
         assertEquals("#FFFFFF00", o["sub-color"])
         assertEquals("#FF808080", o["sub-border-color"])
         assertEquals("5", o["sub-border-size"])
@@ -69,6 +72,6 @@ class AnimeSubtitleStyleTest {
             listOf("sub-color" to "#FF00FFFF"),
             changedSubtitleStyleOptions(before, before.copy(color = AnimeSubtitleColor.CYAN)),
         )
-        assertEquals(9, changedSubtitleStyleOptions(null, before).size)
+        assertEquals(10, changedSubtitleStyleOptions(null, before).size)
     }
 }

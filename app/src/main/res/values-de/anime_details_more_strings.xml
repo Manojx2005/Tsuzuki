@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tsz_anime_more_missing">
+        <item quantity="one">%1$d Folge fehlt</item>
+        <item quantity="other">%1$d Folgen fehlen</item>
+    </plurals>
+    <string name="tsz_anime_more_episode_settings">Folgeneinstellungen</string>
+    <string name="tsz_anime_more_defaults_updated">Standardeinstellungen für Folgen aktualisiert</string>
+    <string name="tsz_anime_more_save_title">Folgen speichern</string>
+    <plurals name="tsz_anime_more_save_count">
+        <item quantity="one">%1$d Folge speichern</item>
+        <item quantity="other">%1$d Folgen speichern</item>
+    </plurals>
+    <string name="tsz_anime_more_choose">Folgen selbst auswählen</string>
+    <string name="tsz_anime_more_options">Server und Qualität</string>
+    <string name="tsz_anime_more_play_here">In Tsuzuki abspielen</string>
+    <string name="tsz_anime_more_play_other">In einer anderen App abspielen</string>
+    <string name="tsz_anime_more_no_videos">Keine Videos gefunden</string>
+    <string name="tsz_anime_more_only_here">Nur Tsuzuki kann dieses Video abspielen</string>
+    <string name="tsz_anime_more_no_app">Keine App konnte dieses Video öffnen</string>
+    <string name="tsz_anime_more_related">Ähnliche Serien</string>
+    <string name="tsz_anime_more_low_space">Nicht genug freier Speicherplatz, um Folgen zu speichern</string>
+    <string name="tsz_anime_more_estimated">Geschätzt</string>
+    <string name="tsz_anime_more_reminder_message">Heute wird eine neue Folge erwartet.</string>
+</resources>

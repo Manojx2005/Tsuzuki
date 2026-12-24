@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.jsplugin.source
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -258,5 +260,34 @@ class JsSourceEntityTest {
             text,
             JsSource.pickContentField(obj("""{"chapterText":"<p>Chapter one<\/p><p>Chapter two<\/p>"}""")),
         )
+    }
+
+    // ── retryOnce ──────────────────────────────────────────────────────────
+
+    @Test
+    fun `retryOnce tries a failed request again and then reports the failure`() = runBlocking {
+        var calls = 0
+        assertEquals("ok", JsSource.retryOnce { if (++calls == 1) error("first") else "ok" })
+        calls = 0
+        val failure = runCatching {
+            JsSource.retryOnce<String> {
+                calls++
+                error("down")
+            }
+        }.exceptionOrNull()
+        assertEquals("down", failure?.message)
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `retryOnce never repeats a cancelled request`() = runBlocking {
+        var calls = 0
+        runCatching {
+            JsSource.retryOnce<String> {
+                calls++
+                throw CancellationException("left the page")
+            }
+        }
+        assertEquals(1, calls)
     }
 }

@@ -1,9 +1,21 @@
 package eu.kanade.tachiyomi.tsuzuki.anime
 
-internal data class AnimePlaybackCheckpoint(val position: Double, val duration: Double, val watchSeconds: Long)
+/** How much of an episode counts as watched, unless the player settings say otherwise. */
+internal const val ANIME_SEEN_FRACTION = 0.85
 
-internal fun animeEpisodeSeen(position: Double, duration: Double): Boolean =
-    position.isFinite() && duration.isFinite() && duration > 0 && position >= duration * 0.85
+internal data class AnimePlaybackCheckpoint(
+    val position: Double,
+    val duration: Double,
+    val watchSeconds: Long,
+    /** The viewer's "Mark an episode watched at", for [animeEpisodeSeen]. */
+    val seenFraction: Double = ANIME_SEEN_FRACTION,
+)
+
+internal fun animeEpisodeSeen(
+    position: Double,
+    duration: Double,
+    fraction: Double = ANIME_SEEN_FRACTION,
+): Boolean = position.isFinite() && duration.isFinite() && duration > 0 && position >= duration * fraction
 
 /** Counts playback increments while excluding jumps from seeking or restoring a position. */
 internal class AnimePlaybackProgress {

@@ -1,7 +1,11 @@
 package eu.kanade.tachiyomi.tsuzuki.anime
 
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.preference.getAndSet
+import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.items.episode.model.Episode
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Aniyomi parity (owner 2026-11-28): "Download ahead" — while watching a downloaded episode whose next episode is
@@ -50,3 +54,108 @@ internal fun animeDuplicateEpisodes(episodes: List<Episode>, seen: Episode): Set
         episodes.filter { !it.seen && it.id != seen.id && it.episodeNumber == seen.episodeNumber }
             .mapTo(hashSetOf()) { it.id }
     }
+
+/** Aniyomi parity: queue episodes a refresh finds for a show in the library. Off by default. */
+internal fun animeDownloadNewEpisodes(preferences: PreferenceStore) =
+    preferences.getBoolean("tsuzuki_anime_download_new", false)
+
+/**
+ * What to queue after a refresh of a show that had the episodes [knownIds]: the added ones that are unseen, are not
+ * from a hidden release group, and do not repeat an episode number already watched.
+ */
+internal fun newAnimeEpisodesToDownload(
+    after: List<Episode>,
+    knownIds: Set<Long>,
+    excludedGroups: Set<String>,
+): List<Episode> {
+    val watched = after.filter { it.seen && it.episodeNumber >= 0 }.mapTo(hashSetOf(), Episode::episodeNumber)
+    return after.filter { it.id !in knownIds && !it.seen && it.episodeNumber !in watched }
+        .filterAnimeGroups(excludedGroups)
+        .sortedWith(animeEpisodeNumberOrder)
+}
+
+/**
+ * The anime counterparts of the book library's per-category settings. Shelves are stored as id strings, as book
+ * categories are; the default shelf has id 0.
+ */
+internal class AnimeShelfRulePreferences(store: PreferenceStore) {
+    val updateIncluded = store.getStringSet("tsuzuki_anime_update_shelves")
+    val updateExcluded = store.getStringSet("tsuzuki_anime_update_shelves_exclude")
+    val downloadNewIncluded = store.getStringSet("tsuzuki_anime_download_new_shelves")
+    val downloadNewExcluded = store.getStringSet("tsuzuki_anime_download_new_shelves_exclude")
+    val deleteExcluded = store.getStringSet("tsuzuki_anime_delete_exclude_shelves")
+    val deleteBookmarked = store.getBoolean("tsuzuki_anime_delete_bookmarked", false)
+    val defaultShelf = store.getInt("tsuzuki_anime_default_shelf", ASK_FOR_SHELF)
+
+    val shelfSets = listOf(updateIncluded, updateExcluded, downloadNewIncluded, downloadNewExcluded, deleteExcluded)
+
+    /** Drops a deleted shelf from every setting, as deleting a book category does. */
+    fun forgetShelf(id: Long) {
+        shelfSets.forEach { preference -> preference.getAndSet { it - id.toString() } }
+        if (defaultShelf.get().toLong() == id) defaultShelf.delete()
+    }
+
+    companion object {
+        const val ASK_FOR_SHELF = -1
+    }
+}
+
+/**
+ * The book library's include / exclude rule: a show passes when it is on an included shelf (or none is chosen) and on
+ * no excluded one. A show on no shelf counts as on the default shelf. Rules for shelves missing from [existing] are
+ * ignored, so a shelf that is gone can never stop every update.
+ */
+internal fun animeShelfAllowed(
+    shelfIds: Set<Long>,
+    included: Set<String>,
+    excluded: Set<String>,
+    existing: Set<Long>,
+): Boolean {
+    val known = existing + DEFAULT_SHELF
+    val include = included.mapNotNullTo(hashSetOf<Long>()) { id -> id.toLongOrNull()?.takeIf { it in known } }
+    val exclude = excluded.mapNotNullTo(hashSetOf<Long>()) { id -> id.toLongOrNull()?.takeIf { it in known } }
+    val shelves = shelfIds.ifEmpty { setOf(DEFAULT_SHELF) }
+    return (include.isEmpty() || shelves.any { it in include }) && shelves.none { it in exclude }
+}
+
+/**
+ * Where a newly added show goes, or null to ask, by the book library's default category rule: the chosen shelf while
+ * it exists; the default shelf when that is chosen or there is no other shelf.
+ */
+internal fun defaultAnimeShelves(defaultShelf: Int, shelves: List<AnimeCategory>): Set<Long>? {
+    val chosen = defaultShelf.toLong()
+    return when {
+        shelves.any { !it.isSystem && it.id == chosen } -> setOf(chosen)
+        chosen == DEFAULT_SHELF || shelves.all(AnimeCategory::isSystem) -> setOf(DEFAULT_SHELF)
+        else -> null
+    }
+}
+
+/** [defaultAnimeShelves] with the saved setting: the shelves to add a show to at once, or null to show the picker. */
+internal suspend fun defaultAnimeShelves(library: AnimeLibraryStore): Set<Long>? =
+    defaultAnimeShelves(AnimeShelfRulePreferences(Injekt.get()).defaultShelf.get(), library.getShelves())
+
+/**
+ * Whether "Delete anime episodes after watching" may remove an episode: never a bookmarked one unless that is
+ * allowed, and never one of a show on an excluded shelf (the book library's two limits).
+ */
+internal fun animeMayDeleteAfterWatched(
+    bookmarked: Boolean,
+    shelfIds: Set<Long>,
+    deleteBookmarked: Boolean,
+    excludedShelves: Set<String>,
+): Boolean = (!bookmarked || deleteBookmarked) &&
+    shelfIds.ifEmpty { setOf(DEFAULT_SHELF) }.none { it.toString() in excludedShelves }
+
+/** [animeMayDeleteAfterWatched] for [episode] with the saved settings. */
+internal suspend fun animeMayDeleteAfterWatched(library: AnimeLibraryStore, episode: Episode): Boolean {
+    val rules = AnimeShelfRulePreferences(Injekt.get())
+    return animeMayDeleteAfterWatched(
+        bookmarked = episode.bookmark,
+        shelfIds = library.shelfIds(episode.animeId),
+        deleteBookmarked = rules.deleteBookmarked.get(),
+        excludedShelves = rules.deleteExcluded.get(),
+    )
+}
+
+private const val DEFAULT_SHELF = 0L

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.tsuzuki.anime.track
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -10,6 +11,7 @@ import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.track.anime.model.AnimeTrack
 import tachiyomi.domain.track.anime.repository.AnimeTrackRepository
 import java.io.IOException
+import java.time.LocalDate
 
 internal class AnimeTracking(
     private val trackers: TrackerManager,
@@ -21,7 +23,14 @@ internal class AnimeTracking(
     private val writes = Mutex()
 
     val services: List<Tracker>
-        get() = listOf(trackers.aniList, trackers.myAnimeList, trackers.kitsu, eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl.instance)
+        get() = listOf(
+            trackers.aniList,
+            trackers.myAnimeList,
+            trackers.kitsu,
+            Simkl.instance,
+            trackers.shikimori,
+            trackers.bangumi,
+        )
 
     fun observe(animeId: Long) = tracks.subscribeByAnimeId(animeId)
 
@@ -32,10 +41,31 @@ internal class AnimeTracking(
     suspend fun search(trackerId: Long, query: String): List<AnimeTrackSearch> =
         checkNotNull(provider(trackerId)).search(query)
 
-    suspend fun bind(animeId: Long, trackerId: Long, result: AnimeTrackSearch) = writes.withLock {
+    /**
+     * Links the anime to [result]. As for books, episodes already watched here ([watched], the last one without a gap)
+     * are sent when the service is behind. [isPrivate] is only ever switched on: a normal link leaves an entry that is
+     * already private as it is.
+     */
+    suspend fun bind(
+        animeId: Long,
+        trackerId: Long,
+        result: AnimeTrackSearch,
+        isPrivate: Boolean = false,
+        watched: Double = 0.0,
+    ) = writes.withLock {
         val api = checkNotNull(provider(trackerId))
         val candidate = result.track(animeId, trackerId)
-        val current = api.entry(candidate) ?: api.update(candidate, AnimeTrackEdit(status = AnimeTrackStatus.PLANNING))
+        val existing = api.entry(candidate)
+        val progress = watchedAnimeEdit(existing ?: candidate, watched)
+        val hide = true.takeIf { isPrivate && existing?.isPrivate != true }
+        val current = if (existing == null) {
+            val edit = progress ?: AnimeTrackEdit(status = AnimeTrackStatus.PLANNING)
+            api.update(candidate, edit.copy(isPrivate = hide))
+        } else {
+            tracks.upsert(existing)
+            val edit = (progress ?: AnimeTrackEdit()).copy(isPrivate = hide)
+            if (edit == AnimeTrackEdit()) existing else api.update(existing, edit)
+        }
         tracks.upsert(current)
         // A6.6: a new AniList binding shows its next airing time at once instead of after the next update.
         if (trackerId == trackers.aniList.id) {
@@ -56,20 +86,41 @@ internal class AnimeTracking(
                 it.syncId == selected.syncId && it.remoteId == selected.remoteId
             },
         )
-        val latest = if (current.syncId == TrackerManager.KITSU) checkNotNull(api.entry(current)) else current
-        tracks.upsert(api.update(latest, edit))
+        // Progress only goes up from what the service has now, so read it first.
+        val readFirst = edit.progress != null || current.syncId in READ_BEFORE_EDIT
+        val latest = if (readFirst) checkNotNull(api.entry(current)) else current
+        val changes = edit.resolveFor(latest, today(current.syncId))
+        tracks.upsert(if (changes == null) latest else api.update(latest, changes))
     }
 
-    suspend fun unlink(track: AnimeTrack) = writes.withLock {
+    /** Whether [unlink] can also take the anime off the list on this service. */
+    fun canDeleteRemote(trackerId: Long): Boolean = provider(trackerId)?.canDelete == true
+
+    /** With [deleteRemote] the entry on the service goes first; if that fails, the link stays. */
+    suspend fun unlink(track: AnimeTrack, deleteRemote: Boolean = false) = writes.withLock {
         val current = tracks.awaitByAnimeId(track.animeId).firstOrNull { it.syncId == track.syncId }
-        if (current?.remoteId == track.remoteId) tracks.delete(track.animeId, track.syncId)
+        if (current == null || current.remoteId != track.remoteId) return@withLock
+        if (deleteRemote) {
+            val api = checkNotNull(provider(track.syncId))
+            api.entry(current)?.let { api.delete(it) }
+        }
+        tracks.delete(track.animeId, track.syncId)
     }
 
-    suspend fun refresh(animeId: Long) = writes.withLock {
+    /** Reads every linked service; one that fails doesn't keep the others from updating. */
+    suspend fun refresh(animeId: Long): Unit = writes.withLock {
+        var failure: Exception? = null
         for (local in tracks.awaitByAnimeId(animeId)) {
             val api = provider(local.syncId) ?: continue
-            api.entry(local)?.let { tracks.upsert(it) }
+            try {
+                api.entry(local)?.let { tracks.upsert(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failure = failure ?: e
+            }
         }
+        failure?.let { throw it }
     }
 
     /**
@@ -91,9 +142,11 @@ internal class AnimeTracking(
             val api = provider(local.syncId) ?: continue
             try {
                 val remote = api.entry(local) ?: continue
-                val progress = nextAnimeTrackProgress(remote, number)
-                val updated = if (progress == null) remote else api.update(remote, AnimeTrackEdit(progress = progress))
-                tracks.upsert(updated)
+                val changes = watchedAnimeEdit(remote, number, today(local.syncId))?.let {
+                    // Simkl moves the anime between its lists by itself when episodes arrive.
+                    if (local.syncId == Simkl.SIMKL_ID) AnimeTrackEdit(progress = it.progress) else it
+                }
+                tracks.upsert(if (changes == null) remote else api.update(remote, changes))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -111,7 +164,22 @@ internal class AnimeTracking(
         id == trackers.aniList.id && trackers.aniList.isLoggedIn -> trackers.aniList.anime
         id == trackers.myAnimeList.id && trackers.myAnimeList.isLoggedIn -> trackers.myAnimeList.anime
         id == trackers.kitsu.id && trackers.kitsu.isLoggedIn -> trackers.kitsu.anime
-        id == eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl.SIMKL_ID && eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl.instance.isLoggedIn -> eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl.instance.anime
+        id == Simkl.SIMKL_ID && Simkl.instance.isLoggedIn -> Simkl.instance.anime
+        id == trackers.shikimori.id && trackers.shikimori.isLoggedIn -> trackers.shikimori.anime
+        id == trackers.bangumi.id && trackers.bangumi.isLoggedIn -> trackers.bangumi.anime
         else -> null
     }
+
+    /** Today, for services that keep start and finish dates. */
+    private fun today(trackerId: Long): Long? {
+        val service = services.firstOrNull { it.id == trackerId }
+        return if (service?.supportsReadingDates == true) LocalDate.now().toTrackDate() else null
+    }
+
+    private companion object {
+        val READ_BEFORE_EDIT = setOf(TrackerManager.KITSU, SHIKIMORI_ID, BANGUMI_ID)
+    }
 }
+
+/** Services with start and finish dates in the tracking sheet; for Simkl they are kept in the app only. */
+internal val Tracker.showsAnimeDates: Boolean get() = supportsReadingDates || id == Simkl.SIMKL_ID

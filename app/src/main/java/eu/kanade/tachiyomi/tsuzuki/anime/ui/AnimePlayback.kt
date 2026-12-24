@@ -21,6 +21,20 @@ internal object AnimePlayback {
     private const val EXTRA_TRACK = "anime_playback_track"
     private var pending: Pair<String, Request.Direct>? = null
 
+    @Volatile private var chosen: Pair<Long, Video>? = null
+
+    /** Episode [id] starts with [video], the server picked in its options, the next time the player opens it. */
+    fun chooseVideo(id: Long, video: Video) {
+        chosen = id to video
+    }
+
+    /** The video from [chooseVideo], once; the player falls back to its usual order when it does not play. */
+    fun takeChosenVideo(id: Long): Video? {
+        val (episode, video) = chosen ?: return null
+        chosen = null
+        return video.takeIf { episode == id }
+    }
+
     fun launch(context: Context, video: Video) = launch(context, Request.Direct(video))
 
     fun launchEpisode(context: Context, id: Long, track: Boolean) = launch(context, Request.Episode(id, track))

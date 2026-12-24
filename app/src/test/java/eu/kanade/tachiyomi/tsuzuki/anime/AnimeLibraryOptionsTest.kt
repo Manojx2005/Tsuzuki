@@ -51,4 +51,72 @@ class AnimeLibraryOptionsTest {
         assertFalse(AnimeLibraryOptions(sort = AnimeLibrarySort.DATE_ADDED).hasFilters)
         assertTrue(AnimeLibraryOptions(started = TriState.ENABLED_NOT).hasFilters)
     }
+
+    private fun sorted(options: AnimeLibraryOptions, extras: AnimeLibraryExtras = AnimeLibraryExtras()) =
+        applyAnimeLibraryOptions(all, options, emptySet(), extras = extras).map { it.id }
+
+    @Test
+    fun showsWithoutAnAiringTimeComeLastInBothDirections() {
+        val extras = AnimeLibraryExtras(nextAiring = mapOf(1L to 300L, 3L to 100L))
+        val options = AnimeLibraryOptions(sort = AnimeLibrarySort.NEXT_AIRING)
+        assertEquals(listOf(3L, 1L, 2L, 4L), sorted(options, extras))
+        assertEquals(listOf(1L, 3L, 2L, 4L), sorted(options.copy(descending = true), extras))
+    }
+
+    @Test
+    fun showsWithoutAScoreComeLastInBothDirections() {
+        val extras = AnimeLibraryExtras(scores = mapOf(4L to 9.0, 2L to 6.5))
+        val options = AnimeLibraryOptions(sort = AnimeLibrarySort.TRACKER_SCORE)
+        assertEquals(listOf(2L, 4L, 1L, 3L), sorted(options, extras))
+        assertEquals(listOf(4L, 2L, 1L, 3L), sorted(options.copy(descending = true), extras))
+    }
+
+    @Test
+    fun randomOrderBelongsToItsSeed() {
+        val options = AnimeLibraryOptions(sort = AnimeLibrarySort.RANDOM, randomSeed = 7)
+        val order = sorted(options)
+        assertEquals(setOf(1L, 2L, 3L, 4L), order.toSet())
+        assertEquals(order, sorted(options))
+        assertEquals(order, sorted(options.copy(descending = true)))
+        // Filtering keeps the order of what is left.
+        val filtered = applyAnimeLibraryOptions(all.filter { it.id != 2L }, options, emptySet()).map { it.id }
+        assertEquals(order - 2L, filtered)
+        assertTrue((0..20).map { sorted(options.copy(randomSeed = it)) }.distinct().size > 1)
+    }
+
+    @Test
+    fun scoresAreTheMeanOfSignedInTrackersThatGaveOne() {
+        val tracks = listOf(
+            AnimeTrackSummary(animeId = 1, trackerId = 1, score = 8.0),
+            AnimeTrackSummary(animeId = 1, trackerId = 2, score = 6.0),
+            AnimeTrackSummary(animeId = 1, trackerId = 3, score = 1.0),
+            AnimeTrackSummary(animeId = 2, trackerId = 1, score = 0.0),
+            AnimeTrackSummary(animeId = 3, trackerId = 1, score = 0.0),
+            AnimeTrackSummary(animeId = 3, trackerId = 2, score = 9.0),
+        )
+        assertEquals(mapOf(1L to 7.0, 3L to 9.0), meanAnimeScores(tracks, trackers = setOf(1, 2)))
+    }
+
+    @Test
+    fun filtersBookmarkedEpisodes() {
+        val shows = listOf(fresh, started.copy(bookmarkCount = 2))
+        fun filter(state: TriState) =
+            applyAnimeLibraryOptions(shows, AnimeLibraryOptions(bookmarked = state), emptySet()).map { it.id }
+        assertEquals(listOf(2L), filter(TriState.ENABLED_IS))
+        assertEquals(listOf(1L), filter(TriState.ENABLED_NOT))
+        assertTrue(AnimeLibraryOptions(bookmarked = TriState.ENABLED_IS).hasFilters)
+    }
+
+    @Test
+    fun trackerFiltersIncludeAnyAndExcludeAlways() {
+        val extras = AnimeLibraryExtras(trackerIds = mapOf(1L to setOf(10L), 2L to setOf(10L, 20L), 3L to setOf(20L)))
+        fun filter(vararg states: Pair<Long, TriState>) =
+            sorted(AnimeLibraryOptions(trackers = mapOf(*states)), extras).toSet()
+        assertEquals(setOf(1L, 2L), filter(10L to TriState.ENABLED_IS, 20L to TriState.DISABLED))
+        assertEquals(setOf(1L, 2L, 3L), filter(10L to TriState.ENABLED_IS, 20L to TriState.ENABLED_IS))
+        assertEquals(setOf(1L), filter(10L to TriState.ENABLED_IS, 20L to TriState.ENABLED_NOT))
+        assertEquals(setOf(1L, 4L), filter(10L to TriState.DISABLED, 20L to TriState.ENABLED_NOT))
+        assertTrue(AnimeLibraryOptions(trackers = mapOf(10L to TriState.ENABLED_NOT)).hasFilters)
+        assertFalse(AnimeLibraryOptions(trackers = mapOf(10L to TriState.DISABLED)).hasFilters)
+    }
 }

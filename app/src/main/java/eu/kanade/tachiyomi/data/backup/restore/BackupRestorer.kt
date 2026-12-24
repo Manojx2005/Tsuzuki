@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupFormat
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupStore
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSummary
+import eu.kanade.tachiyomi.tsuzuki.anime.backup.withLocalAnimeShelves
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -152,7 +153,14 @@ class BackupRestorer(
             categoriesJob?.join()
 
             if (options.appSettings) {
-                restoreAppPreferences(summary.backupPreferences, summary.backupCategories.takeIf { options.categories })
+                val preferences = if (TsuzukiAnime.inBackups) {
+                    val create = options.categories && options.includeAnime
+                    val shelfIds = AnimeBackupStore(database).restoreCategories(summary.anime.shelves, create)
+                    summary.backupPreferences.withLocalAnimeShelves(shelfIds, Injekt.get())
+                } else {
+                    summary.backupPreferences
+                }
+                restoreAppPreferences(preferences, summary.backupCategories.takeIf { options.categories })
             }
             if (options.sourceSettings) {
                 restoreSourcePreferences(summary.backupSourcePreferences)

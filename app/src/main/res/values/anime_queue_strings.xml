@@ -3,4 +3,5 @@
     <string name="tsz_anime_retry_failed">Retry failed</string>
     <string name="tsz_anime_clear_failed">Clear failed</string>
     <string name="tsz_anime_delete_after_watched">Delete anime episodes after watching</string>
+    <string name="tsz_anime_download_new">Download new anime episodes</string>
 </resources>

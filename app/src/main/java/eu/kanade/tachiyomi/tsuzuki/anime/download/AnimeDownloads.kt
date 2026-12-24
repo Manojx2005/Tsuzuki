@@ -8,15 +8,20 @@ import androidx.work.ExistingWorkPolicy
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeStreamResolver
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
+import eu.kanade.tachiyomi.tsuzuki.anime.animeMayDeleteAfterWatched
 import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimeHosterLoader
+import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimeHosterState
 import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimePlayerPreferences
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animePlaybackOrder
+import eu.kanade.tachiyomi.tsuzuki.anime.player.animeResolution
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceEpisode
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.activeNetworkState
 import eu.kanade.tachiyomi.util.system.networkStateFlow
 import kotlinx.coroutines.CancellationException
@@ -40,6 +45,7 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -67,7 +73,13 @@ internal data class AnimeDownloadEntry(
     val status: AnimeDownloadStatus = AnimeDownloadStatus.Queued,
     val bytes: Long = 0L,
     val pendingAutoDelete: Boolean = false,
-)
+    /** The server and video picked for this episode; null lets the source and the quality setting decide. */
+    val choice: AnimeVideoChoice? = null,
+    /** Failed because the device is nearly full. */
+    val lowSpace: Boolean = false,
+) {
+    fun queuedAgain() = copy(status = AnimeDownloadStatus.Queued, lowSpace = false)
+}
 
 @Serializable
 internal data class AnimeDownloadQueue(
@@ -91,7 +103,9 @@ internal data class AnimeDownloadQueue(
         val existing = entries.firstOrNull { it.episodeId == entry.episodeId }
         return when (existing?.status) {
             null -> copy(entries = entries + entry)
-            AnimeDownloadStatus.Failed -> change(entry.episodeId) { it.copy(status = AnimeDownloadStatus.Queued) }
+            AnimeDownloadStatus.Failed -> change(entry.episodeId) {
+                it.queuedAgain().copy(choice = entry.choice ?: it.choice)
+            }
             else -> this
         }
     }
@@ -110,7 +124,7 @@ internal data class AnimeDownloadQueue(
 
     fun retryFailed(): AnimeDownloadQueue = copy(
         entries = entries.map {
-            if (it.status == AnimeDownloadStatus.Failed) it.copy(status = AnimeDownloadStatus.Queued) else it
+            if (it.status == AnimeDownloadStatus.Failed) it.queuedAgain() else it
         },
     )
 }
@@ -229,17 +243,36 @@ internal class AnimeDownloads(
         }
     }
 
-    fun enqueue(sourceId: Long, sourceName: String, animeTitle: String, episodes: List<Episode>) =
-        command { enqueueEpisodes(sourceId, sourceName, animeTitle, episodes) }
+    fun enqueue(
+        sourceId: Long,
+        sourceName: String,
+        animeTitle: String,
+        episodes: List<Episode>,
+        choice: AnimeVideoChoice? = null,
+    ) = command { enqueueEpisodes(sourceId, sourceName, animeTitle, episodes, choice) }
 
     suspend fun enqueueAndAwait(sourceId: Long, sourceName: String, animeTitle: String, episodes: List<Episode>) =
         awaitCommand { enqueueEpisodes(sourceId, sourceName, animeTitle, episodes) }
 
-    private suspend fun enqueueEpisodes(sourceId: Long, sourceName: String, animeTitle: String, episodes: List<Episode>) {
+    private suspend fun enqueueEpisodes(
+        sourceId: Long,
+        sourceName: String,
+        animeTitle: String,
+        episodes: List<Episode>,
+        choice: AnimeVideoChoice? = null,
+    ) {
         val changed = edit { queue ->
             episodes.fold(queue) { acc, episode ->
                 acc.enqueue(
-                    AnimeDownloadEntry(sourceId, episode.animeId, episode.id, sourceName, animeTitle, episode.name),
+                    AnimeDownloadEntry(
+                        sourceId,
+                        episode.animeId,
+                        episode.id,
+                        sourceName,
+                        animeTitle,
+                        episode.name,
+                        choice = choice,
+                    ),
                 )
             }
         }
@@ -257,7 +290,7 @@ internal class AnimeDownloads(
     private suspend fun retryEpisode(id: Long) {
         val changed = edit { queue ->
             queue.change(id) {
-                if (it.status == AnimeDownloadStatus.Failed) it.copy(status = AnimeDownloadStatus.Queued) else it
+                if (it.status == AnimeDownloadStatus.Failed) it.queuedAgain() else it
             }
         }
         if (changed &&
@@ -366,7 +399,9 @@ internal class AnimeDownloads(
         val pending = state.value.entries.filter { it.status == AnimeDownloadStatus.Saved && it.pendingAutoDelete }
         // An explicit Mark unwatched can beat the watch flow or player close. Recheck before removing saved files.
         val stillWatched = if (enabled) {
-            (pending.map { it.episodeId } + newly).filterTo(hashSetOf()) { library.getEpisode(it)?.seen == true }
+            (pending.map { it.episodeId } + newly).filterTo(hashSetOf()) { id ->
+                library.getEpisode(id)?.let { it.seen && animeMayDeleteAfterWatched(library, it) } == true
+            }
         } else {
             emptySet()
         }
@@ -402,27 +437,42 @@ internal class AnimeDownloads(
 
     suspend fun drain(wifiOnly: Boolean) = withContext(Dispatchers.IO) {
         initialized.await()
+        val failures = mutableMapOf<Long, Int>()
         while (true) {
             coroutineContext.ensureActive()
             val entry = state.value.takeUnless { it.paused || it.wifiOnly != wifiOnly }
                 ?.entries?.firstOrNull { it.status == AnimeDownloadStatus.Queued } ?: break
-            disk.withLock {
-                transferUnlessRemoved(entry, wifiOnly)
+            val id = entry.episodeId
+            val error = disk.withLock { transferUnlessRemoved(entry, wifiOnly) } ?: continue
+            val count = (failures[id] ?: 0) + 1
+            failures[id] = count
+            val wait = animeDownloadRetryDelay(count, error)
+            if (wait == null) {
+                failures.remove(id)
+                finish(id, AnimeDownloadStatus.Failed, 0L, lowSpace = error is AnimeDownloadLowSpace)
+            } else {
+                // Outside the disk lock, so other episodes can be deleted meanwhile; removing, pausing or a changed
+                // Wi-Fi rule ends the wait.
+                withTimeoutOrNull(wait) { state.first { !isQueued(it, id, wifiOnly) } }
             }
         }
     }
 
-    private suspend fun transferUnlessRemoved(entry: AnimeDownloadEntry, wifiOnly: Boolean) {
-        try {
+    /** The failure that ended the transfer; null when it was saved, removed or put on hold. */
+    private suspend fun transferUnlessRemoved(entry: AnimeDownloadEntry, wifiOnly: Boolean): Exception? {
+        return try {
             watchTransfer(entry, wifiOnly)
         } finally {
             mutableProgress.value = null
         }
     }
 
-    private suspend fun watchTransfer(entry: AnimeDownloadEntry, wifiOnly: Boolean) = supervisorScope {
+    private suspend fun watchTransfer(
+        entry: AnimeDownloadEntry,
+        wifiOnly: Boolean,
+    ): Exception? = supervisorScope {
         val id = entry.episodeId
-        if (!isQueued(state.value, id, wifiOnly)) return@supervisorScope
+        if (!isQueued(state.value, id, wifiOnly)) return@supervisorScope null
         val transfer = async { transfer(entry) }
         val removed = async { state.first { !isQueued(it, id, wifiOnly) } }
         try {
@@ -431,13 +481,14 @@ internal class AnimeDownloads(
                 removed.onAwait { null }
             }
             if (bytes != null) finish(id, AnimeDownloadStatus.Saved, bytes)
+            null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             coroutineContext.ensureActive()
             // Source errors can include signed URLs or credentials.
             logcat(LogPriority.WARN) { "Anime episode $id download failed (${e.javaClass.simpleName})" }
-            finish(id, AnimeDownloadStatus.Failed, 0L)
+            e
         } finally {
             transfer.cancel()
             removed.cancel()
@@ -447,19 +498,34 @@ internal class AnimeDownloads(
     private suspend fun transfer(entry: AnimeDownloadEntry): Long {
         val folder = episodeFolder(entry) ?: throw IOException("Download storage is unavailable")
         if (playableFile(folder) == null) {
+            val storage = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            if (storage != null && animeSpaceIsLow(DiskUtil.getAvailableStorageSpace(storage))) {
+                throw AnimeDownloadLowSpace()
+            }
             val episode = checkNotNull(library.getEpisode(entry.episodeId))
             val anime = checkNotNull(library.getAnime(entry.animeId))
             check(episode.animeId == anime.id && anime.source == entry.sourceId)
             val sources = Injekt.get<AnimeSourceManager>()
             sources.ensureLoaded()
             val source = checkNotNull(sources.get(entry.sourceId))
-            val client = (source.source as? AnimeHttpSource)?.client ?: network.client
+            // Video hosts belong to no novel source, so the default novel pacing (2 requests a second) must not apply.
+            // A source's own rate limit is part of its client and still does.
+            val client = ((source.source as? AnimeHttpSource)?.client ?: network.client).rateLimitExempt()
             val preferred = prefs.quality.get()
             // AY1: the same hosters, order and Auto rule as the player, so a download gets the video playback would.
             val hosters = AnimeStreamResolver.hosters(source.source, source.libVersion, episode.toSourceEpisode())
             val loader = AnimeHosterLoader(hosters, { AnimeStreamResolver.hosterVideos(source.source, it) })
             loader.loadAll()
-            val candidates = animePlaybackOrder(loader.videos(), preferred)
+            // A server the source only loads on request still loads when it is the chosen one.
+            val chosenServer = loader.states.value.indexOfFirst {
+                it.hoster.hosterName == entry.choice?.server && it.state == AnimeHosterState.Idle
+            }
+            if (chosenServer >= 0) loader.loadHoster(chosenServer)
+            val candidates = animeVideosWithChoice(
+                animePlaybackOrder(loader.videos(), preferred),
+                loader.states.value,
+                entry.choice,
+            )
             var saved = false
             for (candidate in candidates) {
                 coroutineContext.ensureActive()
@@ -478,7 +544,9 @@ internal class AnimeDownloads(
                     continue
                 }
                 try {
-                    AnimeVideoTransfer(client, video, preferred).download(folder) {
+                    val height = candidate.animeResolution
+                        ?.takeIf { candidate.videoTitle == entry.choice?.video } ?: preferred
+                    AnimeVideoTransfer(client, video, height).download(folder) {
                         mutableProgress.value = entry.episodeId to it
                     }
                     // AY7: subtitles, audio and mpv options travel with the episode; a missing track never
@@ -501,10 +569,14 @@ internal class AnimeDownloads(
         return folder.listFiles()?.sumOf(File::length) ?: 0
     }
 
-    private suspend fun finish(id: Long, status: AnimeDownloadStatus, bytes: Long) {
+    private suspend fun finish(id: Long, status: AnimeDownloadStatus, bytes: Long, lowSpace: Boolean = false) {
         edit { queue ->
             queue.change(id) {
-                if (it.status == AnimeDownloadStatus.Queued) it.copy(status = status, bytes = bytes) else it
+                if (it.status == AnimeDownloadStatus.Queued) {
+                    it.copy(status = status, bytes = bytes, lowSpace = lowSpace)
+                } else {
+                    it
+                }
             }
         }
     }

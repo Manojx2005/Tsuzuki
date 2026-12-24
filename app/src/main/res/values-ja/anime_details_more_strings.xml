@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tsz_anime_more_missing">
+        <item quantity="other">%1$d話が不足しています</item>
+    </plurals>
+    <string name="tsz_anime_more_episode_settings">エピソード設定</string>
+    <string name="tsz_anime_more_defaults_updated">エピソードの既定の設定を更新しました</string>
+    <string name="tsz_anime_more_save_title">エピソードを保存</string>
+    <plurals name="tsz_anime_more_save_count">
+        <item quantity="other">%1$d話を保存</item>
+    </plurals>
+    <string name="tsz_anime_more_choose">エピソードを自分で選ぶ</string>
+    <string name="tsz_anime_more_options">サーバーと画質</string>
+    <string name="tsz_anime_more_play_here">Tsuzuki で再生</string>
+    <string name="tsz_anime_more_play_other">他のアプリで再生</string>
+    <string name="tsz_anime_more_no_videos">動画が見つかりません</string>
+    <string name="tsz_anime_more_only_here">この動画は Tsuzuki でのみ再生できます</string>
+    <string name="tsz_anime_more_no_app">この動画を開けるアプリがありません</string>
+    <string name="tsz_anime_more_related">関連作品</string>
+    <string name="tsz_anime_more_low_space">空き容量が足りないため、エピソードを保存できません</string>
+    <string name="tsz_anime_more_estimated">予想</string>
+    <string name="tsz_anime_more_reminder_message">今日、新しいエピソードが配信される見込みです。</string>
+</resources>

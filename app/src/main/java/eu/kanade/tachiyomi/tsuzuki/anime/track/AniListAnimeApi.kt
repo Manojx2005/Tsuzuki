@@ -20,6 +20,8 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 internal class AniListAnimeApi(private val client: OkHttpClient, private val json: Json) : AnimeTrackerApi {
+    override val canDelete = true
+
     override suspend fun search(query: String): List<AnimeTrackSearch> {
         val data = request(SEARCH, buildJsonObject { put("search", query) })
         return json.decodeFromJsonElement<SearchPage>(data.getValue("Page")).media.map(Media::toResult)
@@ -39,9 +41,15 @@ internal class AniListAnimeApi(private val client: OkHttpClient, private val jso
             edit.score?.let { put("score", (it * 10).roundToInt().coerceIn(0, 100)) }
             edit.startDate?.let { putDate("start", it) }
             edit.finishDate?.let { putDate("finish", it) }
+            edit.isPrivate?.let { put("private", it) }
         }
         val entry = json.decodeFromJsonElement<Entry>(request(SAVE, variables).getValue("SaveMediaListEntry"))
         return entry.toTrack(checkNotNull(entry.media), track)
+    }
+
+    override suspend fun delete(track: AnimeTrack) {
+        val entryId = track.libraryId ?: return
+        request(DELETE, buildJsonObject { put("id", entryId) })
     }
 
     /** A6.6: AniList's next airing episode for [remoteId], or null when none is scheduled. */
@@ -172,11 +180,17 @@ internal class AniListAnimeApi(private val client: OkHttpClient, private val jso
             }
         """.trimIndent()
 
+        val DELETE = $$"""
+            mutation AnimeDelete($id: Int) {
+                DeleteMediaListEntry(id: $id) { deleted }
+            }
+        """.trimIndent()
+
         val SAVE = $$"""
             mutation AnimeSave($id: Int, $progress: Int, $status: MediaListStatus, $score: Int,
-                $start: FuzzyDateInput, $finish: FuzzyDateInput) {
+                $start: FuzzyDateInput, $finish: FuzzyDateInput, $private: Boolean) {
                 SaveMediaListEntry(mediaId: $id, progress: $progress, status: $status, scoreRaw: $score,
-                    startedAt: $start, completedAt: $finish) { $${LIST} media { $${MEDIA} } }
+                    startedAt: $start, completedAt: $finish, private: $private) { $${LIST} media { $${MEDIA} } }
             }
         """.trimIndent()
     }

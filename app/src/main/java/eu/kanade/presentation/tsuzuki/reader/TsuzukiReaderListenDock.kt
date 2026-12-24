@@ -97,17 +97,19 @@ internal fun TsuzukiReaderListenDock(
     val summary = listOfNotNull(paragraph, "$rate×", prepareProgress).joinToString(" · ")
     val shape = RoundedCornerShape(32.dp)
     BoxWithConstraints(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 16.dp),
     ) {
-        val phone = maxWidth < 450.dp
+        val phone = maxWidth < 480.dp
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(tokens.readerDockFill)
+            // Board ListenMini: 10 dp from the phone's edges; wider screens keep the dock's own margin.
+            Modifier.fillMaxWidth().padding(horizontal = if (phone) 0.dp else 14.dp)
+                .clip(shape).background(tokens.readerDockFill)
                 .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier),
         ) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 4.dp),
             ) {
                 val close = stringResource(MR.strings.action_close)
                 if (phone && manga != null) {
@@ -154,7 +156,7 @@ internal fun TsuzukiReaderListenDock(
                     Icon(Icons.Outlined.Tune, stringResource(MR.strings.tsz_tts_settings), tint = tokens.dotOn)
                 }
                 Box(
-                    Modifier.height(48.dp).widthIn(max = 120.dp).tsuzukiClickable(role = Role.Button) {
+                    Modifier.height(48.dp).widthIn(min = 48.dp, max = 120.dp).tsuzukiClickable(role = Role.Button) {
                         choosingTimer = true
                     }
                         .semantics { contentDescription = timerDescription },
@@ -178,13 +180,16 @@ internal fun TsuzukiReaderListenDock(
                     ) {
                         val ink = if (timer == TtsSleepTimer.Off) tokens.dotOn else tokens.accent
                         Icon(Icons.Outlined.Timer, null, Modifier.size(14.dp), tint = ink)
-                        Text(
-                            tsuzukiMenuLabel(timerText),
-                            color = ink,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        // On a phone the word would squeeze the chapter title out; the icon alone says "no timer set".
+                        if (!phone || timer != TtsSleepTimer.Off) {
+                            Text(
+                                tsuzukiMenuLabel(timerText),
+                                color = ink,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 if (!phone) {

@@ -144,6 +144,9 @@ internal class AnimeLibraryStore(
         }
     }
 
+    /** Every tracker entry, for the library's tracker filters and score sort. */
+    fun observeTrackSummaries() = database.anime_syncQueries.getTrackSummaries(::AnimeTrackSummary).subscribeToList()
+
     fun observeContinueWatching() = history.subscribeContinueWatching().map { entries ->
         entries.firstNotNullOfOrNull { entry ->
             val show = anime.awaitById(entry.animeId) ?: return@firstNotNullOfOrNull null

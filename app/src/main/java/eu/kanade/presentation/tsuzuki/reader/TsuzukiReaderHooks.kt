@@ -36,7 +36,7 @@ import uy.kohesive.injekt.api.get
 import java.time.LocalDate
 
 internal fun Activity.applyTsuzukiReaderTransition(opening: Boolean, beforeApply: () -> Unit = {}) {
-    val themedAnimations = tsuzukiReaderTransition(this, opening)
+    val themedAnimations = tsuzukiReaderTransition()
     beforeApply()
     val (enter, exit) = readerTransitionAnimations(opening, themedAnimations)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

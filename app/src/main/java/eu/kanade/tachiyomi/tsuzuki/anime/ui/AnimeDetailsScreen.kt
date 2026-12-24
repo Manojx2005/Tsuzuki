@@ -29,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
@@ -72,6 +74,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeTrackingSheet
 import eu.kanade.presentation.tsuzuki.anime.displayName
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
+import eu.kanade.presentation.tsuzuki.browse.openAnimeCatalogue
 import eu.kanade.presentation.tsuzuki.details.TsuzukiEditAnimeDialog
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.util.isTabletUi
@@ -79,12 +82,15 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodeSort
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodes
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodeNumberOrder
+import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeVideoChoice
 import eu.kanade.tachiyomi.tsuzuki.anime.episodesBeforeLastWatched
 import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
@@ -96,6 +102,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.toShareIntent
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -108,6 +115,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -124,9 +132,10 @@ internal fun AnimeDetailsScreen(
     library: AnimeLibraryStore,
     resumeUrl: String?,
     onBack: () -> Unit,
-    sharedCoverKey: String? = null,
     /** Owner 2026-11-28: episodes popped in after details opened; with the stored row they load at once. */
     savedAnime: Anime? = null,
+    /** Tapping the source name; its catalogue opens when this is null. */
+    onSourceClick: (() -> Unit)? = null,
     launchPlayer: (Episode, Boolean) -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
@@ -210,6 +219,21 @@ internal fun AnimeDetailsScreen(
     var showFilter by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var externalUrl by remember(display.url) { mutableStateOf<String?>(null) }
+    val hideMissing = remember { Injekt.get<LibraryPreferences>().hideMissingChapters.get() }
+    val gaps = remember(episodeState.items, hideMissing) {
+        if (hideMissing) emptyList() else animeEpisodeGaps(episodeState.items.map(Episode::episodeNumber))
+    }
+    // Between rows only while the list is in number order with nothing filtered out, as in the book chapter list.
+    val rows = remember(filtered, gaps, details.episodeDisplay) {
+        val marked = details.episodeDisplay.sort == AnimeEpisodeSort.NUMBER && !details.episodeDisplay.hasFilters
+        animeEpisodeRows(filtered, if (marked) gaps else emptyList())
+    }
+    var showSave by remember { mutableStateOf(false) }
+    var showDefaults by rememberSaveable { mutableStateOf(false) }
+    var showRelated by rememberSaveable(anime.url) { mutableStateOf(false) }
+    val offersRelated = remember(entry) { entry.offersRelatedShows() }
+    var optionsFor by remember { mutableStateOf<Episode?>(null) }
+    val playExternally = rememberAnimeExternalPlayback(library)
 
     LaunchedEffect(model) { model.refresh() }
     LaunchedEffect(entry, display.url) {
@@ -236,6 +260,16 @@ internal fun AnimeDetailsScreen(
             } finally {
                 saving = false
             }
+        }
+    }
+
+    // Books' default category: straight onto the default shelf, or the shelf picker when none is chosen.
+    suspend fun addToDefaultShelfOrAsk(id: Long) {
+        val defaultShelves = defaultAnimeShelves(library)
+        if (defaultShelves == null) {
+            shelfSelection = library.shelfIds(id)
+        } else {
+            model.setFavorite(true, defaultShelves)
         }
     }
 
@@ -335,6 +369,15 @@ internal fun AnimeDetailsScreen(
                                     model.refresh()
                                 },
                             )
+                            if (offersRelated) {
+                                TsuzukiMenuItem(
+                                    text = androidStringResource(R.string.tsz_anime_more_related),
+                                    onClick = {
+                                        showMenu = false
+                                        showRelated = true
+                                    },
+                                )
+                            }
                             externalUrl?.let { url ->
                                 TsuzukiMenuItem(
                                     text = stringResource(MR.strings.action_open_in_web_view),
@@ -436,8 +479,8 @@ internal fun AnimeDetailsScreen(
                             shown,
                             isTabletUi = expanded,
                             onCoverClick = { showCover = true }.takeIf { !display.thumbnail_url.isNullOrBlank() },
-                            sharedCoverKey = sharedCoverKey,
                             onSearch = searchAnime,
+                            onSourceClick = onSourceClick ?: { openAnimeCatalogue(context, entry.source.id) },
                         )
                         if (seasonChoices.isNotEmpty()) {
                             val format = NumberFormat.getNumberInstance().apply { isGroupingUsed = false }
@@ -454,7 +497,7 @@ internal fun AnimeDetailsScreen(
                                 },
                             )
                         }
-                        val eligible = filtered.filter { episode ->
+                        val eligible = episodeState.items.filter { episode ->
                             val status = downloadStatuses[episode.id]
                             status == null || status == AnimeDownloadStatus.Failed
                         }
@@ -473,7 +516,7 @@ internal fun AnimeDetailsScreen(
                                         val adding = checkNotNull(library.getAnime(id))
                                         val existing = library.findDuplicate(adding)
                                         if (existing == null) {
-                                            shelfSelection = library.shelfIds(id)
+                                            addToDefaultShelfOrAsk(id)
                                         } else {
                                             duplicate = AnimeDuplicateMatch(existing, adding)
                                         }
@@ -483,9 +526,7 @@ internal fun AnimeDetailsScreen(
                             onTrack = if (saved != null) ({ showTracking = true }) else null,
                             // AP-LIB-F1: Save stays in the row (disabled) until the episodes load, no 3-to-4 jump.
                             onSave = if (animeSaveTile(saved != null, eligible.size) != AnimeSaveTile.Hidden) {
-                                {
-                                    selection = eligible.map(Episode::id).toLongArray()
-                                }
+                                { showSave = true }
                             } else {
                                 null
                             },
@@ -538,14 +579,26 @@ internal fun AnimeDetailsScreen(
                             Modifier.fillMaxWidth().padding(end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            TsuzukiSectionLabel(
-                                text = stringResource(
-                                    MR.strings.tsz_anime_episode_progress,
-                                    episodeState.items.count(Episode::seen),
-                                    episodeState.items.size,
-                                ),
-                                modifier = Modifier.weight(1f),
-                            )
+                            Column(Modifier.weight(1f)) {
+                                TsuzukiSectionLabel(
+                                    text = stringResource(
+                                        MR.strings.tsz_anime_episode_progress,
+                                        episodeState.items.count(Episode::seen),
+                                        episodeState.items.size,
+                                    ),
+                                )
+                                val missing = gaps.sumOf { it.count }
+                                if (missing > 0) {
+                                    Text(
+                                        tsuzukiMenuLabel(
+                                            pluralStringResource(R.plurals.tsz_anime_more_missing, missing, missing),
+                                        ),
+                                        modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
+                                        color = tokens.accent,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                            }
                             if (episodeState.groups.isNotEmpty()) {
                                 TsuzukiPill(
                                     text = androidStringResource(R.string.tsz_anime_exclude_groups),
@@ -563,7 +616,23 @@ internal fun AnimeDetailsScreen(
                 ) {
                     item { AnimeCatalogueStatus(androidStringResource(R.string.tsz_anime_no_episodes)) }
                 }
-                items(filtered, key = Episode::id, contentType = { "anime_episode" }) { episode ->
+                items(
+                    rows,
+                    key = { row ->
+                        when (row) {
+                            is AnimeEpisodeRow.Item -> row.episode.id
+                            is AnimeEpisodeRow.Missing -> "missing-${row.gap.after}"
+                        }
+                    },
+                    contentType = { if (it is AnimeEpisodeRow.Item) "anime_episode" else "anime_missing" },
+                ) { row ->
+                    val episode = when (row) {
+                        is AnimeEpisodeRow.Item -> row.episode
+                        is AnimeEpisodeRow.Missing -> {
+                            AnimeMissingEpisodesRow(row.gap.count)
+                            return@items
+                        }
+                    }
                     val status = downloadStatuses[episode.id]
                     // Rows that arrive after the screen fade in instead of popping (owner 2026-11-28).
                     androidx.compose.foundation.layout.Box(
@@ -603,6 +672,7 @@ internal fun AnimeDetailsScreen(
                                 onBookmark = { mutate { library.setEpisodesBookmarked(setOf(episode.id), it) } },
                                 onMarkPrevious = { markPrevious(episode) },
                                 downloadStatus = downloadStatuses[episode.id],
+                                onOptions = { optionsFor = episode },
                                 onDownload = { enqueue(listOf(episode)) },
                             )
                         }
@@ -662,7 +732,7 @@ internal fun AnimeDetailsScreen(
             adding = match.adding,
             addingSource = entry.source,
             onDismiss = { duplicate = null },
-            onAdd = { mutate { shelfSelection = library.shelfIds(match.adding.id) } },
+            onAdd = { mutate { addToDefaultShelfOrAsk(match.adding.id) } },
             onOpen = {
                 duplicate = null
                 openDetails(match.existing.id)
@@ -705,6 +775,49 @@ internal fun AnimeDetailsScreen(
             onSave = { edits -> mutate { model.setUserEdits(edits) } },
         )
     }
+    if (showSave) {
+        AnimeSaveSheet(
+            ordered = ordered,
+            statuses = downloadStatuses,
+            onDismiss = { showSave = false },
+            onChoose = {
+                selection = filtered.filter {
+                    val status = downloadStatuses[it.id]
+                    status == null || status == AnimeDownloadStatus.Failed
+                }.map(Episode::id).toLongArray()
+            },
+            onSave = { enqueue(it) },
+        )
+    }
+    optionsFor?.let { episode ->
+        val status = downloadStatuses[episode.id]
+        AnimeEpisodeOptionsSheet(
+            entry = entry,
+            episode = episode,
+            onDismiss = { optionsFor = null },
+            onPlay = { video ->
+                AnimePlayback.chooseVideo(episode.id, video)
+                play(episode)
+            },
+            onPlayExternally = { video -> playExternally(shown.title, episode, video) },
+            onDownload = { choice: AnimeVideoChoice ->
+                downloads.enqueue(entry.source.id, entry.source.name, shown.title, listOf(episode), choice)
+            }.takeIf { status == null || status == AnimeDownloadStatus.Failed },
+        )
+    }
+    if (showRelated) {
+        AnimeRelatedSheet(entry, display, library, onDismiss = { showRelated = false }) { show ->
+            mutate { openDetails(library.cacheSearchResult(entry.source.id, show)) }
+        }
+    }
+    if (showDefaults) {
+        AnimeEpisodeDefaultsDialog(onDismiss = { showDefaults = false }) { applyToLibrary ->
+            mutate {
+                model.setDefaultEpisodeDisplay(applyToLibrary)
+                context.toast(context.getString(R.string.tsz_anime_more_defaults_updated))
+            }
+        }
+    }
     if (showFilter) {
         AnimeEpisodeFilterSheet(
             display = details.episodeDisplay,
@@ -723,6 +836,8 @@ internal fun AnimeDetailsScreen(
                     }
                 }
             },
+            onSetAsDefault = { showDefaults = true },
+            onReset = { mutate { model.resetEpisodeDisplay() } },
         ) { displayOptions, groups ->
             // Applies at once and stays open, as the book chapter dialog does.
             mutate { model.setEpisodeDisplay(displayOptions, groups) }

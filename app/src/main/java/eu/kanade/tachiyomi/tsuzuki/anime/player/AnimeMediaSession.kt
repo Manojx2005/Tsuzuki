@@ -36,7 +36,7 @@ internal fun animePlaybackState(state: AnimePlayerState): AnimeSessionState {
         canPrevious = state.previous != null,
         canNext = state.next != null,
         canSeek = ready,
-        speed = state.settings.speed,
+        speed = state.playbackSpeed,
     )
 }
 
@@ -44,6 +44,7 @@ internal fun animePlaybackState(state: AnimePlayerState): AnimeSessionState {
 internal fun animeMediaTitle(anime: String, episode: String?): String =
     listOf(anime, episode.orEmpty()).map(String::trim).filter(String::isNotEmpty).joinToString(" — ")
 
+/** BACK_10 and FORWARD_10 move by the viewer's seek step, which is 10 s unless they changed it. */
 internal enum class AnimeKeyAction { TOGGLE, PLAY, PAUSE, BACK_10, FORWARD_10, NEXT, PREVIOUS }
 
 /** Hardware and media keys the player handles itself (AY4); anything else goes to the system. */
@@ -70,8 +71,8 @@ internal fun AnimePlayerModel.perform(action: AnimeKeyAction) {
         AnimeKeyAction.TOGGLE -> setPlaying(!state.value.playing)
         AnimeKeyAction.PLAY -> setPlaying(true)
         AnimeKeyAction.PAUSE -> setPlaying(false)
-        AnimeKeyAction.BACK_10 -> seekBy(-10)
-        AnimeKeyAction.FORWARD_10 -> seekBy(10)
+        AnimeKeyAction.BACK_10 -> seekBy(-state.value.settings.seekStep)
+        AnimeKeyAction.FORWARD_10 -> seekBy(state.value.settings.seekStep)
         AnimeKeyAction.NEXT -> if (state.value.next != null) next()
         AnimeKeyAction.PREVIOUS -> if (state.value.previous != null) previous()
     }

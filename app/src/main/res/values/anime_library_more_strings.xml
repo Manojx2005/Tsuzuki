@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">Anime shelves to update</string>
+    <string name="tsz_anime_lib_download_shelves">Shelves for new episodes</string>
+    <string name="tsz_anime_lib_default_shelf">Default anime shelf</string>
+    <string name="tsz_anime_lib_delete_bookmarked">Allow deleting bookmarked episodes</string>
+    <string name="tsz_anime_lib_delete_excluded">Shelves that keep watched episodes</string>
+    <string name="tsz_anime_lib_sort_airing">Next episode airing</string>
+    <string name="tsz_anime_lib_continue_button">Continue watching button</string>
+    <string name="tsz_anime_lib_no_next">No episode left to watch</string>
+    <string name="tsz_anime_lib_update_errors">Anime that could not be updated: %1$d</string>
+</resources>
