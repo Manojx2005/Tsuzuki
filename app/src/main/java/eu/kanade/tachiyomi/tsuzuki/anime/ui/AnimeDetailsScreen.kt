@@ -221,8 +221,8 @@ internal fun AnimeDetailsScreen(
     var showMenu by remember { mutableStateOf(false) }
     var externalUrl by remember(display.url) { mutableStateOf<String?>(null) }
     val hideMissing = remember { Injekt.get<LibraryPreferences>().hideMissingChapters.get() }
-    val gaps = remember(episodeState.items, hideMissing) {
-        if (hideMissing) emptyList() else animeEpisodeGaps(episodeState.items.map(Episode::episodeNumber))
+    val gaps = remember(episodeState.sourceNumbers, hideMissing) {
+        if (hideMissing) emptyList() else animeEpisodeGaps(episodeState.sourceNumbers)
     }
     // Between rows only while the list is in number order with nothing filtered out, as in the book chapter list.
     val rows = remember(filtered, gaps, details.episodeDisplay) {
@@ -266,12 +266,11 @@ internal fun AnimeDetailsScreen(
 
     // Books' default category: straight onto the default shelf, or the shelf picker when none is chosen.
     suspend fun addToDefaultShelfOrAsk(id: Long) {
-        val defaultShelves = defaultAnimeShelves(library)
-        if (defaultShelves == null) {
-            shelfSelection = library.shelfIds(id)
-        } else {
-            model.setFavorite(true, defaultShelves)
+        val (defaultShelves, initial) = withContext(Dispatchers.IO) {
+            val preferred = defaultAnimeShelves(library)
+            preferred to if (preferred == null) library.shelfIds(id) else emptySet()
         }
+        if (defaultShelves == null) shelfSelection = initial else model.setFavorite(true, defaultShelves)
     }
 
     fun play(episode: Episode) {
@@ -294,7 +293,11 @@ internal fun AnimeDetailsScreen(
         }
     }
 
-    suspend fun markSeen(ids: Set<Long>, seen: Boolean) = syncWatchedProgress(library.setEpisodesSeen(ids, seen))
+    suspend fun markSeen(ids: Set<Long>, seen: Boolean) =
+        syncWatchedProgress(withContext(Dispatchers.IO) { library.setEpisodesSeen(ids, seen) })
+
+    suspend fun bookmark(ids: Set<Long>, enabled: Boolean) =
+        withContext(Dispatchers.IO) { library.setEpisodesBookmarked(ids, enabled) }
 
     fun markPrevious(episode: Episode) {
         val preceding = ordered.takeWhile { it.id != episode.id }.mapTo(mutableSetOf(), Episode::id)
@@ -435,9 +438,9 @@ internal fun AnimeDetailsScreen(
                 MangaBottomActionMenu(
                     visible = selected.isNotEmpty() && !saving,
                     modifier = Modifier.fillMaxWidth(),
-                    onBookmarkClicked = { act { library.setEpisodesBookmarked(ids, true) } }
+                    onBookmarkClicked = { act { bookmark(ids, true) } }
                         .takeIf { selected.any { !it.bookmark } },
-                    onRemoveBookmarkClicked = { act { library.setEpisodesBookmarked(ids, false) } }
+                    onRemoveBookmarkClicked = { act { bookmark(ids, false) } }
                         .takeIf { selected.isNotEmpty() && selected.all(Episode::bookmark) },
                     onMarkAsReadClicked = { act { markSeen(ids, true) } }
                         .takeIf { selected.any { !it.seen } },
@@ -514,11 +517,13 @@ internal fun AnimeDetailsScreen(
                                     mutate { model.setFavorite(false, emptySet()) }
                                 } else {
                                     mutate {
-                                        val id = saved?.id ?: library.cacheSearchResult(entry.source.id, display)
-                                        val adding = checkNotNull(library.getAnime(id))
+                                        val adding = withContext(Dispatchers.IO) {
+                                            val id = saved?.id ?: library.cacheSearchResult(entry.source.id, display)
+                                            checkNotNull(library.getAnime(id))
+                                        }
                                         val existing = library.findDuplicate(adding)
                                         if (existing == null) {
-                                            addToDefaultShelfOrAsk(id)
+                                            addToDefaultShelfOrAsk(adding.id)
                                         } else {
                                             duplicate = AnimeDuplicateMatch(existing, adding)
                                         }
@@ -650,7 +655,7 @@ internal fun AnimeDetailsScreen(
                             enabled = !saving && selected.isEmpty(),
                             onToggleSeen = { mutate { markSeen(setOf(episode.id), !episode.seen) } },
                             onToggleBookmark = {
-                                mutate { library.setEpisodesBookmarked(setOf(episode.id), !episode.bookmark) }
+                                mutate { bookmark(setOf(episode.id), !episode.bookmark) }
                             },
                             onDownload = {
                                 when (status) {
@@ -671,7 +676,7 @@ internal fun AnimeDetailsScreen(
                                 onClick = { if (selected.isEmpty()) play(episode) else toggleSelection(episode.id) },
                                 onSelect = { toggleSelection(episode.id, fromLongPress = true) },
                                 onMarkSeen = { mutate { markSeen(setOf(episode.id), it) } },
-                                onBookmark = { mutate { library.setEpisodesBookmarked(setOf(episode.id), it) } },
+                                onBookmark = { mutate { bookmark(setOf(episode.id), it) } },
                                 onMarkPrevious = { markPrevious(episode) },
                                 downloadStatus = downloadStatuses[episode.id],
                                 onOptions = { optionsFor = episode },
@@ -734,7 +739,10 @@ internal fun AnimeDetailsScreen(
             adding = match.adding,
             addingSource = entry.source,
             onDismiss = { duplicate = null },
-            onAdd = { mutate { addToDefaultShelfOrAsk(match.adding.id) } },
+            onAdd = {
+                duplicate = null
+                mutate { addToDefaultShelfOrAsk(match.adding.id) }
+            },
             onOpen = {
                 duplicate = null
                 openDetails(match.existing.id)
@@ -765,7 +773,7 @@ internal fun AnimeDetailsScreen(
         ) { text ->
             notesSaveError = false
             mutate(onError = { notesSaveError = true }) {
-                library.setNotes(saved.id, text)
+                withContext(Dispatchers.IO) { library.setNotes(saved.id, text) }
                 editingNotes = false
             }
         }
@@ -798,8 +806,8 @@ internal fun AnimeDetailsScreen(
             episode = episode,
             onDismiss = { optionsFor = null },
             onPlay = { video ->
-                AnimePlayback.chooseVideo(episode.id, video)
-                play(episode)
+                val track = !Injekt.get<BasePreferences>().incognitoMode.get()
+                AnimePlayback.launchEpisode(context, episode.id, track, selectedVideo = video)
             },
             onPlayExternally = { video -> playExternally(shown.title, episode, video) },
             onDownload = { choice: AnimeVideoChoice ->
@@ -809,7 +817,7 @@ internal fun AnimeDetailsScreen(
     }
     if (showRelated) {
         AnimeRelatedSheet(entry, display, library, onDismiss = { showRelated = false }) { show ->
-            mutate { openDetails(library.cacheSearchResult(entry.source.id, show)) }
+            mutate { openDetails(withContext(Dispatchers.IO) { library.cacheSearchResult(entry.source.id, show) }) }
         }
     }
     if (showDefaults) {

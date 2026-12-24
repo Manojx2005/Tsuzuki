@@ -39,7 +39,7 @@ internal fun observeUpcomingAnime(library: AnimeLibraryStore, tracking: AnimeTra
     // Watching saves progress all the time; only what the calendar shows or a new episode asks for a new look.
     val shows = library.observeLibrary().map { entries -> entries.map { it.anime } }
         .distinctUntilChangedBy { list ->
-            list.map { listOf(it.id, it.title, it.thumbnailUrl, it.status, it.totalCount) }
+            list.map { listOf(it.id, it.title, it.thumbnailUrl, it.status, it.totalCount, it.lastUpdate) }
         }
     return combine(shows, tracking.airing.observe().distinctUntilChanged(), ::Pair)
         .mapLatest { (list, airing) ->

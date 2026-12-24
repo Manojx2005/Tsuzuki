@@ -72,12 +72,14 @@ internal class AnimeDetailsScreenModel(
     suspend fun setFavorite(favorite: Boolean, shelves: Set<Long>) {
         // The stored row when there is one: the first frame may show the Library's entry with the user's edits.
         val display = state.value.display
-        val stored = library.getAnime(entry.source.id, display.url)
-        val show = stored?.toSourceAnime() ?: display
-        val id = library.setFavorite(entry.source.id, show, favorite, shelves)
-        val saved = library.getAnime(id)
-        val startsWithDefault = favorite && !defaultsApplied && stored?.favorite != true
-        val shown = if (startsWithDefault && saved != null) defaults.applyTo(saved) else saved
+        val applyDefaults = favorite && !defaultsApplied
+        val shown = withContext(Dispatchers.IO) {
+            val stored = library.getAnime(entry.source.id, display.url)
+            val show = stored?.toSourceAnime() ?: display
+            val id = library.setFavorite(entry.source.id, show, favorite, shelves)
+            val saved = library.getAnime(id)
+            if (applyDefaults && saved != null && stored?.favorite != true) defaults.applyTo(saved) else saved
+        }
         if (favorite) defaultsApplied = true
         mutableState.update { it.copy(saved = shown) }
     }
@@ -91,30 +93,32 @@ internal class AnimeDetailsScreenModel(
 
     /** Saves this show's display as the one new shows start with, and gives it to every library show if asked. */
     suspend fun setDefaultEpisodeDisplay(applyToLibrary: Boolean) {
-        withContext(Dispatchers.IO) { defaults.display = state.value.episodeDisplay }
-        if (applyToLibrary) defaults.applyToLibrary()
+        val display = state.value.episodeDisplay
+        if (applyToLibrary) defaults.applyToLibrary(display)
+        withContext(Dispatchers.IO) { defaults.display = display }
     }
 
     suspend fun resetEpisodeDisplay() {
         val id = state.value.saved?.id ?: return
-        library.setEpisodeDisplay(id, defaults.display)
+        withContext(Dispatchers.IO) { library.setEpisodeDisplay(id, defaults.display) }
         reloadSaved()
     }
 
     suspend fun setEpisodeDisplay(display: AnimeEpisodeDisplay, excludedGroups: Set<String>) {
         val id = state.value.saved?.id ?: return
-        library.setEpisodeDisplay(id, display, excludedGroups)
+        withContext(Dispatchers.IO) { library.setEpisodeDisplay(id, display, excludedGroups) }
         reloadSaved()
     }
 
     suspend fun setUserEdits(edits: AnimeUserEdits?) {
         val id = state.value.saved?.id ?: return
-        library.setUserEdits(id, edits)
+        withContext(Dispatchers.IO) { library.setUserEdits(id, edits) }
         reloadSaved()
     }
 
     suspend fun reloadSaved() {
-        val saved = library.getAnime(entry.source.id, state.value.display.url)
+        val url = state.value.display.url
+        val saved = withContext(Dispatchers.IO) { library.getAnime(entry.source.id, url) }
         mutableState.update { it.copy(saved = saved) }
     }
 }

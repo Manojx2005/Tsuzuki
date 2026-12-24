@@ -131,7 +131,8 @@ class AnimePlayerActivity : BaseActivity(), SurfaceHolder.Callback {
                 initializer {
                     val original = checkNotNull(AnimePlayback.take(intent))
                     val request = if (original is AnimePlayback.Request.Episode) {
-                        original.copy(id = savedInstanceState?.getLong(EPISODE, original.id) ?: original.id)
+                        val id = savedInstanceState?.getLong(EPISODE, original.id) ?: original.id
+                        original.copy(id = id, selectedVideo = original.selectedVideo.takeIf { id == original.id })
                     } else {
                         original
                     }

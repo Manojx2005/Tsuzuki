@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupStore
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSummary
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupTrack
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.withLocalAnimeShelves
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.animeEpisodeGaps
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -824,15 +825,16 @@ class AnimeDatabaseTest {
                 url = "/show"
                 title = "Fixture"
             }
-            fun release(path: String, group: String?) = SEpisode.create().apply {
+            fun release(path: String, group: String?, number: Double) = SEpisode.create().apply {
                 url = "/$path"
                 name = path
                 scanlator = group
                 date_upload = 100
+                episode_number = number.toFloat()
             }
-            val original = release("original", null)
-            val hidden = release("hidden", "Release Team")
-            val visible = release("visible", "Another Team")
+            val original = release("original", null, 11.0)
+            val hidden = release("hidden", "Release Team", 12.0)
+            val visible = release("visible", "Another Team", 13.0)
             val id = store.setFavorite(42, show, true, setOf(0L))
             store.syncEpisodes(42, show, listOf(original))
             store.syncEpisodes(42, show, listOf(original, hidden, visible))
@@ -841,6 +843,7 @@ class AnimeDatabaseTest {
             store.setEpisodeDisplay(id, AnimeEpisodeDisplay(), setOf("release team"))
             val filtered = store.observeEpisodes(id).first()
             assertEquals(setOf("original", "visible"), filtered.items.map(Episode::name).toSet())
+            assertTrue(animeEpisodeGaps(filtered.sourceNumbers).isEmpty())
             assertEquals(listOf("Another Team", "release team"), filtered.groups)
             assertEquals(listOf("visible"), store.observeNewEpisodes(0).first().map { it.name })
             assertEquals(
@@ -1025,19 +1028,30 @@ class AnimeDatabaseTest {
                 EpisodeRepositoryImpl(db),
                 AnimeHistoryRepositoryImpl(db),
             )
-            val id = anime.insert(Anime(source = 8, url = "/show", title = "Show", episodeFlags = 0x123))
+            val id = anime.insert(
+                Anime(source = 8, url = "/show", title = "Show", episodeFlags = 0x123, favorite = true),
+            )
             val other = anime.insert(Anime(source = 8, url = "/other", title = "Other"))
+            val anotherFavorite = anime.insert(
+                Anime(source = 8, url = "/favorite", title = "Favorite", favorite = true),
+            )
             val display = AnimeEpisodeDisplay(
                 sort = AnimeEpisodeSort.UPLOAD_DATE,
                 ascending = true,
                 unseen = TriState.ENABLED_IS,
                 bookmarked = TriState.ENABLED_IS,
             )
-            store.setEpisodeDisplay(id, display)
+            store.setEpisodeDisplay(anotherFavorite, AnimeEpisodeDisplay(), setOf("Hidden group"))
+            store.setLibraryEpisodeDisplay(display)
             val flags = checkNotNull(store.getAnime(id)).episodeFlags
             assertEquals(0x123L, flags and 0xffffL)
             assertEquals(display, AnimeEpisodeDisplay.fromFlags(flags))
             assertEquals(0L, store.getAnime(other)?.episodeFlags)
+            assertEquals(
+                display,
+                AnimeEpisodeDisplay.fromFlags(checkNotNull(store.getAnime(anotherFavorite)).episodeFlags),
+            )
+            assertEquals(setOf("Hidden group"), store.observeExcludedGroups(anotherFavorite).first())
             val rows = listOf(
                 Episode(id, "/1", "One", dateUpload = 80, bookmark = true),
                 Episode(id, "/2", "Two", dateUpload = 20, bookmark = true),

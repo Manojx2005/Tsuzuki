@@ -140,7 +140,7 @@ Read all of `anime/player/**` against this list and finish what is missing.
 
 Result: Screenshot frames can become local anime covers via the cover viewer and library card image paths. Normal screenshots still save to Pictures and offer Share. The stored watched threshold now reaches SQLite, the sleep timer cancels the next-episode countdown, and picked track files are closed on failed or cancelled opens. The bundled arm64 libmpv contains the actual stats script and page bindings. Debug compile and 1,701 app tests passed, including the custom threshold regression. Device checks are in AG4. AG1 implementation: `735023c9b`.
 
-#### AG3 Review and finish details, calendar, downloads, catalogue — `codex-working` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
+#### AG3 Review and finish details, calendar, downloads, catalogue — `review`
 
 - Written at least in part: missing-episode markers, default episode settings, server and quality per episode, play here
   or in another app, copy/share link, related shows, saved filter presets, save-episodes sheet, low-space message, anime
@@ -151,6 +151,8 @@ Result: Screenshot frames can become local anime covers via the cover viewer and
 - **Not found:** the show's `backgroundUrl` in the details header. Add it only if the AnimeDetails board allows it.
 - Behaviour change on purpose, same as books: bookmarked episodes are kept after watching unless "Allow deleting
   bookmarked episodes" is on, and a show is added without asking when there are no custom shelves.
+
+Result: Both normal and duplicate-confirmation adds use the default shelf flow. Details and catalogue database actions run on IO. Applying defaults to the library is transactional and preserves flags it does not own and excluded release groups. Missing counts use source episode numbers for the current season, including hidden releases. Play here passes the selected video to the internal player with the normal stream fallback. Upcoming recalculates after a source refresh even if the episode count is unchanged. The header already reads the source background in the existing faded backdrop, with a cover fallback. Scoped format and 1,833 unit tests passed across app, domain and core/common. AG2 implementation: `d77443972`.
 
 #### AG4 Device pass and notes — `ready` after AG3
 

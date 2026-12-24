@@ -13,31 +13,27 @@ import java.util.UUID
 internal object AnimePlayback {
     sealed interface Request {
         data class Direct(val video: Video) : Request
-        data class Episode(val id: Long, val track: Boolean) : Request
+        data class Episode(
+            val id: Long,
+            val track: Boolean,
+            val forceInternal: Boolean = false,
+            val selectedVideo: Video? = null,
+        ) : Request
     }
 
     private const val EXTRA_TOKEN = "anime_playback_token"
     private const val EXTRA_EPISODE = "anime_playback_episode"
     private const val EXTRA_TRACK = "anime_playback_track"
-    private var pending: Pair<String, Request.Direct>? = null
-
-    @Volatile private var chosen: Pair<Long, Video>? = null
-
-    /** Episode [id] starts with [video], the server picked in its options, the next time the player opens it. */
-    fun chooseVideo(id: Long, video: Video) {
-        chosen = id to video
-    }
-
-    /** The video from [chooseVideo], once; the player falls back to its usual order when it does not play. */
-    fun takeChosenVideo(id: Long): Video? {
-        val (episode, video) = chosen ?: return null
-        chosen = null
-        return video.takeIf { episode == id }
-    }
+    private const val EXTRA_FORCE_INTERNAL = "anime_playback_force_internal"
+    private var pending: Pair<String, Request>? = null
 
     fun launch(context: Context, video: Video) = launch(context, Request.Direct(video))
 
-    fun launchEpisode(context: Context, id: Long, track: Boolean) = launch(context, Request.Episode(id, track))
+    fun launchEpisode(context: Context, id: Long, track: Boolean, selectedVideo: Video? = null) =
+        launch(
+            context,
+            Request.Episode(id, track, forceInternal = selectedVideo != null, selectedVideo = selectedVideo),
+        )
 
     private fun launch(context: Context, request: Request) {
         val launcher = Injekt.get<AnimePlayerLauncher>()
@@ -48,31 +44,38 @@ internal object AnimePlayback {
 
     fun startActivity(context: Context, request: Request) {
         val intent = Intent(context, AnimePlayerActivity::class.java)
-        when (request) {
-            is Request.Direct -> {
-                val token = UUID.randomUUID().toString()
-                pending = token to request
-                intent.putExtra(EXTRA_TOKEN, token)
+        if (request is Request.Episode) {
+            intent.putExtra(EXTRA_EPISODE, request.id)
+            intent.putExtra(EXTRA_TRACK, request.track)
+            intent.putExtra(EXTRA_FORCE_INTERNAL, request.forceInternal)
+        }
+        val token = if (request is Request.Direct || (request as? Request.Episode)?.selectedVideo != null) {
+            UUID.randomUUID().toString().also {
+                pending = it to request
+                intent.putExtra(EXTRA_TOKEN, it)
             }
-            is Request.Episode -> {
-                intent.putExtra(EXTRA_EPISODE, request.id)
-                intent.putExtra(EXTRA_TRACK, request.track)
-            }
+        } else {
+            null
         }
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            if (request is Request.Direct) pending = null
+            if (token != null && pending?.first == token) pending = null
             throw e
         }
     }
 
     fun take(intent: Intent): Request? {
+        pending?.takeIf { intent.getStringExtra(EXTRA_TOKEN) == it.first }?.let {
+            pending = null
+            return it.second
+        }
         val episode = intent.getLongExtra(EXTRA_EPISODE, -1)
-        if (episode >= 0) return Request.Episode(episode, intent.getBooleanExtra(EXTRA_TRACK, false))
-        val request = pending ?: return null
-        if (intent.getStringExtra(EXTRA_TOKEN) != request.first) return null
-        pending = null
-        return request.second
+        if (episode < 0) return null
+        return Request.Episode(
+            episode,
+            intent.getBooleanExtra(EXTRA_TRACK, false),
+            intent.getBooleanExtra(EXTRA_FORCE_INTERNAL, false),
+        )
     }
 }

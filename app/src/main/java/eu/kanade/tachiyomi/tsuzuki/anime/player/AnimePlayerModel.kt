@@ -153,6 +153,8 @@ internal class AnimePlayerModel(
     private val quality = playerPreferences.quality
     private val autoplay = playerPreferences.autoplay
     private val externalPlayer = playerPreferences.externalPlayer
+    private val forceInternal = (request as? AnimePlayback.Request.Episode)?.forceInternal == true
+    private var selectedVideo = (request as? AnimePlayback.Request.Episode)?.selectedVideo
     private val downloadAhead = eu.kanade.tachiyomi.tsuzuki.anime.animeDownloadAhead(preferences)
     private val markDuplicatesSeen = eu.kanade.tachiyomi.tsuzuki.anime.animeMarkDuplicatesSeen(preferences)
 
@@ -637,6 +639,8 @@ internal class AnimePlayerModel(
     }
 
     private fun openEpisode(id: Long, restoredPosition: Double? = null) {
+        val pickedVideo = selectedVideo
+        selectedVideo = null
         capturePreview()
         targetEpisodeId = id
         resetAniSkip()
@@ -706,7 +710,11 @@ internal class AnimePlayerModel(
                         .catch { error -> logcat(LogPriority.WARN, error) { "Could not observe anime episode groups" } }
                         .collect { groups -> updateEpisodeQueue(episodes, id, groups) }
                 }
-                val offline = downloads.offlineVideo(anime.source, anime.id, episode.id, offlinePlaybackOwner)
+                val offline = if (pickedVideo == null) {
+                    downloads.offlineVideo(anime.source, anime.id, episode.id, offlinePlaybackOwner)
+                } else {
+                    null
+                }
                 if (offline != null) {
                     queueVideo(offline)
                     return@launch
@@ -730,7 +738,7 @@ internal class AnimePlayerModel(
                 val hosters = Job(viewModelScope.coroutineContext[Job])
                 hosterJob = hosters
                 loader.start(CoroutineScope(viewModelScope.coroutineContext + hosters + Dispatchers.IO))
-                val first = withContext(Dispatchers.IO) {
+                val first = pickedVideo?.let { it to it } ?: withContext(Dispatchers.IO) {
                     val resolvePreferred: (suspend (Video) -> Video?)? = if (selectedQuality <= 0) {
                         { candidate ->
                             try {
@@ -940,7 +948,7 @@ internal class AnimePlayerModel(
 
     private fun queueVideo(video: Video) {
         cancelPendingLoad()
-        if (!externalUnavailable) {
+        if (!externalUnavailable && !forceInternal) {
             val launch = animeExternalLaunch(
                 choice = AnimeExternalChoice.from(externalPlayer.get()),
                 url = video.videoUrl,

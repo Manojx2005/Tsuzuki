@@ -55,8 +55,10 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
@@ -214,15 +216,17 @@ internal fun rememberAnimeCatalogueLongPress(
     val onLongPress: (SAnime) -> Unit = { anime ->
         scope.launch {
             runCatalogueAction(context) {
-                val id = store.cacheSearchResult(source.id, anime)
-                val adding = checkNotNull(store.getAnime(id))
+                val adding = withContext(Dispatchers.IO) {
+                    val id = store.cacheSearchResult(source.id, anime)
+                    checkNotNull(store.getAnime(id))
+                }
                 if (adding.favorite) {
                     state.removing = adding
                     return@runCatalogueAction
                 }
                 val existing = store.findDuplicate(adding)
                 if (existing == null) {
-                    addToDefaultShelfOrAsk(state, store, id)
+                    addToDefaultShelfOrAsk(state, store, adding.id)
                 } else {
                     state.duplicate = existing to adding
                 }
@@ -286,7 +290,7 @@ internal fun AnimeCatalogueLongPressDialogs(
                             state.removing = null
                             scope.launch {
                                 runCatalogueAction(context) {
-                                    if (store.getAnime(migrationId)?.favorite == true) {
+                                    if (withContext(Dispatchers.IO) { store.getAnime(migrationId)?.favorite } == true) {
                                         context.startActivity(AnimeMigrationActivity.fromAnime(context, migrationId))
                                     }
                                 }
@@ -299,7 +303,9 @@ internal fun AnimeCatalogueLongPressDialogs(
                 TextButton(onClick = {
                     state.removing = null
                     scope.launch {
-                        runCatalogueAction(context) { store.setCachedFavorite(anime.id, favorite = false) }
+                        runCatalogueAction(context) {
+                            withContext(Dispatchers.IO) { store.setCachedFavorite(anime.id, favorite = false) }
+                        }
                     }
                 }) { Text(stringResource(MR.strings.action_remove)) }
             },
@@ -312,14 +318,18 @@ internal fun AnimeCatalogueLongPressDialogs(
 
 /** Adds the show to the default shelf, or opens the shelf picker when there is none, as adding a book does. */
 private suspend fun addToDefaultShelfOrAsk(state: AnimeCatalogueLongPress, store: AnimeLibraryStore, id: Long) {
-    val shelves = defaultAnimeShelves(store)
-    if (shelves == null) state.shelves = id to store.shelfIds(id) else addToShelves(store, id, shelves)
+    val (shelves, initial) = withContext(Dispatchers.IO) {
+        val preferred = defaultAnimeShelves(store)
+        preferred to if (preferred == null) store.shelfIds(id) else emptySet()
+    }
+    if (shelves == null) state.shelves = id to initial else addToShelves(store, id, shelves)
 }
 
-private suspend fun addToShelves(store: AnimeLibraryStore, id: Long, shelves: Set<Long>) {
-    store.getAnime(id)?.takeUnless { it.favorite }?.let { AnimeEpisodeDefaults(store).applyTo(it) }
-    store.setCachedFavorite(id, favorite = true, shelfIds = shelves)
-}
+private suspend fun addToShelves(store: AnimeLibraryStore, id: Long, shelves: Set<Long>) =
+    withContext(Dispatchers.IO) {
+        store.getAnime(id)?.takeUnless { it.favorite }?.let { AnimeEpisodeDefaults(store).applyTo(it) }
+        store.setCachedFavorite(id, favorite = true, shelfIds = shelves)
+    }
 
 private suspend fun runCatalogueAction(context: Context, block: suspend () -> Unit) {
     try {

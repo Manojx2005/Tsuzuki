@@ -16,7 +16,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodeDisplay
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.entries.anime.model.Anime
@@ -49,10 +48,8 @@ internal class AnimeEpisodeDefaults(
         library.getAnime(anime.id) ?: anime
     }
 
-    suspend fun applyToLibrary() = withContext(Dispatchers.IO + NonCancellable) {
-        val default = display
-        library.getLibrary().filter { it.needsEpisodeDisplay(default) }
-            .forEach { library.setEpisodeDisplay(it.id, default) }
+    suspend fun applyToLibrary(value: AnimeEpisodeDisplay) = withContext(Dispatchers.IO) {
+        library.setLibraryEpisodeDisplay(value)
     }
 }
 
