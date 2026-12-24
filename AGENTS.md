@@ -290,4 +290,5 @@ done
 - **V1 review fixes and reader checks (2026-12-25):** `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
   `data/.../repository/ExtensionStoreRepositoryImpl.kt`, `domain/.../repository/ExtensionStoreRepository.kt` (a store that fails to
   load is reported, so its entries stay), `restore/restorers/MangaRestorer.kt` (counts after a restore), `presentation/util/Navigator.kt`
-  (Back after a theme change), `ui/reader/ReaderActivity.kt` (Play calls `startTtsFromViewport()`, never `startTts()`).
+  (Back after a theme change), `ui/reader/ReaderActivity.kt` (Play calls `startTtsFromViewport()`, never `startTts()`),
+  `ui/reader/ReaderViewModel.kt` and both novel viewers (`onNovelJump`: a chosen step back is saved, `tsuzuki/reader/NovelJump.kt`).

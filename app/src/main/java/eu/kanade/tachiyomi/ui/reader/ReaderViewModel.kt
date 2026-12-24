@@ -48,6 +48,7 @@ import eu.kanade.tachiyomi.tsuzuki.download.isChapterOnDisk
 import eu.kanade.tachiyomi.tsuzuki.reader.LinkableChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelChapterLinks
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelJump
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLookUp
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelNextChapterWarmup
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
@@ -337,6 +338,8 @@ class ReaderViewModel @JvmOverloads constructor(
 
     /** Serializes novel progress saves to prevent concurrent saves racing each other. */
     private val novelProgressMutex = Mutex()
+
+    internal val novelJump = NovelJump()
 
     /**
      * Serializes history writes so the read+clear of [chapterReadStartTime] is atomic. A pause flush
@@ -919,7 +922,9 @@ class ReaderViewModel @JvmOverloads constructor(
                 // 10%; paged mode passes ceil(100/pageCount)% instead (see
                 // NovelWebViewViewer.saveProgress), since one page of a short chapter can
                 // legitimately be a >10% jump - but only that much, not an unconditional bypass.
-                if (clampedProgress < currentProgress - backwardJumpAllowancePercent) {
+                // Top and the slider are chosen, so their step back is saved (NovelJump).
+                val chapterId = selectedChapter.chapter.id
+                if (!novelJump.maySave(chapterId, clampedProgress, currentProgress, backwardJumpAllowancePercent)) {
                     logcat(LogPriority.DEBUG) {
                         "NovelProgress: Skipping save - new progress $clampedProgress% is much less than current $currentProgress%"
                     }
@@ -1209,6 +1214,12 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     internal fun discardNovelReadingSample() = novelReadingSession.discard()
+
+    /** The reader moved to [percent] of [page]'s chapter with Top or the slider. */
+    internal fun onNovelJump(page: ReaderPage?, percent: Int) {
+        discardNovelReadingSample()
+        novelJump.chose(page?.chapter?.chapter?.id, percent)
+    }
 
     fun restartReadTimer() {
         // The first resume can precede loading the book. Only non-incognito novel viewers

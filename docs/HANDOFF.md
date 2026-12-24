@@ -139,9 +139,10 @@ over the old version on the S22: the database upgrade kept everything, no crash.
   entry for a chapter that was only looked up, only its reading time (history date 0 = "not in history").
 - **Read aloud (R2)**, S22, Kokoro: starts at the sentence on screen, skips a lost picture. **Play now starts at the text on
   screen**; it used to start at the top of the chapter.
-- **Also fixed while testing:** Back after a theme change, "Top" in page mode, a cut "Translate" label, the listen bar shows the
+- **Also fixed while testing:** a chosen step back (Top, slider) was never saved (`NovelJump.kt`; false 0 % reports are still
+  refused), links in Android's blue in the text view, Back after a theme change, "Top" in page mode, a cut "Translate" label, the listen bar shows the
   paragraph number on phones, and the player's skip buttons make room for the seek preview.
-- Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up,
+- Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
 - **Known:** the web view doesn't say "Picture". Updates shows a chapter without a name as blank.
 

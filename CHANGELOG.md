@@ -69,7 +69,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   off, and translating all downloaded chapters asks first. SYSTRAN can now be used; choosing it used to run
   HuggingFace.
 - Manga reader: the page you open loads first. Jumping around a chapter no longer waits for the pages you left.
-- Novel reader: Top now works when turning pages, and a label in the bottom bar no longer loses its last letter.
+- Novel reader: going back with Top or the slider is now remembered; the book used to reopen at the old place. Links have
+  the text colour instead of Android's blue. Top works when turning pages, and a label in the bottom bar no longer loses its last letter.
 - Back works again right after changing the app theme.
 - Extensions: a store that could not be reached keeps its extensions in the list, and its update marks.
 - Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates

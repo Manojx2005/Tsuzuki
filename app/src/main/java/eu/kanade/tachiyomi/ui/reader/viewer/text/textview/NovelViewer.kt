@@ -2108,6 +2108,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
         val (_, textColor) = getThemeColors(theme)
         textView.setTextColor(textColor)
+        // Links are underlined in the text colour, as in the web view: Android's blue is in neither theme.
+        textView.setLinkTextColor(textColor)
 
         // textSize/typeface above can drift from the metrics baked into an existing
         // PrecomputedText, and the framework's own drag-thumbnail path (long-press to
@@ -2351,7 +2353,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     fun isAutoScrollActive(): Boolean = isAutoScrolling
 
     fun scrollToTop() {
-        activity.discardNovelReadingSample()
+        activity.viewModel.onNovelJump(currentPage, 0)
         scrollView.scrollTo(0, 0)
     }
 
@@ -2401,7 +2403,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     fun setProgressPercent(percent: Int) {
-        activity.discardNovelReadingSample()
+        activity.viewModel.onNovelJump(currentPage, percent)
         val progress = percent.coerceIn(0, 100) / 100f
         setScrollProgress(progress)
         maybeLoadNextChapterFromSlider()
