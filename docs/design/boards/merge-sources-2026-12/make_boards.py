@@ -138,7 +138,7 @@ def chapter_failed(n):
              f'{text(t, "The source may have moved or removed this page.", 13, t["muted"])}'
              f'<div style="border:1px dashed {t["muted"]}88;border-radius:12px;padding:12px;margin:12px 0 16px;font:11px {t["body"]};color:{t["muted"]}">'
              f'HTTP 404 · Lantern Shelf</div>'
-             f'<div style="display:flex;flex-wrap:wrap;gap:8px">{pill("Read from Moth Archive", 1)}{pill("Retry", 0)}</div>')
+             f'<div style="display:flex;flex-wrap:wrap;gap:8px">{pill("Read from another site", 1)}{pill("Retry", 0)}</div>')
     return f'<div class="s" style="background:{t["bg"]};padding:28px 16px">{tile(t, inner, "padding:18px 16px;border-radius:24px")}</div>'
 
 

@@ -6,7 +6,7 @@ S22's width.
 
 | Picture | What is new in it | What already exists |
 |---|---|---|
-| `png/chapter-failed.png` | The button "Read from (site)". Without a linked site (step 2 of the plan) it says "Read from another site" | The reader's error tile and its Retry button |
+| `png/chapter-failed.png` | The button "Read from another site" (step 2 of the plan). Once a second site is linked, it names that site instead | The reader's error tile and its Retry button |
 | `png/book-chapters.png` | "Find" on the missing row; chapters from the second site, with that site's name below them. They open with a tap. They have no save button in the first version | The chapter list, its count and the "Missing" row |
 | `png/merge-sources.png` | The row "3 chapters to check"; the word "Main" on site 1 | The board approved earlier, `../png/05-novel/MergeSources.png`: same order and parts, with less empty space |
 | `png/check-chapters.png` | The whole sheet. "Added" is the state after a tap; a second tap undoes it | The app's usual bottom sheet |

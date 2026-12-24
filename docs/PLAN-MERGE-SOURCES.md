@@ -36,7 +36,7 @@ was built on 2026-11-09, then taken out again (commit `451168815`) because there
 2. The app compares both chapter lists and shows what the second site fills (`merge-sources.png`).
 3. Missing chapters appear in your normal list, in the right place, with the other site's name below them.
 4. A failed chapter offers "Read from (site)" straight away, with no search.
-5. The Library still shows **one** title, with one cover, one unread number and one set of trackers.
+5. The Library still shows **one** title, with one cover and one set of trackers.
 
 Browse, Home and the Library keep their layout.
 
@@ -73,10 +73,11 @@ and your choice is remembered. A wrong chapter in the right place is worse than 
 |---|---|
 | **Read marks** | A filled chapter counts for your title. If the same chapter is on both sites, finishing it on one marks it as read on both. Position inside a chapter is not copied, because pages and text differ |
 | **Next and Previous** | First version: you stay on the second site until you go back to the title. A later step makes Next return to the main site |
+| **Unread number** | The title's page counts filled chapters. The number in the Library, and the Updates tab, show only the main site until step 6 |
 | **History and Resume** | One entry, under your title. Resume opens the next unread chapter from any of its sites |
 | **Trackers** | One record, on your title. Filled chapters move it forward too |
 | **Downloads** | Files stay in each site's own folder. In the first version, "Save all", EPUB, translation and search inside chapters use only the main site |
-| **Updates** | The main site is checked as today. The second site is checked only if there is a gap or the main site failed |
+| **Updates** | The main site is checked as today. The second site is checked only if there is a gap or the main site failed, at most once a day per title |
 | **Notifications** | One per title. A chapter that was filled earlier and later appears on the main site is not "new" again |
 | **Main site gets the chapter later** | The main site's chapter is shown and keeps the read mark |
 
@@ -101,13 +102,13 @@ You can stop after any step and keep what you have.
 
 | Step | What | Stop or go on |
 |---|---|---|
-| **0** | Count gaps in your library from a copy of a backup, on the computer. Nothing leaves it | Few gaps: stop after 2 |
-| **1** | Migrate also keeps your reading history. Today it loses it. Useful whatever you decide | |
+| **0** | Count gaps in your library from a copy of a backup, on the computer. Nothing leaves it. The count is an upper limit (some gaps are only odd numbering, or missing everywhere) and can't show broken chapters | Few gaps: stop after 2 |
+| **1** | Migrate also keeps your reading history. Today it stays behind with the old copy. Useful whatever you decide | |
 | **2** | **B**: "Read from another site" and "Find" | Good place to stop |
 | **3** | The matching rules, as tested code with no screen | |
 | **4** | The database table, backup, and the Merge sources screen | Test build only |
 | **5** | Filled chapters in the list, read marks, history, trackers, updates | First real version |
-| **6** | Next and Previous across sites; saving filled chapters; manga | Only if you miss it |
+| **6** | Next and Previous across sites; saving filled chapters; unread number in the Library; Updates tab; manga | Only if you miss it |
 
 Steps 4 and 5 go into a release together. Before that they need **a title you really read on two real sites**. Missing that
 is what stopped the first version.
@@ -176,8 +177,8 @@ New code goes in `tsuzuki/merge/` and `presentation/tsuzuki/merge/`. Upstream fi
 | `SetReadStatus`, reader progress | Copy "read" to the same chapter on the other copy; never from an unsure match |
 | `TrackChapter` | Use the main title's id; it looks up trackers by book id and finds none on the second copy |
 | History query, `GetNextChapters` | Show and resume under the main title; both follow the book id of the last chapter read |
-| `LibraryUpdateJob` | After the main update: check the second site if there is a gap or a failure, with the usual rate limits |
-| `UpdateMangaFromRemote` | No change: each copy is refreshed on its own |
+| `LibraryUpdateJob` | After the main update: check the second site if there is a gap or a failure, at most once a day per title, with the usual rate limits |
+| `SyncChaptersWithSource` | When the main site adds a chapter that was already filled: copy its read mark and leave it out of the "new" list, so there is no notification or automatic download |
 | `MigrateMangaUseCase` | Move the links to the new main title; keep history (step 1) |
 | `TsuzukiErrorState` caller in the reader | One extra button |
 
