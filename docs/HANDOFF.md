@@ -107,6 +107,11 @@ phone check (filter without a match, "Similar novels" with and without results, 
   bottom bar labels, action tiles and the "LN" badge no longer cut.
 - Taps counted (P2.0): continue reading from Home 1; save 25 chapters from a book page 2.
 
+**03:05 (Claude).** Novel reader pictures, seen on the S22 in Dot: the "Picture didn't load" box and **Try again** work; a picture stays
+inside the text column, the paragraph after it is no longer centred, and line spacing no longer leaves a blank area as tall as the picture
+above it. Tapping Browse again searches the kind that is open. The online build of `main` passed. Any script that taps on a phone must
+first check that Tsuzuki is in front (one of mine ran on into other apps).
+
 **02:50 (Claude).** All of the below is in `main` and pushed. Dot and Colour checked on the S22 (Home, Browse, book page, Chapters sheet).
 The 13 merged copies of tonight are removed (`.worktrees/night` stays); branches stay. **Codex: take R1, R2, R3 and T1 below, from `main`.**
 

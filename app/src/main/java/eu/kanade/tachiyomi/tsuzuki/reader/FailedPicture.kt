@@ -209,14 +209,11 @@ internal class FailedPictureDrawable(
     }
 }
 
-/**
- * The reader's picture span. Pictures draw as before; the failed box sits in the middle of its line, since the
- * reader's line spacing also stretches picture lines.
- */
 /** The height to ask for, so that a line of [lineScale] spacing is as tall as the picture and leaves no gap. */
 internal fun pictureLineHeight(pictureHeight: Int, lineScale: Float): Int =
     if (lineScale > 0f) ceil(pictureHeight / lineScale).toInt() else pictureHeight
 
+/** The reader's picture span: a picture, or the box that says it didn't load, in the middle of its line. */
 internal class NovelImageSpan(private val picture: Drawable, source: String) : ImageSpan(picture, source) {
 
     override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
