@@ -12,6 +12,8 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.tsuzuki.reader.MangaWheelZoom
+import eu.kanade.tachiyomi.tsuzuki.reader.isZoomWheel
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -46,6 +48,8 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Frame containing the recycler view.
      */
     private val frame = WebtoonFrame(activity)
+
+    private val wheelZoom = MangaWheelZoom(frame)
 
     /**
      * Distance to scroll when the user taps on one side of the recycler view.
@@ -348,7 +352,9 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * return true if the event was handled, false otherwise.
      */
     override fun handleGenericMotionEvent(event: MotionEvent): Boolean {
-        return false
+        if (!event.isZoomWheel) return false
+        wheelZoom.turn(event, frame, recycler::zoomAt)
+        return true
     }
 
     /**

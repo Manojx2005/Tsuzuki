@@ -13,8 +13,10 @@ import android.view.animation.DecelerateInterpolator
 import androidx.core.animation.doOnEnd
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import eu.kanade.tachiyomi.tsuzuki.reader.offsetKeepingPoint
 import eu.kanade.tachiyomi.ui.reader.viewer.GestureDetectorWithLongTap
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Implementation of a [RecyclerView] used by the webtoon reader.
@@ -222,6 +224,26 @@ class WebtoonRecyclerView @JvmOverloads constructor(
         }
 
         requestLayout()
+    }
+
+    /** Zooms by [factor] as a step of a pinch does, but keeps what is under [focusX], [focusY] of the frame there. */
+    fun zoomAt(factor: Float, focusX: Float, focusY: Float) {
+        if (isZooming) return
+        val oldScale = currentScale
+        val oldX = x
+        val oldY = y
+        // The strip fills the frame at exactly 1, which rounding errors would miss
+        onScale(if (abs(oldScale * factor - DEFAULT_RATE) < 0.0001f) DEFAULT_RATE / oldScale else factor)
+        if (currentScale > DEFAULT_RATE) {
+            val zoomedIn = oldScale > DEFAULT_RATE
+            val change = if (zoomedIn) currentScale / oldScale else currentScale
+            x = getPositionX(offsetKeepingPoint(if (zoomedIn) oldX else 0f, focusX, halfWidth.toFloat(), change))
+            y = getPositionY(offsetKeepingPoint(if (zoomedIn) oldY else 0f, focusY, halfHeight.toFloat(), change))
+        }
+        // Zoomed out, the strip stays in the middle and shows more of itself from the top down, so it scrolls instead
+        val oldListY = focusY / oldScale.coerceAtMost(DEFAULT_RATE)
+        val listY = focusY / currentScale.coerceAtMost(DEFAULT_RATE)
+        if (oldListY != listY) scrollBy(0, (oldListY - listY).roundToInt())
     }
 
     fun onScaleBegin() {

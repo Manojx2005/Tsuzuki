@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.tsuzuki.manga.TsuzukiScanlatorFilterDialog
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
+import eu.kanade.tachiyomi.tsuzuki.library.chapterGroupChoices
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
@@ -41,8 +42,8 @@ fun ScanlatorFilterDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
 ) {
-    val sortedAvailableScanlators = remember(availableScanlators) {
-        availableScanlators.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it })
+    val sortedAvailableScanlators = remember(availableScanlators, excludedScanlators) {
+        chapterGroupChoices(availableScanlators, excludedScanlators)
     }
     val mutableExcludedScanlators = remember(excludedScanlators) { excludedScanlators.toMutableStateList() }
     if (isTsuzukiStyle()) {
@@ -97,7 +98,7 @@ fun ScanlatorFilterDialog(
                                     contentDescription = null,
                                 )
                                 Text(
-                                    text = scanlator,
+                                    text = scanlator.ifEmpty { stringResource(MR.strings.tsz_no_scanlator) },
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(start = 24.dp),
                                 )
@@ -120,7 +121,7 @@ fun ScanlatorFilterDialog(
             } else {
                 FlowRow {
                     if (mutableExcludedScanlators.isEmpty()) {
-                        TextButton(onClick = { mutableExcludedScanlators.addAll(availableScanlators) }) {
+                        TextButton(onClick = { mutableExcludedScanlators.addAll(sortedAvailableScanlators) }) {
                             Text(text = stringResource(MR.strings.action_select_all))
                         }
                     } else {

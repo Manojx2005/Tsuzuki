@@ -27,7 +27,7 @@ SELECT
     ES.scanlator AS excludedScanlator
 FROM chapters C
 INNER JOIN mangas M ON M._id = C.manga_id
-LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND C.scanlator = ES.scanlator
+LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND coalesce(C.scanlator, '') = ES.scanlator
 WHERE M.favorite = 1
 AND C.date_fetch > M.date_added
 AND C.date_upload > :after
@@ -86,7 +86,7 @@ SELECT
     ES.scanlator AS excludedScanlator
 FROM chapters C
 INNER JOIN mangas M ON M._id = C.manga_id
-LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND C.scanlator = ES.scanlator
+LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND coalesce(C.scanlator, '') = ES.scanlator
 WHERE C.read = :read
 AND C.date_upload > :after
 AND M.favorite = 1

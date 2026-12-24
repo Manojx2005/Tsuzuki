@@ -264,3 +264,10 @@ done
   is the entry point for anime), `library/model/LibraryMangaForUpdate.kt`, data `mangas.sq` (`libraryForUpdate`),
   `MangaMapper.kt`, `MangaRepositoryImpl.kt`, `SyncChaptersWithSource.kt`, `UpdateManga.kt`, `LibraryUpdateJob.kt`,
   `data/backup/models/BackupManga.kt` (field 113), `create/creators/MangaBackupCreator.kt`, `restore/restorers/MangaRestorer.kt`.
+- **P3.6 chapters without a translator group (2026-12-25):** `domain/chapter/interactor/{GetAvailableScanlators,SyncChaptersWithSource}.kt`,
+  `presentation/manga/components/ScanlatorFilterDialog.kt`, `MangaViewModel.kt` (one line: count again after hiding groups),
+  data `chapters.sq`, `mangas.sq`, `updates.sq` and `41.sqm`. An empty name in `excluded_scanlators` means "no group", so every
+  join on that table needs `coalesce(scanlator, '')`. Choices and counts: `tsuzuki/library/ChapterGroups.kt`.
+- **P3.9 Ctrl + wheel zoom in the manga reader (2026-12-25):** `ui/reader/viewer/ReaderPageImageView.kt` (`zoomBy`),
+  `viewer/pager/PagerViewer.kt`, `viewer/webtoon/{WebtoonViewer,WebtoonRecyclerView}.kt` (`zoomAt`). Logic in
+  `tsuzuki/reader/MangaWheelZoom.kt`; the wheel without Ctrl does what it did.

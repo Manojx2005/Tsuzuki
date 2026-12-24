@@ -251,7 +251,7 @@ class SyncChaptersWithSource(
         // A first fetch lists the back catalogue, and chapters coming back under a deleted number were out already
         val foundRelease = dbChapters.isNotEmpty() &&
             newChapters.any { chapter ->
-                chapter.scanlator !in excludedScanlators &&
+                chapter.scanlator.orEmpty() !in excludedScanlators &&
                     !(chapter.isRecognizedNumber && chapter.chapterNumber in deletedChapterNumbers)
             }
         updateManga.awaitUpdateFetchInterval(manga, timeZone, now, fetchWindow, foundRelease)
@@ -260,6 +260,8 @@ class SyncChaptersWithSource(
         // Note that last_update actually represents last time the chapter list changed at all
         updateManga.awaitUpdateLastUpdate(manga.id)
 
-        return updatedToAdd.filterNot { it.url in changedOrDuplicateReadUrls || it.scanlator in excludedScanlators }
+        return updatedToAdd.filterNot {
+            it.url in changedOrDuplicateReadUrls || it.scanlator.orEmpty() in excludedScanlators
+        }
     }
 }

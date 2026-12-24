@@ -109,7 +109,7 @@ phone check (filter without a match, "Similar novels" with and without results, 
 
 **Reviewed, not merged yet:** `tsuzuki/n-reader` `28b41a108` (P1.5b failed picture line), `tsuzuki/n-track` `d7191ebc9` and
 `0998afaa6` (P3.1 offer tracking, take over watched episodes). **Still being worked on:** the rest of `n-reader` (P3.4, P3.5,
-volume keys), `n-track` (P3.2, uses migration **41**), `n-chapters` (P3.6, P3.9 wheel zoom, uses migration **42**; merge after
+volume keys), `n-track` (P3.2, no migration), `n-chapters` (P3.6, P3.9 wheel zoom, uses migration **41**; merge after
 `n-track`). **Next:** about 190 texts per language are still missing in `i18n/` (branch `tsuzuki/n-texts`, merge `night` first).
 
 **Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`

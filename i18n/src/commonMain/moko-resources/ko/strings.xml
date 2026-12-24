@@ -1808,4 +1808,5 @@
     <string name="tsz_no_novels_selected">선택한 소설이 없습니다</string>
     <string name="tsz_track_on_add">서재에 추가할 때 동기화 제안</string>
     <string name="tsz_track_on_add_summary">트래커에 로그인되어 있으면 새 책이나 애니메이션을 추가할 때 동기화 화면을 엽니다</string>
+    <string name="tsz_no_scanlator">스캔레이터 없음</string>
 </resources>

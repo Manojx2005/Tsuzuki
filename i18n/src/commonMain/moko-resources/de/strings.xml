@@ -1809,4 +1809,5 @@
     <string name="tsz_no_novels_selected">Keine Romane ausgewählt</string>
     <string name="tsz_track_on_add">Tracking beim Hinzufügen zur Bibliothek anbieten</string>
     <string name="tsz_track_on_add_summary">Öffnet das Tracking für ein neues Buch oder einen neuen Anime, wenn du bei einem Tracker angemeldet bist</string>
+    <string name="tsz_no_scanlator">Ohne Scanlationgruppe</string>
 </resources>

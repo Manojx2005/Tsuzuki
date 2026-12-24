@@ -2024,4 +2024,5 @@
     <string name="tsz_no_novels_selected">小説が選択されていません</string>
     <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
     <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
+    <string name="tsz_no_scanlator">スキャンレーターなし</string>
 </resources>

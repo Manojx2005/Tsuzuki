@@ -64,12 +64,13 @@ SELECT *
 FROM chapters
 WHERE _id IN :ids;
 
+-- An empty name in excluded_scanlators stands for the chapters without a group, here and in every other join on it.
 getChaptersByMangaIdFiltered:
 SELECT C.*
 FROM chapters C
 LEFT JOIN excluded_scanlators ES
 ON C.manga_id = ES.manga_id
-AND C.scanlator = ES.scanlator
+AND coalesce(C.scanlator, '') = ES.scanlator
 WHERE C.manga_id = :mangaId
 AND ES.scanlator IS NULL;
 
@@ -170,7 +171,7 @@ AFTER INSERT ON chapters
 WHEN (SELECT favorite FROM mangas WHERE _id = new.manga_id) = 1
 AND NOT EXISTS (
     SELECT 1 FROM excluded_scanlators
-    WHERE manga_id = new.manga_id AND scanlator = new.scanlator
+    WHERE manga_id = new.manga_id AND scanlator = coalesce(new.scanlator, '')
 )
 BEGIN
     UPDATE mangas SET
@@ -188,7 +189,7 @@ AFTER UPDATE OF read, bookmark ON chapters
 WHEN (SELECT favorite FROM mangas WHERE _id = new.manga_id) = 1
 AND NOT EXISTS (
     SELECT 1 FROM excluded_scanlators
-    WHERE manga_id = new.manga_id AND scanlator = new.scanlator
+    WHERE manga_id = new.manga_id AND scanlator = coalesce(new.scanlator, '')
 )
 BEGIN
     UPDATE mangas SET
@@ -207,31 +208,31 @@ BEGIN
         total_count = coalesce((
             SELECT count(*) FROM chapters
             LEFT JOIN excluded_scanlators ON chapters.manga_id = excluded_scanlators.manga_id
-                AND chapters.scanlator = excluded_scanlators.scanlator
+                AND coalesce(chapters.scanlator, '') = excluded_scanlators.scanlator
             WHERE chapters.manga_id = old.manga_id AND excluded_scanlators.scanlator IS NULL
         ), 0),
         read_count = coalesce((
             SELECT sum(read) FROM chapters
             LEFT JOIN excluded_scanlators ON chapters.manga_id = excluded_scanlators.manga_id
-                AND chapters.scanlator = excluded_scanlators.scanlator
+                AND coalesce(chapters.scanlator, '') = excluded_scanlators.scanlator
             WHERE chapters.manga_id = old.manga_id AND excluded_scanlators.scanlator IS NULL
         ), 0),
         bookmark_count = coalesce((
             SELECT sum(bookmark) FROM chapters
             LEFT JOIN excluded_scanlators ON chapters.manga_id = excluded_scanlators.manga_id
-                AND chapters.scanlator = excluded_scanlators.scanlator
+                AND coalesce(chapters.scanlator, '') = excluded_scanlators.scanlator
             WHERE chapters.manga_id = old.manga_id AND excluded_scanlators.scanlator IS NULL
         ), 0),
         latest_upload = coalesce((
             SELECT max(date_upload) FROM chapters
             LEFT JOIN excluded_scanlators ON chapters.manga_id = excluded_scanlators.manga_id
-                AND chapters.scanlator = excluded_scanlators.scanlator
+                AND coalesce(chapters.scanlator, '') = excluded_scanlators.scanlator
             WHERE chapters.manga_id = old.manga_id AND excluded_scanlators.scanlator IS NULL
         ), 0),
         chapter_fetched_at = coalesce((
             SELECT max(date_fetch) FROM chapters
             LEFT JOIN excluded_scanlators ON chapters.manga_id = excluded_scanlators.manga_id
-                AND chapters.scanlator = excluded_scanlators.scanlator
+                AND coalesce(chapters.scanlator, '') = excluded_scanlators.scanlator
             WHERE chapters.manga_id = old.manga_id AND excluded_scanlators.scanlator IS NULL
         ), 0)
     WHERE _id = old.manga_id;
