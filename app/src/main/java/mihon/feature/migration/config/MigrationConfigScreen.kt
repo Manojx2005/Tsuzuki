@@ -171,7 +171,12 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                 if (tsuzuki) return@Scaffold
                 SmallExtendedFloatingActionButton(
                     text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
-                    icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null) },
+                    icon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            contentDescription = stringResource(MR.strings.migrationConfigScreen_continueButtonText),
+                        )
+                    },
                     onClick = {
                         viewModel.saveSources()
                         continueMigration(openSheet = true, extraSearchQuery = null)
