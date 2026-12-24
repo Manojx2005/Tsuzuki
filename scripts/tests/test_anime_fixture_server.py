@@ -99,7 +99,7 @@ class FixtureServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("application/json", headers["Content-Type"])
         anime = json.loads(body)
-        self.assertEqual([a["case"] for a in anime], [f"{n:02d}" for n in range(1, 18)])
+        self.assertEqual([a["case"] for a in anime], [f"{n:02d}" for n in range(1, 19)])
         self.assertEqual([a["case"] for a in anime if a["noHosters"]], ["16"])
 
         episodes = json.loads(self.get("/api/episodes/01.json")[2])
@@ -116,6 +116,10 @@ class FixtureServerTest(unittest.TestCase):
         self.assertEqual(seven["headers"], {"X-Fixture": "video"})
         nine = json.loads(self.get("/api/videos/09.json")[2])["hosters"][0]["videos"][0]
         self.assertEqual([s["lang"] for s in nine["subtitleTracks"]], ["en", "en", "ja"])
+        seek = json.loads(self.get("/api/videos/18.json")[2])["hosters"][0]["videos"][0]["seekPictures"]
+        self.assertEqual([t[1] for t in seek["tiles"]], list(range(0, 60000, 5000)))
+        self.assertEqual(seek["tiles"][10], [1, 50000, 160, 90, 160, 90])
+        self.assertEqual({t[0] for t in seek["tiles"]}, set(range(len(seek["sheets"]))))
         self.assertEqual(self.get("/api/videos/99.json")[0], 404)
 
     def test_new_episodes_flag_adds_episode_three(self):
@@ -129,10 +133,10 @@ class FixtureServerTest(unittest.TestCase):
 
     def test_every_media_url_in_the_cases_is_made_by_make_media(self):
         made = {"ok.mp4", "tracks.mkv", "en.srt", "en.vtt", "ja.srt", "thumb-01.jpg", "thumb-02.jpg",
-                "thumb-03.jpg", "hls/master.m3u8", "hls/1080/index.m3u8", "hls/720/index.m3u8",
+                "thumb-03.jpg", "seek-1.jpg", "seek-2.jpg", "hls/master.m3u8", "hls/1080/index.m3u8", "hls/720/index.m3u8",
                 "hls/480/index.m3u8"}
         script = (Path(__file__).parents[1] / "anime-fixture" / "make-media.sh").read_text(encoding="utf-8")
-        for name in ("ok.mp4", "tracks.mkv", "en.srt", "en.vtt", "ja.srt", "thumb-0", "master.m3u8"):
+        for name in ("ok.mp4", "tracks.mkv", "en.srt", "en.vtt", "ja.srt", "thumb-0", "seek-", "master.m3u8"):
             self.assertIn(name, script)
         text = json.dumps([serve.videos(k) for k in serve.CASES]) + json.dumps(serve.anime_list())
         for url in set(__import__("re").findall(r'http://127\.0\.0\.1:8765/[a-z]+/([^"]+)', text)):

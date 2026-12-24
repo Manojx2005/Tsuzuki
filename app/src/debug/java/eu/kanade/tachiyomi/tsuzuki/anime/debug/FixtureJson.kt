@@ -4,6 +4,8 @@ import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
+import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -14,6 +16,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -115,8 +118,21 @@ internal object FixtureJson {
                     val pair = it.jsonArray
                     pair[0].jsonPrimitive.content to pair[1].jsonPrimitive.content
                 },
+                internalData = video["seekPictures"]?.toString().orEmpty(),
             )
         }
+
+    /** Case 18: the pictures for the seek bar, kept in [Video.internalData]. */
+    fun seekPictures(video: Video): ThumbnailInfo? {
+        val item = root(video.internalData.ifEmpty { return null })
+        return ThumbnailInfo(
+            tileInfo = item.getValue("tiles").jsonArray.map { tile ->
+                val (sheet, time, x, y, width) = tile.jsonArray.map { it.jsonPrimitive.int }
+                TileInfo(sheet, time.toLong(), x, y, width, tile.jsonArray[5].jsonPrimitive.int)
+            },
+            imageTileUrls = item.getValue("sheets").jsonArray.map { it.jsonPrimitive.content },
+        )
+    }
 
     /** Moves the videos whose title starts with [quality] (e.g. "720") to the front, keeping order otherwise. */
     fun preferQuality(videos: List<Video>, quality: String): List<Video> =

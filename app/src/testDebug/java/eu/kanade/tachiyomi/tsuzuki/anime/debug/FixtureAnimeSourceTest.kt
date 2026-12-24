@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.debug
 
 import eu.kanade.tachiyomi.animesource.model.ChapterType
+import eu.kanade.tachiyomi.animesource.model.TileInfo
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.tsuzuki.anime.debugBuiltInAnimeSources
@@ -122,6 +123,22 @@ class FixtureAnimeSourceTest {
         rich.timestamps.single().type shouldBe ChapterType.Opening
         rich.timestamps.single().start shouldBe 5.0
         videos[0].headers shouldBe null
+    }
+
+    @Test
+    fun `case 18 gives the seek pictures of its video, the others none`() {
+        val json = videosJson(
+            """{"name": "F", "videos": [${video("/media/ok.mp4")}, ${video(
+                "/header/ok.mp4",
+                extra = ""","seekPictures": {"sheets": ["$base/header/seek-1.jpg"],
+                  "tiles": [[0, 0, 0, 0, 160, 90], [0, 5000, 160, 0, 160, 90]]}""",
+            )}]}""",
+        )
+        val (plain, pictured) = FixtureJson.hosters(json).single().videoList!!
+        FixtureJson.seekPictures(plain) shouldBe null
+        val info = FixtureJson.seekPictures(pictured)!!
+        info.imageTileUrls shouldBe listOf("$base/header/seek-1.jpg")
+        info.tileInfo shouldBe listOf(TileInfo(0, 0, 0, 0, 160, 90), TileInfo(0, 5000, 160, 0, 160, 90))
     }
 
     @Test
