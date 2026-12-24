@@ -139,6 +139,8 @@ internal fun AnimePlayerContent(
     val screenshotSaved = stringResource(R.string.tsz_anime_player_screenshot_saved)
     val screenshotFailed = stringResource(R.string.tsz_anime_player_screenshot_failed)
     val screenshotShare = stringResource(R.string.tsz_anime_player_screenshot_share)
+    val coverUpdated = mokoStringResource(MR.strings.cover_updated)
+    val coverFailed = mokoStringResource(MR.strings.error_saving_cover)
     LaunchedEffect(model) {
         model.screenshots.collect { result ->
             when (result) {
@@ -155,6 +157,8 @@ internal fun AnimePlayerContent(
                     }
                 }
                 AnimeScreenshotResult.Failed -> snackbar.showSnackbar(screenshotFailed)
+                AnimeScreenshotResult.CoverUpdated -> snackbar.showSnackbar(coverUpdated)
+                AnimeScreenshotResult.CoverFailed -> snackbar.showSnackbar(coverFailed)
             }
         }
     }
@@ -628,6 +632,15 @@ private fun AnimePlayerTopBar(
                             onScreenshot()
                         },
                     )
+                    if (state.episode != null) {
+                        TsuzukiMenuItem(
+                            text = mokoStringResource(MR.strings.set_as_cover),
+                            onClick = {
+                                onMenu(false)
+                                model.saveScreenshot(asCover = true)
+                            },
+                        )
+                    }
                 }
                 TsuzukiMenuItem(
                     text = stringResource(

@@ -469,7 +469,16 @@ class AnimeDatabaseTest {
             history.upsert(latest, Date(200), 30)
             assertEquals(latest, store.observeContinueWatching().first()?.episode?.id)
 
-            store.saveProgress(latest, AnimePlaybackCheckpoint(position = 85.0, duration = 100.0, watchSeconds = 5))
+            store.saveProgress(
+                latest,
+                AnimePlaybackCheckpoint(position = 85.0, duration = 100.0, watchSeconds = 0, seenFraction = 0.9),
+            )
+            assertEquals(latest, store.observeContinueWatching().first()?.episode?.id)
+
+            store.saveProgress(
+                latest,
+                AnimePlaybackCheckpoint(position = 90.0, duration = 100.0, watchSeconds = 5, seenFraction = 0.9),
+            )
             assertEquals(next, store.observeContinueWatching().first()?.episode?.id)
             assertEquals(35L, history.awaitByEpisodeId(latest)?.timeWatched)
         }

@@ -444,7 +444,7 @@ internal class AnimeLibraryStore(
         database.transactionWithResult {
             val episode = episodes.awaitById(episodeId) ?: return@transactionWithResult null
             val duration = progress.duration.takeIf { it > 0.0 } ?: episode.totalSeconds.toDouble()
-            val seen = episode.seen || animeEpisodeSeen(progress.position, duration)
+            val seen = episode.seen || animeEpisodeSeen(progress.position, duration, progress.seenFraction)
             episodes.updateProgress(episode.id, seen, progress.position.toLong(), duration.toLong())
             val now = Instant.now()
             history.upsert(episode.id, Date.from(now), progress.watchSeconds)

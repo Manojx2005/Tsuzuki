@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.Surface
 import androidx.annotation.StringRes
@@ -32,6 +33,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCustomCover
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayerBackend
 import eu.kanade.tachiyomi.tsuzuki.widget.refreshWatchingWidget
@@ -385,6 +387,7 @@ internal class AnimePlayerModel(
         if (updated.speed != state.value.settings.speed) tracker.skipNextIncrement()
         mutableState.update { it.copy(settings = updated) }
         applySettings()
+        if (state.value.volumeBoost > updated.volumeBoostCap) setVolumeBoost(updated.volumeBoostCap)
         if (updated.aniSkipMode == AniSkipMode.OFF) {
             resetAniSkip()
         } else {
@@ -416,7 +419,7 @@ internal class AnimePlayerModel(
     }
 
     fun showStatistics(page: Int) {
-        if (!initialized || extras == null) return
+        if (!initialized || extras == null || page !in 0..ANIME_STATISTICS_PAGES) return
         extras.showStatistics(page)
         mutableState.update { it.copy(statisticsPage = page) }
     }
@@ -445,7 +448,7 @@ internal class AnimePlayerModel(
         val job = sleepJob
         mutableState.update { it.copy(sleepTimer = null, sleepSecondsLeft = null) }
         // Coming back to a finished episode must not start the countdown again either.
-        if (state.value.ended) dismissCountdown()
+        dismissCountdown()
         wantsPlayback = false
         abandonFocus()
         syncPause()
@@ -529,20 +532,25 @@ internal class AnimePlayerModel(
         addTracksJob = viewModelScope.launch {
             while (true) {
                 val track = addedTracks.firstOrNull { it.id == null } ?: break
-                val descriptor = withContext(Dispatchers.IO) {
-                    try {
-                        context.contentResolver.openFileDescriptor(track.file, "r")
-                    } catch (e: Exception) {
-                        AnimeLog.w("could not open an added ${track.kind.mpvType} file", e)
-                        null
+                var descriptor: ParcelFileDescriptor? = null
+                try {
+                    withContext(Dispatchers.IO) {
+                        try {
+                            descriptor = context.contentResolver.openFileDescriptor(track.file, "r")
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AnimeLog.w("could not open an added ${track.kind.mpvType} file", e)
+                        }
                     }
+                    if (track !in addedTracks || currentVideo !== video || state.value.loading) return@launch
+                    track.id = descriptor?.let { file ->
+                        descriptor = null // The backend owns it from this call on.
+                        target.addTrackFile(track.kind, file, track.name)
+                    }
+                } finally {
+                    runCatching { descriptor?.close() }
                 }
-                // Another stream or episode started while the file was opening: it is added again once that loaded.
-                if (track !in addedTracks || currentVideo !== video || state.value.loading) {
-                    descriptor?.close()
-                    return@launch
-                }
-                track.id = descriptor?.let { target.addTrackFile(track.kind, it, track.name) }
                 if (track.id == null) {
                     addedTracks -= track
                     notice(R.string.tsz_anime_player_add_failed)
@@ -810,7 +818,10 @@ internal class AnimePlayerModel(
     /** Aniyomi parity: other unseen episodes with the same number become seen too (when the setting is on). */
     private suspend fun markDuplicatesOf(seen: Episode) {
         if (!markDuplicatesSeen.get()) return
-        val duplicates = eu.kanade.tachiyomi.tsuzuki.anime.animeDuplicateEpisodes(library.getEpisodes(seen.animeId), seen)
+        val duplicates = eu.kanade.tachiyomi.tsuzuki.anime.animeDuplicateEpisodes(
+            library.getEpisodes(seen.animeId),
+            seen,
+        )
         if (duplicates.isNotEmpty()) library.setEpisodesSeen(duplicates, true)
     }
 
@@ -826,7 +837,10 @@ internal class AnimePlayerModel(
         processScope.launch(Dispatchers.IO) {
             try {
                 val queue = downloads.state.value
-                val saved = queue.entries.filter { it.status == eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus.Saved }
+                val saved = queue.entries.filter {
+                    it.status ==
+                        eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus.Saved
+                }
                     .mapTo(hashSetOf()) { it.episodeId }
                 val ahead = eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodesToDownloadAhead(
                     ordered,
@@ -1214,7 +1228,7 @@ internal class AnimePlayerModel(
                 mutableState.update { it.copy(nextIn = seconds) }
                 delay(1000)
             }
-            next()
+            if (state.value.sleepTimer.stopsAtEpisodeEnd(SystemClock.elapsedRealtime())) sleepNow() else next()
         }
     }
 
@@ -1320,20 +1334,29 @@ internal class AnimePlayerModel(
         }
     }
 
-    private val screenshotResults = kotlinx.coroutines.flow.MutableSharedFlow<AnimeScreenshotResult>(extraBufferCapacity = 1)
+    private val screenshotResults = kotlinx.coroutines.flow.MutableSharedFlow<AnimeScreenshotResult>(
+        extraBufferCapacity = 1,
+    )
 
     /** A6.7: one event per Screenshot tap (snackbar "Saved to Pictures/Tsuzuki" + Share, or the failure line). */
     val screenshots = screenshotResults as kotlinx.coroutines.flow.SharedFlow<AnimeScreenshotResult>
 
     /** A6.7: save the frame on screen to Pictures/Tsuzuki; not offered while the resume cover is still up. */
-    fun saveScreenshot() {
+    fun saveScreenshot(asCover: Boolean = false) {
         val current = state.value
         val episode = current.episode
+        val failure = if (asCover) AnimeScreenshotResult.CoverFailed else AnimeScreenshotResult.Failed
         if (!initialized || !attached || current.loading || current.failed || !current.revealed || episode == null) {
-            screenshotResults.tryEmit(AnimeScreenshotResult.Failed)
+            screenshotResults.tryEmit(failure)
             return
         }
-        val raw = File(File(context.cacheDir, "anime-screenshots").apply { mkdirs() }, "shot-${java.util.UUID.randomUUID()}.png")
+        val raw =
+            File(
+                File(context.cacheDir, "anime-screenshots").apply {
+                    mkdirs()
+                },
+                "shot-${java.util.UUID.randomUUID()}.png",
+            )
         val requested = try {
             backend.captureScreenshot(raw)
         } catch (e: Exception) {
@@ -1341,14 +1364,19 @@ internal class AnimePlayerModel(
             false
         }
         if (!requested) {
-            screenshotResults.tryEmit(AnimeScreenshotResult.Failed)
+            raw.delete()
+            screenshotResults.tryEmit(failure)
             return
         }
         val name = animeScreenshotName(current.title, episode.episodeNumber, episode.name, current.position)
         processScope.launch(Dispatchers.IO) {
             val result = try {
                 if (!awaitCompletePng(raw)) {
-                    AnimeScreenshotResult.Failed
+                    failure
+                } else if (asCover) {
+                    val url = AnimeCustomCover.set(context, episode.animeId, raw)
+                    mutableState.update { if (it.episode?.animeId == episode.animeId) it.copy(coverUrl = url) else it }
+                    AnimeScreenshotResult.CoverUpdated
                 } else {
                     val image = eu.kanade.tachiyomi.data.saver.Image.Page(
                         inputStream = { raw.inputStream() },
@@ -1361,7 +1389,7 @@ internal class AnimePlayerModel(
                 throw e
             } catch (e: Exception) {
                 logcat(LogPriority.WARN, e) { "Could not save an anime screenshot" }
-                AnimeScreenshotResult.Failed
+                failure
             } finally {
                 raw.delete()
             }
@@ -1420,7 +1448,6 @@ internal class AnimePlayerModel(
     }
 }
 
-/** The clock counts as moving once it is this far past where the file was loaded. */
 /** About seven frames at 24 fps: the picture is flowing, not just the audio clock (owner 2026-11-28). */
 private const val REVEAL_CLOCK_MOVED_SECONDS = 0.3
 

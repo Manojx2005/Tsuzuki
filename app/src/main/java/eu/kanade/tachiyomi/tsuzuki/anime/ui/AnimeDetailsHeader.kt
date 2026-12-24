@@ -92,6 +92,7 @@ internal fun AnimeDetailsHeader(
     onSearch: ((String) -> Unit)? = null,
     /** Tapping the source name opens its catalogue, as in book details. */
     onSourceClick: (() -> Unit)? = null,
+    coverUrl: String? = anime.thumbnail_url,
 ) {
     Box {
         // Backdrop, as MangaInfoBox draws it.
@@ -100,7 +101,7 @@ internal fun AnimeDetailsHeader(
         val background = anime.background_url?.takeIf(String::isNotBlank)
         var backgroundFailed by remember(background) { mutableStateOf(false) }
         AsyncImage(
-            model = rememberAnimeImage(source, background.takeUnless { backgroundFailed } ?: anime.thumbnail_url),
+            model = rememberAnimeImage(source, background.takeUnless { backgroundFailed } ?: coverUrl),
             onError = { if (background != null) backgroundFailed = true },
             contentDescription = null,
             contentScale = ContentScale.Crop,
@@ -125,7 +126,7 @@ internal fun AnimeDetailsHeader(
                         .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AnimeCover(source, anime, Modifier.fillMaxWidth(0.65f), onCoverClick, coverLabel)
+                    AnimeCover(source, anime, Modifier.fillMaxWidth(0.65f), onCoverClick, coverLabel, coverUrl)
                     Spacer(modifier = Modifier.height(16.dp))
                     AnimeContentInfo(anime, source?.name, TextAlign.Center, onSearch, onSourceClick)
                 }
@@ -143,6 +144,7 @@ internal fun AnimeDetailsHeader(
                         Modifier.sizeIn(maxWidth = 100.dp).align(Alignment.Top),
                         onCoverClick,
                         coverLabel,
+                        coverUrl,
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         AnimeContentInfo(anime, source?.name, null, onSearch, onSourceClick)

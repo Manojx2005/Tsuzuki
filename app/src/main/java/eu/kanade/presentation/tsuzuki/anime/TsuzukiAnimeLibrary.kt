@@ -109,6 +109,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.applyAnimeLibraryOptions
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.groupAnimeSeasons
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCatalogueActivity
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.library.NovelsTab
@@ -537,7 +538,7 @@ private fun AnimeWatchHero(resume: ContinueAnime, wide: Boolean, onOpen: () -> U
         eu.kanade.tachiyomi.tsuzuki.anime.preview.AnimeEpisodeThumbnail(
             sourceId = resume.anime.source,
             episode = resume.episode,
-            coverUrl = resume.anime.thumbnailUrl,
+            coverUrl = rememberAnimeCoverUrl(resume.anime.id, resume.anime.thumbnailUrl),
             modifier = modifier.aspectRatio(16f / 9f),
             hero = true,
         )
@@ -637,7 +638,7 @@ internal fun AnimeLibraryCover(
     ) {
         Box(Modifier.fillMaxWidth()) {
             MangaCover.Book(
-                anime.thumbnailUrl,
+                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
                 modifier = Modifier.fillMaxWidth(),
                 shape = coverShape,
                 generatedTitle = anime.title,
@@ -718,7 +719,11 @@ internal fun AnimeLibraryListRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(48.dp)) {
-            MangaCover.Book(anime.thumbnailUrl, modifier = Modifier.fillMaxWidth(), generatedTitle = anime.title)
+            MangaCover.Book(
+                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
+                modifier = Modifier.fillMaxWidth(),
+                generatedTitle = anime.title,
+            )
             if (selected) TsuzukiSelectedCover()
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

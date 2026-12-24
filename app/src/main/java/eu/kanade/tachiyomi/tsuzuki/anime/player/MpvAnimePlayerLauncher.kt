@@ -388,11 +388,16 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend, AnimePlayerExtras {
     }
 
     override fun addTrackFile(kind: AnimeTrackKind, file: ParcelFileDescriptor, name: String): Int? {
-        openDescriptors += file
-        val before = trackIds(kind)
-        val command = if (kind == AnimeTrackKind.SUBTITLE) "sub-add" else "audio-add"
-        MpvPlayer.command(command, "fd://${file.fd}", "auto", name, animeAddedTrackLanguage(name).orEmpty())
-        return (trackIds(kind) - before).maxOrNull()
+        try {
+            val before = trackIds(kind)
+            val command = if (kind == AnimeTrackKind.SUBTITLE) "sub-add" else "audio-add"
+            MpvPlayer.command(command, "fd://${file.fd}", "auto", name, animeAddedTrackLanguage(name).orEmpty())
+            val trackId = (trackIds(kind) - before).maxOrNull() ?: return null
+            openDescriptors += file
+            return trackId
+        } finally {
+            if (file !in openDescriptors) runCatching { file.close() }
+        }
     }
 
     private fun trackIds(kind: AnimeTrackKind): Set<Int> {

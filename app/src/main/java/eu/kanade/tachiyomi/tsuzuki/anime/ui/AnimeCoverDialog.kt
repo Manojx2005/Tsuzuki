@@ -18,6 +18,8 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,11 +44,16 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
+import java.util.UUID
 
 /** AP7: tapping the details cover shows it full size with Save and Share, as book details do. */
 @Composable
@@ -106,3 +113,43 @@ private suspend fun saveAnimeCover(context: Context, request: ImageRequest, titl
             ),
         )
     }
+
+/** A local artwork override, separate from the cover URL refreshed by the source. */
+internal object AnimeCustomCover {
+    fun preference(animeId: Long) =
+        Injekt.get<PreferenceStore>().getString(Preference.appStateKey("tsuzuki_anime_cover_$animeId"), "")
+
+    fun url(context: Context, animeId: Long, version: String): String? =
+        version.takeIf(String::isNotEmpty)?.let {
+            runCatching { Uri.fromFile(file(context, animeId, it)).toString() }.getOrNull()
+        }
+
+    @Synchronized
+    fun set(context: Context, animeId: Long, screenshot: File): String {
+        val preference = preference(animeId)
+        val previous = preference.get()
+        val version = UUID.randomUUID().toString()
+        val target = file(context, animeId, version)
+        target.parentFile?.mkdirs()
+        try {
+            screenshot.copyTo(target)
+            preference.set(version)
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
+        if (previous.isNotEmpty()) runCatching { file(context, animeId, previous).delete() }
+        return Uri.fromFile(target).toString()
+    }
+
+    private fun file(context: Context, animeId: Long, version: String): File =
+        File(context.filesDir, "anime-covers/$animeId-${UUID.fromString(version)}.png")
+}
+
+@Composable
+internal fun rememberAnimeCoverUrl(animeId: Long?, fallback: String?): String? {
+    if (animeId == null) return fallback
+    val context = LocalContext.current
+    val version by remember(animeId) { AnimeCustomCover.preference(animeId) }.collectAsState()
+    return AnimeCustomCover.url(context, animeId, version) ?: fallback
+}

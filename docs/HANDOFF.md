@@ -125,7 +125,7 @@ Done when: compile and tests pass, committed on `tsuzuki/anime-gaps`, counts in 
 
 Result: Debug Kotlin compiled on JDK 21. Unit tests: app 1,701, domain 106, core/common 26, zero failures, errors or skips. `AnimeDatabaseTest` verifies all shelf preference sets and the default shelf against a real SQLite database with an ID collision, matching the destination shelf by name. Baseline snapshot: `549b4845d`.
 
-#### AG2 Review and finish the player — `ready` after AG1
+#### AG2 Review and finish the player — `review`
 
 Read all of `anime/player/**` against this list and finish what is missing.
 - Seen in the code: audio delay, pitch correction, channels, volume boost, five picture filters, debanding, picture fit,
@@ -138,7 +138,9 @@ Read all of `anime/player/**` against this list and finish what is missing.
   the statistics page only if the bundled libmpv really has it; opened files are closed; a finished sleep timer does not
   autoplay the next episode.
 
-#### AG3 Review and finish details, calendar, downloads, catalogue — `ready` after AG2
+Result: Screenshot frames can become local anime covers via the cover viewer and library card image paths. Normal screenshots still save to Pictures and offer Share. The stored watched threshold now reaches SQLite, the sleep timer cancels the next-episode countdown, and picked track files are closed on failed or cancelled opens. The bundled arm64 libmpv contains the actual stats script and page bindings. Debug compile and 1,701 app tests passed, including the custom threshold regression. Device checks are in AG4. AG1 implementation: `735023c9b`.
+
+#### AG3 Review and finish details, calendar, downloads, catalogue — `codex-working` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
 
 - Written at least in part: missing-episode markers, default episode settings, server and quality per episode, play here
   or in another app, copy/share link, related shows, saved filter presets, save-episodes sheet, low-space message, anime

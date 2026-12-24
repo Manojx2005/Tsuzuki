@@ -190,6 +190,7 @@ internal fun AnimeDetailsScreen(
     // The source's details; [shown] adds the user's edits (AP7-EDIT) and is only for display.
     val display = details.display
     val shown = remember(display, saved?.memo) { display.withUserEdits(saved?.memo) }
+    val coverUrl = rememberAnimeCoverUrl(saved?.id, shown.thumbnail_url)
     val filtered = remember(episodeState, details.episodeDisplay, downloadStatuses) {
         details.episodeDisplay.apply(
             episodeState.items,
@@ -478,9 +479,10 @@ internal fun AnimeDetailsScreen(
                             entry.source,
                             shown,
                             isTabletUi = expanded,
-                            onCoverClick = { showCover = true }.takeIf { !display.thumbnail_url.isNullOrBlank() },
+                            onCoverClick = { showCover = true }.takeIf { !coverUrl.isNullOrBlank() },
                             onSearch = searchAnime,
                             onSourceClick = onSourceClick ?: { openAnimeCatalogue(context, entry.source.id) },
+                            coverUrl = coverUrl,
                         )
                         if (seasonChoices.isNotEmpty()) {
                             val format = NumberFormat.getNumberInstance().apply { isGroupingUsed = false }
@@ -661,7 +663,7 @@ internal fun AnimeDetailsScreen(
                             AnimeEpisodeTile(
                                 source = entry.source,
                                 episode = episode,
-                                coverUrl = display.thumbnail_url,
+                                coverUrl = coverUrl,
                                 showNumberOnly = details.episodeDisplay.showNumberOnly,
                                 selected = episode.id in selection,
                                 selectionMode = selected.isNotEmpty(),
@@ -748,7 +750,7 @@ internal fun AnimeDetailsScreen(
             mutate { model.setFavorite(true, selectedShelves) }
         }
     }
-    display.thumbnail_url?.takeIf { showCover && it.isNotBlank() }?.let { url ->
+    coverUrl?.takeIf { showCover && it.isNotBlank() }?.let { url ->
         AnimeCoverDialog(entry.source, shown.title, url) { showCover = false }
     }
     if (editingNotes && saved != null) {
@@ -895,9 +897,10 @@ internal fun AnimeCover(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     contentDescription: String = "",
+    coverUrl: String? = anime.thumbnail_url,
 ) {
     MangaCover.Book(
-        rememberAnimeImage(source, anime.thumbnail_url),
+        rememberAnimeImage(source, coverUrl),
         modifier = modifier,
         contentDescription = contentDescription,
         onClick = onClick,
