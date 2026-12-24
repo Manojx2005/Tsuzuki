@@ -360,8 +360,7 @@ private fun ReaderSettingsPreview(
 private fun SettingsPreview(@PreviewParameter(TsuzukiNarrowPreviews::class) theme: AppTheme) = PreviewPage(theme) {
     TsuzukiSettingsTitle(stringResource(MR.strings.label_settings), onBack = {})
     TsuzukiSettingsSectionRow(
-        title = stringResource(MR.strings.label_data_storage),
-        subtitle = longTitle(),
+        title = longTitle(),
         icon = Icons.Outlined.Download,
         twoPane = false,
         selected = false,

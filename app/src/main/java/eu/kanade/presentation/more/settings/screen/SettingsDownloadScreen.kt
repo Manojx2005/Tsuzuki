@@ -56,7 +56,6 @@ object SettingsDownloadScreen : SearchableSettings {
                 title = stringResource(MR.strings.connected_to_wifi),
             ),
             *listOfNotNull(
-                eu.kanade.presentation.tsuzuki.settings.animeDownloadWifiPreference(),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = downloadPreferences.saveChaptersAsCBZ,
                     title = stringResource(MR.strings.save_chapter_as_cbz),
@@ -104,9 +103,6 @@ object SettingsDownloadScreen : SearchableSettings {
                     preference = downloadPreferences.removeAfterMarkedAsRead,
                     title = stringResource(MR.strings.pref_remove_after_marked_as_read),
                 ),
-                *listOfNotNull(
-                    eu.kanade.presentation.tsuzuki.settings.animeDeleteAfterWatchedPreference(),
-                ).toTypedArray(),
                 Preference.PreferenceItem.ListPreference(
                     preference = downloadPreferences.removeAfterReadSlots,
                     entries = mapOf(
@@ -127,10 +123,6 @@ object SettingsDownloadScreen : SearchableSettings {
                     downloadPreferences = downloadPreferences,
                     categories = { categories },
                 ),
-                *listOfNotNull(eu.kanade.presentation.tsuzuki.anime.animeDeleteBookmarkedPreference()).toTypedArray(),
-                *listOfNotNull(
-                    eu.kanade.presentation.tsuzuki.anime.animeDeleteExcludedShelvesPreference(),
-                ).toTypedArray(),
             ),
         )
     }
@@ -202,8 +194,6 @@ object SettingsDownloadScreen : SearchableSettings {
                     enabled = downloadNewChapters,
                     onClick = { showDialog = true },
                 ),
-                *listOfNotNull(eu.kanade.presentation.tsuzuki.settings.animeDownloadNewPreference()).toTypedArray(),
-                *listOfNotNull(eu.kanade.presentation.tsuzuki.anime.animeDownloadNewShelvesPreference()).toTypedArray(),
             ),
         )
     }
@@ -227,7 +217,6 @@ object SettingsDownloadScreen : SearchableSettings {
                         },
                     title = stringResource(MR.strings.auto_download_while_reading),
                 ),
-                *listOfNotNull(eu.kanade.presentation.tsuzuki.settings.animeDownloadAheadPreference()).toTypedArray(),
                 Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.download_ahead_info)),
             ),
         )

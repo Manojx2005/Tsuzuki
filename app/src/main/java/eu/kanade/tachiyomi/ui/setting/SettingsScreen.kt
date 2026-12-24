@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
@@ -63,7 +62,7 @@ class SettingsScreen(
                     Destination.DataAndStorage.id -> SettingsDataScreen
                     Destination.Tracking.id -> SettingsTrackingScreen
                     Destination.Anime.id -> SettingsAnimeScreen
-                    else -> SettingsAppearanceScreen
+                    else -> eu.kanade.presentation.tsuzuki.settings.settingsStartScreen()
                 },
                 onBackPressed = null,
             ) {

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
@@ -72,6 +73,15 @@ fun tsuzukiValueLabel(subtitle: String?, selectedEntry: String?): (@Composable (
     }
 }
 
+/** On for the merged settings pages: 48 dp rows with 14 sp names, and sliders as a value that opens a dialog. */
+internal val LocalCompactPreferences = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+@Composable
+internal fun preferenceRowPadding() = if (LocalCompactPreferences.current) 4.dp else PrefsVerticalPadding
+
+@Composable
+internal fun preferenceTitleSize() = if (LocalCompactPreferences.current) 14.sp else TitleFontSize
+
 @Composable
 internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: ImageVector?, onClick: () -> Unit) {
     Row(
@@ -80,7 +90,7 @@ internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: Image
             .sizeIn(minHeight = LocalPreferenceMinHeight.current)
             .clickable(role = Role.Button, onClick = onClick)
             .fillMaxWidth()
-            .padding(horizontal = PrefsHorizontalPadding, vertical = PrefsVerticalPadding),
+            .padding(horizontal = PrefsHorizontalPadding, vertical = preferenceRowPadding()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -90,7 +100,7 @@ internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: Image
         Text(
             text = tsuzukiCase(title) ?: title,
             style = MaterialTheme.typography.titleLarge,
-            fontSize = TitleFontSize,
+            fontSize = preferenceTitleSize(),
             fontWeight = FontWeight.Bold,
         )
         PreferenceValueText(value, Modifier.weight(1f))

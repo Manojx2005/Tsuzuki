@@ -51,19 +51,6 @@ internal fun tsuzukiAdvancedPreferences(items: List<Preference>, settingsTitle: 
     if (!isTsuzukiStyle()) return AdvancedPreferences(items, emptyList())
     val groupTitles = when (settingsTitle) {
         MR.strings.pref_category_library -> setOf(stringResource(MR.strings.pref_behavior))
-        MR.strings.pref_category_reader -> setOf("E-Ink", stringResource(MR.strings.pref_reader_actions))
-        MR.strings.pref_category_downloads -> setOf(stringResource(MR.strings.pref_category_delete_chapters))
-        TDMR.strings.pref_category_novel_downloads -> setOf(
-            stringResource(TDMR.strings.pref_novel_request_throttling_category),
-            stringResource(TDMR.strings.pref_novel_mass_import_category),
-            "Per-Extension Overrides",
-        )
-        TDMR.strings.pref_category_novel -> setOf(
-            // Match the translated group titles the screen renders, not English text.
-            stringResource(TDMR.strings.pref_novel_formatting_group),
-            stringResource(TDMR.strings.pref_novel_content_group),
-            stringResource(TDMR.strings.pref_novel_auto_scroll),
-        )
         MR.strings.label_data_storage -> setOf(stringResource(MR.strings.tsz_data_cleanup))
         else -> emptySet()
     }
