@@ -172,6 +172,7 @@ internal class HttpPageLoader(
      */
     private fun requeue(request: PriorityPage) {
         if (!request.isWanted) return
+        request.wasDropped = true
         queue.offer(request)
         // Unwanted in between, after its owner looked for it in the queue
         if (!request.isWanted) queue.remove(request)
@@ -274,12 +275,12 @@ internal class HttpPageLoader(
             page.stream = { chapterCache.getImageFile(imageUrl).inputStream() }
             page.status = Page.State.Ready
         } catch (e: Throwable) {
-            // Also when not a CancellationException, as cancelling the call fails its read with an IOException
-            if (e is CancellationException || !currentCoroutineContext().isActive) {
+            // The type of the error doesn't tell: cancelling the call fails its read with an IOException, while a
+            // source's own timeout is a CancellationException
+            if (!currentCoroutineContext().isActive) {
                 // Dropped, not failed: left in any other state, no later request would load it
                 page.status = Page.State.Queue
                 currentCoroutineContext().ensureActive()
-                throw e
             }
             page.status = Page.State.Error(e)
         }
@@ -308,7 +309,12 @@ private class PriorityPage(
     @Volatile
     var isWanted = true
 
+    /** Dropped for the page being read, so it waits behind the others. Only changed while outside the queue. */
+    @Volatile
+    var wasDropped = false
+
     override fun compareTo(other: PriorityPage): Int {
+        if (wasDropped != other.wasDropped) return wasDropped.compareTo(other.wasDropped)
         val p = other.priority.compareTo(priority)
         return if (p != 0) p else identifier.compareTo(other.identifier)
     }

@@ -10,6 +10,9 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -17,6 +20,7 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.Response
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -110,16 +114,52 @@ class HttpPageLoaderTest {
 
         loader.retryPage(pages[19])
 
-        while (started.size < 2) kotlinx.coroutines.delay(5)
+        while (started.size < 2) delay(5)
         pages[19].awaitState(Page.State.Ready)
         viewer.cancel()
+    }
+
+    @Test
+    fun `a source that times out shows an error instead of loading forever`() = test {
+        coEvery { source.getImage(any(), any()) } coAnswers {
+            started += firstArg<Page>().index
+            withTimeout(10) { awaitCancellation() }
+        }
+        loader.onPageSelected(pages[19])
+        val viewer = launch { loader.loadPage(pages[19]) }
+
+        pages[19].statusFlow.first { it is Page.State.Error }
+        delay(100)
+
+        assertEquals(1, started.size)
+        viewer.cancel()
+    }
+
+    @Test
+    fun `a dropped page waits behind the pages wanted now`() = test {
+        stall(0)
+        stall(10)
+        val viewers = launch { loader.loadPage(pages[0]) }
+        pages[0].awaitState(Page.State.DownloadImage)
+        val next = launch { loader.loadPage(pages[11]) }
+        // Long enough for page 11 to be waiting in the queue
+        delay(50)
+
+        stalled.remove(0)
+        loader.onPageSelected(pages[10])
+        pages[0].awaitState(Page.State.Ready)
+        pages[11].awaitState(Page.State.Ready)
+
+        assertTrue(started.indexOf(11) < started.lastIndexOf(0))
+        viewers.cancel()
+        next.cancel()
     }
 
     private fun stall(index: Int) {
         stalled[index] = CompletableDeferred()
     }
 
-    private fun test(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) =
+    private fun test(block: suspend CoroutineScope.() -> Unit) =
         runBlocking { withTimeout(5_000) { block() } }
 
     private suspend fun ReaderPage.awaitState(state: Page.State) = statusFlow.first { it == state }
