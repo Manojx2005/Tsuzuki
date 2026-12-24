@@ -81,6 +81,7 @@ import eu.kanade.presentation.library.components.ImportProgress
 import eu.kanade.presentation.library.components.ImportResult
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -478,7 +479,7 @@ class ImportEpubScreen(
                         onCategoryMenuExpandedChange = { categoryMenuExpanded = it },
                         onCategorySelected = { selectedCategoryId = it },
                         onPickFiles = {
-                            filePickerLauncher.launch(arrayOf("application/epub+zip"))
+                            filePickerLauncher.launchOrToast(context, arrayOf("application/epub+zip"))
                         },
                         onMoveGroupUp = { groupId -> moveGroup(groupId, -1) },
                         onMoveGroupDown = { groupId -> moveGroup(groupId, 1) },

@@ -269,8 +269,7 @@ abstract class SearchViewModel(
     private fun updateItems(items: Map<Source, SearchItemResult>) {
         mutableState.update {
             it.copy(
-                items = items
-                    .toSortedMap(sortComparator(items)),
+                items = items.sorted(),
             )
         }
     }
@@ -281,10 +280,14 @@ abstract class SearchViewModel(
             if (request != null && latestRequest[source] != request) return
             mutableState.update { current ->
                 val items = current.items + (source to result)
-                current.copy(items = items.toSortedMap(sortComparator(items)))
+                current.copy(items = items.sorted())
             }
         }
     }
+
+    /** Not a sorted map, which would drop one of two sources that share a name and language. */
+    private fun Map<Source, SearchItemResult>.sorted(): Map<Source, SearchItemResult> =
+        toList().sortedWith(compareBy(sortComparator(this)) { it.first }).toMap()
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
         viewModelScope.launchIO {

@@ -53,6 +53,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.source.isLocalOrStub
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
@@ -393,7 +394,7 @@ class MangaScreen(
                         onSaveClick = { sm.saveCover(context) },
                         onEditClick = {
                             when (it) {
-                                EditCoverAction.EDIT -> getContent.launch("image/*")
+                                EditCoverAction.EDIT -> getContent.launchOrToast(context, "image/*")
                                 EditCoverAction.DELETE -> sm.deleteCustomCover(context)
                                 EditCoverAction.CLEAR -> sm.clearCover(context)
                                 EditCoverAction.ADD_TO_LIBRARY -> sm.addToLibraryWarning(context)

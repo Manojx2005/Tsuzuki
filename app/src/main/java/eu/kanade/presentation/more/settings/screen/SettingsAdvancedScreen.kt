@@ -83,6 +83,8 @@ import eu.kanade.tachiyomi.network.PREF_DOH_NJALLA
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD101
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD9
 import eu.kanade.tachiyomi.network.PREF_DOH_SHECAN
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
+import eu.kanade.tachiyomi.tsuzuki.startActivityOrToast
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.CrashLogUtil
@@ -208,7 +210,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                     }
-                    context.startActivity(intent)
+                    context.startActivityOrToast(intent)
                 },
             ),
             getBackgroundActivityGroup(),
@@ -1726,7 +1728,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_display_profile),
                     subtitle = basePreferences.displayProfile.get(),
                     onClick = {
-                        chooseColorProfile.launch(arrayOf("*/*"))
+                        chooseColorProfile.launchOrToast(context, arrayOf("*/*"))
                     },
                 ),
             ),

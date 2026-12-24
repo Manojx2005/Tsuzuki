@@ -43,6 +43,7 @@ import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryLanguage
 import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryPackManifest
 import eu.kanade.tachiyomi.tsuzuki.dictionary.DictionaryPacks
 import eu.kanade.tachiyomi.tsuzuki.dictionary.InstalledDictionary
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
@@ -76,6 +77,7 @@ internal fun DictionaryPackList(modifier: Modifier = Modifier) {
     var importRevision by remember { mutableIntStateOf(0) }
     var importing by remember { mutableStateOf(false) }
     var importFailed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
         if (files.isEmpty() || importing) return@rememberLauncherForActivityResult
         scope.launch {
@@ -105,7 +107,7 @@ internal fun DictionaryPackList(modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Button(
-                    onClick = { launcher.launch(arrayOf("*/*")) },
+                    onClick = { launcher.launchOrToast(context, arrayOf("*/*")) },
                     enabled = !importing,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(
