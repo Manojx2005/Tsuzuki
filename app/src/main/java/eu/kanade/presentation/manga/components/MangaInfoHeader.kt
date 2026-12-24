@@ -556,7 +556,7 @@ private fun ColumnScope.MangaContentInfo(
             )
         } else if (onEditAlternativeTitles != null) {
             Text(
-                text = "Add alternative titles",
+                text = stringResource(MR.strings.tsz_add_alternative_titles),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickableNoIndication(

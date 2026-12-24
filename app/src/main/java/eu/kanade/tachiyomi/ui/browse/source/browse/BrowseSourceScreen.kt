@@ -402,9 +402,9 @@ data class BrowseSourceScreen(
                             label = {
                                 Text(
                                     text = if (state.selectionMode && state.selection.isNotEmpty()) {
-                                        "${state.selection.size} selected"
+                                        stringResource(MR.strings.duplicate_n_selected, state.selection.size)
                                     } else {
-                                        "Select"
+                                        stringResource(MR.strings.tsz_select)
                                     },
                                 )
                             },
@@ -701,8 +701,8 @@ data class BrowseSourceScreen(
         if (showBackConfirmDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showBackConfirmDialog = false },
-                title = { Text(text = "Leave browse?") },
-                text = { Text(text = "You have loaded $currentPage pages. Are you sure you want to go back?") },
+                title = { Text(text = stringResource(MR.strings.tsz_leave_source_title)) },
+                text = { Text(text = stringResource(MR.strings.tsz_leave_source_text, currentPage)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(
                         onClick = {
