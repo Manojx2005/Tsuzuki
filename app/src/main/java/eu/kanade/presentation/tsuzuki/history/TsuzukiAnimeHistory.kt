@@ -68,6 +68,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodeNumberOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -307,7 +308,7 @@ private fun AnimeHistoryRow(
                 .clickable(role = Role.Button, onClick = onOpenDetails),
             contentAlignment = Alignment.Center,
         ) {
-            val cover = item.thumbnailUrl ?: item.previewUrl
+            val cover = rememberAnimeCoverUrl(item.animeId, item.thumbnailUrl) ?: item.previewUrl
             if (cover == null) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = tokens.mutedText)
             } else {
@@ -358,7 +359,9 @@ internal fun TsuzukiAnimeHistoryActions(lastOnly: Boolean, onLastOnlyChanged: (B
         listOf(
             // Same toggle and labels as the book History toolbar, sharing its setting.
             AppBar.Action(
-                title = stringResource(if (lastOnly) MR.strings.tsz_action_list_view else MR.strings.tsz_action_last_only),
+                title = stringResource(
+                    if (lastOnly) MR.strings.tsz_action_list_view else MR.strings.tsz_action_last_only,
+                ),
                 icon = if (lastOnly) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
                 onClick = { onLastOnlyChanged(!lastOnly) },
             ),

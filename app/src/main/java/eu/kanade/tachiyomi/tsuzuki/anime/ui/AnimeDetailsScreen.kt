@@ -759,7 +759,14 @@ internal fun AnimeDetailsScreen(
         }
     }
     coverUrl?.takeIf { showCover && it.isNotBlank() }?.let { url ->
-        AnimeCoverDialog(entry.source, shown.title, url) { showCover = false }
+        val animeId = saved?.id?.takeIf { url != shown.thumbnail_url }
+        val reset: (() -> Unit)? = animeId?.let { id ->
+            {
+                showCover = false
+                mutate { withContext(Dispatchers.IO) { AnimeCustomCover.clear(context, id) } }
+            }
+        }
+        AnimeCoverDialog(entry.source, shown.title, url, onReset = reset) { showCover = false }
     }
     if (editingNotes && saved != null) {
         AnimeNotesDialog(

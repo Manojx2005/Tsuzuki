@@ -25,6 +25,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.ui.library.LibrarySearchSpec
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.model.Category
@@ -141,6 +142,7 @@ internal fun LazyListScope.allPageAnimeRows(
         val selecting = booksSelected || selection?.ids?.isNotEmpty() == true
         val selected = selection?.ids?.contains(item.id) == true
         val itemBadges = badges.forAnime(item)
+        val coverUrl = rememberAnimeCoverUrl(item.id, item.thumbnailUrl)
         AllPageAnimeItemActions(item.id, ids, selection, selecting) { open, longClick ->
             MangaListItem(
                 title = tsuzukiMenuLabel(item.title),
@@ -154,7 +156,7 @@ internal fun LazyListScope.allPageAnimeRows(
                 isSelected = selected,
                 coverAlpha = if (selecting && !selected) 0.55f else 1f,
                 onClickContinueReading = rememberContinueWatching(item, selecting),
-                cover = { MangaCover.Square(item.thumbnailUrl, modifier = it, generatedTitle = item.title) },
+                cover = { MangaCover.Square(coverUrl, modifier = it, generatedTitle = item.title) },
             )
         }
     }

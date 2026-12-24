@@ -699,7 +699,11 @@ internal class AnimePlayerModel(
                     it.copy(
                         title = anime.memo.editedAnimeTitle(anime.title),
                         sourceId = anime.source,
-                        coverUrl = anime.thumbnailUrl,
+                        coverUrl = AnimeCustomCover.url(
+                            context,
+                            anime.id,
+                            AnimeCustomCover.preference(anime.id).get(),
+                        ) ?: anime.thumbnailUrl,
                         episode = episode,
                         position = start,
                     )

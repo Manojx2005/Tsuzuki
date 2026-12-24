@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
@@ -57,7 +58,14 @@ import java.util.UUID
 
 /** AP7: tapping the details cover shows it full size with Save and Share, as book details do. */
 @Composable
-internal fun AnimeCoverDialog(source: AnimeSource?, title: String, url: String, onDismiss: () -> Unit) {
+internal fun AnimeCoverDialog(
+    source: AnimeSource?,
+    title: String,
+    url: String,
+    /** Goes back to the source's cover; null while the show has no cover of its own. */
+    onReset: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val request = rememberAnimeImage(source, url)
@@ -81,6 +89,11 @@ internal fun AnimeCoverDialog(source: AnimeSource?, title: String, url: String, 
                     Icon(Icons.Outlined.Close, stringResource(MR.strings.action_close), tint = Color.White)
                 }
                 Box(Modifier.weight(1f))
+                onReset?.let { reset ->
+                    IconButton(onClick = reset) {
+                        Icon(Icons.Outlined.Refresh, stringResource(MR.strings.action_reset), tint = Color.White)
+                    }
+                }
                 IconButton(onClick = { save(share = true) }) {
                     Icon(Icons.Outlined.Share, stringResource(MR.strings.action_share), tint = Color.White)
                 }
@@ -140,6 +153,15 @@ internal object AnimeCustomCover {
         }
         if (previous.isNotEmpty()) runCatching { file(context, animeId, previous).delete() }
         return Uri.fromFile(target).toString()
+    }
+
+    /** Back to the source's cover. */
+    @Synchronized
+    fun clear(context: Context, animeId: Long) {
+        val preference = preference(animeId)
+        val previous = preference.get()
+        preference.delete()
+        if (previous.isNotEmpty()) runCatching { file(context, animeId, previous).delete() }
     }
 
     private fun file(context: Context, animeId: Long, version: String): File =

@@ -89,6 +89,14 @@ class AnimePreviewPolicyTest {
     }
 
     @Test
+    fun `a cover kept on the device is the fallback without network`() {
+        assertEquals("file:///covers/1.png", localArtwork("file:///covers/1.png"))
+        assertEquals("content://shows/cover.jpg", localArtwork("content://shows/cover.jpg"))
+        assertEquals(null, localArtwork("https://example.org/cover.jpg"))
+        assertEquals(null, localArtwork(null))
+    }
+
+    @Test
     fun captureThrottleDoesNotLoseFinalCloseOrAllowIncognito() {
         val gate = PreviewCaptureGate()
         assertFalse(gate.acquire(1, 4.9, 0, false, false))
