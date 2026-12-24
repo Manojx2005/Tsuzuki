@@ -86,7 +86,7 @@ Transitions stay simple fades (150 ms screens, 100 ms tabs).
 | P2.3 First run | `withdrawn` | Goes with the new Home and Browse. Kept on `tsuzuki/browse-b-parked` |
 | P2.7 Home | `replaced` | **Owner 2026-12-24: old Home back, only its top made smaller.** The switch, the date and search now share one row on phones. Watch also opened scrolled past its resume card; fixed |
 | P2.4 Browse | `replaced` | **Owner 2026-12-24: "I hate the new browse can you revert it back to the old layout and make minimum changes to make it take less space through the top lists."** Old Browse and source page are back. Novels / Manga / Anime sit in the title bar where "Browse" stood; on phones the buttons that no longer fit are in its menu |
-| P2.4b Source health | `done` | Reviewed by Claude, S22 in both themes. Opened from the menu of Browse › Sources (novels, manga, anime); a mark beside each used source. A missing page (404/410) or "too many requests" (429) no longer counts against a source, except a missing list page. "Try again" not run against a site that recovers |
+| P2.4b Source health | `done` | Reviewed by Claude, S22 in both themes. Opened from the menu of Browse › Sources (novels, manga, anime); a mark beside each used source. A missing page (404/410) or "too many requests" (429) no longer counts against a source, except a missing list page. "Try again" pressed on a site that stayed down; not yet seen on one that recovers |
 
 For every card: write tests for the logic, run `:app:compileDebugKotlin`, the tests of the packages you touched and
 `spotlessApply` (keep only its changes in files you edited), add new upstream files to the list in `AGENTS.md`, put new

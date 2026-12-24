@@ -377,6 +377,9 @@ private suspend fun BrowseCatalogue.askAgain() {
         throw e
     } catch (e: Exception) {
         logcat(LogPriority.WARN, e) { "Source $id did not answer" }
+    } catch (e: LinkageError) {
+        // An outdated extension can miss a class this app no longer has. It must not close the app from here.
+        logcat(LogPriority.WARN, e) { "Source $id does not fit this version of the app" }
     }
 }
 

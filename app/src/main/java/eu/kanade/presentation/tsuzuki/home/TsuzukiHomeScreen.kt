@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -63,7 +64,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -160,15 +160,23 @@ fun TsuzukiHomeScreen(
                     },
                 )
                 if (phoneBooks) {
-                    Text(
-                        t.case(todayKicker(state.libraryCount)),
-                        style = labelStyle(t),
-                        color = muted(t),
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        listOf(today(), stringResource(MR.strings.tsz_books_count, state.libraryCount)).forEach {
+                            Text(
+                                t.case(it),
+                                style = labelStyle(t),
+                                color = muted(t),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = 8.sp,
+                                    maxFontSize = labelStyle(t).fontSize,
+                                    stepSize = 0.5.sp,
+                                ),
+                            )
+                        }
+                    }
                     IconCircle(onClick = actions.onSearch) {
                         Icon(
                             Icons.Outlined.Search,
@@ -1172,9 +1180,8 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 }
 
 @Composable
-private fun todayKicker(books: Int): String {
+private fun today(): String {
     val locale = LocalConfiguration.current.locales[0]
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
-    return SimpleDateFormat(pattern, locale).format(Date()) + "\n" +
-        stringResource(MR.strings.tsz_books_count, books)
+    return SimpleDateFormat(pattern, locale).format(Date())
 }

@@ -105,7 +105,7 @@ fun TsuzukiSegments(
                         overflow = TextOverflow.Ellipsis,
                         // A long label shrinks a little before it loses its end ("Extensions · 8").
                         autoSize = TextAutoSize.StepBased(
-                            minFontSize = 9.sp,
+                            minFontSize = 8.sp,
                             maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
                             stepSize = 0.5.sp,
                         ),
