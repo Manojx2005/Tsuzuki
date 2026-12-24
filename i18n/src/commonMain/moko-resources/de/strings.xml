@@ -1804,4 +1804,5 @@
     <string name="tsz_leave_source_text">%d Seiten sind geladen. Beim nächsten Öffnen beginnst du wieder auf der ersten Seite.</string>
     <string name="tsz_add_alternative_titles">Alternative Titel hinzufügen</string>
     <string name="tsz_no_novels_selected">Keine Romane ausgewählt</string>
+    <string name="tsz_no_scanlator">Ohne Scanlationgruppe</string>
 </resources>

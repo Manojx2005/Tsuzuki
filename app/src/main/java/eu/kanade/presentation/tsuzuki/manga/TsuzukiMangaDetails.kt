@@ -36,6 +36,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
+import eu.kanade.tachiyomi.tsuzuki.library.chapterGroupChoices
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -112,12 +113,12 @@ internal fun TsuzukiMangaReadingMode(manga: Manga, onChange: ((ReadingMode) -> U
 
 @Composable
 internal fun TsuzukiMangaScanlatorFilter(state: MangaViewModel.State.Success, onClick: (() -> Unit)?) {
-    if (onClick == null || !isTsuzukiStyle() || state.isNovel || state.isAnySelected ||
-        state.availableScanlators.isEmpty()
-    ) {
-        return
+    if (onClick == null || !isTsuzukiStyle() || state.isNovel || state.isAnySelected) return
+    val groups = remember(state.availableScanlators, state.excludedScanlators) {
+        chapterGroupChoices(state.availableScanlators, state.excludedScanlators)
     }
-    val excludedCount = state.availableScanlators.count { it in state.excludedScanlators }
+    if (groups.isEmpty()) return
+    val excludedCount = groups.count { it in state.excludedScanlators }
     TsuzukiPill(
         text = stringResource(MR.strings.exclude_scanlators),
         selected = excludedCount > 0,
@@ -179,7 +180,9 @@ internal fun TsuzukiScanlatorFilterDialog(
                                 ),
                             )
                             Text(
-                                text = tsuzukiCase(name).orEmpty(),
+                                text = tsuzukiCase(
+                                    name.ifEmpty { stringResource(MR.strings.tsz_no_scanlator) },
+                                ).orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }

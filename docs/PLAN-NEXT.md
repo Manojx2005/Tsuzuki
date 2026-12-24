@@ -106,7 +106,7 @@ upgrade test pass, keep it. If not, throw it away and take the groups below one 
 | **P3.3** Find things in Browse | Favourite filter presets as chips; search inside long filter lists; update only the open tab's type | Tsundoku `0631e73ae`, `b05f4a72c`, `866c9e968` | Missing for books; anime presets are in AG3 |
 | **P3.4** Reading aloud | Start from the line you touch or the first line you see; say when there is a picture | Tsundoku `792e701f4`, `50956d8ed` | Missing. Must fit our own voices |
 | **P3.5** Novel links and names | Links to other chapters open in the reader; links inside a chapter scroll; "Chapter 12" for chapters without a name | Tsundoku `3d4ad134b`, `de1b6cbbf`, `26b6ca2e2` | Missing or partial |
-| **P3.6** Chapter lists | Hide chapters without a translator group; small picture beside a chapter | Mihon `e973d060d`, `2cf5477dd` | Missing. The picture needs P3.8 and a drawing |
+| **P3.6** Chapter lists | Hide chapters without a translator group; small picture beside a chapter | Mihon `e973d060d`, `2cf5477dd` | Hiding is built. Picture: drawn, not built, needs P3.8 |
 | **P3.7** Preview while seeking | A small picture above the seek bar, when the source offers it | Aniyomi #2343 | The source interface has it, the player doesn't use it. Needs a drawing |
 | **P3.8** New extension format 1.7 | New manga extensions keep working | Mihon `f8d0357e2`, 103 files | **Wait** until extension lists start shipping 1.7. Check monthly |
 | **P3.9** Keyboard and mouse | Ctrl + wheel zoom; choose how far volume keys scroll in novels | Mihon `9668cbaf6`; Tsundoku `39ca6ff5b` | Missing |

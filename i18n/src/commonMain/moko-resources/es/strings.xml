@@ -1791,4 +1791,5 @@
     <string name="tsz_leave_source_text">Hay %d páginas cargadas. Si vuelves, empezarás de nuevo en la primera.</string>
     <string name="tsz_add_alternative_titles">Añadir títulos alternativos</string>
     <string name="tsz_no_novels_selected">No hay novelas seleccionadas</string>
+    <string name="tsz_no_scanlator">Sin equipo de traducción</string>
 </resources>

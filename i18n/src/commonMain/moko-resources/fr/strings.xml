@@ -1797,4 +1797,5 @@
     <string name="tsz_leave_source_text">%d pages sont chargées. En revenant, vous repartirez de la première page.</string>
     <string name="tsz_add_alternative_titles">Ajouter des titres alternatifs</string>
     <string name="tsz_no_novels_selected">Aucun roman sélectionné</string>
+    <string name="tsz_no_scanlator">Sans team de scantrad</string>
 </resources>

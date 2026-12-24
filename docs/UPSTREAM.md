@@ -432,3 +432,9 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 | Tsundoku `556e7e938` | Open as card P1.5b: new UI, needs a drawing. |
 | Tsundoku `df4c5bf57`, `0a1ba2e2f` | Applied (P1.7); our batched chapter list and undo delete kept. |
 | Tsundoku `dcf726f29` | Applied (P1.7) with our hidden keys, our own failure message, and a move of saved engine id 5. |
+
+## Mihon picks, 2026-12-25, chapter list and manga reader (Claude)
+
+| Commit | Disposition |
+|---|---|
+| `e973d060d` | Adapted (P3.6). Stored chapters are not rewritten: a missing name counts as empty in the queries and in `42.sqm`, because backups and imports keep writing missing names. The choice is left out of books without any group. |

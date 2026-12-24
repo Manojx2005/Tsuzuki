@@ -239,3 +239,7 @@ done
   `presentation/tsuzuki/settings/TsuzukiPreferenceInfo.kt`), and the app name in the requests of `data/track/`: `AnilistInterceptor.kt`,
   `KavitaApi.kt`, `KavitaInterceptor.kt`, `KitsuInterceptor.kt`, `KomgaApi.kt`, `MangaBakaApi.kt`, `MangaUpdatesInterceptor.kt`,
   `MyAnimeListInterceptor.kt`. Shikimori and Bangumi keep "Tsundoku" while they use its registered client.
+- **P3.6 chapters without a translator group (2026-12-25):** `domain/chapter/interactor/{GetAvailableScanlators,SyncChaptersWithSource}.kt`,
+  `presentation/manga/components/ScanlatorFilterDialog.kt`, `MangaViewModel.kt` (one line: count again after hiding groups),
+  data `chapters.sq`, `mangas.sq`, `updates.sq` and `42.sqm`. An empty name in `excluded_scanlators` means "no group", so every
+  join on that table needs `coalesce(scanlator, '')`. Choices and counts: `tsuzuki/library/ChapterGroups.kt`.

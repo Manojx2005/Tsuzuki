@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.rateLimitHost
+import eu.kanade.tachiyomi.tsuzuki.library.recountChapters
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -1903,6 +1904,7 @@ class MangaViewModel(
     fun setExcludedScanlators(excludedScanlators: Set<String>) {
         viewModelScope.launchIO {
             setExcludedScanlators.await(mangaId, excludedScanlators)
+            getLibraryManga.recountChapters(mangaId, mangaRepository)
         }
     }
 

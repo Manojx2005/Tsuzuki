@@ -1801,4 +1801,5 @@
     <string name="tsz_leave_source_text">%d páginas carregadas. Ao voltar, você recomeça da primeira página.</string>
     <string name="tsz_add_alternative_titles">Adicionar títulos alternativos</string>
     <string name="tsz_no_novels_selected">Nenhuma novel selecionada</string>
+    <string name="tsz_no_scanlator">Sem scanlator</string>
 </resources>
