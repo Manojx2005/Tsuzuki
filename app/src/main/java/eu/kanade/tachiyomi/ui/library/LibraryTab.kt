@@ -149,6 +149,7 @@ data object LibraryTab : Tab {
                     onClickFilter = viewModel::showSettingsDialog,
                     onClickRefresh = { viewModel.reloadLibraryFromDB() },
                     onClickGlobalUpdate = { onClickRefresh(null) },
+                    onClickUpdateCategory = state.activeCategory?.let { { onClickRefresh(it) } },
                     onClickOpenRandomManga = {
                         scope.launch {
                             val randomItem = viewModel.getRandomLibraryItemForCurrentCategory()

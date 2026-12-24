@@ -2007,4 +2007,5 @@
     <string name="tsz_source_health_outage">%1$s で障害が発生しています</string>
     <string name="tsz_source_health_migrate">移行（%1$d）</string>
     <string name="tsz_source_health_passive">この端末が既に行った通信をもとに表示しています。</string>
+    <string name="tsz_action_reload_library">ライブラリを再読み込み</string>
 </resources>

@@ -23,14 +23,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,10 +62,9 @@ import coil3.request.ImageRequest
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
@@ -72,11 +72,14 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeTrackingSheet
+import eu.kanade.presentation.tsuzuki.anime.animeDownloadsToDelete
 import eu.kanade.presentation.tsuzuki.anime.displayName
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.openAnimeCatalogue
 import eu.kanade.presentation.tsuzuki.details.TsuzukiEditAnimeDialog
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
+import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
+import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
@@ -98,9 +101,11 @@ import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
 import eu.kanade.tachiyomi.tsuzuki.anime.track.upcoming
 import eu.kanade.tachiyomi.tsuzuki.anime.withUserEdits
+import eu.kanade.tachiyomi.tsuzuki.startActivityOrToast
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
@@ -120,10 +125,12 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.active
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
 import androidx.compose.ui.res.stringResource as androidStringResource
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 @Composable
 internal fun AnimeDetailsScreen(
@@ -173,6 +180,9 @@ internal fun AnimeDetailsScreen(
     var notesSaveError by remember { mutableStateOf(false) }
     var showCover by rememberSaveable { mutableStateOf(false) }
     val excludedGroups = saved?.memo?.excludedAnimeGroups().orEmpty()
+    val favorite = saved?.takeIf { it.favorite }
+    var removing by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
     val seasons by remember(saved?.id) {
         saved?.let { library.observeSeasons(it.id) } ?: flowOf(emptyList<Anime>())
     }.collectAsState(emptyList())
@@ -218,7 +228,6 @@ internal fun AnimeDetailsScreen(
         saved?.let { anime -> tracking.airing.observe().map { it[anime.id] } } ?: flowOf(null)
     }.collectAsState(null)
     var showFilter by remember { mutableStateOf(false) }
-    var showMenu by remember { mutableStateOf(false) }
     var externalUrl by remember(display.url) { mutableStateOf<String?>(null) }
     val hideMissing = remember { Injekt.get<LibraryPreferences>().hideMissingChapters.get() }
     val gaps = remember(episodeState.sourceNumbers, hideMissing) {
@@ -307,6 +316,26 @@ internal fun AnimeDetailsScreen(
         }
     }
 
+    fun editShelves(id: Long) {
+        scope.launch { shelfSelection = library.shelfIds(id) }
+    }
+
+    // As for a book: removing asks first, then offers to delete what was saved.
+    fun removeFromLibrary(id: Long) = mutate {
+        model.setFavorite(false, emptySet())
+        if (animeDownloadsToDelete(downloads.state.value.entries, setOf(id)).isEmpty()) return@mutate
+        scope.launch {
+            val result = snackbar.showSnackbar(
+                message = context.getString(R.string.tsz_anime_delete_downloads_question),
+                actionLabel = context.contextStringResource(MR.strings.action_delete),
+                withDismissAction = true,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                animeDownloadsToDelete(downloads.state.value.entries, setOf(id)).forEach(downloads::remove)
+            }
+        }
+    }
+
     var resumed by rememberSaveable(anime.url) { mutableStateOf(false) }
     LaunchedEffect(episodeState.items, resumeUrl) {
         if (resumeUrl == null || resumed) return@LaunchedEffect
@@ -315,6 +344,9 @@ internal fun AnimeDetailsScreen(
         play(requested)
     }
     BackHandler(enabled = selected.isNotEmpty()) { selection = longArrayOf() }
+    if (removing && favorite != null) {
+        AnimeRemoveDialog(shown.title, onDismiss = { removing = false }) { removeFromLibrary(favorite.id) }
+    }
     if (showTracking && saved != null) {
         AnimeTrackingSheet(saved, onDismiss = { showTracking = false })
     }
@@ -327,81 +359,73 @@ internal fun AnimeDetailsScreen(
                 title = null,
                 navigateUp = onBack,
                 actions = {
-                    IconButton(onClick = { showFilter = true }, enabled = saved != null && !saving) {
-                        Icon(Icons.Outlined.FilterList, stringResource(MR.strings.action_filter))
-                    }
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(MR.strings.label_more))
-                        }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            if (saved?.favorite == true) {
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.action_migrate),
-                                    onClick = {
-                                        showMenu = false
-                                        migrate.launch(AnimeMigrationActivity.fromAnime(context, saved.id))
-                                    },
-                                )
-                                // AP7-EDIT: the book details' Edit entry; the edits survive source refreshes.
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.action_edit),
-                                    onClick = {
-                                        showMenu = false
-                                        editingInfo = true
-                                    },
-                                )
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.action_edit_notes),
-                                    onClick = {
-                                        showMenu = false
-                                        editingNotes = true
-                                    },
-                                )
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.tsz_anime_shelves),
-                                    onClick = {
-                                        showMenu = false
-                                        scope.launch { shelfSelection = library.shelfIds(saved.id) }
-                                    },
-                                )
-                            }
-                            TsuzukiMenuItem(
-                                text = stringResource(MR.strings.action_webview_refresh),
-                                onClick = {
-                                    showMenu = false
-                                    model.refresh()
+                    // P2.6: the book details' menu order, names and icons.
+                    val filtering = details.episodeDisplay.hasFilters || excludedGroups.isNotEmpty()
+                    AppBarActions(
+                        listOfNotNull(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_filter),
+                                icon = Icons.Outlined.FilterList,
+                                iconTint = if (filtering) {
+                                    MaterialTheme.colorScheme.active
+                                } else {
+                                    LocalContentColor.current
                                 },
-                            )
-                            if (offersRelated) {
-                                TsuzukiMenuItem(
-                                    text = androidStringResource(R.string.tsz_anime_more_related),
-                                    onClick = {
-                                        showMenu = false
-                                        showRelated = true
-                                    },
+                                onClick = { showFilter = true },
+                                enabled = saved != null && !saving,
+                            ),
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_webview_refresh),
+                                onClick = model::refresh,
+                                icon = TsuzukiMenuIcons.refresh,
+                            ),
+                            favorite?.let {
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_edit_categories),
+                                    onClick = { editShelves(it.id) },
+                                    icon = TsuzukiMenuIcons.categories,
                                 )
-                            }
+                            },
+                            favorite?.let {
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_migrate),
+                                    onClick = { migrate.launch(AnimeMigrationActivity.fromAnime(context, it.id)) },
+                                    icon = TsuzukiMenuIcons.migrate,
+                                )
+                            },
+                            AppBar.OverflowAction(
+                                title = androidStringResource(R.string.tsz_anime_more_related),
+                                onClick = { showRelated = true },
+                                icon = TsuzukiMenuIcons.similar,
+                            ).takeIf { offersRelated },
+                            favorite?.let {
+                                // AP7-EDIT: the edits survive source refreshes.
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_edit),
+                                    onClick = { editingInfo = true },
+                                    icon = TsuzukiMenuIcons.edit,
+                                )
+                            },
                             externalUrl?.let { url ->
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.action_open_in_web_view),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_share),
                                     onClick = {
-                                        showMenu = false
-                                        context.startActivity(
-                                            WebViewActivity.newIntent(context, url, title = shown.title),
+                                        context.startActivityOrToast(
+                                            url.toUri().toShareIntent(context, type = "text/plain"),
                                         )
                                     },
+                                    icon = TsuzukiMenuIcons.share,
                                 )
-                                TsuzukiMenuItem(
-                                    text = stringResource(MR.strings.action_share),
-                                    onClick = {
-                                        showMenu = false
-                                        context.startActivity(url.toUri().toShareIntent(context, type = "text/plain"))
-                                    },
+                            },
+                            favorite?.let {
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_notes),
+                                    onClick = { editingNotes = true },
+                                    icon = TsuzukiMenuIcons.notes,
                                 )
-                            }
-                        }
-                    }
+                            },
+                        ),
+                    )
                 },
                 actionModeCounter = selected.size,
                 onCancelActionMode = { selection = longArrayOf() },
@@ -427,6 +451,7 @@ internal fun AnimeDetailsScreen(
                 },
             )
         },
+        snackbarHost = { TsuzukiUndoSnackbarHost(snackbar) },
         bottomBar = {
             // AP6: the shared selection bar of the book chapter list.
             val ids = selected.mapTo(mutableSetOf(), Episode::id)
@@ -514,7 +539,7 @@ internal fun AnimeDetailsScreen(
                             enabled = !saving && selected.isEmpty(),
                             onFavorite = {
                                 if (saved?.favorite == true) {
-                                    mutate { model.setFavorite(false, emptySet()) }
+                                    removing = true
                                 } else {
                                     mutate {
                                         val adding = withContext(Dispatchers.IO) {
@@ -545,6 +570,8 @@ internal fun AnimeDetailsScreen(
                                     )
                                 }
                             },
+                            onEditShelves = favorite?.let { { editShelves(it.id) } },
+                            onCopyLink = externalUrl?.let { url -> { context.copyToClipboard(url, url) } },
                         )
                         episodeState.resume?.let { next ->
                             Box(Modifier.padding(vertical = 8.dp)) {
@@ -864,6 +891,26 @@ internal fun AnimeDetailsScreen(
 
 private data class AnimeDuplicateMatch(val existing: Anime, val adding: Anime)
 
+/** The book details' remove question (RemoveMangaDialog). */
+@Composable
+private fun AnimeRemoveDialog(title: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = tsuzukiDialogColor() ?: AlertDialogDefaults.containerColor,
+        title = { Text(stringResource(MR.strings.are_you_sure)) },
+        text = { Text(stringResource(MR.strings.remove_manga, title)) },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onConfirm()
+            }) { Text(stringResource(MR.strings.action_remove)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
+        },
+    )
+}
+
 @Composable
 internal fun AnimeShelfPicker(
     shelves: List<AnimeCategory>,
@@ -874,7 +921,7 @@ internal fun AnimeShelfPicker(
     var selection by remember(initial) { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tsuzukiMenuLabel(stringResource(MR.strings.tsz_anime_shelves))) },
+        title = { Text(tsuzukiMenuLabel(stringResource(MR.strings.action_move_category))) },
         text = {
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 items(shelves, key = { it.id }) { shelf ->

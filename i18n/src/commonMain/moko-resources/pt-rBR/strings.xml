@@ -1788,4 +1788,6 @@
     <string name="tsz_source_health_outage">%1$s está fora do ar</string>
     <string name="tsz_source_health_migrate">Migrar (%1$d)</string>
     <string name="tsz_source_health_passive">Com base nas solicitações já feitas por este dispositivo.</string>
+    <string name="tsz_action_reload_library">Recarregar biblioteca</string>
+    <string name="duplicate_find_duplicates">Encontrar duplicados</string>
 </resources>

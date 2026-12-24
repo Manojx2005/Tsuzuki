@@ -23,4 +23,7 @@
     <string name="pref_translation_reasoning_effort">思考强度</string>
     <string name="pref_translation_thinking_level">思考等级</string>
     <string name="pref_translation_models_failed">无法加载模型。请检查密钥、地址和网络连接</string>
+    <string name="epub_import_title">导入 EPUB</string>
+    <string name="update_selected_title">更新所选</string>
+    <string name="action_copy_links">复制链接</string>
 </resources>

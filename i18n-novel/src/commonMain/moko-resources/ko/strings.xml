@@ -23,4 +23,7 @@
     <string name="pref_translation_reasoning_effort">사고 강도</string>
     <string name="pref_translation_thinking_level">사고 수준</string>
     <string name="pref_translation_models_failed">모델을 불러오지 못했습니다. 키, 주소, 연결을 확인하세요</string>
+    <string name="epub_import_title">EPUB 가져오기</string>
+    <string name="update_selected_title">선택 항목 업데이트</string>
+    <string name="action_copy_links">링크 복사</string>
 </resources>

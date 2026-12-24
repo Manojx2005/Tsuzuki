@@ -23,4 +23,7 @@
     <string name="pref_translation_reasoning_effort">Denkaufwand</string>
     <string name="pref_translation_thinking_level">Denkstufe</string>
     <string name="pref_translation_models_failed">Modelle konnten nicht geladen werden. Prüfe Schlüssel, Adresse und Verbindung</string>
+    <string name="epub_import_title">EPUB importieren</string>
+    <string name="update_selected_title">Auswahl aktualisieren</string>
+    <string name="action_copy_links">Links kopieren</string>
 </resources>

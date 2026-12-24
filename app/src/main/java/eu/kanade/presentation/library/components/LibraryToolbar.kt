@@ -47,6 +47,7 @@ fun LibraryToolbar(
     onClickFindDuplicates: (() -> Unit)? = null,
     onClickQueries: (() -> Unit)? = null,
     onClickCategoryActions: (() -> Unit)? = null,
+    onClickUpdateCategory: (() -> Unit)? = null,
     /** Tsuzuki themes: shown under the bar (Novels / Manga switch, board "LibraryList"). */
     below: (@Composable () -> Unit)? = null,
 ) {
@@ -72,6 +73,7 @@ fun LibraryToolbar(
             onClickFindDuplicates = onClickFindDuplicates,
             onClickQueries = onClickQueries,
             onClickCategoryActions = onClickCategoryActions,
+            onClickUpdateCategory = onClickUpdateCategory,
         )
     } else {
         androidx.compose.foundation.layout.Column {
@@ -96,6 +98,7 @@ fun LibraryToolbar(
                 onClickFindDuplicates = onClickFindDuplicates,
                 onClickQueries = onClickQueries,
                 onClickCategoryActions = onClickCategoryActions,
+                onClickUpdateCategory = onClickUpdateCategory,
             )
             below()
         }
@@ -124,6 +127,7 @@ private fun LibraryToolbarBar(
     onClickFindDuplicates: (() -> Unit)? = null,
     onClickQueries: (() -> Unit)? = null,
     onClickCategoryActions: (() -> Unit)? = null,
+    onClickUpdateCategory: (() -> Unit)? = null,
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -148,6 +152,7 @@ private fun LibraryToolbarBar(
         onClickFindDuplicates = onClickFindDuplicates,
         onClickQueries = onClickQueries,
         onClickCategoryActions = onClickCategoryActions,
+        onClickUpdateCategory = onClickUpdateCategory,
     )
 }
 
@@ -169,6 +174,7 @@ private fun LibraryRegularToolbar(
     onClickFindDuplicates: (() -> Unit)? = null,
     onClickQueries: (() -> Unit)? = null,
     onClickCategoryActions: (() -> Unit)? = null,
+    onClickUpdateCategory: (() -> Unit)? = null,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
@@ -207,7 +213,7 @@ private fun LibraryRegularToolbar(
                     icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.update,
                 ),
                 AppBar.OverflowAction(
-                    title = "Reload Library",
+                    title = stringResource(MR.strings.tsz_action_reload_library),
                     onClick = onClickRefresh, // now triggers local DB reload
                     icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.reload,
                 ),
@@ -217,6 +223,18 @@ private fun LibraryRegularToolbar(
                     icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.random,
                 ),
             )
+
+            if (onClickUpdateCategory != null) {
+                // P2.6: after Update library, as in the anime Library. Pulling the list down does the same.
+                actions.add(
+                    2,
+                    AppBar.OverflowAction(
+                        title = stringResource(MR.strings.action_update_category),
+                        onClick = onClickUpdateCategory,
+                        icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.update,
+                    ),
+                )
+            }
 
             if (onClickMassImport != null) {
                 actions.add(
@@ -232,7 +250,7 @@ private fun LibraryRegularToolbar(
             if (onClickImportEpub != null) {
                 actions.add(
                     AppBar.OverflowAction(
-                        title = "Import EPUB",
+                        title = stringResource(TDMR.strings.epub_import_title),
                         onClick = onClickImportEpub,
                         icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.importEpub,
                         dividerBefore = onClickMassImport == null,
@@ -243,7 +261,7 @@ private fun LibraryRegularToolbar(
             if (onClickFindDuplicates != null) {
                 actions.add(
                     AppBar.OverflowAction(
-                        title = "Find Duplicates",
+                        title = stringResource(MR.strings.duplicate_find_duplicates),
                         onClick = onClickFindDuplicates,
                         icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.duplicates,
                         dividerBefore = onClickMassImport == null && onClickImportEpub == null,

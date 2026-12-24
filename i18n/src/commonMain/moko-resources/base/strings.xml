@@ -2167,4 +2167,5 @@
     <string name="tsz_source_health_outage">%1$s is down</string>
     <string name="tsz_source_health_migrate">Migrate (%1$d)</string>
     <string name="tsz_source_health_passive">Based on requests this device already made.</string>
+    <string name="tsz_action_reload_library">Reload library</string>
 </resources>

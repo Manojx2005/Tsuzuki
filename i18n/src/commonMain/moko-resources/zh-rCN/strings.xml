@@ -1791,4 +1791,6 @@
     <string name="tsz_source_health_outage">%1$s 出现故障</string>
     <string name="tsz_source_health_migrate">迁移（%1$d）</string>
     <string name="tsz_source_health_passive">根据此设备已发出的请求统计。</string>
+    <string name="tsz_action_reload_library">重新加载书架</string>
+    <string name="duplicate_find_duplicates">查找重复项</string>
 </resources>

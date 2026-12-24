@@ -1784,4 +1784,6 @@
     <string name="tsz_source_health_outage">%1$s est en panne</string>
     <string name="tsz_source_health_migrate">Migrer (%1$d)</string>
     <string name="tsz_source_health_passive">D’après les requêtes déjà effectuées par cet appareil.</string>
+    <string name="tsz_action_reload_library">Recharger la bibliothèque</string>
+    <string name="duplicate_find_duplicates">Rechercher les doublons</string>
 </resources>

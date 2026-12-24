@@ -1791,4 +1791,6 @@
     <string name="tsz_source_health_outage">%1$s ist ausgefallen</string>
     <string name="tsz_source_health_migrate">Migrieren (%1$d)</string>
     <string name="tsz_source_health_passive">Basiert auf Anfragen, die dieses Gerät bereits gestellt hat.</string>
+    <string name="tsz_action_reload_library">Bibliothek neu laden</string>
+    <string name="duplicate_find_duplicates">Duplikate finden</string>
 </resources>

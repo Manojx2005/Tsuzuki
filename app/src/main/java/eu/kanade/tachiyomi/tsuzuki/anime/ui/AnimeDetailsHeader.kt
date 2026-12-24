@@ -305,6 +305,9 @@ internal fun AnimeLibraryActions(
     nextAiringDays: Int? = null,
     trackingCount: Int = 0,
     aniListAiring: eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeNextAiring? = null,
+    /** Long presses, as on the book tiles: the shelves on the heart, copy the link on WebView. */
+    onEditShelves: (() -> Unit)? = null,
+    onCopyLink: (() -> Unit)? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
     val defaultColor = tokens.dotOn
@@ -316,6 +319,7 @@ internal fun AnimeLibraryActions(
             icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             color = if (favorite) activeColor else defaultColor,
             onClick = onFavorite.whenEnabled(),
+            onLongClick = onEditShelves?.whenEnabled(),
         )
         if (aniListAiring != null) {
             // A6.6: AniList's real next episode replaces the estimate (board remaining-2026-11/Airing).
@@ -367,6 +371,7 @@ internal fun AnimeLibraryActions(
                 icon = Icons.Outlined.Public,
                 color = defaultColor,
                 onClick = onExternal.whenEnabled(),
+                onLongClick = onCopyLink?.whenEnabled(),
             )
         }
     }

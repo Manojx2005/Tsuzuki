@@ -81,6 +81,7 @@ import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.LibrarySelectionToolbar
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
@@ -310,17 +311,21 @@ internal data object AnimeLibraryTab : Tab {
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.tsz_anime_shelves),
                                     onClick = { choosingShelf = true },
+                                    icon = TsuzukiMenuIcons.categories,
                                 ).takeIf { hiddenShelves },
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_update_library),
                                     onClick = { startUpdate(null) },
+                                    icon = TsuzukiMenuIcons.update,
                                 ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_update_category),
                                     onClick = { startUpdate(shelfId) },
+                                    icon = TsuzukiMenuIcons.update,
                                 ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_open_random_manga),
+                                    icon = TsuzukiMenuIcons.random,
                                     onClick = {
                                         val random = filtered.randomOrNull()
                                         if (random != null) {

@@ -1790,4 +1790,6 @@
     <string name="tsz_source_health_outage">%1$s에 장애가 발생했습니다</string>
     <string name="tsz_source_health_migrate">이전 (%1$d)</string>
     <string name="tsz_source_health_passive">이 기기에서 이미 보낸 요청을 기준으로 표시합니다.</string>
+    <string name="tsz_action_reload_library">서재 새로고침</string>
+    <string name="duplicate_find_duplicates">중복 찾기</string>
 </resources>
