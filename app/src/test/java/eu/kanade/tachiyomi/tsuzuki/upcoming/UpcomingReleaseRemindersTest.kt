@@ -45,4 +45,22 @@ class UpcomingReleaseRemindersTest {
         assertFalse(shouldScheduleUpcomingRelease(revisedToday, forecast, today, zone))
         assertTrue(shouldScheduleUpcomingRelease(tomorrow, forecast, today, zone))
     }
+
+    @Test
+    fun `a late release reminds once, and the next one again`() {
+        val day = 86_400_000L
+        fun weekly(days: Int, lastUpdate: Long = forecast - 7 * day) =
+            BookForecast(forecast + days * day, lastUpdate, interval = 7).isLateSince(forecast, zone)
+
+        // A weekly book is still looked for up to three days after its date.
+        assertTrue((1..3).all { weekly(it) })
+        // It never came: the next week is a release of its own.
+        assertFalse(weekly(7))
+        // It came, and the next one is close.
+        assertFalse(weekly(3, lastUpdate = forecast + day))
+        // No reminder yet, a daily book, and an interval set by hand.
+        assertFalse(BookForecast(forecast, 0, 7).isLateSince(0, zone))
+        assertFalse(BookForecast(forecast + day, 0, 1).isLateSince(forecast, zone))
+        assertTrue(BookForecast(forecast + day, 0, -7).isLateSince(forecast, zone))
+    }
 }

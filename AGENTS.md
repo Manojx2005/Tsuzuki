@@ -259,3 +259,8 @@ done
   `MigrateMangaScreen.kt`, `MigrateSourceSearchScreen.kt`, `MigrationConfigScreen.kt`, `DownloadQueueScreen.kt`, `UpdatesUiItem.kt`.
   **An extended floating button only reads out its icon, never its text: always give the icon a `contentDescription`.**
   For a one-word label that must fit at large text sizes, use `oneWordMinSize()` with `OneLineAutoSize` or `WholeWordAutoSize`.
+- **P3.2 smarter updates (2026-12-25, Mihon `292381662`, `ba4481525`, `b8070cdc9`):** domain
+  `manga/interactor/{FetchInterval,ReleaseSchedule,ReleasePattern}.kt` (ours use millisecond dates; `episodeFetchInterval`
+  is the entry point for anime), `library/model/LibraryMangaForUpdate.kt`, data `mangas.sq` (`libraryForUpdate`),
+  `MangaMapper.kt`, `MangaRepositoryImpl.kt`, `SyncChaptersWithSource.kt`, `UpdateManga.kt`, `LibraryUpdateJob.kt`,
+  `data/backup/models/BackupManga.kt` (field 113), `create/creators/MangaBackupCreator.kt`, `restore/restorers/MangaRestorer.kt`.

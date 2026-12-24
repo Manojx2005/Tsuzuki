@@ -911,6 +911,7 @@ SELECT
     M.favorite,
     M.last_update,
     M.next_update,
+    M.calculate_interval,
     M.update_strategy,
     M.total_count AS totalCount,
     CAST(M.read_count AS REAL) AS readCount,

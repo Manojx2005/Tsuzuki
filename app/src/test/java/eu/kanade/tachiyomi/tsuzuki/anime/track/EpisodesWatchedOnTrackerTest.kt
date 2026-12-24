@@ -15,6 +15,7 @@ class EpisodesWatchedOnTrackerTest {
             syncId = 2,
             remoteId = 3,
             title = "Show",
+            remoteUrl = "",
             lastEpisodeSeen = progress,
             totalEpisodes = total,
         ),

@@ -20,6 +20,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 import uy.kohesive.injekt.Injekt
@@ -112,9 +113,9 @@ class MangaRestorer(
 
     private suspend fun restoreExistingManga(manga: Manga, dbManga: Manga): Manga {
         return if (manga.version > dbManga.version) {
-            updateManga(dbManga.copyFrom(manga).copy(id = dbManga.id))
+            updateManga(dbManga.copyFrom(manga).copy(id = dbManga.id).withLocalSchedule(dbManga, manga))
         } else {
-            updateManga(manga.copyFrom(dbManga).copy(id = dbManga.id))
+            updateManga(manga.copyFrom(dbManga).copy(id = dbManga.id).withLocalSchedule(dbManga, manga))
         }
     }
 
@@ -315,6 +316,9 @@ class MangaRestorer(
         restoreHistory(manga, history)
         restoreExcludedScanlators(manga, excludedScanlators)
         updateManga.awaitUpdateFetchInterval(manga, timeZone, now, currentFetchWindow)
+        manga.restoredNextUpdate(currentFetchWindow)?.let {
+            updateManga.await(MangaUpdate(id = manga.id, nextUpdate = it))
+        }
         return manga
     }
 
@@ -461,3 +465,12 @@ class MangaRestorer(
         toInsert.forEach { database.excluded_scanlatorsQueries.insert(manga.id, it) }
     }
 }
+
+/** The release schedule of a restored book: what is known here wins, with the interval the user set by hand. */
+internal fun Manga.withLocalSchedule(local: Manga, backup: Manga): Manga = copy(
+    nextUpdate = local.nextUpdate.takeIf { it > 0L } ?: backup.nextUpdate,
+    fetchInterval = local.fetchInterval,
+)
+
+/** A next update still ahead was worked out with the chapters the backup came from, so it is kept as it is. */
+internal fun Manga.restoredNextUpdate(window: Pair<Long, Long>): Long? = nextUpdate.takeIf { it >= window.first }
