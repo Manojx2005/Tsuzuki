@@ -40,23 +40,44 @@ class ExtensionTypeRefreshTest {
     @Test
     fun `a manga refresh keeps the novels, takes the new versions and drops what is gone`() {
         val fetched = listOf(extension("manga", "manga-store", isNovel = false, version = 2))
-        val after = extensionsAfterRefresh(known, fetched, setOf("novel-store"), emptySet())
+        val after = extensionsAfterRefresh(known, fetched, setOf("novel-store"), emptySet(), emptySet())
         after.map { it.pkgName to it.versionCode } shouldContainExactlyInAnyOrder listOf("novel" to 1L, "manga" to 2L)
     }
 
     @Test
     fun `without an answer nothing known is lost`() {
-        extensionsAfterRefresh(known, emptyList(), setOf("novel-store"), emptySet()) shouldBe known
+        extensionsAfterRefresh(
+            known,
+            emptyList(),
+            skipped = setOf("novel-store"),
+            disabled = emptySet(),
+            failed = setOf("manga-store", "mixed-store"),
+        ) shouldBe known
     }
 
     @Test
     fun `a store that was turned off does not come back`() {
         val fetched = listOf(extension("manga", "manga-store", isNovel = false))
-        extensionsAfterRefresh(known, fetched, setOf("novel-store"), setOf("novel-store")) shouldBe fetched
+        extensionsAfterRefresh(known, fetched, setOf("novel-store"), setOf("novel-store"), emptySet()) shouldBe fetched
+    }
+
+    @Test
+    fun `a successful store does not replace cached results from a failed store`() {
+        val fetched = listOf(extension("manga", "manga-store", isNovel = false, version = 2))
+        val after = extensionsAfterRefresh(
+            known,
+            fetched,
+            skipped = emptySet(),
+            disabled = emptySet(),
+            failed = setOf("mixed-store"),
+        )
+
+        after.map { it.pkgName to it.versionCode } shouldContainExactlyInAnyOrder
+            listOf("manga" to 2L, "mixed-manga" to 1L, "mixed-novel" to 1L)
     }
 
     @Test
     fun `a refresh of everything is taken as it is`() {
-        extensionsAfterRefresh(known, emptyList(), emptySet(), emptySet()) shouldBe emptyList()
+        extensionsAfterRefresh(known, emptyList(), emptySet(), emptySet(), emptySet()) shouldBe emptyList()
     }
 }
