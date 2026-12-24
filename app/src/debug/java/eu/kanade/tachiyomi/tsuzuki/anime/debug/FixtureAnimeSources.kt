@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.ThumbnailInfo
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.network.GET
@@ -44,7 +45,7 @@ internal abstract class FixtureCatalogueSource : AnimeHttpSource() {
     final override val lang = "all"
     final override val supportsLatest = true
 
-    /** True for the lib16 source (case 16 only), false for the hoster source (cases 01–15, 17). */
+    /** True for the lib16 source (case 16 only), false for the hoster source (cases 01–15, 17, 18). */
     protected abstract val noHosters: Boolean
 
     override fun headersBuilder(): Headers.Builder = Headers.Builder()
@@ -84,7 +85,7 @@ internal abstract class FixtureCatalogueSource : AnimeHttpSource() {
         baseUrl + "/api/videos/${FixtureJson.caseOf(episode.url)}.json"
 }
 
-/** Cases 01–15 and 17: hosters, lazy, failing and slow hosters, headers, tracks, timestamps, mpvArgs. */
+/** Cases 01–15, 17 and 18: hosters, lazy, failing and slow hosters, headers, tracks, timestamps, seek pictures. */
 internal class FixtureAnimeSource : FixtureCatalogueSource(), ConfigurableAnimeSource {
     override val name = "Tsuzuki Fixture"
     override val id = FixtureAnimeSources.FIXTURE_ID
@@ -99,6 +100,8 @@ internal class FixtureAnimeSource : FixtureCatalogueSource(), ConfigurableAnimeS
         if (FixtureJson.isSlowList(item)) fetch("/api/slow.json")
         return FixtureJson.videos(item)
     }
+
+    override suspend fun getVideoThumbnails(video: Video): ThumbnailInfo? = FixtureJson.seekPictures(video)
 
     override fun List<Video>.sortVideos(): List<Video> = FixtureJson.preferQuality(this, preferredQuality())
 

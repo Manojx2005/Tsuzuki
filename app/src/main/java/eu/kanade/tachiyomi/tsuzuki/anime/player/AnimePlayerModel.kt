@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeNoPlayableVideoException
@@ -237,6 +238,13 @@ internal class AnimePlayerModel(
     private var aniSkipAttempt: Pair<Long, Long>? = null
     private var aniSkipGateLogged: Pair<Long, Long>? = null
     private val skippedSegments = mutableSetOf<AniSkipSegment>()
+
+    private val currentSeekPictures = MutableStateFlow<AnimeSeekBitmaps?>(null)
+
+    /** P3.7: the playing video's pictures for the seek bar; not in [state], which changes for every second played. */
+    val seekPictures = currentSeekPictures.asStateFlow()
+    private var seekPicturesVideo: Video? = null
+    private var seekPicturesJob: Job? = null
 
     val shouldResume: Boolean get() = wantsPlayback
     var targetEpisodeId: Long? = (request as? AnimePlayback.Request.Episode)?.id
@@ -642,6 +650,7 @@ internal class AnimePlayerModel(
         val pickedVideo = selectedVideo
         selectedVideo = null
         capturePreview()
+        closeSeekPictures()
         targetEpisodeId = id
         resetAniSkip()
         skippedSegments.clear()
@@ -903,6 +912,7 @@ internal class AnimePlayerModel(
     private fun tryNextStream(fallback: Boolean = false) {
         val entry = source ?: return fail(lastFailure)
         val queue = streams ?: return fail(lastFailure)
+        closeSeekPictures()
         fileWatchdog?.cancel()
         waitingForFile = false
         cancelPendingLoad()
@@ -1287,6 +1297,29 @@ internal class AnimePlayerModel(
         revealTimeout?.cancel()
         if (!state.value.revealed) mutableState.update { it.copy(revealed = true) }
         readVideoShape()
+        openSeekPictures()
+    }
+
+    /**
+     * P3.7: asks the source once per video, and only after the video is on screen so the start never waits for it.
+     * Saved episodes and videos opened directly have no source to ask.
+     */
+    private fun openSeekPictures() {
+        val video = currentVideo ?: return
+        val http = source?.source as? AnimeHttpSource ?: return
+        if (seekPicturesVideo === video || state.value.loading || state.value.failed) return
+        closeSeekPictures()
+        val pictures = animeSeekPictures(http, video)
+        seekPicturesVideo = video
+        currentSeekPictures.value = pictures
+        seekPicturesJob = viewModelScope.launch(Dispatchers.IO) { pictures.run() }
+    }
+
+    private fun closeSeekPictures() {
+        seekPicturesJob?.cancel()
+        seekPicturesJob = null
+        seekPicturesVideo = null
+        currentSeekPictures.value = null
     }
 
     /** Only the "Follow the video" orientation needs it; mpv knows it from the first frame on. */
