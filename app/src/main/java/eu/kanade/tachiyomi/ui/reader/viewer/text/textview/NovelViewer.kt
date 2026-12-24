@@ -2265,6 +2265,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     private fun displayError(error: Throwable) {
         activity.createReaderErrorView(error) { activity.viewModel.reloadChapter(fromSource = false) }?.let {
             logcat(LogPriority.ERROR) { "NovelViewer: Chapter load failed (${error.javaClass.simpleName})" }
+            resetScrollGestureState()
             contentContainer.removeAllViews()
             contentContainer.addView(it)
             activity.hideMenu() // The controls and the listening bar would cover Retry.
