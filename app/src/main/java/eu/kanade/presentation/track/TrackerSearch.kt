@@ -263,10 +263,8 @@ fun TrackerSearch(
                         contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(
-                            items = availableTracks,
-                            key = { it.hashCode() },
-                        ) {
+                        // No key: some services list the same entry twice, and equal keys crash the list
+                        items(items = availableTracks) {
                             SearchResultItem(
                                 trackSearch = it,
                                 selected = it == selected,

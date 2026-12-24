@@ -1043,7 +1043,7 @@ class ReaderActivity : BaseActivity() {
                         TsuzukiReadingEstimateLabel(manga, chapterId, novelProgressFromState)
                     }
                 },
-                navigateUp = onBackPressedDispatcher::onBackPressed,
+                navigateUp = ::navigateUp,
                 onClickTopAppBar = ::openMangaScreen,
                 bookmarked = state.bookmarked,
                 onToggleBookmarked = viewModel::toggleChapterBookmark,
@@ -1427,7 +1427,7 @@ class ReaderActivity : BaseActivity() {
 
                 mangaTitle = state.manga?.title,
                 chapterTitle = state.currentChapter?.chapter?.name,
-                navigateUp = onBackPressedDispatcher::onBackPressed,
+                navigateUp = ::navigateUp,
                 onClickTopAppBar = ::openMangaScreen,
                 bookmarked = state.bookmarked,
                 onToggleBookmarked = viewModel::toggleChapterBookmark,
@@ -1709,6 +1709,16 @@ class ReaderActivity : BaseActivity() {
         binding.readerContainer.addView(loadingIndicator)
 
         startPostponedEnterTransition()
+    }
+
+    /** Opened on its own, from a notification or widget, there is no screen behind the reader to go back to. */
+    private fun navigateUp() {
+        if (isTaskRoot) {
+            openMangaScreen()
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     private fun openMangaScreen() {

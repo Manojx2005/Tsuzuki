@@ -776,6 +776,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
         val selectedChapter = page.chapter
         val pages = selectedChapter.pages ?: return
+        selectedChapter.pageLoader?.onPageSelected(page)
 
         // Save last page read and mark as read if needed
         viewModelScope.launchNonCancellable {

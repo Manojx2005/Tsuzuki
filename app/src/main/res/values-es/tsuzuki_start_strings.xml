@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_no_app_found">Ninguna aplicación de este dispositivo puede abrir esto</string>
+</resources>

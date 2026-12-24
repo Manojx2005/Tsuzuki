@@ -42,6 +42,11 @@ abstract class PageLoader {
     open fun retryPage(page: ReaderPage) {}
 
     /**
+     * Called when [page] becomes the one being read, so loading can put it first.
+     */
+    open fun onPageSelected(page: ReaderPage) {}
+
+    /**
      * Recycles this loader. Implementations must override this method to clean up any active
      * resources.
      */

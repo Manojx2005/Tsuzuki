@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.interactor.MassImport
 import eu.kanade.presentation.category.visualName
 import eu.kanade.tachiyomi.data.massimport.MassImportJob
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
@@ -532,7 +533,7 @@ fun MassImportDialog(
                                         "yyyyMMdd_HHmmss",
                                         java.util.Locale.getDefault(),
                                     ).format(java.util.Date())
-                                    exportUrlsLauncher.launch("mass_import_urls_$timestamp.txt")
+                                    exportUrlsLauncher.launchOrToast(context, "mass_import_urls_$timestamp.txt")
                                 },
                                 onExportErrors = {
                                     batchToExportErrors = batch
@@ -540,7 +541,7 @@ fun MassImportDialog(
                                         "yyyyMMdd_HHmmss",
                                         java.util.Locale.getDefault(),
                                     ).format(java.util.Date())
-                                    exportErrorsLauncher.launch("mass_import_errors_$timestamp.txt")
+                                    exportErrorsLauncher.launchOrToast(context, "mass_import_errors_$timestamp.txt")
                                 },
                             )
                         }
@@ -724,7 +725,7 @@ fun MassImportDialog(
                         }
                         IconButton(
                             onClick = {
-                                filePickerLauncher.launch(arrayOf("text/*"))
+                                filePickerLauncher.launchOrToast(context, arrayOf("text/*"))
                             },
                         ) {
                             Icon(

@@ -8,6 +8,8 @@ import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
 import tachiyomi.domain.track.model.Track as DomainTrack
@@ -127,6 +129,10 @@ class Shikimori(id: Long) : BaseTracker(id, "Shikimori"), DeletableTracker {
             saveDisplayUsername(user.nickname)
             saveCredentials(user.id, oauth.accessToken)
         } catch (e: Throwable) {
+            // Only the first line: the rest can quote the answer, which holds the token
+            logcat(LogPriority.ERROR) {
+                "Failed to log in to Shikimori: ${e.javaClass.simpleName} ${e.message?.lineSequence()?.first()}"
+            }
             logout()
         }
     }

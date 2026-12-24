@@ -33,6 +33,7 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.ui.manga.MangaCoverViewModel
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.model.Manga
@@ -75,7 +76,7 @@ internal fun TsuzukiEditCoverTile(manga: Manga) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Button(
-                    onClick = { pickCover.launch("image/*") },
+                    onClick = { pickCover.launchOrToast(context, "image/*") },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                     enabled = liveCover?.let { it.favorite || it.isLocal() } == true,
                     colors = ButtonDefaults.buttonColors(

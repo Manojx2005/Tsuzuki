@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.tsuzuki.tts.KOKORO_VOICES
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroAccent
 import eu.kanade.tachiyomi.tsuzuki.tts.KokoroPack
@@ -130,7 +131,7 @@ internal fun kokoroTestPreferences(interactive: Boolean): List<Preference> {
                 if (busy) MR.strings.tsz_kokoro_test_importing else MR.strings.tsz_kokoro_test_import_summary,
             ),
             enabled = !busy,
-            onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) },
+            onClick = { picker.launchOrToast(context, arrayOf("application/zip", "application/octet-stream")) },
         )
         if (installed) {
             val accents = mapOf(

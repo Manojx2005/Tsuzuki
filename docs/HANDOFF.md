@@ -66,6 +66,46 @@ Not in 0.1.1: anime (all of it stays behind its switch, unmerged), R13 dictionar
 
 Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary that satisfies the literal NT1 native-string rule. The owner reports the tablet connected by USB and the S22 available over wireless debugging. Independent review may use both; this app implementer still does not run device QA. This is permission to investigate, not a waiver of NT1, lexicon licensing or the owner listening go/no-go.
 
+## Next plan, Phase 1 (Claude, 2026-12-24) — start here
+
+The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that order"). Claude does the cards itself
+("you can take over the codex branches too"), so **every review below is a self-review by Claude**.
+
+| Card | State | Commit |
+|---|---|---|
+| P1.1 Shikimori sign-in, P1.2 upgrade test | `done` | `815b10e60` |
+| P1.6 Trackers, search, no app to open a link | `done` | `f1c10d047` |
+| P1.4 Browser details | `done` | `8bc5df4ab` |
+| P1.3 Online manga pages | `done` | `d0b1d9322` and the three P1.3 commits after it |
+| P1.5 Novel reader | `claude-working` | order below |
+| P1.7 Translation | `ready` | `df4c5bf57`, then `0a1ba2e2f`, then `dcf726f29` |
+| P1.8 Speed check, C3, C4, C7 | `ready` | |
+
+**Results**
+- **P1.1/P1.2.** Shikimori's answer without `created_at` is accepted and the time is filled in. The upgrade test opens a
+  filled 0.2.6 database (`app/src/test/resources/database/0.2.6.sql`). It starts to matter with the first migration
+  numbered 40 or higher. Our migrations 36–39 have shipped and differ from Tsundoku's: never renumber or replace them.
+- **P1.6.** Trackers keep the status they set while syncing, Kavita signs in again for each server, a MangaUpdates wish
+  list entry counts as unread, two sources with the same name and language both show in global search, Up works in a
+  reader opened from a notification. `tsuzuki/StartOrToast.kt` says so when no app can open something. `e373188ca`: only
+  the tracker search list could repeat a key; the other hash keys can't.
+- **P1.4.** The app's browser now sends the same details as Chrome of that version, and uses the source's own user
+  agent. `e79a47ef5` (third-party cookies everywhere) was **left out on purpose**: they stay on for tracker sign-in only.
+- **P1.3.** Mihon's four commits need its newer loader, so the ideas were fitted to ours in `HttpPageLoader.kt`: the page
+  being read loads at once, loads far from it are dropped and wait at the back, a dropped picture stops within
+  milliseconds instead of at the 10 second timeout. Novels load as before. Tests: `HttpPageLoaderTest`,
+  `GetImageCancelTest`.
+- **Phone check:** S22, Dot, no crashes. Release build: an online comic on a limited connection (about 100 KB/s) jumped from page 1 to
+  page 28, and the picture was there within 3.5 seconds. Debug build: an online novel opened and went to its next
+  chapter; its site opened in the app's browser. No screen changed its look, so Colour was not repeated.
+  Evidence: `app/build/review-evidence/p1/`.
+- **Not checked:** real Shikimori and Bangumi accounts (owner, P0.3); two sites that fail today (owner names them);
+  the tablet; a really slow connection (the tests stall a page instead).
+
+**P1.5 order** (one commit each, `git show … | git apply -3`, never cherry-pick): `1db4804fa` (its cleaner replaces
+`NovelActiveContent.kt`; point the existing tests at it first) → `98af045a4` → `c0668e425` → `39d29365c` (not in the
+plan, but the image fixes need it) → `48d33de17` → `556e7e938`. If the last three turn out large, merge the first three.
+
 ## Remaining cards finished (Claude, 2026-11-28, owner: "Do all of them" / "Design the ones not designed yet with claude design")
 
 - **Card cleanup:** 34 stale headings marked superseded/done with the reason (shipped in 0.2.x, branch fully in `main`, or replaced).

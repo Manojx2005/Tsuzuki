@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.interactor.ImportEpub
 import eu.kanade.domain.manga.interactor.ParseEpubPreview
 import eu.kanade.presentation.category.visualName
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -171,7 +172,7 @@ fun ImportEpubDialog(
                     else -> {
                         // Selection UI
                         OutlinedButton(
-                            onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+                            onClick = { filePickerLauncher.launchOrToast(context, arrayOf("*/*")) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(Icons.Outlined.FileOpen, contentDescription = null)

@@ -10,10 +10,14 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import tachiyomi.core.common.util.lang.launchIO
@@ -44,6 +48,13 @@ internal class HttpPageLoader(
 
     private val preloadSize = 4
 
+    /** The loads in flight, by page index: the queue's, one at a time, and those of selected pages. */
+    private val loading = HashMap<Int, Job>()
+
+    /** The page being read. */
+    @Volatile
+    private var selectedIndex = -1
+
     init {
         scope.launchIO {
             flow {
@@ -51,12 +62,10 @@ internal class HttpPageLoader(
                     emit(runInterruptible { queue.take() })
                 }
             }
-                .filter { it.page.status == Page.State.Queue }
-                .collect {
-                    internalLoadPage(
-                        page = it.page,
-                        force = it.priority == PriorityPage.RETRY,
-                    )
+                .collect { request ->
+                    val job = startLoading(request.page, force = request.priority == PriorityPage.RETRY)
+                    job?.join()
+                    if (job?.isCancelled == true) requeue(request)
                 }
         }
     }
@@ -92,6 +101,9 @@ internal class HttpPageLoader(
      * Loads a page through the queue. Handles re-enqueueing pages if they were evicted from the cache.
      */
     override suspend fun loadPage(page: ReaderPage) = withIOContext {
+        // Nothing loads once recycled, so a page put back in the queue below would stay there
+        if (isRecycled) return@withIOContext
+
         val imageUrl = page.imageUrl
 
         // Check if the image has been deleted
@@ -113,12 +125,60 @@ internal class HttpPageLoader(
         suspendCancellableCoroutine<Nothing> { continuation ->
             continuation.invokeOnCancellation {
                 queuedPages.forEach {
+                    it.isWanted = false
                     if (it.page.status == Page.State.Queue) {
                         queue.remove(it)
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Loads the page being read at once, without waiting for the queue, and drops the loads far from it so they don't
+     * hold up the queue or take its bandwidth.
+     */
+    override fun onPageSelected(page: ReaderPage) {
+        // A novel chapter is one page, which its viewer loads itself
+        if (selectedIndex == page.index || source.isNovelSource()) return
+        selectedIndex = page.index
+
+        val near = page.index - 1..page.index + preloadSize
+        synchronized(loading) { loading.filterKeys { it !in near }.values.toList() }.forEach { it.cancel() }
+
+        if (page.status is Page.State.Error) {
+            page.status = Page.State.Queue
+        }
+        scope.launch {
+            // Again if an earlier selection had just cancelled it
+            while (selectedIndex == page.index) {
+                val job = startLoading(page) ?: break
+                job.join()
+                if (!job.isCancelled) break
+            }
+        }
+    }
+
+    /**
+     * Starts loading [page], or returns the load already in flight for it. Null if there is nothing to load.
+     */
+    private fun startLoading(page: ReaderPage, force: Boolean = false): Job? {
+        return synchronized(loading) {
+            loading[page.index]?.takeIf { !it.isCompleted }?.let { return it }
+            if (!force && page.status != Page.State.Queue) return null
+            scope.launch { internalLoadPage(page, force) }.also { loading[page.index] = it }
+        }
+    }
+
+    /**
+     * Puts back a page whose load was dropped, as long as something on screen still waits for it.
+     */
+    private fun requeue(request: PriorityPage) {
+        if (!request.isWanted) return
+        request.wasDropped = true
+        queue.offer(request)
+        // Unwanted in between, after its owner looked for it in the queue
+        if (!request.isWanted) queue.remove(request)
     }
 
     /**
@@ -218,10 +278,15 @@ internal class HttpPageLoader(
             page.stream = { chapterCache.getImageFile(imageUrl).inputStream() }
             page.status = Page.State.Ready
         } catch (e: Throwable) {
-            page.status = Page.State.Error(e)
-            if (e is CancellationException) {
-                throw e
+            // The type of the error doesn't tell: cancelling the call fails its read with an IOException, while a
+            // source's own timeout is a CancellationException
+            if (!currentCoroutineContext().isActive) {
+                // Dropped, not failed: left in any other state, no later request would load it. Once recycled nothing
+                // loads it any more, so whoever still waits for it is told.
+                page.status = if (isRecycled) Page.State.Error(e) else Page.State.Queue
+                currentCoroutineContext().ensureActive()
             }
+            page.status = Page.State.Error(e)
         }
     }
 }
@@ -244,7 +309,16 @@ private class PriorityPage(
 
     private val identifier = idGenerator.incrementAndFetch()
 
+    /** False once the viewer that asked for the page is gone. */
+    @Volatile
+    var isWanted = true
+
+    /** Dropped for the page being read, so it waits behind the others. Only changed while outside the queue. */
+    @Volatile
+    var wasDropped = false
+
     override fun compareTo(other: PriorityPage): Int {
+        if (wasDropped != other.wasDropped) return wasDropped.compareTo(other.wasDropped)
         val p = other.priority.compareTo(priority)
         return if (p != 0) p else identifier.compareTo(other.identifier)
     }

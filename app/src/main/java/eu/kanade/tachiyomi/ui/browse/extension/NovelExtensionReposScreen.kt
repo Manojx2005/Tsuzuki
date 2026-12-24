@@ -43,6 +43,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.tsuzuki.browse.RepoLinkConfirmDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository
+import eu.kanade.tachiyomi.tsuzuki.startActivityOrToast
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -250,7 +251,7 @@ private fun NovelRepoListItem(
         ) {
             IconButton(onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(repo.url))
-                context.startActivity(intent)
+                context.startActivityOrToast(intent)
             }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
@@ -406,7 +407,7 @@ private fun KotlinRepoListItem(
         ) {
             IconButton(onClick = {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(repo.contact.website))
-                context.startActivity(intent)
+                context.startActivityOrToast(intent)
             }) {
                 Icon(
                     imageVector = Icons.Outlined.Public,
@@ -417,7 +418,7 @@ private fun KotlinRepoListItem(
             if (repo.contact.discord != null) {
                 IconButton(onClick = {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(repo.contact.discord))
-                    context.startActivity(intent)
+                    context.startActivityOrToast(intent)
                 }) {
                     Icon(
                         imageVector = CustomIcons.Discord,

@@ -13,6 +13,9 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.RefreshContext
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -453,6 +456,7 @@ abstract class HttpSource : CatalogueSource {
      * @since extensions-lib 1.5
      * @param page the page whose source image has to be downloaded.
      */
+    @OptIn(InternalCoroutinesApi::class)
     open suspend fun getImage(page: Page, existingSize: Long = 0L): Response {
         if (this.isNovelSource()) {
             return Response.Builder()
@@ -463,8 +467,11 @@ abstract class HttpSource : CatalogueSource {
                 .body(ResponseBody.create(null, ""))
                 .build()
         }
-        return client.newCachelessCallWithProgress(imageRequest(page), page, existingSize)
-            .awaitSuccess()
+        val call = client.newCachelessCallWithProgress(imageRequest(page), page, existingSize)
+        // The body is read after this returns, where cancelling the caller no longer reaches the call. Cancelling it
+        // ends a stalled read at once instead of at the read timeout.
+        currentCoroutineContext()[Job]?.invokeOnCompletion(onCancelling = true) { if (it != null) call.cancel() }
+        return call.awaitSuccess()
     }
 
     /**

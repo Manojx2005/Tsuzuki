@@ -59,6 +59,7 @@ import eu.kanade.tachiyomi.data.export.LibraryExportJob
 import eu.kanade.tachiyomi.data.export.LibraryExporter.ExportOptions
 import eu.kanade.tachiyomi.tsuzuki.backup.TsuzukiBackupPreferences
 import eu.kanade.tachiyomi.tsuzuki.backup.backupRetentionChoices
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
@@ -386,7 +387,7 @@ object SettingsDataScreen : SearchableSettings {
                     },
                     subtitle = lnReaderImportStatus ?: stringResource(MR.strings.tsz_lnr_subtitle),
                     onClick = {
-                        chooseLNReaderBackup.launch("application/zip")
+                        chooseLNReaderBackup.launchOrToast(context, "application/zip")
                     },
                 ),
 
@@ -503,7 +504,7 @@ object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("tsundoku_library.csv")
+                    saveFileLauncher.launchOrToast(context, "tsundoku_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )
