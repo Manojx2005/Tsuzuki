@@ -37,6 +37,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Anime downloads longer than two minutes were cut off.
 - Anime keeps bookmarked downloads after watching unless you allow their deletion. Adding a show goes straight
   to the default shelf when there are no custom shelves.
+- Shikimori: signing in works again.
+- Manga reader: the page you open loads first. Jumping around a chapter no longer waits for the pages you left.
+- Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates
+  wish list entry no longer counts as one chapter read.
+- Global search: two sources with the same name and language are both shown.
+- Opening a link, file picker or system screen that no app on the device handles shows a message instead of crashing.
+- Websites opened in the app see the same browser details as Chrome, so fewer of them refuse to load.
 - Reader: a next chapter that failed to load could be marked read with the previous chapter's progress.
 - A find-and-replace rule that never finishes is now stopped.
 - Book page: stray commas and gaps in author names are removed.

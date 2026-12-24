@@ -201,3 +201,10 @@ done
   `data/backup/restore/BackupRestorer.kt` export and remap anime shelf preferences. `SettingsLibraryScreen.kt`,
   `SettingsDownloadScreen.kt` and `AnimeTrackingPreference.kt` expose the corresponding shelf, download and tracker
   controls. The player, details, catalogue, calendar and download logic is in Tsuzuki packages.
+- **Phase 1 fixes (2026-12-24):** P1.1/P1.6: `data/track/shikimori/dto/SMOAuth.kt`,
+  `data/track/kavita/{Kavita,KavitaInterceptor}.kt`, `data/track/mangaupdates/{MangaUpdatesApi,dto/MUListItem}.kt`,
+  `data/track/myanimelist/dto/MALManga.kt`, `domain/track/interactor/{SyncChapterProgressWithTrack,TrackChapter}.kt`,
+  `presentation/track/TrackerSearch.kt`; `util/system/ContextExtensions.kt`, link and picker callers use
+  `tsuzuki/StartOrToast.kt` (`startActivityOrToast`, `launchOrToast`; use these for any new link or picker).
+  P1.3: `ui/reader/loader/{HttpPageLoader,PageLoader}.kt`, `source-api/.../online/HttpSource.kt` (`getImage`),
+  `data/download/Downloader.kt`. P1.4: `core/common/.../network/NetworkPreferences.kt`.

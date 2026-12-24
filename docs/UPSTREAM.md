@@ -414,3 +414,16 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 | `fc09f265b` | Skipped: predictive back, the owner chose simple transitions. |
 | `e9d5a7db8` | Skipped: `7edc18c05` covers the startup rescan. |
 | `08a548e6f`, `37459970e`, `b1a9a0592`, `f2461f542`, `383775f86` | Not ported: conflict with Tsuzuki's reader. |
+
+## Mihon picks, 2026-12-24, Phase 1 (Claude)
+
+| Commit | Disposition |
+|---|---|
+| `f7f294511` | Applied by hand (P1.1): Shikimori sign-in without `created_at`. |
+| `09a68402a`, `77bc46ca2`, `5d37d5bea`, `26358d517`, `2d8f0075d`, `42edc14e3` | Applied, fitted by hand (P1.6). |
+| `ad4e9ed01` | Adapted as `tsuzuki/StartOrToast.kt` with our own string. |
+| `e373188ca` | Only the tracker search list could repeat a key; its key was removed. |
+| `da5817e23`, `f61a205ed`, `32c9e5bd5`, `f6e731777` | Applied (P1.4). |
+| `e79a47ef5` | Left out on purpose: third-party cookies stay limited to tracker sign-in. |
+| `876d56740`, `a7674290f`, `d967fe5dc`, `e1f0f8f10` | Ideas adapted to our older loader (P1.3); the code needs Mihon's rewritten one. |
+| Tsundoku `513e6c6e9` | Its loader half is in `HttpPageLoader.loadPage`; our `NovelPageLoader` has no restart to fix. |

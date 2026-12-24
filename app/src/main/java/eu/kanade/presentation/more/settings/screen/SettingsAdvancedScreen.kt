@@ -970,7 +970,7 @@ object SettingsAdvancedScreen : SearchableSettings {
 
                             // Load from file button
                             TextButton(
-                                onClick = { filePickerLauncher.launch(arrayOf("text/*", "*/*")) },
+                                onClick = { filePickerLauncher.launchOrToast(context, arrayOf("text/*", "*/*")) },
                                 enabled = !isRemoving,
                             ) {
                                 Icon(

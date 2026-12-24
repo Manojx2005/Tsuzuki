@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.ui.reader.quote.Quote
 import eu.kanade.tachiyomi.util.epub.EpubExportNaming
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +70,7 @@ internal fun TsuzukiQuotesExport(novelTitle: String, quotes: List<Quote>) {
             enabled = quotes.isNotEmpty() && !writing,
             onClick = {
                 val title = EpubExportNaming.sanitizeFilename(novelTitle).ifBlank { "quotes" }
-                launcher.launch("$title.txt")
+                launcher.launchOrToast(context, "$title.txt")
             },
         ) {
             Text(tsuzukiMenuLabel(stringResource(MR.strings.tsz_quotes_export)))

@@ -78,6 +78,7 @@ import eu.kanade.tachiyomi.source.custom.SourceTestResult
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.nameWithTypeTag
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -357,7 +358,7 @@ class CustomSourcesScreen : Screen {
                     importJsonText = it
                     importError = null
                 },
-                onPickFile = { importLauncher.launch("application/json") },
+                onPickFile = { importLauncher.launchOrToast(context, "application/json") },
                 onCopyTemplate = { importJsonText = screenModel.blankTemplateJson() },
                 onImport = {
                     scope.launch {
