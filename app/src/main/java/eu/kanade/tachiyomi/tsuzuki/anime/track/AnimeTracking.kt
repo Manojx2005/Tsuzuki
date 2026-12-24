@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.track
 
+import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl
+import eu.kanade.tachiyomi.tsuzuki.track.offersTracking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -17,6 +19,9 @@ internal class AnimeTracking(
     private val trackers: TrackerManager,
     private val tracks: AnimeTrackRepository,
     preferences: PreferenceStore,
+    private val trackPreferences: TrackPreferences,
+    /** P3.1b: takes over what a service has as watched, after its entry was read or linked. */
+    private val pullWatched: suspend (AnimeTrack) -> Unit = {},
 ) {
     val autoUpdate = preferences.getBoolean("tsuzuki_anime_auto_update_track", true)
     val airing = AnimeAiringSchedule(preferences)
@@ -37,6 +42,13 @@ internal class AnimeTracking(
     suspend fun canAutoUpdate(animeId: Long) =
         autoUpdate.get() && services.any { it.isLoggedIn } &&
             tracks.awaitByAnimeId(animeId).any { track -> services.any { it.id == track.syncId && it.isLoggedIn } }
+
+    /** P3.1a, as for books: whether adding this show to the library opens its tracking sheet. */
+    suspend fun offersOnAdding(animeId: Long): Boolean = offersTracking(
+        enabled = trackPreferences.trackOnAddingToLibrary.get(),
+        signedIn = services.filter { it.isLoggedIn }.mapTo(hashSetOf()) { it.id },
+        linked = tracks.awaitByAnimeId(animeId).mapTo(hashSetOf()) { it.syncId },
+    )
 
     suspend fun search(trackerId: Long, query: String): List<AnimeTrackSearch> =
         checkNotNull(provider(trackerId)).search(query)
@@ -77,6 +89,7 @@ internal class AnimeTracking(
                 // The next library update tries again.
             }
         }
+        pullWatched(current)
     }
 
     suspend fun edit(selected: AnimeTrack, edit: AnimeTrackEdit) = writes.withLock {
@@ -113,7 +126,10 @@ internal class AnimeTracking(
         for (local in tracks.awaitByAnimeId(animeId)) {
             val api = provider(local.syncId) ?: continue
             try {
-                api.entry(local)?.let { tracks.upsert(it) }
+                api.entry(local)?.let {
+                    tracks.upsert(it)
+                    pullWatched(it)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

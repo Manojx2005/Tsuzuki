@@ -1802,4 +1802,6 @@
     <string name="tsz_leave_source_text">%d páginas carregadas. Ao voltar, você recomeça da primeira página.</string>
     <string name="tsz_add_alternative_titles">Adicionar títulos alternativos</string>
     <string name="tsz_no_novels_selected">Nenhuma novel selecionada</string>
+    <string name="tsz_track_on_add">Oferecer monitoramento ao adicionar à biblioteca</string>
+    <string name="tsz_track_on_add_summary">Abre o monitoramento de um livro ou anime novo quando você está conectado a um serviço</string>
 </resources>

@@ -246,3 +246,6 @@ done
   Refresh by type (`tsuzuki/update/ExtensionTypeRefresh.kt`): `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
   `ui/browse/extension/{ExtensionsViewModel,NovelExtensionsViewModel,ExtensionsTab,NovelExtensionsTab}.kt`.
   No wait for a source that isn't installed (`findUntilLoaded` in `tsuzuki/update/SourcesReady.kt`): `ui/reader/loader/ChapterLoader.kt`.
+- **P3.1a tracking offered on add (2026-12-25):** `domain/track/service/TrackPreferences.kt` (`trackOnAddingToLibrary`),
+  `SettingsTrackingScreen.kt` (its switch, for books and anime), `MangaViewModel.kt` (`offerTracking()`). Rule in
+  `tsuzuki/track/OfferTracking.kt`.

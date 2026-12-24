@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnimeEpisodeUpdate
 import eu.kanade.tachiyomi.animesource.model.SAnimeSeasonUpdate
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.anime.track.episodesWatchedOnTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -35,6 +36,7 @@ import tachiyomi.domain.entries.anime.repository.AnimeRepository
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.items.episode.repository.EpisodeRepository
+import tachiyomi.domain.track.anime.model.AnimeTrack
 import tachiyomi.domain.track.anime.repository.AnimeTrackRepository
 import java.time.Instant
 import java.time.ZoneId
@@ -431,6 +433,14 @@ internal class AnimeLibraryStore(
             .sortedWith(animeEpisodeNumberOrder)
         val ids = episodesBeforeLastWatched(ordered).mapTo(mutableSetOf(), Episode::id)
         setEpisodesSeen(ids, seen = true)
+    }
+
+    /** P3.1b, as for books: episodes [track]'s service has as watched become watched here; resume positions stay. */
+    suspend fun markWatchedOnTracker(track: AnimeTrack) {
+        database.transaction {
+            val watched = episodesWatchedOnTracker(track, episodes.awaitByAnimeId(track.animeId))
+            setEpisodesSeen(watched.mapTo(hashSetOf(), Episode::id), seen = true)
+        }
     }
 
     suspend fun setEpisodesSeen(ids: Set<Long>, seen: Boolean): List<Episode> = database.transactionWithResult {

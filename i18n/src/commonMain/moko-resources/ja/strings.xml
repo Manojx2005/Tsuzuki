@@ -2020,4 +2020,6 @@
     <string name="tsz_leave_source_text">%dページ読み込み済みです。戻ると最初のページからやり直しになります。</string>
     <string name="tsz_add_alternative_titles">別名を追加</string>
     <string name="tsz_no_novels_selected">小説が選択されていません</string>
+    <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
+    <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
 </resources>

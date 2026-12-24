@@ -169,6 +169,11 @@ object SettingsTrackingScreen : SearchableSettings {
                     .associateWith { stringResource(it.titleRes) },
                 title = stringResource(MR.strings.pref_auto_update_manga_on_mark_read),
             ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = trackPreferences.trackOnAddingToLibrary,
+                title = stringResource(MR.strings.tsz_track_on_add),
+                subtitle = stringResource(MR.strings.tsz_track_on_add_summary),
+            ),
             Preference.PreferenceItem.EditTextPreference(
                 preference = trackPreferences.minChaptersBeforeTrackingManga,
                 title = stringResource(MR.strings.tsz_track_min_chapters_manga),

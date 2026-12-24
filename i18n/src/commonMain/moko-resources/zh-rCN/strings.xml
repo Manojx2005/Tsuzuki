@@ -1805,4 +1805,6 @@
     <string name="tsz_leave_source_text">已加载 %d 页。返回后将从第一页重新开始。</string>
     <string name="tsz_add_alternative_titles">添加别名</string>
     <string name="tsz_no_novels_selected">未选择小说</string>
+    <string name="tsz_track_on_add">添加到书架时提示进度记录</string>
+    <string name="tsz_track_on_add_summary">已登录记录服务时，添加新书或动画后打开进度记录页面</string>
 </resources>

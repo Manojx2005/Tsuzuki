@@ -1804,4 +1804,6 @@
     <string name="tsz_leave_source_text">%d페이지를 불러왔습니다. 돌아가면 첫 페이지부터 다시 시작합니다.</string>
     <string name="tsz_add_alternative_titles">다른 제목 추가</string>
     <string name="tsz_no_novels_selected">선택한 소설이 없습니다</string>
+    <string name="tsz_track_on_add">서재에 추가할 때 동기화 제안</string>
+    <string name="tsz_track_on_add_summary">트래커에 로그인되어 있으면 새 책이나 애니메이션을 추가할 때 동기화 화면을 엽니다</string>
 </resources>

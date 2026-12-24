@@ -170,7 +170,9 @@ class AppModule(val app: Application) : InjektModule {
         addSingletonFactory {
             eu.kanade.tachiyomi.tsuzuki.anime.player.AniSkipLookup(get<NetworkHelper>().client, get())
         }
-        addSingletonFactory { AnimeTracking(get(), get(), get()) }
+        addSingletonFactory {
+            AnimeTracking(get(), get(), get(), get()) { track -> get<AnimeLibraryStore>().markWatchedOnTracker(track) }
+        }
         addSingletonFactory { JavaScriptEngine(app) }
 
         addSingletonFactory<SourceManager> { AndroidSourceManager(app, get(), get()) }

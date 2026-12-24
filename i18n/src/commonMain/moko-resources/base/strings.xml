@@ -2180,4 +2180,6 @@
     <string name="tsz_leave_source_text">%d pages are loaded. Going back starts again from the first page.</string>
     <string name="tsz_add_alternative_titles">Add alternative titles</string>
     <string name="tsz_no_novels_selected">No novels are selected</string>
+    <string name="tsz_track_on_add">Offer tracking when adding to the library</string>
+    <string name="tsz_track_on_add_summary">Opens the tracking sheet for a new book or show while you are signed in to a tracker</string>
 </resources>
