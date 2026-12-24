@@ -1682,6 +1682,8 @@
     <string name="tsz_str6_fp_remove_default">Retirer par défaut</string>
     <string name="tsz_str6_fp_set_default">Définir par défaut</string>
     <string name="tsz_str6_fp_delete_preset">Supprimer le préréglage</string>
+    <string name="tsz_preset_favourite">Ajouter aux favoris</string>
+    <string name="tsz_preset_unfavourite">Retirer des favoris</string>
     <string name="tsz_str6_qm_note">Cette option sert à migrer entre la même URL/extension, ou lors du passage d'extensions JS à KT. Elle ne peut pas servir à migrer vers des extensions totalement différentes.</string>
     <string name="tsz_str6_qm_no_sources">Aucune source disponible</string>
     <string name="tsz_str6_qm_add_new_category">Ajouter à une nouvelle catégorie</string>

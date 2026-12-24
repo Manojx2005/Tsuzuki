@@ -371,6 +371,13 @@ data class BrowseSourceScreen(
                                 },
                             )
                         }
+                        if (!state.selectionMode) {
+                            eu.kanade.presentation.tsuzuki.browse.FavouriteBookPresetChips(
+                                presets = viewModel.filterPresets.collectAsState().value,
+                                applied = state.filters.takeIf { state.listing is Listing.Search },
+                                onApply = viewModel::applyFilterPreset,
+                            )
+                        }
                         // Translation chip
                         FilterChip(
                             selected = state.translateTitles,
@@ -582,6 +589,7 @@ data class BrowseSourceScreen(
                     },
                     onDeletePreset = viewModel::deleteFilterPreset,
                     onSetDefaultPreset = viewModel::setDefaultFilterPreset,
+                    onSetFavoritePreset = viewModel::setFavoriteFilterPreset,
                     onToggleAutoApply = viewModel::setAutoApplyPresets,
                 )
             }

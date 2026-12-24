@@ -1686,6 +1686,8 @@
     <string name="tsz_str6_fp_remove_default">Remover padrão</string>
     <string name="tsz_str6_fp_set_default">Definir como padrão</string>
     <string name="tsz_str6_fp_delete_preset">Excluir predefinição</string>
+    <string name="tsz_preset_favourite">Adicionar aos favoritos</string>
+    <string name="tsz_preset_unfavourite">Remover dos favoritos</string>
     <string name="tsz_str6_qm_note">Esta opção serve para migrar entre a mesma URL/extensão ou ao passar de extensões JS para KT. Não pode ser usada para migrar para extensões completamente diferentes.</string>
     <string name="tsz_str6_qm_no_sources">Nenhuma fonte disponível</string>
     <string name="tsz_str6_qm_add_new_category">Adicionar a uma nova categoria</string>

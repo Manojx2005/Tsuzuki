@@ -239,3 +239,6 @@ done
   `presentation/tsuzuki/settings/TsuzukiPreferenceInfo.kt`), and the app name in the requests of `data/track/`: `AnilistInterceptor.kt`,
   `KavitaApi.kt`, `KavitaInterceptor.kt`, `KitsuInterceptor.kt`, `KomgaApi.kt`, `MangaBakaApi.kt`, `MangaUpdatesInterceptor.kt`,
   `MyAnimeListInterceptor.kt`. Shikimori and Bangumi keep "Tsundoku" while they use its registered client.
+- **P3.3 Browse (2026-12-25):** `domain/source/model/FilterPreset.kt` (`isFavorite`), `domain/source/interactor/ManageFilterPresets.kt`
+  (favourites; filters inside groups; presets match filters by name), `ui/browse/source/browse/BrowseSourceViewModel.kt`,
+  `BrowseSourceScreen.kt` and `FilterPresetsDialog.kt` (one call each). Chips in `presentation/tsuzuki/browse/FavouritePresetChips.kt`.

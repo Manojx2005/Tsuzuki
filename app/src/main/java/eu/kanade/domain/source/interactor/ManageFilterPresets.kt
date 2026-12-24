@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -95,6 +96,16 @@ class ManageFilterPresets(
         logcat(LogPriority.INFO) { "FilterPresets: Set default preset to: $defaultName" }
     }
 
+    /** Favourites show as chips in the source's catalogue. */
+    fun setFavorite(sourceId: Long, presetId: Long, favorite: Boolean) {
+        val currentPresets = preferences.filterPresets(sourceId).get()
+        preferences.filterPresets(sourceId).set(
+            FilterPresetList(
+                currentPresets.presets.map { if (it.id == presetId) it.copy(isFavorite = favorite) else it },
+            ),
+        )
+    }
+
     fun getDefaultPresetState(sourceId: Long): String? {
         val preset = getPresets(sourceId).presets.find { it.isDefault }
         return preset?.filterState
@@ -117,12 +128,7 @@ class ManageFilterPresets(
                     is eu.kanade.tachiyomi.source.model.Filter.TriState -> JsonPrimitive(filter.state)
                     is eu.kanade.tachiyomi.source.model.Filter.Text -> JsonPrimitive(filter.state)
                     is eu.kanade.tachiyomi.source.model.Filter.Select<*> -> JsonPrimitive(filter.state)
-                    is eu.kanade.tachiyomi.source.model.Filter.Sort -> JsonObject(
-                        mapOf(
-                            "index" to JsonPrimitive(filter.state?.index ?: 0),
-                            "ascending" to JsonPrimitive(filter.state?.ascending ?: true),
-                        ),
-                    )
+                    is eu.kanade.tachiyomi.source.model.Filter.Sort -> encodeSort(filter)
                     is eu.kanade.tachiyomi.source.model.Filter.Group<*> -> JsonArray(
                         filter.state.mapIndexed { i, groupFilter ->
                             // Break the long conditional into multiple lines to avoid exceeding max line length
@@ -134,6 +140,9 @@ class ManageFilterPresets(
                             val groupState = when (groupFilter) {
                                 is eu.kanade.tachiyomi.source.model.Filter.CheckBox -> JsonPrimitive(groupFilter.state)
                                 is eu.kanade.tachiyomi.source.model.Filter.TriState -> JsonPrimitive(groupFilter.state)
+                                is eu.kanade.tachiyomi.source.model.Filter.Text -> JsonPrimitive(groupFilter.state)
+                                is eu.kanade.tachiyomi.source.model.Filter.Select<*> -> JsonPrimitive(groupFilter.state)
+                                is eu.kanade.tachiyomi.source.model.Filter.Sort -> encodeSort(groupFilter)
                                 else -> JsonNull
                             }
                             JsonObject(
@@ -161,58 +170,87 @@ class ManageFilterPresets(
             return result
         }
 
+        /** No sort chosen is an empty object, so a preset doesn't turn it into the first one. */
+        private fun encodeSort(filter: eu.kanade.tachiyomi.source.model.Filter.Sort) = JsonObject(
+            filter.state?.let {
+                mapOf("index" to JsonPrimitive(it.index), "ascending" to JsonPrimitive(it.ascending))
+            }.orEmpty(),
+        )
+
+        private fun decodeSort(filter: eu.kanade.tachiyomi.source.model.Filter.Sort, state: JsonObject) {
+            if (state.isEmpty()) {
+                filter.state = null
+                return
+            }
+            val index = state["index"]?.jsonPrimitive?.intOrNull?.takeIf { it in filter.values.indices } ?: return
+            val ascending = state["ascending"]?.jsonPrimitive?.booleanOrNull ?: true
+            filter.state = eu.kanade.tachiyomi.source.model.Filter.Sort.Selection(index, ascending)
+        }
+
+        /**
+         * The filter an entry was saved from. Sources add and move filters, so the name decides, as for anime. A
+         * list of the same length whose names changed (another language) still goes by position.
+         */
+        private fun <T> List<T>.savedFrom(entry: JsonObject, savedSize: Int): T? {
+            val index = entry["index"]?.jsonPrimitive?.intOrNull ?: return null
+            val name = entry["name"]?.jsonPrimitive?.contentOrNull
+            fun T.isNamed() = (this as? eu.kanade.tachiyomi.source.model.Filter<*>)?.name == name
+            return getOrNull(index)?.takeIf { it.isNamed() }
+                ?: singleOrNull { it.isNamed() }
+                ?: getOrNull(index)?.takeIf { savedSize == size }
+        }
+
         fun applyPresetState(filters: FilterList, presetState: String) {
             try {
                 val states = Json.parseToJsonElement(presetState).jsonArray
 
                 states.forEach { stateElement ->
                     val stateMap = stateElement.jsonObject
-                    val index = stateMap["index"]?.jsonPrimitive?.intOrNull ?: return@forEach
-                    if (index >= filters.size) return@forEach
-
-                    val filter = filters[index]
+                    val filter = filters.savedFrom(stateMap, states.size) ?: return@forEach
                     val state = stateMap["state"]
 
                     when (filter) {
                         is eu.kanade.tachiyomi.source.model.Filter.CheckBox -> {
-                            state?.jsonPrimitive?.booleanOrNull?.let { filter.state = it }
+                            (state as? JsonPrimitive)?.booleanOrNull?.let { filter.state = it }
                         }
                         is eu.kanade.tachiyomi.source.model.Filter.TriState -> {
-                            state?.jsonPrimitive?.intOrNull?.let { filter.state = it }
+                            (state as? JsonPrimitive)?.intOrNull?.let { filter.state = it }
                         }
                         is eu.kanade.tachiyomi.source.model.Filter.Text -> {
-                            state?.jsonPrimitive?.content?.let { filter.state = it }
+                            (state as? JsonPrimitive)?.contentOrNull?.let { filter.state = it }
                         }
                         is eu.kanade.tachiyomi.source.model.Filter.Select<*> -> {
-                            state?.jsonPrimitive?.intOrNull?.let { filter.state = it }
+                            (state as? JsonPrimitive)?.intOrNull?.takeIf { it in filter.values.indices }
+                                ?.let { filter.state = it }
                         }
                         is eu.kanade.tachiyomi.source.model.Filter.Sort -> {
-                            val sortState = state?.jsonObject
-                            if (sortState != null) {
-                                val sortIndex = sortState["index"]?.jsonPrimitive?.intOrNull ?: 0
-                                val ascending = sortState["ascending"]?.jsonPrimitive?.booleanOrNull ?: true
-                                filter.state = eu.kanade.tachiyomi.source.model.Filter.Sort.Selection(
-                                    index = sortIndex,
-                                    ascending = ascending,
-                                )
-                            }
+                            (state as? JsonObject)?.let { decodeSort(filter, it) }
                         }
                         is eu.kanade.tachiyomi.source.model.Filter.Group<*> -> {
-                            val groupStates = state?.jsonArray ?: return@forEach
+                            val groupStates = state as? JsonArray ?: return@forEach
                             groupStates.forEach { groupElement ->
                                 val groupState = groupElement.jsonObject
-                                val groupIndex = groupState["index"]?.jsonPrimitive?.intOrNull ?: return@forEach
-                                if (groupIndex >= filter.state.size) return@forEach
-
-                                val groupFilter = filter.state[groupIndex]
+                                val groupFilter = filter.state.savedFrom(groupState, groupStates.size)
                                 val groupFilterState = groupState["state"]
+                                val value = groupFilterState as? JsonPrimitive
 
                                 when (groupFilter) {
                                     is eu.kanade.tachiyomi.source.model.Filter.CheckBox -> {
-                                        groupFilterState?.jsonPrimitive?.booleanOrNull?.let { groupFilter.state = it }
+                                        value?.booleanOrNull?.let { groupFilter.state = it }
                                     }
                                     is eu.kanade.tachiyomi.source.model.Filter.TriState -> {
-                                        groupFilterState?.jsonPrimitive?.intOrNull?.let { groupFilter.state = it }
+                                        value?.intOrNull?.let { groupFilter.state = it }
+                                    }
+                                    is eu.kanade.tachiyomi.source.model.Filter.Text -> {
+                                        value?.contentOrNull?.let { groupFilter.state = it }
+                                    }
+                                    is eu.kanade.tachiyomi.source.model.Filter.Select<*> -> {
+                                        value?.intOrNull
+                                            ?.takeIf { it in groupFilter.values.indices }
+                                            ?.let { groupFilter.state = it }
+                                    }
+                                    is eu.kanade.tachiyomi.source.model.Filter.Sort -> {
+                                        (groupFilterState as? JsonObject)?.let { decodeSort(groupFilter, it) }
                                     }
                                     else -> Unit // Ignore other types
                                 }

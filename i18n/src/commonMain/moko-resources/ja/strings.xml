@@ -1905,6 +1905,8 @@
     <string name="tsz_str6_fp_remove_default">デフォルトを解除</string>
     <string name="tsz_str6_fp_set_default">デフォルトに設定</string>
     <string name="tsz_str6_fp_delete_preset">プリセットを削除</string>
+    <string name="tsz_preset_favourite">お気に入りに追加</string>
+    <string name="tsz_preset_unfavourite">お気に入りから削除</string>
     <string name="tsz_str6_qm_note">このオプションは、同じ URL／拡張機能の間、または JS 拡張機能から KT 拡張機能へ移行する場合に使います。まったく異なる拡張機能への移行には使えません。</string>
     <string name="tsz_str6_qm_no_sources">利用できるソースがありません</string>
     <string name="tsz_str6_qm_add_new_category">新しいカテゴリに追加</string>
