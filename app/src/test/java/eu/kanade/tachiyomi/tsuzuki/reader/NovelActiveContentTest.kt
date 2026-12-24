@@ -1,17 +1,27 @@
 package eu.kanade.tachiyomi.tsuzuki.reader
 
+import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.HtmlUtils
+import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.RenderTarget
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+/** The reader's page has a bridge into the app that every frame can call, so a chapter must not bring its own code. */
 class NovelActiveContentTest {
+
+    private fun removeActiveContent(html: String) = HtmlUtils.sanitizeForRender(
+        html,
+        RenderTarget.WEB_VIEW,
+        keepEmbeddedCss = true,
+        keepEmbeddedJs = false,
+        blockMedia = false,
+    )
 
     @Test
     fun `ordinary chapter text is returned as it came`() {
         val html = "<p>One  morning,\n<em>on time</em>.</p><img src=\"https://x.com/a.jpg\" alt=\"a\">"
-        assertSame(html, removeActiveContent(html))
+        assertEquals(html, removeActiveContent(html))
     }
 
     @Test
