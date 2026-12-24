@@ -111,7 +111,7 @@ gone, `C:/Users/Manoj/AppData/Local/Temp/claude/s/757180639035/scratchpad/aniyom
 **Rules for all four cards:** defaults must keep today's behaviour unless a card says otherwise; new strings in all 8
 languages; no new animations (owner 2026-12-24: transitions are simple); torrents, casting and Lua buttons stay out.
 
-#### AG1 Compile, test and repair the anime gaps — `review` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
+#### AG1 Compile, test and repair the anime gaps — `done` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
 
 1. `:app:compileDebugKotlin`, fix every error with the smallest change. Likely spots: files the agents were editing when
    stopped (`AnimeDetailsScreen.kt`, `AnimeCatalogueItems.kt`, `AnimeEpisodeOptions.kt`, `AnimeDownloads.kt`).
@@ -125,7 +125,7 @@ Done when: compile and tests pass, committed on `tsuzuki/anime-gaps`, counts in 
 
 Result: Debug Kotlin compiled on JDK 21. Unit tests: app 1,701, domain 106, core/common 26, zero failures, errors or skips. `AnimeDatabaseTest` verifies all shelf preference sets and the default shelf against a real SQLite database with an ID collision, matching the destination shelf by name. Baseline snapshot: `549b4845d`.
 
-#### AG2 Review and finish the player — `review`
+#### AG2 Review and finish the player — `done`
 
 Read all of `anime/player/**` against this list and finish what is missing.
 - Seen in the code: audio delay, pitch correction, channels, volume boost, five picture filters, debanding, picture fit,
@@ -140,7 +140,7 @@ Read all of `anime/player/**` against this list and finish what is missing.
 
 Result: Screenshot frames can become local anime covers via the cover viewer and library card image paths. Normal screenshots still save to Pictures and offer Share. The stored watched threshold now reaches SQLite, the sleep timer cancels the next-episode countdown, and picked track files are closed on failed or cancelled opens. The bundled arm64 libmpv contains the actual stats script and page bindings. Debug compile and 1,701 app tests passed, including the custom threshold regression. Device checks are in AG4. AG1 implementation: `735023c9b`.
 
-#### AG3 Review and finish details, calendar, downloads, catalogue — `review`
+#### AG3 Review and finish details, calendar, downloads, catalogue — `done`
 
 - Written at least in part: missing-episode markers, default episode settings, server and quality per episode, play here
   or in another app, copy/share link, related shows, saved filter presets, save-episodes sheet, low-space message, anime
@@ -154,7 +154,7 @@ Result: Screenshot frames can become local anime covers via the cover viewer and
 
 Result: Both normal and duplicate-confirmation adds use the default shelf flow. Details and catalogue database actions run on IO. Applying defaults to the library is transactional and preserves flags it does not own and excluded release groups. Missing counts use source episode numbers for the current season, including hidden releases. Play here passes the selected video to the internal player with the normal stream fallback. Upcoming recalculates after a source refresh even if the episode count is unchanged. The header already reads the source background in the existing faded backdrop, with a cover fallback. Scoped format and 1,833 unit tests passed across app, domain and core/common. AG2 implementation: `d77443972`.
 
-#### AG4 Device pass and notes — `claude-working` (2026-12-24 15:45, main checkout, `tsuzuki/anime-gaps`; owner: "you can take over the codex branches too". Codex's last change was 12:53)
+#### AG4 Device pass and notes — `done` (2026-12-24)
 
 S22 (`RZCWA139X1X`) and the tablet when connected, never `R5GL23ZYE1V`. Release build:
 `scripts/perf/build-qa-release.sh RZCWA139X1X`. If it is interrupted, remove its `.claudeqa` line from
@@ -166,6 +166,21 @@ S22 (`RZCWA139X1X`) and the tablet when connected, never `R5GL23ZYE1V`. Release 
 - The Colour theme has not been checked for the "Whole-app check" layout fixes either.
 - Crash log empty. Then add what works to CHANGELOG [Unreleased], the upstream-touch list in `AGENTS.md` and
   `docs/ANIME_ANIYOMI_PARITY.md`. Set `review`; Claude reviews next. No merge to `main` and no push.
+
+Result (Claude, 2026-12-24): the owner let Claude take over the branch, so **this is a self-review by Claude**. Codex's
+code passed apart from two problems with covers taken from a video, fixed in `e3759cc67`: there was no way back to the
+source's cover, and it only showed in the anime library and details; and episodes without a picture of their own lost
+their fallback picture. Not read line by line: `AnimePlayerPanels`, `AnimePlayerMoreSheets`,
+`AnimePlayerSettingsScreen`, `AnimeFilterPresets`, `AnimeRelatedSheet`, `AnimeSaveSheet`, `AnimeTrackingSheet`,
+`TsuzukiAnimeLibrary`, `AnimeLibraryUpdateJob`.
+- Tests: app, domain and core/common, all passing.
+- S22, release build, both themes: Library › All and Anime, details, cover viewer with Reset, save sheet, tracking sheet.
+  In Colour also the player, its menu, setting a cover, picture-in-picture, History and Updates.
+- S22, debug build with the fixture server, Dot: pull to refresh, progress with the show's name, Cancel, and the failure
+  notification. Codex's screenshots cover the display modes, hidden shelf tabs, random sort, Upcoming, reminders, the
+  sleep timer and the statistics page. Crash log empty.
+- Not checked: the tablet (not connected), and real Shikimori and Bangumi accounts.
+- Known: a cover taken from a video is not in backups.
 
 **Tracker facts to keep**
 - Bangumi takes `ep_status` for books only, so anime episodes are marked watched one by one. It has no call to remove an
@@ -1825,7 +1840,7 @@ tablet and the S22** (owner 2026-11-12: anime-lane implementers may use adb; PAR
 script with what you saw at each step in Result. The review lane re-runs it on the merged branch. Aniyomi is
 Apache-2.0: adapting its code is allowed with the header line from §1.
 
-**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: Claude AG4 (2026-12-24, S22 only; taken over from Codex on the owner's word)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
+**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
 
 **Lane 1 prompt (anime):** `Read AGENTS.md, docs/HANDOFF.md and docs/ANIME_ANIYOMI_PARITY.md. You are the anime lane: finish A6.4 if it is still yours, then take the next ready card in the Batch AY order.`
 

@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Anime: Download new anime episodes (Settings › Downloads, off by default) saves episodes as soon as a library
   update or opening the anime finds them. Episodes you have watched and hidden release groups are left out.
 - Anime player: adjust audio delay, volume boost, picture settings and gestures. Add audio or subtitle files, use
-  a second subtitle, jump between chapters, set a sleep timer, or use the current frame as the show's cover.
+  a second subtitle, jump between chapters, set a sleep timer, or use the current frame as the show's cover. Reset in
+  the cover viewer brings the source's cover back.
 - Anime details: see missing episodes, choose a server and quality, save a batch of episodes, and set your default
   episode filters and sort order. Browse can save anime filter presets. Upcoming includes anime and episode reminders.
 - Anime library: continue watching from each display mode, choose shelves for updates and downloads, and back up

@@ -1,7 +1,8 @@
 # Next plan: easier to use, more complete, easier to maintain
 
-**PROPOSED, 2026-12-24, by Claude. Not approved by the owner. Codex: do not start anything here; keep to AG1–AG4 in
-`HANDOFF.md`.** Once a phase is approved, its cards are copied into `HANDOFF.md` and only that copy counts.
+**Approved by the owner on 2026-12-24, in this order** ("Yes, that order"): fixes, then ease of use, then new features.
+Cards are copied into `HANDOFF.md` when they start, and only that copy counts. Drawings for changed screens still need
+the owner's approval first.
 
 Owner's request: "make a plan to make the overall app better and more easier to use while implementing the new features
 from mihon and aniyomi to make the app perfect and make the codebase better".
