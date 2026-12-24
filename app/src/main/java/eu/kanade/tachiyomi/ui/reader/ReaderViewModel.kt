@@ -45,6 +45,10 @@ import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.NovelReadingEstimates
 import eu.kanade.tachiyomi.tsuzuki.NovelReadingSession
 import eu.kanade.tachiyomi.tsuzuki.download.isChapterOnDisk
+import eu.kanade.tachiyomi.tsuzuki.reader.LinkableChapter
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelChapterLinks
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelLookUp
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelNextChapterWarmup
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
@@ -59,6 +63,7 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.text.textview.NovelViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewHosts
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewViewer
 import eu.kanade.tachiyomi.util.chapter.filterDownloaded
 import eu.kanade.tachiyomi.util.chapter.removeDuplicates
@@ -453,6 +458,7 @@ class ReaderViewModel @JvmOverloads constructor(
         chapter: ReaderChapter,
         forceFromSource: Boolean = false,
         enteredViaPrevious: Boolean = false,
+        landing: NovelLanding? = null,
     ): ViewerChapters {
         // Capture instead of letting this propagate immediately, so viewerChapters below still
         // updates to the errored chapter (chapter.state is already Error(e), set by loader) and the
@@ -471,7 +477,7 @@ class ReaderViewModel @JvmOverloads constructor(
             chapter,
             chapterList.getOrNull(chapterPos - 1),
             chapterList.getOrNull(chapterPos + 1),
-            previousEntry = if (enteredViaPrevious) ViewerChapters.PreviousEntry() else null,
+            previousEntry = if (enteredViaPrevious) ViewerChapters.PreviousEntry(landing) else null,
         )
 
         withUIContext {
@@ -527,7 +533,11 @@ class ReaderViewModel @JvmOverloads constructor(
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
-    private suspend fun loadAdjacent(chapter: ReaderChapter, enteredViaPrevious: Boolean = false): Boolean {
+    private suspend fun loadAdjacent(
+        chapter: ReaderChapter,
+        enteredViaPrevious: Boolean = false,
+        landing: NovelLanding? = null,
+    ): Boolean {
         val loader = loader ?: return false
         if (state.value.isLoadingAdjacentChapter) return false
         // Set before waiting on the reload, so a second request meanwhile is turned away.
@@ -542,7 +552,7 @@ class ReaderViewModel @JvmOverloads constructor(
         try {
             reloadJob?.cancelAndJoin()
             withIOContext {
-                loadChapter(loader, chapter, enteredViaPrevious = enteredViaPrevious)
+                loadChapter(loader, chapter, enteredViaPrevious = enteredViaPrevious, landing = landing)
             }
         } catch (e: Throwable) {
             if (e is CancellationException) {
@@ -722,10 +732,18 @@ class ReaderViewModel @JvmOverloads constructor(
                 return@launch
             }
             val previousLoader = currChapter.pageLoader
+            // Trying again after a followed link failed to load still opens the place it names.
+            val landing = state.value.viewerChapters?.landing.takeIf { currChapter.state is ReaderChapter.State.Error }
             currChapter.state = ReaderChapter.State.Wait
             try {
                 try {
-                    loadChapter(loader, currChapter, forceFromSource = fromSource)
+                    loadChapter(
+                        loader,
+                        currChapter,
+                        forceFromSource = fromSource,
+                        enteredViaPrevious = landing != null,
+                        landing = landing,
+                    )
                 } catch (e: Throwable) {
                     if (e is CancellationException) {
                         // The loader records a cancelled load as an error; a reload that was only
@@ -864,7 +882,7 @@ class ReaderViewModel @JvmOverloads constructor(
         // the read timer. Duration is added by the timer flush, so 0 here only sets last_read.
         // Dedup by chapter id so repeated same-chapter calls don't each fire a history write.
         val chapterId = chapter?.id
-        if (!incognitoMode && chapterId != null && chapterId != lastStampedHistoryChapterId) {
+        if (!incognitoMode && chapterId != null && chapterId != lastStampedHistoryChapterId && !novelLookUp.isActive) {
             lastStampedHistoryChapterId = chapterId
             viewModelScope.launchNonCancellable {
                 val now = Date()
@@ -1266,6 +1284,43 @@ class ReaderViewModel @JvmOverloads constructor(
     suspend fun loadPreviousChapter(): Boolean {
         val prevChapter = adjacentChapter(state.value, forward = false) ?: return false
         return loadAdjacent(prevChapter, enteredViaPrevious = manga?.isNovel == true)
+    }
+
+    internal val novelLookUp = NovelLookUp()
+
+    /** The place [screens] down is on screen, null for listening. True when a chapter only looked up is now read. */
+    internal fun onNovelMovedTo(screens: Float?): Boolean {
+        if (!novelLookUp.isActive) return false
+        if (screens == null) {
+            novelLookUp.end()
+        } else if (!novelLookUp.movedTo(screens)) {
+            return false
+        }
+        // Its place in the history was held back until now.
+        setNovelVisibleChapter(state.value.novelVisibleChapter ?: state.value.viewerChapters?.currChapter?.chapter)
+        return true
+    }
+
+    /** A viewer has put away the chapter it [left], if any, and shows the next one at [landing]. */
+    internal fun onNovelChapterShown(landing: NovelLanding?, left: Boolean) {
+        if (landing?.place != null || (landing == null && left)) novelLookUp.end()
+    }
+
+    internal suspend fun findLinkedNovelChapter(href: String, fromId: Long, anchorIsHere: Boolean) = withIOContext {
+        val source = getSource()
+        val chapters = chapterList.map { chapter ->
+            LinkableChapter(chapter, chapter.chapter.url) { source?.getChapterUrlOrNull(chapter.chapter) }
+        }
+        val current = chapters.find { it.chapter.chapter.id == fromId } ?: return@withIOContext null
+        NovelChapterLinks.find(href, current, chapters, NovelWebViewHosts.LOCAL_HOST, anchorIsHere)
+    }
+
+    /** Opens a chapter for a link, or for Back after one; true once it is the active chapter, even with an error. */
+    internal suspend fun openNovelChapterAt(chapterId: Long, landing: NovelLanding): Boolean {
+        val chapter = chapterList.find { it.chapter.id == chapterId } ?: return false
+        if (state.value.isLoadingAdjacentChapter) return false
+        loadAdjacent(chapter, enteredViaPrevious = true, landing = landing)
+        return state.value.viewerChapters?.currChapter === chapter
     }
 
     internal fun adjacentChapter(readerState: State, forward: Boolean): ReaderChapter? =

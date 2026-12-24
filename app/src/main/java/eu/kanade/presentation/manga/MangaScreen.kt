@@ -68,6 +68,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsResumeTile
 import eu.kanade.presentation.tsuzuki.manga.TsuzukiMangaReadingMode
 import eu.kanade.presentation.tsuzuki.manga.TsuzukiMangaScanlatorFilter
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.novel.novelTitleChapterNumber
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
@@ -1122,7 +1123,7 @@ private fun LazyListScope.sharedChapterItems(
                                 chapterNum
                             }
                         }
-                        else -> chapter.name
+                        else -> chapterTitleOrNumber(chapter.name, chapter.chapterNumber)
                     },
                     date = if (item.chapter.dateUpload == 0L && TsuzukiTheme.tokens.style != TsuzukiStyle.NONE) {
                         null

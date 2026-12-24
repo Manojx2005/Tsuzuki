@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.tachiyomi.ui.manga.search.ChapterSearchOptions
 import eu.kanade.tachiyomi.ui.manga.search.ChapterSearchResult
 import eu.kanade.tachiyomi.ui.manga.search.ChapterSearchScreen
@@ -226,7 +227,7 @@ private fun SearchResultItem(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = result.chapter.name,
+                text = chapterTitleOrNumber(result.chapter.name, result.chapter.chapterNumber),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

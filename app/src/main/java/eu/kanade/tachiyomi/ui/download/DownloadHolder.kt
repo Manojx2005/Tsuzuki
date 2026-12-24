@@ -4,6 +4,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import eu.davidea.viewholders.FlexibleViewHolder
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
@@ -44,7 +45,8 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
     fun bind(download: Download) {
         this.download = download
         // Update the chapter name.
-        binding.chapterTitle.text = download.chapterName
+        binding.chapterTitle.text =
+            itemView.context.chapterTitleOrNumber(download.chapterName, download.chapterNumber)
 
         // Update the manga title
         binding.mangaFullTitle.text = download.mangaTitle

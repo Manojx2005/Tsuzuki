@@ -28,17 +28,24 @@ import eu.kanade.presentation.tsuzuki.components.createReaderErrorView
 import eu.kanade.presentation.tsuzuki.components.createReaderLoadingView
 import eu.kanade.presentation.tsuzuki.dictionary.DICTIONARY_SELECTION_MENU_ID
 import eu.kanade.presentation.tsuzuki.dictionary.addDictionaryAction
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.NovelChapterEndTransition
+import eu.kanade.presentation.tsuzuki.reader.NovelLinkHost
 import eu.kanade.presentation.tsuzuki.reader.createChapterEndCard
 import eu.kanade.presentation.tsuzuki.reader.createNovelRecapView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
+import eu.kanade.tachiyomi.tsuzuki.reader.lineTopOf
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
+import eu.kanade.tachiyomi.tsuzuki.reader.novelLinkAt
+import eu.kanade.tachiyomi.tsuzuki.reader.placeAt
 import eu.kanade.tachiyomi.tsuzuki.reader.settleNovelEdgeEffects
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -222,7 +229,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                     e.x / container.width.toFloat(),
                     e.y / container.height.toFloat(),
                 )
+                return followLinkAt(e.rawX, e.rawY) { handleTapZone(pos) } || handleTapZone(pos)
+            }
 
+            private fun handleTapZone(pos: android.graphics.PointF): Boolean {
                 if (preferences.navigationModeNovel.get() in ReaderPreferences.TAPZONE_ZONE_ONLY_MODES) {
                     val menuZone = navigator.getRegions().firstOrNull()?.rectF
                     if (menuZone != null && menuZone.contains(pos.x, pos.y)) {
@@ -349,6 +359,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
             val chapterChanged = previousChapterIndex != currentChapterIndex
             if (chapterChanged) return@setOnScrollChangeListener
+
+            if (!isRestoringScroll && !inGracePeriod) activity.viewModel.onNovelMovedTo(screensDown())
 
             val chapterProgress = calculateCurrentChapterProgress(scrollY)
 
@@ -567,6 +579,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 }
             }
         }
+
+        activity.viewModel.novelLookUp.end()
 
         val loadedChapter = loadedChapters.getOrNull(newIndex) ?: return
         loadedChapter.chapter.pages?.firstOrNull()?.let { page ->
@@ -861,7 +875,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
             override fun sourceLanguage(): String? = activity.viewModel.getSource()?.lang
 
-            override fun onPlaybackStarted() = activity.discardNovelReadingSample()
+            override fun onPlaybackStarted() {
+                activity.discardNovelReadingSample()
+                activity.viewModel.onNovelMovedTo(screens = null)
+            }
 
             override fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int) {
                 applyTtsHighlight(chunk, startOffset, paragraphIndex)
@@ -1107,7 +1124,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                     if (loadedChapters.any { it.chapter.chapter.id == nextId }) return@withContext
 
                     val headerView = TextView(activity).apply {
-                        text = preparedChapter.chapter.name
+                        text = activity.titleOrNumber(preparedChapter.chapter)
                         textSize = 18f
                         setTextColor(0xFF888888.toInt())
                         gravity = Gravity.CENTER
@@ -1361,7 +1378,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     /** Name of the chapter being read aloud (not the viewport's), or null when it isn't loaded. */
     internal val playbackChapterName: String?
         get() = ttsController.ttsPlaybackChapterId?.let { id ->
-            loadedChapters.firstOrNull { it.chapter.chapter.id == id }?.chapter?.chapter?.name
+            loadedChapters.firstOrNull { it.chapter.chapter.id == id }?.chapter?.chapter?.let(activity::titleOrNumber)
         }
 
     fun getTtsParagraphProgress(): Pair<Int, Int> = ttsController.getParagraphProgress()
@@ -1508,6 +1525,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             return
         }
         val enteredViaPrevious = chapters.takePreviousEntry()
+        val landing = chapters.landing.takeIf { enteredViaPrevious }
 
         loadJob?.cancel()
         // The outgoing chapter's progress belongs to it alone: if the next one fails to load, leaving the reader would
@@ -1515,11 +1533,13 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         val leavesChapter = leavesChapter(currentPage, chapters)
         if (chapterEndTransition.isPending || leavesChapter) flushProgress()
         if (leavesChapter) lastSavedProgress = 0f
+        activity.viewModel.onNovelChapterShown(landing, leavesChapter)
+        if (leavesChapter || landing != null) pendingLanding = landing
         currentPage = page
         currentChapters = chapters
 
         val loadedIndex = loadedChapters.indexOfFirst { it.chapter.chapter.id == chapters.currChapter.chapter.id }
-        if (preferences.novelInfiniteScroll.get() && loadedIndex >= 0) {
+        if (preferences.novelInfiniteScroll.get() && loadedIndex >= 0 && landing == null) {
             chapterEndTransition.clear()
             if (enteredViaPrevious) {
                 pendingRestoreChapterId = null
@@ -1610,7 +1630,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
 
         val headerView = TextView(activity).apply {
-            text = chapter.chapter.name
+            text = activity.titleOrNumber(chapter.chapter)
             textSize = 18f
             setTextColor(0xFF888888.toInt())
             gravity = Gravity.CENTER
@@ -1837,7 +1857,69 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         return height
     }
 
+    // Where a followed link or Back opens the chapter; taken by onChapterTextSet once its text is laid out.
+    private var pendingLanding: NovelLanding? = null
+
+    private fun screensDown(): Float = scrollView.scrollY.toFloat() / scrollView.height.coerceAtLeast(1)
+
+    private fun followLinkAt(rawX: Float, rawY: Float, otherwise: () -> Unit): Boolean {
+        for (loaded in loadedChapters) {
+            val (view, link) = novelLinkAt(loaded.block.chunkViews, rawX, rawY) ?: continue
+            scope.launch {
+                if (activity.tsuzukiNovelLinks.follow(link.url, loaded.chapter.chapter.id)) return@launch
+                // Links to other places open only while text can't be selected.
+                if (!preferences.novelTextSelectable.get()) link.onClick(view)
+                otherwise()
+            }
+            return true
+        }
+        return false
+    }
+
+    internal val linkHost = object : NovelLinkHost {
+        override val isListening get() = isTtsActive()
+        override val shownChapterId get() = currentPage?.chapter?.chapter?.id
+
+        override fun flushProgress() = this@NovelViewer.flushProgress()
+
+        override suspend fun hasAnchor(chapterId: Long, name: String): Boolean =
+            loadedChapters.any { it.chapter.chapter.id == chapterId && name in it.block.anchors }
+
+        override suspend fun place(): NovelPlace? {
+            val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
+            val block = loaded.block
+            val y = scrollView.scrollY - block.container.top
+            val (offset, linePx) = block.placeAt(y) ?: return null
+            val fraction = y.toFloat() / block.container.height.coerceAtLeast(1)
+            return NovelPlace(loaded.chapter.chapter.id ?: return null, fraction.coerceIn(0f, 1f), offset, linePx)
+        }
+
+        override fun land(chapterId: Long, landing: NovelLanding) {
+            loadedChapters.firstOrNull { it.chapter.chapter.id == chapterId }?.let { land(it, landing) }
+        }
+    }
+
+    private fun land(loaded: LoadedChapter, landing: NovelLanding) {
+        val block = loaded.block
+        val y = landing.place?.let { place ->
+            place.offset?.let(block::lineTopOf)?.plus(place.linePx) ?: (block.container.height * place.fraction).toInt()
+        } ?: landing.anchor?.let(block.anchors::get)?.let(block::lineTopOf)
+        val wasRestoring = isRestoringScroll
+        isRestoringScroll = true
+        scrollView.scrollTo(0, if (y == null) 0 else block.container.top + y)
+        isRestoringScroll = wasRestoring
+        progressSaveJob?.cancel()
+        awaitingFirstScrollSample = false
+        lastSavedProgress = calculateCurrentChapterProgress(scrollView.scrollY)
+        activity.onNovelProgressChanged(lastSavedProgress)
+        activity.viewModel.novelLookUp.landed(screensDown())
+    }
+
     private fun restoreProgress(page: ReaderPage, enteredViaPrevious: Boolean) {
+        if (pendingLanding != null) {
+            lastSavedProgress = 0f
+            return
+        }
         val chapter = page.chapter.chapter
         val progress = novelEntryProgress(
             chapter.last_page_read,
@@ -2073,6 +2155,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                     scrollView,
                 )
             }
+        }
+
+        pendingLanding?.takeIf { loaded.chapter.chapter.id == currentPage?.chapter?.chapter?.id }?.let { landing ->
+            pendingLanding = null
+            val generation = renderGeneration
+            scrollView.doOnPreDraw { if (generation == renderGeneration) land(loaded, landing) }
         }
 
         if (pendingTtsAutoStart) {

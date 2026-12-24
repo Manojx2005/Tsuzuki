@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.core.app.NotificationCompat
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -102,7 +103,7 @@ internal class DownloadNotifier(private val context: Context) {
             } else {
                 val title = download.mangaTitle.chop(15)
                 val quotedTitle = Pattern.quote(title)
-                val chapter = download.chapterName.replaceFirst(
+                val chapter = context.chapterTitleOrNumber(download.chapterName, download.chapterNumber).replaceFirst(
                     "$quotedTitle[\\s]*[-]*[\\s]*".toRegex(RegexOption.IGNORE_CASE),
                     "",
                 )

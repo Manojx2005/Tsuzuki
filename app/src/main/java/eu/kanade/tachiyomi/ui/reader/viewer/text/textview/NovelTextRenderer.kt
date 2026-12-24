@@ -10,10 +10,11 @@ import android.widget.TextView
 import androidx.core.text.PrecomputedTextCompat
 import androidx.core.widget.TextViewCompat
 import eu.kanade.tachiyomi.data.translation.TranslationHtmlUtils
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelAnchors
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelImageSpan
 import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
-import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
 import eu.kanade.tachiyomi.tsuzuki.reader.centreOnlyPictures
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
 import eu.kanade.tachiyomi.tsuzuki.reader.removeBlankLines
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
@@ -72,18 +73,20 @@ internal class NovelTextRenderer(
                 null
             }
 
+            val anchors = NovelAnchors()
             val spannable = withContext(Dispatchers.Default) {
                 val spanned: CharSequence = if (plainTextMode) {
                     SpannableStringBuilder(processedContent)
                 } else {
-                    val cleanHtmlContent = normalizeHtmlForRendering(processedContent)
+                    val cleanHtmlContent = normalizeHtmlForRendering(processedContent, anchors)
                     Html.fromHtml(cleanHtmlContent, Html.FROM_HTML_MODE_LEGACY, imageGetter, null)
                 }
-                SpannableStringBuilder(spanned).also(::useNovelImageSpans).let {
+                SpannableStringBuilder(spanned).also(anchors::lift).also(::useNovelImageSpans).let {
                     if (rawHtmlMode || paragraphSpacing <= 0f) it else it.removeBlankLines()
                 }.also { it.centreOnlyPictures() }
             }
 
+            val anchorOffsets = anchors.offsets(spannable)
             val spacingPx = (paragraphSpacing * fontSize * density).toInt()
             val indentPx = (paragraphIndent * fontSize * density).toInt()
 
@@ -103,6 +106,7 @@ internal class NovelTextRenderer(
             if (chunks.isEmpty()) {
                 block.chunkStarts = IntArray(0)
                 block.fullText = ""
+                block.anchors = emptyMap()
                 onTextSet()
                 return@launch
             }
@@ -145,6 +149,7 @@ internal class NovelTextRenderer(
             }
             block.chunkStarts = starts
             block.fullText = fullText
+            block.anchors = anchorOffsets
             imageGetter?.startLoading()
             onTextSet()
         }
@@ -183,7 +188,7 @@ internal class NovelTextRenderer(
         return content
     }
 
-    private fun normalizeHtmlForRendering(html: String): String {
+    private fun normalizeHtmlForRendering(html: String, anchors: NovelAnchors): String {
         return try {
             val doc = org.jsoup.Jsoup.parse(html)
             doc.select("style, script").remove()
@@ -195,6 +200,7 @@ internal class NovelTextRenderer(
                     img.wrap("<p style=\"text-align:center;\"></p>")
                 }
             }
+            anchors.writeInto(doc)
             doc.body().html()
         } catch (_: Exception) {
             html

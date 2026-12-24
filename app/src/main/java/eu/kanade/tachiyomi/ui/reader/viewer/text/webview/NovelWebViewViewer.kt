@@ -31,12 +31,16 @@ import androidx.annotation.Keep
 import androidx.lifecycle.Lifecycle
 import eu.kanade.presentation.tsuzuki.dictionary.DICTIONARY_SELECTION_MENU_ID
 import eu.kanade.presentation.tsuzuki.dictionary.addDictionaryAction
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
+import eu.kanade.presentation.tsuzuki.reader.NovelLinkHost
 import eu.kanade.presentation.tsuzuki.reader.webNovelRecapScript
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelCssColor
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
@@ -462,7 +466,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
                 override fun sourceLanguage(): String? = activity.viewModel.getSource()?.lang
 
-                override fun onPlaybackStarted() = activity.discardNovelReadingSample()
+                override fun onPlaybackStarted() {
+                    activity.discardNovelReadingSample()
+                    activity.viewModel.onNovelMovedTo(screens = null)
+                }
 
                 override fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int) {
                     applyTtsHighlight(chunkIndex, paragraphIndex)
@@ -821,7 +828,16 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     // Tapped links never navigate the reader away from the chapter.
                     val url = request.url
                     val isWebLink = url.scheme == "http" || url.scheme == "https"
-                    if (isWebLink && !NovelWebViewHosts.isReserved(url.toString())) activity.openInBrowser(url)
+                    if (isWebLink) {
+                        fragmentLinkTappedAt = android.os.SystemClock.uptimeMillis()
+                        val chapterId = currentPage?.chapter?.chapter?.id
+                        scope.launch {
+                            if (!isEditingMode && activity.tsuzukiNovelLinks.follow(url.toString(), chapterId)) {
+                                return@launch
+                            }
+                            if (!NovelWebViewHosts.isReserved(url.toString())) activity.openInBrowser(url)
+                        }
+                    }
                     return true
                 }
 
@@ -867,6 +883,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     // Fresh DOM lost the --tsundoku-safe-* vars and menuVisible flag; re-apply them.
                     pushReaderChrome()
                     styler.injectFragmentLinks()
+                    // After a rotation the page is new, but the place to return to is still remembered.
+                    if (activity.viewModel.novelLookUp.isActive) {
+                        evaluateJavascriptSafe("window.__tszLinks.watching = true;")
+                    }
                     restoreScrollPosition()
                     // Nothing to restore: the position is already final.
                     if (!isRestoringScroll) resumeTtsIfPending()
@@ -1072,7 +1092,63 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         ).observe()
     }
 
+    // Where a followed link or Back opens the chapter; taken by restoreScrollPosition once its page is there.
+    private var pendingLanding: NovelLanding? = null
+
+    internal val linkHost = object : NovelLinkHost {
+        override val isListening get() = isTtsActive()
+        override val shownChapterId get() = currentPage?.chapter?.chapter?.id
+
+        override fun flushProgress() = this@NovelWebViewViewer.flushProgress()
+
+        override suspend fun place(): NovelPlace? {
+            val id = currentPage?.chapter?.chapter?.id ?: return null
+            val ratio = askLinks("ratio('$id')")?.toFloatOrNull() ?: lastSavedProgress
+            return NovelPlace(id, ratio)
+        }
+
+        override suspend fun hasAnchor(chapterId: Long, name: String): Boolean =
+            askLinks("has('$chapterId', ${quoteForJson(name)})") == "true"
+
+        override fun land(chapterId: Long, landing: NovelLanding) = this@NovelWebViewViewer.land(chapterId, landing)
+
+        private suspend fun askLinks(call: String): String? {
+            val answer = CompletableDeferred<String>()
+            evaluateJavascriptSafe("window.__tszLinks && window.__tszLinks.$call", answer::complete)
+            return withTimeoutOrNull(500L) { answer.await() }
+        }
+    }
+
+    private fun land(id: Long, landing: NovelLanding) {
+        val token = ++scrollRestoreToken
+        isRestoringScroll = true
+        // The next position the page reports is the first true one.
+        awaitingFirstScrollSample = true
+        val name = quoteForJson(landing.anchor.orEmpty())
+        evaluateJavascriptSafe(
+            "window.__tszLinks && window.__tszLinks.land('$id', $name, ${landing.place?.fraction ?: 0f}, $token)",
+        )
+        webView.postDelayed({ liftRestoreGuard(token) }, 3000)
+    }
+
+    private fun onLookUpMoved(screens: Float) {
+        if (isRestoringScroll) return
+        if (activity.viewModel.onNovelMovedTo(screens)) lastPersistedPercent = -1
+        if (!activity.viewModel.novelLookUp.isActive) {
+            evaluateJavascriptSafe("if (window.__tszLinks) window.__tszLinks.watching = false;")
+        }
+    }
+
     private fun restoreScrollPosition() {
+        pendingLanding?.let {
+            val id = currentPage?.chapter?.chapter?.id ?: return@let
+            pendingLanding = null
+            restoreFromPreviousEntry = false
+            lastSavedProgress = 0f
+            activity.onNovelProgressChanged(0f)
+            land(id, it)
+            return
+        }
         val page = currentPage ?: run {
             isRestoringScroll = false
             return
@@ -1397,17 +1473,21 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         }
 
         val enteredViaPrevious = chapters.takePreviousEntry()
+        val landing = chapters.landing.takeIf { enteredViaPrevious }
+        val leavesChapter = leavesChapter(currentPage, chapters)
         loadJob?.cancel()
         if (enteredViaPrevious) contentJob?.cancel()
         restoreFromPreviousEntry = false
 
         // The outgoing chapter's progress belongs to it alone: if the next one fails to load, leaving the reader would
         // otherwise save it there and mark that chapter read.
-        if (leavesChapter(currentPage, chapters)) {
+        if (leavesChapter) {
             flushProgress()
             lastSavedProgress = 0f
             lastPersistedPercent = -1
         }
+        activity.viewModel.onNovelChapterShown(landing, leavesChapter)
+        if (leavesChapter || landing != null) pendingLanding = landing
         currentPage = page
         currentChapters = chapters
         lastPreloadRequestedNextChapterId = null
@@ -1417,7 +1497,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         isInfiniteScrollPrepend = false
         isInfiniteScrollNavigation = false
 
-        if (loadedChapterIds.contains(chapterId) && (!enteredViaPrevious || docState == DocState.READY)) {
+        if (landing == null && loadedChapterIds.contains(chapterId) &&
+            (!enteredViaPrevious || docState == DocState.READY)
+        ) {
             if (docState == DocState.READY) chapterEndTransition.clear()
             logcat(LogPriority.DEBUG) { "NovelWebViewViewer: Chapter $chapterId already loaded, skipping" }
             val index = chapterQueue.indexOf(chapterId)
@@ -2443,6 +2525,34 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             fragmentLinkTappedAt = android.os.SystemClock.uptimeMillis()
         }
 
+        /** A link inside the chapter is about to be followed from [ratio] down the chapter (novel-links.js). */
+        @JavascriptInterface
+        fun onLookUpStarted(ratio: Float) {
+            activity.runOnUiThread {
+                val id = currentPage?.chapter?.chapter?.id ?: return@runOnUiThread
+                // While listening the voice keeps leading, so there is nothing to come back from.
+                if (isTtsActive()) return@runOnUiThread
+                if (!activity.viewModel.novelLookUp.isActive) flushProgress()
+                activity.viewModel.novelLookUp.follow(NovelPlace(id, ratio))
+            }
+        }
+
+        @JavascriptInterface
+        fun onLookUpLanded(token: Int, screens: Float) {
+            activity.runOnUiThread {
+                if (token != scrollRestoreToken) return@runOnUiThread
+                liftRestoreGuard(token)
+                activity.viewModel.novelLookUp.landed(screens)
+                // Positions reported during the jump were dropped: have the page say where it is.
+                evaluateJavascriptSafe("window.dispatchEvent(new Event('scroll'));")
+            }
+        }
+
+        @JavascriptInterface
+        fun onLookUpMoved(screens: Float) {
+            activity.runOnUiThread { this@NovelWebViewViewer.onLookUpMoved(screens) }
+        }
+
         @JavascriptInterface
         fun onPictureRetry(url: String) {
             onFragmentLinkTapped()
@@ -2509,6 +2619,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             activity.runOnUiThread {
                 if (pageCount > 0) lastKnownPagedPageCount = pageCount
                 activity.onNovelPageInfoChanged(pageIndex, pageCount)
+                if (isPagedModeActive()) this@NovelWebViewViewer.onLookUpMoved(pageIndex.toFloat())
                 // Prefetch the neighbor chapter(s) once the reader nears an edge, so a chapter-switch
                 // triggered by paging past it (always a full switch now, never an append) is fast.
                 // A single-page chapter is simultaneously at both edges, so both are checked
@@ -2586,6 +2697,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                             }
                         }
 
+                    activity.viewModel.novelLookUp.end()
                     activity.viewModel.setNovelVisibleChapter(loadedChapters.getOrNull(chapterIndex)?.chapter)
 
                     currentPage = newPage
@@ -3578,7 +3690,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     /** Name of the chapter being read aloud (not the viewport's), or null when it isn't loaded. */
     internal val playbackChapterName: String?
         get() = ttsController.ttsPlaybackChapterId?.let { id ->
-            loadedChapters.firstOrNull { it.chapter.id == id }?.chapter?.name
+            loadedChapters.firstOrNull { it.chapter.id == id }?.chapter?.let(activity::titleOrNumber)
         }
 
     fun getTtsParagraphProgress(): Pair<Int, Int> = ttsController.getParagraphProgress()

@@ -89,8 +89,10 @@ import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.tsuzuki.dictionary.ReaderDictionarySelection
 import eu.kanade.presentation.tsuzuki.dictionary.ReaderDictionarySheet
 import eu.kanade.presentation.tsuzuki.novel.novelReaderChapterLabel
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.NovelResumeRecapOverlay
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiAdjacentNavigation
+import eu.kanade.presentation.tsuzuki.reader.TsuzukiNovelLinks
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReaderChromeRequests
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReadingEstimateLabel
 import eu.kanade.presentation.tsuzuki.reader.applyTsuzukiReaderTransition
@@ -178,6 +180,10 @@ class ReaderActivity : BaseActivity() {
     val viewModel by viewModels<ReaderViewModel>()
     private val tsuzukiChromeRequests = TsuzukiReaderChromeRequests()
     private val tsuzukiAdjacentNavigation = TsuzukiAdjacentNavigation()
+    internal val tsuzukiNovelLinks = TsuzukiNovelLinks(this) {
+        stopNovelTtsForManualNav()
+        resetNovelPageInfoIfPaged()
+    }
     private var assistUrl: String? = null
     private var novelSystemInsets by mutableStateOf(Insets.NONE)
     private var novelStatusBarReservePx = 0
@@ -277,6 +283,7 @@ class ReaderActivity : BaseActivity() {
 
         binding = ReaderActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        tsuzukiNovelLinks.register()
         binding.setComposeOverlay()
 
         ContextCompat.registerReceiver(
@@ -546,14 +553,16 @@ class ReaderActivity : BaseActivity() {
                             showNumber = novelStatusBarShowChapterNumber,
                             showTitle = novelStatusBarShowChapterTitle,
                             numberPrefix = "Ch.",
-                        )
+                        ) ?: titleOrNumber(ch).takeIf { novelStatusBarShowChapterTitle }
                     }
                     val numStr = if (novelStatusBarShowChapterNumber && ch.chapter_number >= 0f) {
                         "Ch. ${formatChapterNumber(ch.chapter_number.toDouble())}"
                     } else {
                         null
                     }
-                    val nameStr = if (novelStatusBarShowChapterTitle) ch.name.ifEmpty { null } else null
+                    val nameStr = titleOrNumber(ch).takeIf {
+                        novelStatusBarShowChapterTitle && (ch.name.isNotBlank() || numStr == null)
+                    }
                     when {
                         numStr != null && nameStr != null -> "$numStr: $nameStr"
                         numStr != null -> numStr
@@ -987,7 +996,7 @@ class ReaderActivity : BaseActivity() {
                         showNumber = chapterTitleDisplay == 1 || chapterTitleDisplay == 2,
                         showTitle = chapterTitleDisplay != 1,
                         numberPrefix = if (chapterTitleDisplay == 1) "Chapter" else "Ch.",
-                    ) ?: chapter.name
+                    ) ?: titleOrNumber(chapter)
                 } else {
                     when (chapterTitleDisplay) {
                         1 -> { // Number only
@@ -996,7 +1005,7 @@ class ReaderActivity : BaseActivity() {
                                     if (it == it.toLong().toFloat()) it.toLong().toString() else it.toString()
                                 }}"
                             } else {
-                                chapter.name // Fallback to name if no valid number
+                                titleOrNumber(chapter) // Fallback to name if no valid number
                             }
                         }
                         2 -> { // Both name and number
@@ -1010,12 +1019,12 @@ class ReaderActivity : BaseActivity() {
                                         it.toString()
                                     }
                                 }
-                                "Ch. $numStr: ${chapter.name}"
+                                if (chapter.name.isBlank()) titleOrNumber(chapter) else "Ch. $numStr: ${chapter.name}"
                             } else {
-                                chapter.name // Fallback to name if no valid number
+                                titleOrNumber(chapter) // Fallback to name if no valid number
                             }
                         }
-                        else -> chapter.name // 0 = Name only (default)
+                        else -> titleOrNumber(chapter) // 0 = Name only (default)
                     }
                 }
             }
@@ -1430,7 +1439,7 @@ class ReaderActivity : BaseActivity() {
                 visible = state.menuVisible,
 
                 mangaTitle = state.manga?.title,
-                chapterTitle = state.currentChapter?.chapter?.name,
+                chapterTitle = state.currentChapter?.chapter?.let(::titleOrNumber),
                 navigateUp = ::navigateUp,
                 onClickTopAppBar = ::openMangaScreen,
                 bookmarked = state.bookmarked,
@@ -1571,7 +1580,8 @@ class ReaderActivity : BaseActivity() {
     private fun currentNovelTtsState(): NovelTtsState? {
         val readerState = viewModel.state.value
         val novelTitle = readerState.manga?.title.orEmpty().ifBlank { "TTS playback" }
-        val chapterTitle = readerState.novelVisibleChapter?.name ?: readerState.currentChapter?.chapter?.name.orEmpty()
+        val chapterTitle = (readerState.novelVisibleChapter ?: readerState.currentChapter?.chapter)
+            ?.let(::titleOrNumber).orEmpty()
         val mangaId = readerState.manga?.id ?: -1L
         val chapterId = readerState.currentChapter?.chapter?.id ?: -1L
 
@@ -1721,7 +1731,7 @@ class ReaderActivity : BaseActivity() {
             openMangaScreen()
             finish()
         } else {
-            onBackPressedDispatcher.onBackPressed()
+            tsuzukiNovelLinks.skippingLookUp(onBackPressedDispatcher::onBackPressed)
         }
     }
 
@@ -1894,8 +1904,9 @@ class ReaderActivity : BaseActivity() {
     internal fun cacheNovelEstimateWords(chapterId: Long?, content: String) =
         viewModel.cacheNovelEstimateWords(chapterId, content)
 
-    internal fun noteNovelReadingProgress(page: ReaderPage, progress: Int, listening: Boolean) =
-        viewModel.noteNovelReadingProgress(page, progress, listening)
+    internal fun noteNovelReadingProgress(page: ReaderPage, progress: Int, listening: Boolean) {
+        if (!viewModel.novelLookUp.isActive) viewModel.noteNovelReadingProgress(page, progress, listening)
+    }
 
     internal fun discardNovelReadingSample() = viewModel.discardNovelReadingSample()
 
@@ -1904,6 +1915,7 @@ class ReaderActivity : BaseActivity() {
      * Progress is stored as percentage (0-100) in last_page_read.
      */
     fun saveNovelProgress(page: ReaderPage, progressPercentage: Int, backwardJumpAllowancePercent: Int = 10) {
+        if (viewModel.novelLookUp.isActive) return
         viewModel.saveNovelProgress(page, progressPercentage, backwardJumpAllowancePercent)
     }
 
@@ -2050,7 +2062,7 @@ class ReaderActivity : BaseActivity() {
 
         val intent = uri.toShareIntent(
             context = applicationContext,
-            message = stringResource(MR.strings.share_page_info, manga.title, chapter.name, page.number),
+            message = stringResource(MR.strings.share_page_info, manga.title, titleOrNumber(chapter), page.number),
         )
         startActivity(intent)
     }

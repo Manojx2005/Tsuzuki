@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReadingEstimateLabel
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
@@ -47,7 +48,7 @@ internal fun TsuzukiDetailsResumeTile(
     TsuzukiResumeTile(
         readCount = state.chapters.count { it.chapter.read },
         total = state.chapters.size,
-        nextChapter = next?.name,
+        nextChapter = next?.let { chapterTitleOrNumber(it.name, it.chapterNumber) },
         onClick = onClick,
         modifier = modifier,
         estimates = {

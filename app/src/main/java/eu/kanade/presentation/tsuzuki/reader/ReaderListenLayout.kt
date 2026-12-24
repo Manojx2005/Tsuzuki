@@ -16,6 +16,7 @@ import eu.kanade.presentation.more.settings.PreferenceScreen
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiAdaptiveSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.presentation.tsuzuki.settings.TtsSettingsPreferences
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.tsuzuki.reader.listenDockChapterTitle
@@ -172,7 +173,7 @@ internal fun rememberTsuzukiListenPanel(
         { close ->
             val chapters = state.viewerChapters
             val chapterTitle = listOfNotNull(chapters?.currChapter, chapters?.prevChapter, chapters?.nextChapter)
-                .firstOrNull { it.chapter.id == controller.ttsPlaybackChapterId }?.chapter?.name
+                .firstOrNull { it.chapter.id == controller.ttsPlaybackChapterId }?.chapter?.let(activity::titleOrNumber)
                 ?: playbackChapterName()
             TsuzukiReaderListenPanel(
                 manga = state.manga,
@@ -201,7 +202,8 @@ internal fun rememberTsuzukiListenPanel(
                 playbackChapterId = snapshot?.playbackChapterId,
                 playbackChapterTitle = playbackChapterName(),
                 viewportChapterTitle =
-                state.novelVisibleChapter?.name ?: state.viewerChapters?.currChapter?.chapter?.name,
+                (state.novelVisibleChapter ?: state.viewerChapters?.currChapter?.chapter)
+                    ?.let(activity::titleOrNumber),
             )
             val prepare = rememberKokoroPrepareAction(
                 mangaId = state.manga?.id,

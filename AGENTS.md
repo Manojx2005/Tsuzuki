@@ -271,3 +271,11 @@ done
 - **P3.9 Ctrl + wheel zoom in the manga reader (2026-12-25):** `ui/reader/viewer/ReaderPageImageView.kt` (`zoomBy`),
   `viewer/pager/PagerViewer.kt`, `viewer/webtoon/{WebtoonViewer,WebtoonRecyclerView}.kt` (`zoomAt`). Logic in
   `tsuzuki/reader/MangaWheelZoom.kt`; the wheel without Ctrl does what it did.
+- **R1 links between chapters (2026-12-25, Tsundoku `3d4ad134b`, `26b6ca2e2`):** `ui/reader/{ReaderActivity,ReaderViewModel}.kt`,
+  `ui/reader/model/ViewerChapters.kt` (`landing`), `textview/{NovelViewer,NovelTextRenderer,ChapterTextBlock,LinkOnlyMovementMethod}.kt`,
+  `webview/{NovelWebViewViewer,NovelWebViewStyler}.kt`, `assets/novel-reader/fragment-links.js`. Logic in
+  `tsuzuki/reader/{NovelChapterLinks,NovelLookUp,NovelAnchors,NovelTextPlaces}.kt`, `presentation/tsuzuki/reader/TsuzukiNovelLinks.kt`
+  and `assets/novel-reader/novel-links.js`. **While `novelLookUp` is active no reading progress is saved.** Names of chapters
+  without a title (`presentation/tsuzuki/novel/ChapterTitleOrNumber.kt`, for showing only, never to find a download):
+  `ChapterSearchScreen.kt`, `MangaScreen.kt`, `ChapterTransition.kt`, `ChapterNumberFormatter.kt`, `DownloadNotifier.kt`,
+  `DownloadHolder.kt`, `DownloadQueueScreen.kt`, `DownloadQueueViewModel.kt`.

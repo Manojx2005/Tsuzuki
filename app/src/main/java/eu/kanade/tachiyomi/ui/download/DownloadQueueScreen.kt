@@ -78,6 +78,7 @@ import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.presentation.tsuzuki.download.TsuzukiAnimeDownloadQueue
 import eu.kanade.presentation.tsuzuki.download.TsuzukiMangaDownloadQueue
 import eu.kanade.presentation.tsuzuki.download.rememberMangaQueueStatuses
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -912,7 +913,10 @@ private fun NovelDownloadCard(
                 val currentDownload = item.currentDownload
                 if (currentDownload != null) {
                     Text(
-                        text = stringResource(TDMR.strings.novel_downloads_chapter_format, currentDownload.chapterName),
+                        // The format adds "Chapter" itself, which a name made from the number already has.
+                        text = currentDownload.chapterName.takeIf(String::isNotBlank)
+                            ?.let { stringResource(TDMR.strings.novel_downloads_chapter_format, it) }
+                            ?: chapterTitleOrNumber("", currentDownload.chapterNumber),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -957,7 +961,9 @@ private fun NovelDownloadCard(
                         onClick = {
                             context.copyToClipboard(
                                 errorLabel,
-                                eu.kanade.tachiyomi.tsuzuki.error.redactErrorText(item.fullErrorReport),
+                                eu.kanade.tachiyomi.tsuzuki.error.redactErrorText(
+                                    item.fullErrorReport(context),
+                                ),
                             )
                         },
                         modifier = Modifier.size(28.dp),
@@ -972,9 +978,9 @@ private fun NovelDownloadCard(
 
                 val collapsedLimit = 2
                 val visibleErrors = if (errorsExpanded) {
-                    item.errorDetails
+                    item.errorDetails(context)
                 } else {
-                    item.errorDetails.take(collapsedLimit)
+                    item.errorDetails(context).take(collapsedLimit)
                 }
                 visibleErrors.forEach { (chapter, reason) ->
                     val themedCopy = if (eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()) {
@@ -996,7 +1002,7 @@ private fun NovelDownloadCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val hiddenCount = item.errorDetails.size - collapsedLimit
+                val hiddenCount = item.errorDetails(context).size - collapsedLimit
                 if (hiddenCount > 0) {
                     Text(
                         text = if (errorsExpanded) {

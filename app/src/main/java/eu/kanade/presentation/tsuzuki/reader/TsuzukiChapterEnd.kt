@@ -30,6 +30,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiTokensFor
 import eu.kanade.presentation.tsuzuki.novel.novelTitleChapterNumber
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -61,9 +62,9 @@ private data class ChapterEndLabels(
 
 private fun ReaderActivity.chapterEndLabels(chapter: ReaderChapter, dot: Boolean): ChapterEndLabels {
     fun String.cased() = if (dot) uppercase() else this
-    val sourceTitle = chapter.chapter.name
+    val sourceTitle = titleOrNumber(chapter.chapter)
     val separateNumber = chapter.chapter.chapter_number.takeIf {
-        it >= 0 && novelTitleChapterNumber(sourceTitle) == null
+        it >= 0 && chapter.chapter.name.isNotBlank() && novelTitleChapterNumber(sourceTitle) == null
     }
     return ChapterEndLabels(
         end = stringResource(MR.strings.tsz_reader_chapter_end).cased(),
