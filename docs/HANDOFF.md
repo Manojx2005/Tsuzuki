@@ -158,17 +158,23 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
 | P1.5 Novel reader | `done` | `969034154` to `0707ec7cd` (8 commits) |
 | P1.5b Failed image box | `needs drawing` | Tsundoku `556e7e938`, see below |
 | P1.7 Translation | `done` | `4ffa697f8`, `5a03aabb7`, `41b2491e9`, `c7e4abf2c` |
-| P1.8 Speed check, C3, C4, C7 | `done` | branch `tsuzuki/p1.8` |
+| P1.8 Speed check, C3, C4, C7 | `done` | `a411f9148` |
 
 **Results**
-- **P1.8.** Table in `docs/PERFORMANCE.md`. On the S22 only Back from a book missed its limit (45 ms, limit 33). Now 33, no
-  room to spare: one shared tracker sign-in flow instead of one per page, and `OneLineAutoSize` instead of five layouts
-  per label. Start 299 ms, book opens in 17 ms, long lists are smooth. Downloads wait on the source, not on the app.
+- **P1.8.** Table in `docs/PERFORMANCE.md`. On the S22 only Back from a book missed its limit (about 44 ms, limit 33). Now
+  about 33.5 (27–40), still borderline, and `release-gate.sh` was not run. The fix: one shared tracker sign-in flow
+  instead of one per page, and `OneLineAutoSize` instead of five layouts per label. Start 299 ms, a book opens in 17 ms,
+  long lists are smooth. Novels download at the pace we set (1.1 s a chapter); manga at about 2 pages a second, cause not
+  determined, it looks like a rate limit.
   `scripts/perf/journeys.sh` repeats the whole measurement in about 2 minutes.
   **C3:** `case()`, `tileFill()` and `bodyStyle()` live once in `TsuzukiStyleHelpers.kt`; 9 files use them. **C4:** 6 tests for
   Home's data, 2 for the shared flow (Home layout, More and the download queue already had logic tests).
   **C7:** this file went from 932 KB to about 27 KB; everything older is in `docs/archive/HANDOFF-2026-12-24.md`.
-  2,006 unit tests pass. Seen on the S22 in Dot: Home, Library, Browse, More in Japanese and German, About and Settings.
+  2,006 unit tests pass. Seen on the S22: Library, Browse, About, Settings in Dot (Japanese); Home,
+  Browse, More in Dot (German); Home, Library, Browse, More, Settings, About in Colour (German). Not opened: the other
+  screens that use the shared helpers (book notes, library queries, what's new, duplicates, source priority, language).
+  Seen in German, not caused here: About breaks "Open-Source-Lizenzen" inside the word, and in Colour the Anime pill in
+  Browse is cut at the right (the row scrolls).
 - **P1.1/P1.2.** Shikimori's answer without `created_at` is accepted and the time is filled in. The upgrade test opens a
   filled 0.2.6 database (`app/src/test/resources/database/0.2.6.sql`). It starts to matter with the first migration
   numbered 40 or higher. Our migrations 36–39 have shipped and differ from Tsundoku's: never renumber or replace them.

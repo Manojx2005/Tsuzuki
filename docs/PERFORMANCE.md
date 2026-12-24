@@ -416,18 +416,20 @@ S22, release build as `claudeqa`, `speed-profile`, one library with 2 books and 
 | Cold start (10 runs, range) | 328 (296–359) | 300 (278–341) | 299 (283–333) ms | 500 ms |
 | Tab change (range of the five tabs) | 14–30 | 18–30 | 20–31 ms | none |
 | Open a book | 33 | 19 | 17 ms | 33 ms |
-| **Back to the Library** | 41 | 45 | **33 ms** (worst 37) | 33 ms |
+| **Back to the Library** (3 runs; larger sample below) | 41 | 45 | 33 ms | 33 ms |
 | Slow frames, chapter list (3,956 chapters) | 1 of 478 | 0 of 480 | 0 of 478 | 2 % |
 | Slow frames, extension list | 0 of 480 | 0 of 480 | see below | 2 % |
 
-**Back** is now at its limit, with no room to spare. Eight more Backs per build: 44 ms median on the merged build, 37.5
-with the first fix, 33.5 with both (27–40). A 30–40 ms frame means about three missed frames at 120 Hz, at the start of
+**Back** is better but only borderline. The larger sample, eight more Backs per build: 44 ms median on the merged build,
+37.5 with the first fix, **33.5 with both (27–40)**, so slightly over the limit. `release-gate.sh` was not run on this
+build and can fail on it. A 30–40 ms frame means about three missed frames at 120 Hz, at the start of
 a 150 ms fade.
 
 1. Every open book page watched the sign-in of 14 trackers with two settings each and stopped all of it in the first
-   frame of Back. One shared flow (`SharedWhileUsed.kt`): page teardown 14 → 6 ms, thread wake-ups 165 → 30.
+   frame of Back. One shared flow (`SharedWhileUsed.kt`): the largest teardown slice 14 → 6 ms (all of it now 7–9 ms),
+   thread wake-ups 165 → 30.
 2. `TextAutoSize.StepBased` laid out each bottom-bar and switch label five times. `OneLineAutoSize` tries the full size
-   first (nine labels, about 0.85 ms each, 0.18 ms for a plain label).
+   first. Traced on the release build, three Backs each: 53 → 17 text layouts, 8–10 → 2.5–5 ms for the nine labels.
 
 What is left is composing and measuring the Library again (about 20 ms). Going further means keeping the Library alive
 behind the book, which costs memory and risks the simple transitions; not planned.
@@ -438,6 +440,6 @@ storage. The cause of either is not known.
 
 **Downloads** (Wi-Fi, default settings): 25 novel chapters from AllNovelFull in 28 s, about 1.1 s each, which is the
 polite wait of 1–1.5 s with two at a time. Four manga chapters from Asura Scans (132 pages, 49 MB) in 73 s; about 2 pages a
-second whatever their size, which points to a limit of the source. Neither shows a delay in the app.
+second whatever their size. The cause was not determined; it looks like a rate limit, of the site or in its extension.
 
 Not measured: the tablet (not connected), anime downloads, a library with hundreds of books.
