@@ -101,6 +101,9 @@ internal class HttpPageLoader(
      * Loads a page through the queue. Handles re-enqueueing pages if they were evicted from the cache.
      */
     override suspend fun loadPage(page: ReaderPage) = withIOContext {
+        // Nothing loads once recycled, so a page put back in the queue below would stay there
+        if (isRecycled) return@withIOContext
+
         val imageUrl = page.imageUrl
 
         // Check if the image has been deleted
@@ -278,8 +281,9 @@ internal class HttpPageLoader(
             // The type of the error doesn't tell: cancelling the call fails its read with an IOException, while a
             // source's own timeout is a CancellationException
             if (!currentCoroutineContext().isActive) {
-                // Dropped, not failed: left in any other state, no later request would load it
-                page.status = Page.State.Queue
+                // Dropped, not failed: left in any other state, no later request would load it. Once recycled nothing
+                // loads it any more, so whoever still waits for it is told.
+                page.status = if (isRecycled) Page.State.Error(e) else Page.State.Queue
                 currentCoroutineContext().ensureActive()
             }
             page.status = Page.State.Error(e)

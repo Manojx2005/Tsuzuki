@@ -155,6 +155,21 @@ class HttpPageLoaderTest {
         next.cancel()
     }
 
+    @Test
+    fun `closing the chapter ends the wait for a page`() = test {
+        stall(19)
+        val viewer = launch { loader.loadPage(pages[19]) }
+        pages[19].awaitState(Page.State.DownloadImage)
+
+        loader.recycle()
+
+        pages[19].statusFlow.first { it is Page.State.Error }
+        viewer.cancel()
+        // Returns, and leaves the page alone
+        loader.loadPage(pages[19])
+        assertTrue(pages[19].status is Page.State.Error)
+    }
+
     private fun stall(index: Int) {
         stalled[index] = CompletableDeferred()
     }
