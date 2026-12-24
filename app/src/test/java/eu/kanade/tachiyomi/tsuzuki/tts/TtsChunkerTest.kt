@@ -69,6 +69,23 @@ class TtsChunkerTest {
     }
 
     @Test
+    fun `Japanese and Chinese sentences are found without spaces`() {
+        fun from(text: String, at: String) = text.substring(TtsChunker.sentenceStart(text, text.indexOf(at)))
+
+        val japanese = "雨が降った。道は長かった！　彼女は地図を見た。"
+        from(japanese, "長") shouldBe "道は長かった！　彼女は地図を見た。"
+        from(japanese, "地図") shouldBe "彼女は地図を見た。"
+        from(japanese, "降") shouldBe japanese
+        from(japanese, "。") shouldBe japanese
+        from("前の文。「もう行くの？」と彼は言った。次の文。", "言った") shouldBe "「もう行くの？」と彼は言った。次の文。"
+        from("「行こう！」「待って。」彼は笑った。", "笑") shouldBe "彼は笑った。"
+        from("他走了。她说：“好。”然后笑了。", "笑") shouldBe "然后笑了。"
+
+        val (plan, index) = TtsChunker.startingAt(phone(japanese), TtsChunker.sentenceStart(japanese, 8))
+        plan.chunks[index] shouldBe "道は長かった！　彼女は地図を見た。"
+    }
+
+    @Test
     fun `Kokoro starts with the whole sentence`() {
         val plan = neural(text)
         val (same, index) = TtsChunker.startingAt(plan, text.indexOf("The rain"))
