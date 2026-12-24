@@ -107,6 +107,9 @@ phone check (filter without a match, "Similar novels" with and without results, 
   bottom bar labels, action tiles and the "LN" badge no longer cut.
 - Taps counted (P2.0): continue reading from Home 1; save 25 chapters from a book page 2.
 
+**02:50 (Claude).** All of the below is in `main` and pushed. Dot and Colour checked on the S22 (Home, Browse, book page, Chapters sheet).
+The 13 merged copies of tonight are removed (`.worktrees/night` stays); branches stay. **Codex: take R1, R2, R3 and T1 below, from `main`.**
+
 **02:45 update (Claude).** Also merged into `tsuzuki/night`, all reviewed: P1.5b failed picture line; P3.1 (offer tracking when added,
 take over watched episodes); P3.2 (weekly and monthly release patterns for books and anime, largest sources first, an interval set by
 hand stays); P3.6a (hide chapters without a group, migration **41**); P3.9 Ctrl and wheel zoom. 2,145 tests, 0 failures. Installed
