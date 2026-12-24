@@ -1,16 +1,31 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.player
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.preview.EpisodePreviewMode
@@ -43,6 +58,7 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
         val preferences = remember { AnimePlayerPreferences(Injekt.get()) }
         var settings by remember { mutableStateOf(preferences.get()) }
         var languageKind by remember { mutableStateOf<AnimeTrackKind?>(null) }
+        var editingMpvConf by remember { mutableStateOf(false) }
         val supportsPip = LocalContext.current.supportsAnimePictureInPicture()
         val subtitleLanguages by preferences.languages(AnimeTrackKind.SUBTITLE).collectAsState()
         val audioLanguages by preferences.languages(AnimeTrackKind.AUDIO).collectAsState()
@@ -65,6 +81,18 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                 onSave = {
                     preference.set(it.joinToString(","))
                     languageKind = null
+                },
+            )
+        }
+
+        if (editingMpvConf) {
+            AnimeMpvConfDialog(
+                initial = preferences.mpvConf.get(),
+                onDismiss = { editingMpvConf = false },
+                onSave = { text ->
+                    // An emptied text is saved too: it has to clear the file the next time a player opens.
+                    preferences.mpvConf.set(text)
+                    editingMpvConf = false
                 },
             )
         }
@@ -96,11 +124,47 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                     ),
                     Preference.PreferenceItem.BasicListPreference(
                         value = settings.speed.toString(),
-                        entries = animePlaybackSpeeds.associate { it.toString() to formatAnimeSpeed(it) },
+                        // The player's stepper reaches speeds between these; the current one is always listed.
+                        entries = (animePlaybackSpeeds + settings.speed).distinct().sorted()
+                            .associate { it.toString() to formatAnimeSpeed(it) },
                         title = stringResource(R.string.tsz_anime_player_speed),
                         onValueChanged = { value ->
                             value.toFloatOrNull()?.let { speed -> update { it.copy(speed = speed) } }
                         },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.seekStep,
+                        entries = animeSeekSteps.associateWith { stringResource(R.string.tsz_anime_skip_seconds, it) },
+                        title = stringResource(R.string.tsz_anime_player_seek_step),
+                    ),
+                    Preference.PreferenceItem.SliderPreference(
+                        value = settings.introSkip / ANIME_INTRO_SKIP_STEP,
+                        title = stringResource(R.string.tsz_anime_player_intro_skip),
+                        valueString = stringResource(R.string.tsz_anime_skip_seconds, settings.introSkip),
+                        valueRange = animeIntroSkips.first / ANIME_INTRO_SKIP_STEP..
+                            animeIntroSkips.last / ANIME_INTRO_SKIP_STEP,
+                        onValueChanged = { step -> update { it.copy(introSkip = step * ANIME_INTRO_SKIP_STEP) } },
+                    ),
+                    Preference.PreferenceItem.SliderPreference(
+                        value = settings.controlsTimeout,
+                        title = stringResource(R.string.tsz_anime_player_controls_time),
+                        valueString = stringResource(R.string.tsz_anime_skip_seconds, settings.controlsTimeout),
+                        valueRange = animeControlsTimeouts,
+                        onValueChanged = { seconds -> update { it.copy(controlsTimeout = seconds) } },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.orientation,
+                        entries = AnimePlayerOrientation.entries.associateWith { orientation ->
+                            when (orientation) {
+                                AnimePlayerOrientation.LANDSCAPE ->
+                                    mokoStringResource(MR.strings.rotation_landscape)
+                                AnimePlayerOrientation.PORTRAIT -> mokoStringResource(MR.strings.rotation_portrait)
+                                AnimePlayerOrientation.VIDEO ->
+                                    stringResource(R.string.tsz_anime_player_orientation_video)
+                                AnimePlayerOrientation.FREE -> mokoStringResource(MR.strings.rotation_free)
+                            }
+                        },
+                        title = mokoStringResource(MR.strings.rotation_type),
                     ),
                     Preference.PreferenceItem.ListPreference(
                         preference = preferences.episodePreviews,
@@ -184,6 +248,10 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                         preference = preferences.subtitleStyle.bold,
                         title = stringResource(R.string.tsz_anime_player_sub_bold),
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.subtitleStyle.italic,
+                        title = stringResource(R.string.tsz_anime_player_sub_italic),
+                    ),
                     Preference.PreferenceItem.BasicListPreference(
                         value = style.color.name,
                         entries = AnimeSubtitleColor.entries.associate { it.name to stringResource(it.label) },
@@ -230,6 +298,10 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                         preference = preferences.subtitleStyle.overrideAss,
                         title = stringResource(R.string.tsz_anime_player_sub_override_ass),
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.screenshotSubtitles,
+                        title = stringResource(R.string.tsz_anime_player_screenshot_subtitles),
+                    ),
                 ),
             ),
             Preference.PreferenceGroup(
@@ -239,6 +311,31 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                         title = stringResource(R.string.tsz_anime_player_preferred_languages),
                         subtitle = languageSummary(audioLanguages, AnimeTrackKind.AUDIO, off),
                         onClick = { languageKind = AnimeTrackKind.AUDIO },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.audioChannels,
+                        entries = AnimeAudioChannels.entries.associateWith { stringResource(it.label) },
+                        title = stringResource(R.string.tsz_anime_player_audio_channels),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.pitchCorrection,
+                        title = stringResource(R.string.tsz_anime_player_pitch_correction),
+                        subtitle = stringResource(R.string.tsz_anime_player_pitch_correction_summary),
+                    ),
+                    Preference.PreferenceItem.SliderPreference(
+                        value = settings.volumeBoostCap / ANIME_VOLUME_BOOST_STEP,
+                        title = stringResource(R.string.tsz_anime_player_volume_boost),
+                        subtitle = stringResource(R.string.tsz_anime_player_volume_boost_summary),
+                        valueString = if (settings.volumeBoostCap == 0) {
+                            off
+                        } else {
+                            "+" + formatAnimePercent(settings.volumeBoostCap / 100f)
+                        },
+                        valueRange = animeVolumeBoostCaps.first / ANIME_VOLUME_BOOST_STEP..
+                            animeVolumeBoostCaps.last / ANIME_VOLUME_BOOST_STEP,
+                        onValueChanged = { step ->
+                            update { it.copy(volumeBoostCap = step * ANIME_VOLUME_BOOST_STEP) }
+                        },
                     ),
                 ),
             ),
@@ -253,9 +350,24 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                     } else {
                         null
                     },
-                    Preference.PreferenceItem.SwitchPreference(
-                        preference = preferences.hardwareDecoding,
-                        title = stringResource(R.string.tsz_anime_player_decoder_hardware),
+                    Preference.PreferenceItem.BasicListPreference(
+                        value = settings.decoder.name,
+                        entries = AnimeDecoder.entries.associate { it.name to stringResource(it.label) },
+                        title = stringResource(R.string.tsz_anime_player_decoder),
+                        onValueChanged = { value ->
+                            AnimeDecoder.entries.firstOrNull { it.name == value }
+                                ?.let { decoder -> update { it.withDecoder(decoder) } }
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.aspect,
+                        entries = AnimeVideoAspect.entries.associateWith { stringResource(it.label) },
+                        title = stringResource(R.string.tsz_anime_player_aspect),
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.debanding,
+                        entries = AnimeDebanding.entries.associateWith { stringResource(it.label) },
+                        title = stringResource(R.string.tsz_anime_player_debanding),
                     ),
                 ),
             ),
@@ -274,6 +386,31 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                         preference = preferences.volumeGesture,
                         title = stringResource(R.string.tsz_anime_player_volume),
                     ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.swapLevelSides,
+                        title = stringResource(R.string.tsz_anime_player_swap_sides),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.rememberBrightness,
+                        title = stringResource(R.string.tsz_anime_player_remember_brightness),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.rememberVolume,
+                        title = stringResource(R.string.tsz_anime_player_remember_volume),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.holdSpeedGesture,
+                        title = stringResource(R.string.tsz_anime_player_hold_speed),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.centreTapGesture,
+                        title = stringResource(R.string.tsz_anime_player_centre_tap),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.swipeSeekGesture,
+                        title = stringResource(R.string.tsz_anime_player_swipe_seek),
+                        subtitle = stringResource(R.string.tsz_anime_player_swipe_seek_summary),
+                    ),
                 ),
             ),
             Preference.PreferenceGroup(
@@ -287,10 +424,66 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
                         title = stringResource(R.string.tsz_anime_mark_duplicates_seen),
                         subtitle = stringResource(R.string.tsz_anime_mark_duplicates_seen_summary),
                     ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = preferences.watchedPercent,
+                        entries = animeWatchedPercents.associateWith { formatAnimePercent(it / 100f) },
+                        title = stringResource(R.string.tsz_anime_player_watched_at),
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        preference = preferences.keepWatchedPosition,
+                        title = stringResource(R.string.tsz_anime_player_keep_position),
+                        subtitle = stringResource(R.string.tsz_anime_player_keep_position_summary),
+                    ),
+                ),
+            ),
+            Preference.PreferenceGroup(
+                title = mokoStringResource(MR.strings.pref_category_advanced),
+                preferenceItems = listOf(
+                    Preference.PreferenceItem.TextPreference(
+                        title = stringResource(R.string.tsz_anime_player_mpv_conf),
+                        onClick = { editingMpvConf = true },
+                    ),
                 ),
             ),
         )
     }
+}
+
+/** The viewer's mpv.conf lines, one option a line. */
+@Composable
+private fun AnimeMpvConfDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tsuzukiMenuLabel(stringResource(R.string.tsz_anime_player_mpv_conf))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    tsuzukiMenuLabel(stringResource(R.string.tsz_anime_player_mpv_conf_warning)),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                    ),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(text) }) {
+                Text(tsuzukiMenuLabel(mokoStringResource(MR.strings.action_save)))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tsuzukiMenuLabel(mokoStringResource(MR.strings.action_cancel)))
+            }
+        },
+    )
 }
 
 /** "English, Japanese" for a stored language order; null (no subtitle line) when none is set. */

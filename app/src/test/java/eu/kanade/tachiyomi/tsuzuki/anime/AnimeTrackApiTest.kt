@@ -227,6 +227,63 @@ class AnimeTrackApiTest {
         assertNull(nextAnimeTrackProgress(existing.copy(lastEpisodeSeen = 15.0), 25.0))
     }
 
+    @Test
+    fun privateEntriesAreMarkedOnlyWhenAsked() = runBlocking {
+        val aniList = AniListAnimeApi(
+            respondingTo {
+                val variables = it.jsonBody().getValue("variables").jsonObject
+                assertEquals(setOf("id", "private"), variables.keys)
+                assertEquals("true", variables.getValue("private").jsonPrimitive.content)
+                """
+                    {"data":{"SaveMediaListEntry":{"id":3,"status":"CURRENT","progress":6,"score":0,"private":true,
+                        "media":{"id":31,"title":{"romaji":"Title"},"episodes":12}}}}
+                """.trimIndent()
+            },
+            json,
+        )
+        assertTrue(aniList.update(track(2L, 31), AnimeTrackEdit(isPrivate = true)).isPrivate)
+
+        val kitsu = kitsu(
+            respondingTo {
+                val attributes = it.jsonBody().getValue("data").jsonObject.getValue("attributes").jsonObject
+                assertEquals(setOf("private"), attributes.keys)
+                assertEquals("false", attributes.getValue("private").jsonPrimitive.content)
+                """{"data":{"id":"9","attributes":{"status":"current","private":false}}}"""
+            },
+        )
+        val hidden = track(3L, 31).copy(libraryId = 9, isPrivate = true)
+        assertFalse(kitsu.update(hidden, AnimeTrackEdit(isPrivate = false)).isPrivate)
+    }
+
+    @Test
+    fun deletingRemovesTheListEntryAndNotTheAnime() = runBlocking {
+        AniListAnimeApi(
+            respondingTo {
+                val request = it.jsonBody()
+                assertTrue("DeleteMediaListEntry" in request.getValue("query").jsonPrimitive.content)
+                val variables = request.getValue("variables").jsonObject
+                assertEquals("9", variables.getValue("id").jsonPrimitive.content)
+                """{"data":{"DeleteMediaListEntry":{"deleted":true}}}"""
+            },
+            json,
+        ).delete(track(2L, 31).copy(libraryId = 9))
+        MyAnimeListAnimeApi(
+            respondingTo {
+                assertEquals("DELETE", it.method)
+                assertEquals("/v2/anime/15/my_list_status", it.url.encodedPath)
+                "[]"
+            },
+            json,
+        ).delete(track(1L, 15))
+        kitsu(
+            respondingTo {
+                assertEquals("DELETE", it.method)
+                assertEquals("/api/edge/library-entries/9", it.url.encodedPath)
+                ""
+            },
+        ).delete(track(3L, 31).copy(libraryId = 9))
+    }
+
     private fun Request.jsonBody() = json.parseToJsonElement(
         Buffer().also { checkNotNull(body).writeTo(it) }.readUtf8(),
     ).jsonObject

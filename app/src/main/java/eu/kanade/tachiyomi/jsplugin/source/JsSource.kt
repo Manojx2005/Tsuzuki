@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.jsplugin.source
 
 import android.content.Context
 import androidx.preference.PreferenceScreen
+import eu.kanade.tachiyomi.jsplugin.library.JSLibraryProvider
+import eu.kanade.tachiyomi.jsplugin.library.JsWebViewFetcher
 import eu.kanade.tachiyomi.jsplugin.model.InstalledJsPlugin
 import eu.kanade.tachiyomi.jsplugin.model.JsPlugin
 import eu.kanade.tachiyomi.jsplugin.resolveJsPluginSite
@@ -16,16 +18,23 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.normalizeHtmlDescription
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -66,7 +75,12 @@ class JsSource(
     @Volatile private var cachedInstance: eu.kanade.tachiyomi.jsplugin.runtime.PluginInstance? = null
     private val instanceLock = Any()
     private val instanceMutex = kotlinx.coroutines.sync.Mutex()
-    private var lastUsed = System.currentTimeMillis()
+
+    @Volatile private var lastUsed = System.currentTimeMillis()
+
+    // Calls overlap (reading while downloading). The runtime and its parsed-page handles belong to all of them, so
+    // only the last one may expire or clear them.
+    private val activeCalls = java.util.concurrent.atomic.AtomicInteger()
 
     // Chapter list may aggregate parseNovel + N parsePage calls; re-deriving it would refetch every page.
     private val chaptersCache = java.util.concurrent.ConcurrentHashMap<String, Pair<List<SChapter>, Long>>()
@@ -75,14 +89,12 @@ class JsSource(
     private val cacheTimeout = 60_000L
 
     // getMangaDetails and getChapterList both map to one plugin.parseNovel; parseChapter serves
-    // reader, translation and download paths. Mutex makes concurrent callers share one fetch.
+    // reader, translation and download paths. A lock per path makes concurrent callers share one
+    // fetch without making different books or chapters wait for each other.
     private val parseNovelCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
-    private val parseNovelMutex = kotlinx.coroutines.sync.Mutex()
+    private val parseNovelLocks = Array(PATH_LOCKS) { kotlinx.coroutines.sync.Mutex() }
     private val chapterTextCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
-    private val chapterTextMutex = kotlinx.coroutines.sync.Mutex()
-
-    // inferHasNextPage probe result, reused when the user pages forward.
-    private val browseProbeCache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+    private val chapterTextLocks = Array(PATH_LOCKS) { kotlinx.coroutines.sync.Mutex() }
 
     // Raw JSON of plugin.filters / plugin.pluginSettings. Static per plugin version; caching it
     // limits the runBlocking JS execution in getFilterList/setupPreferenceScreen to the first call.
@@ -92,7 +104,22 @@ class JsSource(
 
     companion object {
         private const val INSTANCE_TIMEOUT_MS = 60_000L // 1 minute timeout
-        private const val BROWSE_PROBE_TTL_MS = 60_000L
+        private const val MAX_CALL_WITH_WEBVIEW_MS = 120_000L
+        private const val METADATA_READ_TIMEOUT_MS = 5_000L
+        private val metadataScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private const val PATH_LOCKS = 16
+
+        private fun Array<kotlinx.coroutines.sync.Mutex>.forPath(path: String) =
+            this[Math.floorMod(path.hashCode(), size)]
+
+        /** One more try for a request that failed; cancellation is never retried. */
+        internal suspend fun <T> retryOnce(block: suspend () -> T): T = try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            block()
+        }
 
         // Sentinel handed to plugin.resolveUrl to discover its base/prefix join shape.
         private const val PATH_PROBE_TOKEN = "__tsundoku_path_probe__"
@@ -195,7 +222,7 @@ class JsSource(
                 val current = cachedInstance
                 when {
                     current == null -> null
-                    (now - lastUsed) < INSTANCE_TIMEOUT_MS -> {
+                    (now - lastUsed) < INSTANCE_TIMEOUT_MS || activeCalls.get() > 1 -> {
                         lastUsed = now
                         current
                     }
@@ -226,6 +253,18 @@ class JsSource(
                     }
                     """.trimIndent(),
                 )
+            }
+
+            // A main-thread cache miss would deadlock against fetchViaWebview, which needs the main thread.
+            if (filtersJsonCache == null) {
+                filtersJsonCache = runCatching {
+                    newInstance.execute("JSON.stringify(plugin.filters || {})") as? String
+                }.getOrNull()
+            }
+            if (pluginSettingsJsonCache == null) {
+                pluginSettingsJsonCache = runCatching {
+                    newInstance.execute("JSON.stringify(plugin.pluginSettings || {})") as? String
+                }.getOrNull()
             }
 
             synchronized(instanceLock) {
@@ -298,6 +337,16 @@ class JsSource(
     }
 
     private suspend fun executePluginMethodAttempt(methodCall: String): String {
+        activeCalls.incrementAndGet()
+        try {
+            return runPluginMethod(methodCall)
+        } finally {
+            activeCalls.decrementAndGet()
+            lastUsed = System.currentTimeMillis()
+        }
+    }
+
+    private suspend fun runPluginMethod(methodCall: String): String {
         val instance = try {
             getOrCreateInstance()
         } catch (e: Exception) {
@@ -355,35 +404,39 @@ class JsSource(
             // QuickJS asyncFunction needs actual time to execute Kotlin coroutines
             var attempts = 0
             val maxAttempts = 600 // 30 seconds max (600 * 50ms)
-            while (attempts < maxAttempts) {
+            val hardDeadline = System.currentTimeMillis() + MAX_CALL_WITH_WEBVIEW_MS
+            while (attempts < maxAttempts && System.currentTimeMillis() < hardDeadline) {
                 val done = instance.execute("globalThis.__tsundoku_done_$token") as? Boolean ?: false
                 if (done) break
-                attempts++
+                if (JsWebViewFetcher.inFlight.get() == 0) attempts++
                 // Give async functions time to execute their Kotlin coroutines
                 kotlinx.coroutines.delay(50)
                 // Also process JS microtasks
                 instance.execute("null")
             }
 
-            if (attempts >= maxAttempts) {
-                logcat(LogPriority.WARN) { "JsSource[$pluginId]: Execution timed out after ${maxAttempts * 50}ms" }
-            }
+            val finished = instance.execute("globalThis.__tsundoku_done_$token") as? Boolean ?: false
 
             // Read results FIRST before cleanup
             val error = instance.execute("globalThis.__tsundoku_error_$token") as? String
             val jsonResult = instance.execute("globalThis.__tsundoku_result_$token") as? String
 
             // Cleanup global variables AFTER reading
+            val lastCall = activeCalls.get() == 1
             instance.execute(
                 """
                 delete globalThis.__tsundoku_result_$token;
                 delete globalThis.__tsundoku_error_$token;
                 delete globalThis.__tsundoku_done_$token;
-                if (globalThis.__clearCheerioCache) {
+                if ($lastCall && globalThis.__clearCheerioCache) {
                     globalThis.__clearCheerioCache();
                 }
                 """.trimIndent(),
             )
+
+            if (!finished) {
+                throw java.util.concurrent.TimeoutException("Plugin call timed out after ${maxAttempts * 50}ms")
+            }
 
             // Check for errors - "null" string from error means no error, not "Plugin error: null"
             if (!error.isNullOrEmpty() && error != "null") {
@@ -406,54 +459,33 @@ class JsSource(
         }
     }
 
-    /**
-     * Execute a browse method call, consuming a matching inferHasNextPage probe result if one
-     * is pending so paging forward doesn't refetch the page the probe already pulled.
-     */
-    private suspend fun executeBrowseMethod(methodCall: String): String {
-        browseProbeCache.remove(methodCall)?.let { (cached, ts) ->
-            if (System.currentTimeMillis() - ts < BROWSE_PROBE_TTL_MS) {
-                return cached
-            }
-        }
-        return executePluginMethod(methodCall)
-    }
-
     // CatalogueSource implementation
 
     override suspend fun getPopularManga(page: Int): MangasPage = withContext(Dispatchers.IO) {
         try {
             val currentResult =
-                executeBrowseMethod("plugin.popularNovels($page, { showLatestNovels: false, filters: plugin.filters })")
+                executePluginMethod("plugin.popularNovels($page, { showLatestNovels: false, filters: plugin.filters })")
             val parsed = parseMangasPage(currentResult, page)
-            inferHasNextPage(
-                currentPage = page,
-                current = parsed,
-                methodCallForPage = { probePage ->
-                    "plugin.popularNovels($probePage, { showLatestNovels: false, filters: plugin.filters })"
-                },
-            )
+            keepPagingOpen(parsed)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error in getPopularManga for ${plugin.name}" }
-            MangasPage(emptyList(), false)
+            throw JsSourceListingException(plugin.name, e)
         }
     }
 
     override suspend fun getLatestUpdates(page: Int): MangasPage = withContext(Dispatchers.IO) {
         try {
             val currentResult =
-                executeBrowseMethod("plugin.popularNovels($page, { showLatestNovels: true, filters: plugin.filters })")
+                executePluginMethod("plugin.popularNovels($page, { showLatestNovels: true, filters: plugin.filters })")
             val parsed = parseMangasPage(currentResult, page)
-            inferHasNextPage(
-                currentPage = page,
-                current = parsed,
-                methodCallForPage = { probePage ->
-                    "plugin.popularNovels($probePage, { showLatestNovels: true, filters: plugin.filters })"
-                },
-            )
+            keepPagingOpen(parsed)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error in getLatestUpdates for ${plugin.name}" }
-            MangasPage(emptyList(), false)
+            throw JsSourceListingException(plugin.name, e)
         }
     }
 
@@ -471,6 +503,7 @@ class JsSource(
                     is JsTriStateGroup -> filter.includedValues().isNotEmpty() || filter.excludedValues().isNotEmpty()
                     is JsSwitchFilter -> filter.state
                     is JsTextFilter -> filter.state.isNotBlank()
+                    is JsMultiTextFilter -> filter.isEdited()
                     is Filter.CheckBox -> filter.state
                     is Filter.Text -> filter.state.isNotBlank()
                     else -> false
@@ -479,44 +512,30 @@ class JsSource(
 
             if (query.isNotBlank()) {
                 // Use searchNovels for text search
-                val currentResult = executeBrowseMethod("plugin.searchNovels('$escapedQuery', $page)")
+                val currentResult = executePluginMethod("plugin.searchNovels('$escapedQuery', $page)")
                 val parsed = parseMangasPage(currentResult, page)
-                inferHasNextPage(
-                    currentPage = page,
-                    current = parsed,
-                    methodCallForPage = { probePage -> "plugin.searchNovels('$escapedQuery', $probePage)" },
-                )
+                keepPagingOpen(parsed)
             } else if (hasActiveFilters) {
                 // Use popularNovels with user-modified filters
-                val filtersJs = convertFiltersToJs(filters)
+                val filtersJs = "Object.assign({}, plugin.filters, ${convertFiltersToJs(filters)})"
                 val currentResult =
-                    executeBrowseMethod("plugin.popularNovels($page, { showLatestNovels: false, filters: $filtersJs })")
+                    executePluginMethod("plugin.popularNovels($page, { showLatestNovels: false, filters: $filtersJs })")
                 val parsed = parseMangasPage(currentResult, page)
-                inferHasNextPage(
-                    currentPage = page,
-                    current = parsed,
-                    methodCallForPage = { probePage ->
-                        "plugin.popularNovels($probePage, { showLatestNovels: false, filters: $filtersJs })"
-                    },
-                )
+                keepPagingOpen(parsed)
             } else {
                 // Default to popular with plugin's original filters
                 val currentResult =
-                    executeBrowseMethod(
+                    executePluginMethod(
                         "plugin.popularNovels($page, { showLatestNovels: false, filters: plugin.filters })",
                     )
                 val parsed = parseMangasPage(currentResult, page)
-                inferHasNextPage(
-                    currentPage = page,
-                    current = parsed,
-                    methodCallForPage = { probePage ->
-                        "plugin.popularNovels($probePage, { showLatestNovels: false, filters: plugin.filters })"
-                    },
-                )
+                keepPagingOpen(parsed)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error in getSearchManga for ${plugin.name}" }
-            MangasPage(emptyList(), false)
+            throw JsSourceListingException(plugin.name, e)
         }
     }
 
@@ -574,6 +593,14 @@ class JsSource(
                         ),
                     )
                 }
+                is JsMultiTextFilter -> {
+                    filterEntries[filter.key] = JsonObject(
+                        mapOf(
+                            "type" to JsonPrimitive("MultiText"),
+                            "value" to JsonArray(filter.values().map { JsonPrimitive(it) }),
+                        ),
+                    )
+                }
                 is JsTextFilter -> {
                     filterEntries[filter.key] = JsonObject(
                         mapOf(
@@ -604,9 +631,11 @@ class JsSource(
         try {
             // parseNovelCached dedupes the fetch with getChapterList; parsing the raw JSON is cheap.
             parseNovelDetails(parseNovelCached(manga.url), manga)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error in getMangaDetails for ${plugin.name}" }
-            manga
+            throw e
         }
     }
 
@@ -643,15 +672,10 @@ class JsSource(
                 }
                 if (hasParsePage && startPage <= maxPages) {
                     for (page in startPage..maxPages) {
-                        try {
-                            val pageResult = executePluginMethod("plugin.parsePage('$path', $page)")
-                            val pageChapters = parsePageChapters(pageResult)
-                            chapters.addAll(pageChapters)
-                        } catch (e: Exception) {
-                            logcat(LogPriority.ERROR, e) {
-                                "JsSource[$pluginId]: Error fetching page $page of $maxPages"
-                            }
-                        }
+                        // A skipped page would drop its chapters from the library on sync, so a page that fails
+                        // twice fails the whole list.
+                        val pageResult = retryOnce { executePluginMethod("plugin.parsePage('$path', $page)") }
+                        chapters.addAll(parsePageChapters(pageResult))
                     }
                 }
             }
@@ -696,8 +720,8 @@ class JsSource(
             // Synchronous interface, so the first call must runBlocking into JS. Cache the raw
             // JSON but re-parse per call; Filter instances are stateful.
             val result = filtersJsonCache
-                ?: runBlocking { executePluginMethod("plugin.filters || {}") }
-                    .also { filtersJsonCache = it }
+                ?: readMetadataBlocking("plugin.filters || {}") { filtersJsonCache = it }
+                ?: return FilterList()
             parseFiltersFromJson(result)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error getting filters for ${plugin.name}" }
@@ -705,12 +729,30 @@ class JsSource(
         }
     }
 
+    suspend fun preparePreferences() {
+        if (pluginSettingsJsonCache != null) return
+        pluginSettingsJsonCache = runCatching {
+            executePluginMethod("JSON.stringify(plugin.pluginSettings || {})")
+        }.getOrNull()
+    }
+
+    // Bounded on the main thread so it is never stuck behind a plugin call that needs it. A late
+    // result still fills the cache for the next call.
+    private fun readMetadataBlocking(call: String, store: (String) -> Unit): String? = runBlocking {
+        val read = metadataScope.async { executePluginMethod(call).also(store) }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            withTimeoutOrNull(METADATA_READ_TIMEOUT_MS) { read.await() }
+        } else {
+            read.await()
+        }
+    }
+
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         // Read plugin's pluginSettings and create preferences backed by persistent storage
         try {
             val result = pluginSettingsJsonCache
-                ?: runBlocking { executePluginMethod("JSON.stringify(plugin.pluginSettings || {})") }
-                    .also { pluginSettingsJsonCache = it }
+                ?: readMetadataBlocking("JSON.stringify(plugin.pluginSettings || {})") { pluginSettingsJsonCache = it }
+                ?: return
             val settingsJson = decodeJsonStringIfQuoted(result)
             if (settingsJson.isBlank() || settingsJson == "{}" || settingsJson == "null") return
 
@@ -719,16 +761,24 @@ class JsSource(
                 "jsplugin_storage_$pluginId",
                 android.content.Context.MODE_PRIVATE,
             )
+            JSLibraryProvider.migrateStorageToJson(prefs)
 
             settings.forEach { (key, value) ->
                 val settingObj = value as? JsonObject ?: return@forEach
                 val label = settingObj["label"]?.jsonPrimitive?.content ?: key
                 val type = settingObj["type"]?.jsonPrimitive?.content ?: "Text"
 
+                val stored = prefs.getString(key, null)?.let { raw ->
+                    runCatching { json.parseToJsonElement(raw) }.getOrElse { JsonPrimitive(raw) }
+                }
+                val default = settingObj["value"]
+                fun save(value: JsonElement) {
+                    prefs.edit().putString(key, value.toString()).apply()
+                }
+
                 when (type) {
                     "Switch" -> {
-                        val storedValue = prefs.getString(key, "")?.toBooleanStrictOrNull() ?: false
-                        logcat(LogPriority.DEBUG) { "[$pluginId] Switch pref '$key' loaded: $storedValue" }
+                        val storedValue = ((stored ?: default) as? JsonPrimitive)?.booleanOrNull ?: false
                         val pref = androidx.preference.SwitchPreferenceCompat(screen.context).apply {
                             // Set isPersistent=false BEFORE key to prevent framework auto-load
                             this.isPersistent = false
@@ -736,9 +786,7 @@ class JsSource(
                             this.title = label
                             this.setDefaultValue(storedValue)
                             setOnPreferenceChangeListener { _, newValue ->
-                                val boolVal = newValue as? Boolean ?: false
-                                prefs.edit().putString(key, boolVal.toString()).apply()
-                                logcat(LogPriority.DEBUG) { "[$pluginId] Switch pref '$key' changed: $boolVal" }
+                                save(JsonPrimitive(newValue as? Boolean ?: false))
                                 true
                             }
                         }
@@ -747,8 +795,8 @@ class JsSource(
                         pref.isChecked = storedValue
                     }
                     "Text" -> {
-                        val defaultValue = settingObj["value"]?.jsonPrimitive?.content ?: ""
-                        val storedText = prefs.getString(key, defaultValue) ?: defaultValue
+                        val defaultValue = (default as? JsonPrimitive)?.contentOrNull.orEmpty()
+                        val storedText = (stored as? JsonPrimitive)?.contentOrNull ?: defaultValue
                         val pref = androidx.preference.EditTextPreference(screen.context).apply {
                             // Set isPersistent=false BEFORE key to prevent framework auto-load
                             this.isPersistent = false
@@ -757,7 +805,7 @@ class JsSource(
                             this.setDefaultValue(defaultValue)
                             setOnPreferenceChangeListener { p, newValue ->
                                 val strVal = newValue.toString()
-                                prefs.edit().putString(key, strVal).apply()
+                                save(JsonPrimitive(strVal))
                                 (p as? androidx.preference.EditTextPreference)?.summary = strVal
                                 true
                             }
@@ -767,12 +815,60 @@ class JsSource(
                         pref.text = storedText
                         pref.summary = storedText
                     }
+                    "Select" -> {
+                        val options = settingOptions(settingObj)
+                        val selected = (stored as? JsonPrimitive)?.contentOrNull
+                            ?: (default as? JsonPrimitive)?.contentOrNull
+                        val pref = androidx.preference.ListPreference(screen.context).apply {
+                            this.isPersistent = false
+                            this.key = key
+                            this.title = label
+                            entries = options.map { it.first }.toTypedArray()
+                            entryValues = options.map { it.second }.toTypedArray()
+                            summary = "%s"
+                            setDefaultValue(selected)
+                            setOnPreferenceChangeListener { _, newValue ->
+                                save(JsonPrimitive(newValue.toString()))
+                                true
+                            }
+                        }
+                        screen.addPreference(pref)
+                        if (selected != null) pref.value = selected
+                    }
+                    "CheckboxGroup" -> {
+                        val options = settingOptions(settingObj)
+                        val selected = ((stored ?: default) as? JsonArray)
+                            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                            .orEmpty()
+                        val pref = androidx.preference.MultiSelectListPreference(screen.context).apply {
+                            this.isPersistent = false
+                            this.key = key
+                            this.title = label
+                            entries = options.map { it.first }.toTypedArray()
+                            entryValues = options.map { it.second }.toTypedArray()
+                            setDefaultValue(selected.toSet())
+                            setOnPreferenceChangeListener { _, newValue ->
+                                val values = (newValue as? Set<*>).orEmpty().map { JsonPrimitive(it.toString()) }
+                                save(JsonArray(values))
+                                true
+                            }
+                        }
+                        screen.addPreference(pref)
+                        pref.values = selected.toSet()
+                    }
                 }
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error setting up preference screen for ${plugin.name}" }
         }
     }
+
+    private fun settingOptions(settingObj: JsonObject): List<Pair<String, String>> =
+        (settingObj["options"] as? JsonArray).orEmpty().mapNotNull { option ->
+            val obj = option as? JsonObject ?: return@mapNotNull null
+            val value = (obj["value"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+            ((obj["label"] as? JsonPrimitive)?.contentOrNull ?: value) to value
+        }
 
     private fun anyToJsonElement(any: Any?): JsonElement {
         return when (any) {
@@ -859,7 +955,7 @@ class JsSource(
     /** plugin.parseNovel with raw-result caching and in-flight dedup. */
     private suspend fun parseNovelCached(mangaUrl: String): String {
         val path = escapeJsString(resolvePluginPath(mangaUrl))
-        return parseNovelMutex.withLock {
+        return parseNovelLocks.forPath(path).withLock {
             val now = System.currentTimeMillis()
             parseNovelCache[path]?.takeIf { (now - it.second) < cacheTimeout }?.let { return@withLock it.first }
             val result = executePluginMethod("plugin.parseNovel('$path')")
@@ -872,7 +968,7 @@ class JsSource(
     /** plugin.parseChapter with raw-result caching and in-flight dedup. */
     private suspend fun parseChapterCached(chapterUrl: String): String {
         val path = escapeJsString(resolvePluginPath(chapterUrl))
-        return chapterTextMutex.withLock {
+        return chapterTextLocks.forPath(path).withLock {
             val now = System.currentTimeMillis()
             chapterTextCache[path]?.takeIf { (now - it.second) < cacheTimeout }?.let { return@withLock it.first }
             val result = executePluginMethod("plugin.parseChapter('$path')")
@@ -952,38 +1048,16 @@ class JsSource(
             return MangasPage(mangas, hasNext)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to parse mangas: $jsonResult" }
-            return MangasPage(emptyList(), false)
+            throw e
         }
     }
 
-    private suspend fun inferHasNextPage(
-        currentPage: Int,
-        current: MangasPage,
-        methodCallForPage: (Int) -> String,
-    ): MangasPage {
-        if (current.hasNextPage || current.mangas.isEmpty()) {
-            return current
-        }
-
-        val probePage = currentPage + 1
-        return try {
-            val probeCall = methodCallForPage(probePage)
-            val nextResult = executePluginMethod(probeCall)
-            // Save so paging to probePage serves this result instead of refetching it.
-            // Evict oldest under lock so a concurrent probe's fresh entry isn't wiped.
-            synchronized(browseProbeCache) {
-                while (browseProbeCache.size > 4) {
-                    val oldest = browseProbeCache.minByOrNull { it.value.second }?.key ?: break
-                    browseProbeCache.remove(oldest)
-                }
-                browseProbeCache[probeCall] = nextResult to System.currentTimeMillis()
-            }
-            val nextParsed = parseMangasPage(nextResult, probePage)
-            MangasPage(current.mangas, nextParsed.mangas.isNotEmpty())
-        } catch (_: Exception) {
-            current
-        }
-    }
+    /**
+     * Plugins do not say whether another page exists. Offer one whenever this page had results: an empty next page ends
+     * the list quietly (BaseSourcePagingSource), and nothing extra is fetched before the first results show.
+     */
+    private fun keepPagingOpen(current: MangasPage): MangasPage =
+        if (current.mangas.isEmpty()) current else MangasPage(current.mangas, true)
 
     private fun parseNovelDetails(jsonResult: String, existing: SManga): SManga {
         if (jsonResult == "null" || jsonResult.isBlank()) {
@@ -1024,16 +1098,17 @@ class JsSource(
                 status = when (obj["status"]?.jsonPrimitive?.content) {
                     "Ongoing" -> SManga.ONGOING
                     "Completed" -> SManga.COMPLETED
-                    "On Hiatus", "OnHiatus" -> SManga.ON_HIATUS
+                    "On Hiatus", "OnHiatus", "Inactive" -> SManga.ON_HIATUS
                     "Cancelled" -> SManga.CANCELLED
                     "Licensed" -> SManga.LICENSED
+                    "Publishing Finished" -> SManga.PUBLISHING_FINISHED
                     else -> SManga.UNKNOWN
                 }
                 initialized = true
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to parse novel details: $jsonResult" }
-            return existing
+            throw e
         }
     }
 
@@ -1282,6 +1357,45 @@ class JsSource(
         }
     }
 
+    class JsMultiTextFilter(
+        name: String,
+        val key: String,
+        private val defaultValues: List<String> = emptyList(),
+    ) : Filter.Text(name) {
+        // Entries are comma separated, a comma inside an entry is written as \,
+        private val defaultState = defaultValues.joinToString(", ") {
+            it.replace("\\", "\\\\").replace(",", "\\,")
+        }
+
+        init {
+            state = defaultState
+        }
+
+        fun isEdited(): Boolean = state != defaultState
+
+        fun values(): List<String> = if (isEdited()) splitEntries(state) else defaultValues
+
+        private fun splitEntries(text: String): List<String> {
+            val entries = mutableListOf<String>()
+            val current = StringBuilder()
+            var i = 0
+            while (i < text.length) {
+                val c = text[i]
+                when {
+                    c == '\\' && i + 1 < text.length -> current.append(text[++i])
+                    c == ',' -> {
+                        entries += current.toString()
+                        current.clear()
+                    }
+                    else -> current.append(c)
+                }
+                i++
+            }
+            entries += current.toString()
+            return entries.map { it.trim() }.filter { it.isNotEmpty() }
+        }
+    }
+
     /** Switch filter that stores the original JSON key */
     class JsSwitchFilter(
         name: String,
@@ -1297,6 +1411,13 @@ class JsSource(
             "Text" -> {
                 val defaultValue = filterObj["value"]?.jsonPrimitive?.content ?: ""
                 filters.add(JsTextFilter(label, key, defaultValue))
+            }
+
+            "MultiText" -> {
+                val defaultValues = (filterObj["value"] as? JsonArray)
+                    ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    .orEmpty()
+                filters.add(JsMultiTextFilter(label, key, defaultValues))
             }
 
             "Picker" -> {
@@ -1434,3 +1555,6 @@ class JsSource(
         return normalizePluginContent(raw)
     }
 }
+
+class JsSourceListingException(pluginName: String, cause: Exception) :
+    Exception("Could not load the listing from $pluginName", cause)

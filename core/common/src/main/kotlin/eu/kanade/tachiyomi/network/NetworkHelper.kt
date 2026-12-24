@@ -29,6 +29,11 @@ class NetworkHelper(
             .connectTimeout(30.seconds)
             .readTimeout(30.seconds)
             .callTimeout(2.minutes)
+            .apply {
+                if (preferences.pingInterval.get()) {
+                    pingInterval(PING_INTERVAL)
+                }
+            }
             .cache(
                 Cache(
                     directory = File(context.cacheDir, "network_cache"),
@@ -82,3 +87,5 @@ class NetworkHelper(
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent.get().trim()
 }
+
+private val PING_INTERVAL = 10.seconds

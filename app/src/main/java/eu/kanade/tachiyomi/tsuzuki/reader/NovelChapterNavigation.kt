@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.reader
 
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 
 internal fun adjacentNovelChapter(
@@ -61,3 +62,9 @@ internal class PendingAdjacentNavigation {
 
 /** How long after a chapter switch the reader asked for further Next/Previous taps are ignored. */
 internal const val ADJACENT_TAP_COOL_DOWN_MS = 600L
+
+/** True when [chapters] moves the reader away from the chapter [shown] belongs to. */
+internal fun leavesChapter(shown: ReaderPage?, chapters: ViewerChapters): Boolean {
+    val shownId = shown?.chapter?.chapter?.id ?: return false
+    return shownId != chapters.currChapter.chapter.id
+}

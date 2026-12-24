@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tsz_anime_more_save_next">
+        <item quantity="one">Siguiente episodio</item>
+        <item quantity="other">Siguientes %1$d episodios</item>
+    </plurals>
+    <plurals name="tsz_anime_more_missing">
+        <item quantity="one">Falta %1$d episodio</item>
+        <item quantity="many">Faltan %1$d episodios</item>
+        <item quantity="other">Faltan %1$d episodios</item>
+    </plurals>
+    <string name="tsz_anime_more_episode_settings">Ajustes de episodios</string>
+    <string name="tsz_anime_more_defaults_updated">Ajustes predeterminados de episodios actualizados</string>
+    <string name="tsz_anime_more_save_title">Guardar episodios</string>
+    <plurals name="tsz_anime_more_save_count">
+        <item quantity="one">Guardar %1$d episodio</item>
+        <item quantity="many">Guardar %1$d episodios</item>
+        <item quantity="other">Guardar %1$d episodios</item>
+    </plurals>
+    <string name="tsz_anime_more_choose">Elegir los episodios</string>
+    <string name="tsz_anime_more_options">Servidor y calidad</string>
+    <string name="tsz_anime_more_play_here">Reproducir en Tsuzuki</string>
+    <string name="tsz_anime_more_play_other">Reproducir en otra app</string>
+    <string name="tsz_anime_more_no_videos">No se encontraron vídeos</string>
+    <string name="tsz_anime_more_only_here">Solo Tsuzuki puede reproducir este vídeo</string>
+    <string name="tsz_anime_more_no_app">Ninguna app pudo abrir este vídeo</string>
+    <string name="tsz_anime_more_related">Series relacionadas</string>
+    <string name="tsz_anime_more_low_space">No hay espacio suficiente para guardar episodios</string>
+    <string name="tsz_anime_more_estimated">Estimado</string>
+    <string name="tsz_anime_more_reminder_message">Se espera un episodio nuevo hoy.</string>
+</resources>

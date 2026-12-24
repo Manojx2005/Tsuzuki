@@ -398,3 +398,19 @@ neither Tsuzuki's nor Tsundoku's files. Five of those were already disposed of i
 The branch passes the full app suite (1,245 tests, 0 failures).
 
 Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML from the card branch. The lists contain 68 i18n and 8 i18n-novel locale codes, each sorted and unique. Both tasks were up-to-date on repeated unchanged runs.
+
+## Tsundoku and Mihon picks, 2026-12-24 (Claude; uncommitted on `main`)
+
+| Commit | Disposition |
+|---|---|
+| `ffb17c2a0` (#501), `3e68a1bd3` (#534), `24dcd19a2` (#532) | Applied: novel plugin fixes, `JsWebViewFetcher.kt`. CHANGELOG hunks left out. |
+| `e8beb28bb` | Applied: translation keys stay out of backups unless sensitive settings are included. |
+| `8b8c5b179` | Applied: runaway regex replacements are stopped (`RegexTimeout.kt`). |
+| `56cc2d3a7` | Applied: optional HTTP ping, off by default. |
+| `89ee236fd` | Applied: duplicate app folders; local novel files off the main thread. |
+| `43de88c71` | Applied: navigationevent 1.2.0 (back gesture crash). |
+| `5ef02c318` | Adapted by hand as `leavesChapter` in `tsuzuki/reader/NovelChapterNavigation.kt`. |
+| `513e6c6e9` | Skipped: written for a newer loader than ours. |
+| `fc09f265b` | Skipped: predictive back, the owner chose simple transitions. |
+| `e9d5a7db8` | Skipped: `7edc18c05` covers the startup rescan. |
+| `08a548e6f`, `37459970e`, `b1a9a0592`, `f2461f542`, `383775f86` | Not ported: conflict with Tsuzuki's reader. |

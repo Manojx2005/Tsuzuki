@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tsz_anime_more_save_next">
+        <item quantity="other">接下来 %1$d 集</item>
+    </plurals>
+    <plurals name="tsz_anime_more_missing">
+        <item quantity="other">缺少 %1$d 集</item>
+    </plurals>
+    <string name="tsz_anime_more_episode_settings">剧集设置</string>
+    <string name="tsz_anime_more_defaults_updated">已更新默认剧集设置</string>
+    <string name="tsz_anime_more_save_title">保存剧集</string>
+    <plurals name="tsz_anime_more_save_count">
+        <item quantity="other">保存 %1$d 集</item>
+    </plurals>
+    <string name="tsz_anime_more_choose">自行选择剧集</string>
+    <string name="tsz_anime_more_options">服务器和画质</string>
+    <string name="tsz_anime_more_play_here">在 Tsuzuki 中播放</string>
+    <string name="tsz_anime_more_play_other">用其他应用播放</string>
+    <string name="tsz_anime_more_no_videos">未找到视频</string>
+    <string name="tsz_anime_more_only_here">此视频只能在 Tsuzuki 中播放</string>
+    <string name="tsz_anime_more_no_app">没有应用能打开此视频</string>
+    <string name="tsz_anime_more_related">相关作品</string>
+    <string name="tsz_anime_more_low_space">可用空间不足，无法保存剧集</string>
+    <string name="tsz_anime_more_estimated">预计</string>
+    <string name="tsz_anime_more_reminder_message">预计今天会有新剧集。</string>
+</resources>

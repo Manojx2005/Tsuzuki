@@ -24,6 +24,16 @@ internal fun animeDeleteAfterWatchedPreference(): Preference.PreferenceItem.Swit
     )
 }
 
+/** Settings › Downloads: Aniyomi's "Download new episodes", for shows in the library. */
+@Composable
+internal fun animeDownloadNewPreference(): Preference.PreferenceItem.SwitchPreference? {
+    if (!TsuzukiAnime.enabled) return null
+    return Preference.PreferenceItem.SwitchPreference(
+        preference = remember { eu.kanade.tachiyomi.tsuzuki.anime.animeDownloadNewEpisodes(Injekt.get()) },
+        title = stringResource(R.string.tsz_anime_download_new),
+    )
+}
+
 @Composable
 internal fun animeDownloadWifiPreference(): Preference? {
     if (!TsuzukiAnime.enabled) return null

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_track_shared_sign_in">%1$s 也支持动画。请在“%2$s”中登录。</string>
+</resources>

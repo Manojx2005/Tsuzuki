@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.track
 
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.serialization.SerialName
@@ -15,6 +16,8 @@ import java.time.LocalDate
 import kotlin.math.roundToInt
 
 internal class MyAnimeListAnimeApi(private val client: OkHttpClient, private val json: Json) : AnimeTrackerApi {
+    override val canDelete = true
+
     override suspend fun search(query: String): List<AnimeTrackSearch> {
         val url = BASE.toHttpUrl().newBuilder()
             .addQueryParameter("q", query.take(64))
@@ -35,10 +38,7 @@ internal class MyAnimeListAnimeApi(private val client: OkHttpClient, private val
     }
 
     override suspend fun update(track: AnimeTrack, edit: AnimeTrackEdit): AnimeTrack {
-        val url = BASE.toHttpUrl().newBuilder()
-            .addPathSegment(track.remoteId.toString())
-            .addPathSegment("my_list_status")
-            .build()
+        val url = listStatusUrl(track)
         val body = FormBody.Builder().apply {
             edit.progress?.let { add("num_watched_episodes", it.toString()) }
             edit.status?.let {
@@ -51,6 +51,19 @@ internal class MyAnimeListAnimeApi(private val client: OkHttpClient, private val
         }.build()
         return request<Entry>(Request.Builder().url(url).put(body).build()).toTrack(track)
     }
+
+    override suspend fun delete(track: AnimeTrack) {
+        try {
+            client.newCall(Request.Builder().url(listStatusUrl(track)).delete().build()).awaitSuccess().close()
+        } catch (e: HttpException) {
+            if (e.code != 404) throw e
+        }
+    }
+
+    private fun listStatusUrl(track: AnimeTrack) = BASE.toHttpUrl().newBuilder()
+        .addPathSegment(track.remoteId.toString())
+        .addPathSegment("my_list_status")
+        .build()
 
     private suspend inline fun <reified T> request(request: Request): T = with(json) {
         client.newCall(request).awaitSuccess().parseAs<T>()

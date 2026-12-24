@@ -40,7 +40,6 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibrarySelection
 import eu.kanade.presentation.tsuzuki.anime.allPageAnimeSection
 import eu.kanade.presentation.tsuzuki.anime.rememberAnimeLibraryBadges
@@ -50,6 +49,7 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
+import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
@@ -115,7 +115,7 @@ internal fun TsuzukiMixedLibraryGrid(
                             lastModified = manga.coverLastModified,
                             title = manga.title,
                         ),
-                        modifier = Modifier.fillMaxSize().tsuzukiSharedCover(manga.id),
+                        modifier = Modifier.fillMaxSize(),
                         shape = shape,
                     )
                     Text(
@@ -145,7 +145,7 @@ internal fun TsuzukiMixedLibraryGrid(
                         maxLines = 1,
                     )
                     if (manga.id !in selection) {
-                        Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                        BadgeGroup(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                             UnreadBadge(badges.unreadCount)
                         }
                     }

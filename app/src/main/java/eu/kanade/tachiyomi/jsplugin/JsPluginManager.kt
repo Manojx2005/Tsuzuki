@@ -170,7 +170,17 @@ class JsPluginManager(
 
                 val dedupedPlugins = allPlugins
                     .groupBy { it.id }
-                    .map { (_, dupes) -> dupes.reduce { newest, cur -> if (compareVersions(cur.version, newest.version) > 0) cur else newest } }
+                    .map { (_, dupes) ->
+                        dupes.reduce { newest, cur ->
+                            if (compareVersions(cur.version, newest.version) >
+                                0
+                            ) {
+                                cur
+                            } else {
+                                newest
+                            }
+                        }
+                    }
                 _availablePlugins.value = dedupedPlugins
 
                 // Save to cache file
@@ -719,6 +729,8 @@ class JsPluginManager(
      * providers, so a shorter overwrite leaves stale tail bytes (permanent SyntaxError for .js).
      */
     private fun UniFile.replaceFile(name: String): UniFile? {
+        // The name comes from the plugin's own id, so it must not be able to leave the plugins folder.
+        require('/' !in name && '\\' !in name) { "Invalid plugin file name" }
         findFile(name)?.delete()
         var attempts = 0
         var delayMs = 20L

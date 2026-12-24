@@ -42,7 +42,7 @@ internal class NovelChapterEndTransition(
         if (isPending) return false
         val from = chapters.currChapter.chapter.id ?: return false
         val target = chapters.nextChapter?.chapter?.id ?: return false
-        val animations = tsuzukiReaderTransition(activity, opening = true) ?: return false
+        val animations = tsuzukiReaderTransition() ?: return false
         val switch = Switch(from, target, animations)
         current = switch
 

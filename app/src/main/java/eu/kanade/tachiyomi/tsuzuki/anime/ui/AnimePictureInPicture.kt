@@ -46,6 +46,8 @@ internal fun AnimePlayerState.pipControls(enabled: Boolean, inPip: Boolean): Ani
 
 internal class AnimePictureInPicture(
     private val activity: Activity,
+    /** The viewer's seek step in seconds, for the two seek actions' labels. */
+    private val seekStep: () -> Int,
     onAction: (AnimePipAction) -> Unit,
 ) {
     // Commands from a previous activity instance must not control a newly opened video.
@@ -110,10 +112,10 @@ internal class AnimePictureInPicture(
             AnimePipAction.FORWARD -> android.R.drawable.ic_media_ff
         }
         val title = when (action) {
-            AnimePipAction.REWIND -> activity.getString(R.string.tsz_anime_player_rewind)
+            AnimePipAction.REWIND -> activity.getString(R.string.tsz_anime_player_back_seconds, seekStep())
             AnimePipAction.PLAY -> activity.stringResource(MR.strings.tsz_widget_listening_play)
             AnimePipAction.PAUSE -> activity.stringResource(MR.strings.action_pause)
-            AnimePipAction.FORWARD -> activity.getString(R.string.tsz_anime_player_forward)
+            AnimePipAction.FORWARD -> activity.getString(R.string.tsz_anime_player_forward_seconds, seekStep())
         }
         val intent = Intent(actionName)
             .setPackage(activity.packageName)

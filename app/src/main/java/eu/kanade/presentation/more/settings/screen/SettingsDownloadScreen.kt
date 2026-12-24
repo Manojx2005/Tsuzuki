@@ -127,6 +127,10 @@ object SettingsDownloadScreen : SearchableSettings {
                     downloadPreferences = downloadPreferences,
                     categories = { categories },
                 ),
+                *listOfNotNull(eu.kanade.presentation.tsuzuki.anime.animeDeleteBookmarkedPreference()).toTypedArray(),
+                *listOfNotNull(
+                    eu.kanade.presentation.tsuzuki.anime.animeDeleteExcludedShelvesPreference(),
+                ).toTypedArray(),
             ),
         )
     }
@@ -198,6 +202,8 @@ object SettingsDownloadScreen : SearchableSettings {
                     enabled = downloadNewChapters,
                     onClick = { showDialog = true },
                 ),
+                *listOfNotNull(eu.kanade.presentation.tsuzuki.settings.animeDownloadNewPreference()).toTypedArray(),
+                *listOfNotNull(eu.kanade.presentation.tsuzuki.anime.animeDownloadNewShelvesPreference()).toTypedArray(),
             ),
         )
     }

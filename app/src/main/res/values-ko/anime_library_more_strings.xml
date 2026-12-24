@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">업데이트할 애니 책장</string>
+    <string name="tsz_anime_lib_download_shelves">새 에피소드를 받을 책장</string>
+    <string name="tsz_anime_lib_default_shelf">기본 애니 책장</string>
+    <string name="tsz_anime_lib_delete_bookmarked">북마크한 에피소드 삭제 허용</string>
+    <string name="tsz_anime_lib_delete_excluded">시청한 에피소드를 보관할 책장</string>
+    <string name="tsz_anime_lib_sort_airing">다음 방영 시간</string>
+    <string name="tsz_anime_lib_continue_button">이어보기 버튼</string>
+    <string name="tsz_anime_lib_no_next">볼 에피소드가 없습니다</string>
+    <string name="tsz_anime_lib_update_errors">업데이트하지 못한 애니: %1$d개</string>
+</resources>

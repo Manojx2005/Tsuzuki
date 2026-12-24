@@ -59,6 +59,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeShelfRulePreferences
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.animeSeasonGrouping
 import kotlinx.coroutines.CancellationException
@@ -268,7 +269,12 @@ internal class AnimeShelvesScreen : Screen() {
         delete?.let { target ->
             CategoryDeleteDialog(
                 onDismissRequest = { delete = null },
-                onDelete = { edit { store.deleteShelf(target.id) } },
+                onDelete = {
+                    edit {
+                        store.deleteShelf(target.id)
+                        AnimeShelfRulePreferences(Injekt.get()).forgetShelf(target.id)
+                    }
+                },
                 category = target.name,
             )
         }

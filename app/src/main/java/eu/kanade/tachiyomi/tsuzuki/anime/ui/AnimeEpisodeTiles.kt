@@ -158,6 +158,7 @@ internal fun AnimeEpisodeTile(
     downloadStatus: AnimeDownloadStatus?,
     showNumberOnly: Boolean = false,
     selectionMode: Boolean = false,
+    onOptions: (() -> Unit)? = null,
     onDownload: () -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
@@ -219,6 +220,16 @@ internal fun AnimeEpisodeTile(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // Rows that show only the number keep the summary out too: it gives away as much as a title does.
+                episode.summary?.takeIf { it.isNotBlank() && !showNumberOnly }?.let { summary ->
+                    Text(
+                        summary.trim(),
+                        color = tokens.mutedText,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (episode.totalSeconds > 0 && episode.lastSecondSeen > 0 && !episode.seen) {
                     TsuzukiProgressBar(progress = episode.playFraction, dots = 18, thickness = 4.dp)
                 }
@@ -264,6 +275,12 @@ internal fun AnimeEpisodeTile(
                                 menu = false
                                 onMarkPrevious()
                             },
+                            onOptions = onOptions?.let { open ->
+                                {
+                                    menu = false
+                                    open()
+                                }
+                            },
                         )
                     }
                 }
@@ -279,7 +296,11 @@ internal fun AnimeEpisodeActions(
     onMarkSeen: (Boolean) -> Unit,
     onBookmark: (Boolean) -> Unit,
     onMarkPrevious: (() -> Unit)?,
+    onOptions: (() -> Unit)? = null,
 ) {
+    if (onOptions != null) {
+        TsuzukiMenuItem(text = stringResource(R.string.tsz_anime_more_options), onClick = onOptions)
+    }
     TsuzukiMenuItem(
         text = stringResource(if (seen) R.string.tsz_anime_mark_unseen else R.string.tsz_anime_mark_seen),
         onClick = { onMarkSeen(!seen) },
@@ -304,6 +325,8 @@ internal fun AnimeEpisodeFilterSheet(
     onDismiss: () -> Unit,
     canMarkUntilLastWatched: Boolean,
     onMarkUntilLastWatched: () -> Unit,
+    onSetAsDefault: () -> Unit,
+    onReset: () -> Unit,
     onSave: (AnimeEpisodeDisplay, Set<String>) -> Unit,
 ) {
     // AP-PHONE-F2: the sheet keeps the height of its tallest tab seen so far (Filter, shown first), so switching tabs
@@ -317,6 +340,22 @@ internal fun AnimeEpisodeFilterSheet(
             TabTitle.Text(mokoStringResource(MR.strings.action_sort)),
             TabTitle.Text(mokoStringResource(MR.strings.action_display)),
         ),
+        tabOverflowMenuContent = { closeMenu ->
+            TsuzukiMenuItem(
+                text = mokoStringResource(MR.strings.set_chapter_settings_as_default),
+                onClick = {
+                    closeMenu()
+                    onSetAsDefault()
+                },
+            )
+            TsuzukiMenuItem(
+                text = mokoStringResource(MR.strings.action_reset),
+                onClick = {
+                    closeMenu()
+                    onReset()
+                },
+            )
+        },
     ) { page ->
         Column(
             Modifier

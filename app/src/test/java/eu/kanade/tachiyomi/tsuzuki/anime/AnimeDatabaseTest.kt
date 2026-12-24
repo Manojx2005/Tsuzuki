@@ -14,6 +14,9 @@ import eu.kanade.tachiyomi.data.backup.BackupProtoReader
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupPreference
+import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
+import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupCategory
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupEntry
@@ -24,6 +27,8 @@ import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSource
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupStore
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSummary
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupTrack
+import eu.kanade.tachiyomi.tsuzuki.anime.backup.withLocalAnimeShelves
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.animeEpisodeGaps
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -41,6 +46,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.data.AlternativeTitlesColumnAdapter
 import tachiyomi.data.Chapters
@@ -75,6 +81,27 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 class AnimeDatabaseTest {
+    @Test
+    fun animeShelfPreferencesRestoreByNameWhenDatabaseIdsDiffer() = runBlocking {
+        withDatabase { _, db ->
+            val categories = AnimeCategoryRepositoryImpl(db)
+            val unrelatedId = categories.insert("Unrelated", 0)
+            val localId = categories.insert("Keep episodes", 0)
+            val backupShelves = listOf(AnimeBackupCategory("KEEP EPISODES", id = unrelatedId))
+            val preferences = InMemoryPreferenceStore()
+            val rules = AnimeShelfRulePreferences(preferences)
+            val settings =
+                rules.shelfSets.map { BackupPreference(it.key(), StringSetPreferenceValue(setOf("$unrelatedId"))) } +
+                    BackupPreference(rules.defaultShelf.key(), IntPreferenceValue(unrelatedId.toInt()))
+
+            val ids = AnimeBackupStore(db).restoreCategories(backupShelves, create = false)
+            val restored = settings.withLocalAnimeShelves(ids, preferences).associate { it.key to it.value }
+
+            rules.shelfSets.forEach { assertEquals(StringSetPreferenceValue(setOf("$localId")), restored[it.key()]) }
+            assertEquals(IntPreferenceValue(localId.toInt()), restored[rules.defaultShelf.key()])
+        }
+    }
+
     @Test
     fun animeBackupRoundTripsAlongsideExistingBookFields() = runBlocking {
         val fixture = ByteArrayOutputStream()
@@ -443,7 +470,16 @@ class AnimeDatabaseTest {
             history.upsert(latest, Date(200), 30)
             assertEquals(latest, store.observeContinueWatching().first()?.episode?.id)
 
-            store.saveProgress(latest, AnimePlaybackCheckpoint(position = 85.0, duration = 100.0, watchSeconds = 5))
+            store.saveProgress(
+                latest,
+                AnimePlaybackCheckpoint(position = 85.0, duration = 100.0, watchSeconds = 0, seenFraction = 0.9),
+            )
+            assertEquals(latest, store.observeContinueWatching().first()?.episode?.id)
+
+            store.saveProgress(
+                latest,
+                AnimePlaybackCheckpoint(position = 90.0, duration = 100.0, watchSeconds = 5, seenFraction = 0.9),
+            )
             assertEquals(next, store.observeContinueWatching().first()?.episode?.id)
             assertEquals(35L, history.awaitByEpisodeId(latest)?.timeWatched)
         }
@@ -789,15 +825,16 @@ class AnimeDatabaseTest {
                 url = "/show"
                 title = "Fixture"
             }
-            fun release(path: String, group: String?) = SEpisode.create().apply {
+            fun release(path: String, group: String?, number: Double) = SEpisode.create().apply {
                 url = "/$path"
                 name = path
                 scanlator = group
                 date_upload = 100
+                episode_number = number.toFloat()
             }
-            val original = release("original", null)
-            val hidden = release("hidden", "Release Team")
-            val visible = release("visible", "Another Team")
+            val original = release("original", null, 11.0)
+            val hidden = release("hidden", "Release Team", 12.0)
+            val visible = release("visible", "Another Team", 13.0)
             val id = store.setFavorite(42, show, true, setOf(0L))
             store.syncEpisodes(42, show, listOf(original))
             store.syncEpisodes(42, show, listOf(original, hidden, visible))
@@ -806,6 +843,7 @@ class AnimeDatabaseTest {
             store.setEpisodeDisplay(id, AnimeEpisodeDisplay(), setOf("release team"))
             val filtered = store.observeEpisodes(id).first()
             assertEquals(setOf("original", "visible"), filtered.items.map(Episode::name).toSet())
+            assertTrue(animeEpisodeGaps(filtered.sourceNumbers).isEmpty())
             assertEquals(listOf("Another Team", "release team"), filtered.groups)
             assertEquals(listOf("visible"), store.observeNewEpisodes(0).first().map { it.name })
             assertEquals(
@@ -990,19 +1028,30 @@ class AnimeDatabaseTest {
                 EpisodeRepositoryImpl(db),
                 AnimeHistoryRepositoryImpl(db),
             )
-            val id = anime.insert(Anime(source = 8, url = "/show", title = "Show", episodeFlags = 0x123))
+            val id = anime.insert(
+                Anime(source = 8, url = "/show", title = "Show", episodeFlags = 0x123, favorite = true),
+            )
             val other = anime.insert(Anime(source = 8, url = "/other", title = "Other"))
+            val anotherFavorite = anime.insert(
+                Anime(source = 8, url = "/favorite", title = "Favorite", favorite = true),
+            )
             val display = AnimeEpisodeDisplay(
                 sort = AnimeEpisodeSort.UPLOAD_DATE,
                 ascending = true,
                 unseen = TriState.ENABLED_IS,
                 bookmarked = TriState.ENABLED_IS,
             )
-            store.setEpisodeDisplay(id, display)
+            store.setEpisodeDisplay(anotherFavorite, AnimeEpisodeDisplay(), setOf("Hidden group"))
+            store.setLibraryEpisodeDisplay(display)
             val flags = checkNotNull(store.getAnime(id)).episodeFlags
             assertEquals(0x123L, flags and 0xffffL)
             assertEquals(display, AnimeEpisodeDisplay.fromFlags(flags))
             assertEquals(0L, store.getAnime(other)?.episodeFlags)
+            assertEquals(
+                display,
+                AnimeEpisodeDisplay.fromFlags(checkNotNull(store.getAnime(anotherFavorite)).episodeFlags),
+            )
+            assertEquals(setOf("Hidden group"), store.observeExcludedGroups(anotherFavorite).first())
             val rows = listOf(
                 Episode(id, "/1", "One", dateUpload = 80, bookmark = true),
                 Episode(id, "/2", "Two", dateUpload = 20, bookmark = true),

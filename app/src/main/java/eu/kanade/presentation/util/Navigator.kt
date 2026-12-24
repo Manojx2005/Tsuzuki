@@ -43,7 +43,7 @@ fun DefaultNavigatorScreenTransition(
     if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
         eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
     ) {
-        eu.kanade.presentation.theme.tsuzuki.TsuzukiNavigatorTransition(navigator, modifier)
+        ScreenTransition(navigator, { eu.kanade.presentation.theme.tsuzuki.tsuzukiScreenFade() }, modifier)
         return
     }
     val slideDistance = rememberSlideDistance()
@@ -74,9 +74,8 @@ fun ScreenTransition(
         modifier = modifier,
         label = "transition",
     ) { screen ->
-        val visibilityScope = this
         navigator.saveableState("transition", screen) {
-            eu.kanade.presentation.theme.tsuzuki.TsuzukiAnimatedScreen(visibilityScope) { content(screen) }
+            content(screen)
         }
     }
 

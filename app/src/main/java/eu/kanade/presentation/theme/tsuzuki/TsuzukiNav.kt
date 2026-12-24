@@ -99,7 +99,7 @@ internal fun railCellHeight(labelHeightDp: Float): Float = maxOf(60f, 32f + 4f +
 internal fun navIndicatorSpec(reduced: Boolean): FiniteAnimationSpec<Float> = if (reduced) {
     snap()
 } else {
-    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
 }
 
 /** Floating pill bottom bar for phones. */

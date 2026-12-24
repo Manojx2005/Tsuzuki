@@ -19,6 +19,8 @@ class Bangumi(id: Long) : BaseTracker(id, "Bangumi") {
 
     private val api by lazy { BangumiApi(id, client, interceptor) }
 
+    internal val anime by lazy { api.anime(::getUsername) }
+
     override val supportsPrivateTracking: Boolean = true
 
     override fun getScoreList(): List<String> = SCORE_LIST

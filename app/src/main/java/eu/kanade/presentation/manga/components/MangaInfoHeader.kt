@@ -85,6 +85,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -96,9 +97,10 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
+import eu.kanade.presentation.tsuzuki.details.tidyPeopleNames
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -415,7 +417,7 @@ private fun MangaAndSourceTitlesLarge(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MangaCover.Book(
-            modifier = Modifier.fillMaxWidth(0.65f).tsuzukiSharedCover(manga.id),
+            modifier = Modifier.fillMaxWidth(0.65f),
             data = ImageRequest.Builder(LocalContext.current)
                 .data(manga)
                 .crossfade(true)
@@ -427,8 +429,8 @@ private fun MangaAndSourceTitlesLarge(
         MangaContentInfo(
             title = manga.title,
             alternativeTitles = manga.alternativeTitles,
-            author = manga.author,
-            artist = manga.artist,
+            author = manga.author?.tidyPeopleNames(),
+            artist = manga.artist?.tidyPeopleNames(),
             status = manga.status,
             sourceName = sourceName,
             isStubSource = isStubSource,
@@ -459,8 +461,7 @@ private fun MangaAndSourceTitlesSmall(
         MangaCover.Book(
             modifier = Modifier
                 .sizeIn(maxWidth = 100.dp)
-                .align(Alignment.Top)
-                .tsuzukiSharedCover(manga.id),
+                .align(Alignment.Top),
             data = ImageRequest.Builder(LocalContext.current)
                 .data(manga)
                 .crossfade(true)
@@ -474,8 +475,8 @@ private fun MangaAndSourceTitlesSmall(
             MangaContentInfo(
                 title = manga.title,
                 alternativeTitles = manga.alternativeTitles,
-                author = manga.author,
-                artist = manga.artist,
+                author = manga.author?.tidyPeopleNames(),
+                artist = manga.artist?.tidyPeopleNames(),
                 status = manga.status,
                 sourceName = sourceName,
                 isStubSource = isStubSource,
@@ -508,7 +509,7 @@ private fun ColumnScope.MangaContentInfo(
     Text(
         text = if (tsuzukiTokens.isDot) shownTitle.uppercase() else shownTitle,
         style = if (tsuzuki) {
-            MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 34.sp)
+            MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 1.0625.em)
         } else {
             MaterialTheme.typography.titleLarge
         },
@@ -523,6 +524,7 @@ private fun ColumnScope.MangaContentInfo(
             },
             onClick = { if (title.isNotBlank()) doSearch(title, true) },
         ),
+        autoSize = if (tsuzuki) WholeWordAutoSize(min = 18.sp, max = 32.sp) else null,
         textAlign = textAlign,
     )
 

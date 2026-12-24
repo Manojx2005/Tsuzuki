@@ -4,12 +4,16 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.Surface
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.TimeStamp
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -29,6 +33,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCustomCover
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayerBackend
 import eu.kanade.tachiyomi.tsuzuki.widget.refreshWatchingWidget
@@ -38,7 +43,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
@@ -99,7 +106,22 @@ internal data class AnimePlayerState(
     val buffering: Boolean = false,
     /** A6.5: the episode goes to another app ("Play with"); the activity starts it and reports back. */
     val external: AnimeExternalLaunch? = null,
+    /** Set while the viewer holds the picture: it plays at [ANIME_HOLD_SPEED] until they let go. */
+    val holdingSpeed: Boolean = false,
+    /** Loudness on top of full system volume, in per cent. */
+    val volumeBoost: Int = 0,
+    val sleepTimer: AnimeSleepTimer? = null,
+    /** Seconds left on a timed [sleepTimer]; null for "end of episode". */
+    val sleepSecondsLeft: Int? = null,
+    /** mpv's statistics over the video; 0 is off. */
+    val statisticsPage: Int = 0,
+    /** Whether the video is taller than wide, for the "Follow the video" orientation; null until it is known. */
+    val portraitVideo: Boolean? = null,
 ) {
+    /** The speed the video really plays at. Holding never slows down a video that is already faster. */
+    val playbackSpeed: Float
+        get() = if (holdingSpeed) maxOf(ANIME_HOLD_SPEED, settings.speed) else settings.speed
+
     /**
      * The opening, ending or recap under the playhead. AniSkip segments only exist while AniSkip is on; a source's
      * own stamps are offered whatever the AniSkip mode (auto-skip still needs [AniSkipMode.AUTO]).
@@ -131,6 +153,8 @@ internal class AnimePlayerModel(
     private val quality = playerPreferences.quality
     private val autoplay = playerPreferences.autoplay
     private val externalPlayer = playerPreferences.externalPlayer
+    private val forceInternal = (request as? AnimePlayback.Request.Episode)?.forceInternal == true
+    private var selectedVideo = (request as? AnimePlayback.Request.Episode)?.selectedVideo
     private val downloadAhead = eu.kanade.tachiyomi.tsuzuki.anime.animeDownloadAhead(preferences)
     private val markDuplicatesSeen = eu.kanade.tachiyomi.tsuzuki.anime.animeMarkDuplicatesSeen(preferences)
 
@@ -191,6 +215,24 @@ internal class AnimePlayerModel(
     /** AY4: the first load after process death keeps its restored position even near the end. */
     private var keepRestoredStart = false
     private var restartPending = false
+
+    private val extras = backend as? AnimePlayerExtras
+
+    /**
+     * Subtitle and audio files the viewer added to this episode. mpv drops them with every new stream, so they are
+     * added again after each load; [id] is null in between.
+     */
+    private class AddedTrack(val kind: AnimeTrackKind, val file: Uri, val name: String) {
+        var id: Int? = null
+        var selected = true
+    }
+
+    private val addedTracks = mutableListOf<AddedTrack>()
+    private var addTracksJob: Job? = null
+
+    /** The second subtitle of a video that belongs to no show (nothing to save it under). */
+    private var directSecondSubtitle = ""
+    private var sleepJob: Job? = null
     private var aniSkipJob: Job? = null
     private var aniSkipAttempt: Pair<Long, Long>? = null
     private var aniSkipGateLogged: Pair<Long, Long>? = null
@@ -221,6 +263,7 @@ internal class AnimePlayerModel(
         }
         viewModelScope.launch { repeatAnimeCheckpoints(::saveProgress) }
         try {
+            writeMpvConf()
             backend.initialize(context, playerEvents())
             initialized = true
             backend.applySettings(state.value.settings)
@@ -234,6 +277,17 @@ internal class AnimePlayerModel(
         } catch (e: Exception) {
             AnimeLog.e("Could not initialize anime playback", e)
             fail(e)
+        }
+    }
+
+    /** The viewer's mpv.conf lines, read by mpv as it starts. Untouched until they have saved some. */
+    private fun writeMpvConf() {
+        if (!playerPreferences.mpvConf.isSet()) return
+        try {
+            File(File(context.filesDir, "mpv").apply { mkdirs() }, "mpv.conf")
+                .writeText(playerPreferences.mpvConf.get().trimEnd() + "\n")
+        } catch (e: java.io.IOException) {
+            AnimeLog.w("could not write mpv.conf", e)
         }
     }
 
@@ -334,13 +388,84 @@ internal class AnimePlayerModel(
         val updated = playerPreferences.get()
         if (updated.speed != state.value.settings.speed) tracker.skipNextIncrement()
         mutableState.update { it.copy(settings = updated) }
-        if (initialized) backend.applySettings(updated)
+        applySettings()
+        if (state.value.volumeBoost > updated.volumeBoostCap) setVolumeBoost(updated.volumeBoostCap)
         if (updated.aniSkipMode == AniSkipMode.OFF) {
             resetAniSkip()
         } else {
             loadAniSkip()
             autoSkipIfReady()
         }
+    }
+
+    private fun applySettings() {
+        val current = state.value
+        if (initialized) backend.applySettings(current.settings.copy(speed = current.playbackSpeed))
+    }
+
+    /** Held on the picture: faster until let go. Never saved, and it ends by itself whenever playback stops. */
+    fun holdSpeed(hold: Boolean) {
+        val current = state.value
+        if (current.holdingSpeed == hold || (hold && !current.playing)) return
+        tracker.skipNextIncrement()
+        mutableState.update { it.copy(holdingSpeed = hold) }
+        applySettings()
+    }
+
+    /** Loudness past full system volume, up to the viewer's limit. */
+    fun setVolumeBoost(percent: Int) {
+        val boost = percent.coerceIn(0, state.value.settings.volumeBoostCap)
+        if (!initialized || extras == null || boost == state.value.volumeBoost) return
+        extras.setVolumeBoost(boost)
+        mutableState.update { it.copy(volumeBoost = boost) }
+    }
+
+    fun showStatistics(page: Int) {
+        if (!initialized || extras == null || page !in 0..ANIME_STATISTICS_PAGES) return
+        extras.showStatistics(page)
+        mutableState.update { it.copy(statisticsPage = page) }
+    }
+
+    /** Lives in the model, so it goes on through episode changes and rotation. */
+    fun setSleepTimer(timer: AnimeSleepTimer?) {
+        sleepJob?.cancel()
+        sleepJob = null
+        val left = timer?.secondsLeft(SystemClock.elapsedRealtime())
+        mutableState.update { it.copy(sleepTimer = timer, sleepSecondsLeft = left) }
+        if (timer == null || left == null) return
+        sleepJob = viewModelScope.launch {
+            while (true) {
+                val seconds = timer.secondsLeft(SystemClock.elapsedRealtime()) ?: return@launch
+                mutableState.update { it.copy(sleepSecondsLeft = seconds) }
+                if (seconds <= 0) break
+                delay(1_000)
+            }
+            sleepNow()
+        }
+    }
+
+    /** The timer ran out: pause, also when the next episode is loading or counting down. */
+    private fun sleepNow() {
+        AnimeLog.i("sleep timer ended")
+        val job = sleepJob
+        mutableState.update { it.copy(sleepTimer = null, sleepSecondsLeft = null) }
+        // Coming back to a finished episode must not start the countdown again either.
+        dismissCountdown()
+        wantsPlayback = false
+        abandonFocus()
+        syncPause()
+        notice(R.string.tsz_anime_player_sleep_done)
+        sleepJob = null
+        job?.cancel()
+    }
+
+    private val noticeResults = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+
+    /** Short messages for the player's snackbar, as string resources. */
+    val notices = noticeResults.asSharedFlow()
+
+    private fun notice(@StringRes message: Int) {
+        noticeResults.tryEmit(message)
     }
 
     fun skipCurrentSegment() {
@@ -351,6 +476,14 @@ internal class AnimePlayerModel(
 
     fun setTrack(kind: AnimeTrackKind, track: AnimePlayerTrack?) {
         if (!initialized || state.value.loading || state.value.failed) return
+        val added = addedTracks.filter { it.kind == kind }
+        added.forEach { it.selected = track != null && it.id == track.id }
+        if (added.any { it.selected }) {
+            // The viewer's own file belongs to this episode only: nothing to remember for the show.
+            backend.selectTrack(kind, track?.id)
+            refreshTracks()
+            return
+        }
         val value = track?.preferenceKey ?: if (kind == AnimeTrackKind.SUBTITLE) {
             AnimePlayerPreferences.SUBTITLES_OFF
         } else {
@@ -364,6 +497,69 @@ internal class AnimePlayerModel(
         }
         backend.selectTrack(kind, track?.id)
         refreshTracks()
+    }
+
+    /** The second subtitle, or null for none. Remembered per show, except for a file the viewer added. */
+    fun setSecondSubtitle(track: AnimePlayerTrack?) {
+        val current = state.value
+        if (!initialized || extras == null || current.loading || current.failed || track?.selected == true) return
+        if (track == null || addedTracks.none { it.kind == AnimeTrackKind.SUBTITLE && it.id == track.id }) {
+            secondSubtitle = track?.preferenceKey.orEmpty()
+        }
+        extras.selectSecondSubtitle(track?.id)
+        refreshTracks()
+    }
+
+    private var secondSubtitle: String
+        get() = state.value.episode?.let { playerPreferences.secondSubtitle(it.animeId).get() } ?: directSecondSubtitle
+        set(value) {
+            val animeId = state.value.episode?.animeId
+            if (animeId == null) directSecondSubtitle = value else playerPreferences.secondSubtitle(animeId).set(value)
+        }
+
+    /** A subtitle or audio file the viewer picked: added to the playing video and shown at once. */
+    fun addTrackFile(kind: AnimeTrackKind, file: Uri, name: String) {
+        if (extras == null) return
+        addedTracks.filter { it.kind == kind }.forEach { it.selected = false }
+        addedTracks += AddedTrack(kind, file, name)
+        addPickedTracks()
+    }
+
+    /** Gives mpv every picked file it doesn't have yet. While a stream is loading, [onLoaded] calls this again. */
+    private fun addPickedTracks() {
+        val target = extras ?: return
+        if (state.value.loading || state.value.failed || addTracksJob?.isActive == true) return
+        if (addedTracks.none { it.id == null }) return
+        val video = currentVideo
+        addTracksJob = viewModelScope.launch {
+            while (true) {
+                val track = addedTracks.firstOrNull { it.id == null } ?: break
+                var descriptor: ParcelFileDescriptor? = null
+                try {
+                    withContext(Dispatchers.IO) {
+                        try {
+                            descriptor = context.contentResolver.openFileDescriptor(track.file, "r")
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AnimeLog.w("could not open an added ${track.kind.mpvType} file", e)
+                        }
+                    }
+                    if (track !in addedTracks || currentVideo !== video || state.value.loading) return@launch
+                    track.id = descriptor?.let { file ->
+                        descriptor = null // The backend owns it from this call on.
+                        target.addTrackFile(track.kind, file, track.name)
+                    }
+                } finally {
+                    runCatching { descriptor?.close() }
+                }
+                if (track.id == null) {
+                    addedTracks -= track
+                    notice(R.string.tsz_anime_player_add_failed)
+                }
+            }
+            refreshTracks()
+        }
     }
 
     fun setQuality(resolution: Int) {
@@ -443,6 +639,8 @@ internal class AnimePlayerModel(
     }
 
     private fun openEpisode(id: Long, restoredPosition: Double? = null) {
+        val pickedVideo = selectedVideo
+        selectedVideo = null
         capturePreview()
         targetEpisodeId = id
         resetAniSkip()
@@ -458,6 +656,8 @@ internal class AnimePlayerModel(
         episodeGroupsJob?.cancel()
         waitingForFile = false
         cancelPendingLoad()
+        addTracksJob?.cancel()
+        addedTracks.clear()
         streams = null
         candidates = emptyList()
         hosterLoader = null
@@ -472,6 +672,11 @@ internal class AnimePlayerModel(
                 autoplay = current.autoplay,
                 settings = current.settings,
                 fallbackNotice = current.fallbackNotice,
+                holdingSpeed = current.holdingSpeed,
+                volumeBoost = current.volumeBoost,
+                sleepTimer = current.sleepTimer,
+                sleepSecondsLeft = current.sleepSecondsLeft,
+                statisticsPage = current.statisticsPage,
             )
         }
         syncPause()
@@ -487,13 +692,18 @@ internal class AnimePlayerModel(
                     seen = restored == null && episode.seen,
                     knownDuration = episode.totalSeconds.toDouble(),
                     restored = restored != null,
+                    keepSeen = state.value.settings.keepWatchedPosition,
                 )
                 keepRestoredStart = restored != null
                 mutableState.update {
                     it.copy(
                         title = anime.memo.editedAnimeTitle(anime.title),
                         sourceId = anime.source,
-                        coverUrl = anime.thumbnailUrl,
+                        coverUrl = AnimeCustomCover.url(
+                            context,
+                            anime.id,
+                            AnimeCustomCover.preference(anime.id).get(),
+                        ) ?: anime.thumbnailUrl,
                         episode = episode,
                         position = start,
                     )
@@ -504,7 +714,11 @@ internal class AnimePlayerModel(
                         .catch { error -> logcat(LogPriority.WARN, error) { "Could not observe anime episode groups" } }
                         .collect { groups -> updateEpisodeQueue(episodes, id, groups) }
                 }
-                val offline = downloads.offlineVideo(anime.source, anime.id, episode.id, offlinePlaybackOwner)
+                val offline = if (pickedVideo == null) {
+                    downloads.offlineVideo(anime.source, anime.id, episode.id, offlinePlaybackOwner)
+                } else {
+                    null
+                }
                 if (offline != null) {
                     queueVideo(offline)
                     return@launch
@@ -528,7 +742,7 @@ internal class AnimePlayerModel(
                 val hosters = Job(viewModelScope.coroutineContext[Job])
                 hosterJob = hosters
                 loader.start(CoroutineScope(viewModelScope.coroutineContext + hosters + Dispatchers.IO))
-                val first = withContext(Dispatchers.IO) {
+                val first = pickedVideo?.let { it to it } ?: withContext(Dispatchers.IO) {
                     val resolvePreferred: (suspend (Video) -> Video?)? = if (selectedQuality <= 0) {
                         { candidate ->
                             try {
@@ -616,7 +830,10 @@ internal class AnimePlayerModel(
     /** Aniyomi parity: other unseen episodes with the same number become seen too (when the setting is on). */
     private suspend fun markDuplicatesOf(seen: Episode) {
         if (!markDuplicatesSeen.get()) return
-        val duplicates = eu.kanade.tachiyomi.tsuzuki.anime.animeDuplicateEpisodes(library.getEpisodes(seen.animeId), seen)
+        val duplicates = eu.kanade.tachiyomi.tsuzuki.anime.animeDuplicateEpisodes(
+            library.getEpisodes(seen.animeId),
+            seen,
+        )
         if (duplicates.isNotEmpty()) library.setEpisodesSeen(duplicates, true)
     }
 
@@ -632,7 +849,10 @@ internal class AnimePlayerModel(
         processScope.launch(Dispatchers.IO) {
             try {
                 val queue = downloads.state.value
-                val saved = queue.entries.filter { it.status == eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus.Saved }
+                val saved = queue.entries.filter {
+                    it.status ==
+                        eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus.Saved
+                }
                     .mapTo(hashSetOf()) { it.episodeId }
                 val ahead = eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodesToDownloadAhead(
                     ordered,
@@ -732,7 +952,7 @@ internal class AnimePlayerModel(
 
     private fun queueVideo(video: Video) {
         cancelPendingLoad()
-        if (!externalUnavailable) {
+        if (!externalUnavailable && !forceInternal) {
             val launch = animeExternalLaunch(
                 choice = AnimeExternalChoice.from(externalPlayer.get()),
                 url = video.videoUrl,
@@ -772,6 +992,8 @@ internal class AnimePlayerModel(
         keepRestoredStart = false
         restartPending = false
         resetAniSkip()
+        addTracksJob?.cancel()
+        addedTracks.forEach { it.id = null }
         mutableState.update {
             it.copy(
                 resolution = video.animeResolution,
@@ -801,8 +1023,9 @@ internal class AnimePlayerModel(
             if (restartPending && seconds < state.value.duration - ANIME_RESUME_END_MARGIN_SECONDS) {
                 restartPending = false
             }
-            if (foreground) tracker.onPosition(seconds, state.value.settings.speed)
+            if (foreground) tracker.onPosition(seconds, state.value.playbackSpeed)
             checkDownloadAhead(seconds)
+            readVideoShape()
             if (!state.value.revealed) {
                 // mpv first reports the requested start, then plays from the keyframe before it: measure from the
                 // lowest clock value seen, or the cover would stay up for the stretch back to the keyframe.
@@ -852,6 +1075,7 @@ internal class AnimePlayerModel(
             }
             restartIfStartedAtEnd()
             refreshTracks()
+            addPickedTracks()
             syncPause()
             loadAniSkip()
         }
@@ -863,9 +1087,13 @@ internal class AnimePlayerModel(
         override fun onEnded() = onMain {
             val current = state.value
             if (current.loading || current.ended || current.failed || restartPending) return@onMain
-            if (current.duration > 0) tracker.onPosition(current.duration, current.settings.speed)
+            if (current.duration > 0) tracker.onPosition(current.duration, current.playbackSpeed)
             saveProgress()
             mutableState.update { it.copy(ended = true) }
+            if (current.sleepTimer.stopsAtEpisodeEnd(SystemClock.elapsedRealtime())) {
+                sleepNow()
+                return@onMain
+            }
             syncPause()
             startCountdown()
         }
@@ -963,7 +1191,16 @@ internal class AnimePlayerModel(
     private fun refreshTracks() {
         val tracks = backend.tracks()
         val animeId = state.value.episode?.animeId
+        var mainSubtitle = tracks.firstOrNull { it.kind == AnimeTrackKind.SUBTITLE && it.selected }?.id
         for (kind in AnimeTrackKind.entries) {
+            val current = tracks.firstOrNull { it.kind == kind && it.selected }
+            // A file the viewer added and chose stays chosen, whatever the saved language would pick.
+            val added = addedTracks.firstOrNull { it.kind == kind && it.selected && it.id != null }
+            if (added != null) {
+                if (added.id != current?.id) backend.selectTrack(kind, added.id)
+                if (kind == AnimeTrackKind.SUBTITLE) mainSubtitle = added.id
+                continue
+            }
             val override = animeId?.let { playerPreferences.trackOverride(it, kind).get() }
                 ?: directTrackOverrides[kind]
             val legacy = when (kind) {
@@ -972,8 +1209,14 @@ internal class AnimePlayerModel(
             }
             val languages = animeLanguageOrder(playerPreferences.languages(kind).get(), kind)
             val choice = chooseAnimeTrack(kind, tracks, override, languages, legacy) ?: continue
-            val selected = tracks.firstOrNull { it.kind == kind && it.selected }
-            if (choice.track?.id != selected?.id) backend.selectTrack(kind, choice.track?.id)
+            if (choice.track?.id != current?.id) backend.selectTrack(kind, choice.track?.id)
+            if (kind == AnimeTrackKind.SUBTITLE) mainSubtitle = choice.track?.id
+        }
+        val second = secondSubtitle
+        if (second.isNotBlank() && tracks.none { it.secondary }) {
+            tracks.firstOrNull {
+                it.kind == AnimeTrackKind.SUBTITLE && it.id != mainSubtitle && it.preferenceKey == second
+            }?.let { extras?.selectSecondSubtitle(it.id) }
         }
         mutableState.update { it.copy(tracks = tracks) }
     }
@@ -997,7 +1240,7 @@ internal class AnimePlayerModel(
                 mutableState.update { it.copy(nextIn = seconds) }
                 delay(1000)
             }
-            next()
+            if (state.value.sleepTimer.stopsAtEpisodeEnd(SystemClock.elapsedRealtime())) sleepNow() else next()
         }
     }
 
@@ -1043,6 +1286,15 @@ internal class AnimePlayerModel(
     private fun reveal() {
         revealTimeout?.cancel()
         if (!state.value.revealed) mutableState.update { it.copy(revealed = true) }
+        readVideoShape()
+    }
+
+    /** Only the "Follow the video" orientation needs it; mpv knows it from the first frame on. */
+    private fun readVideoShape() {
+        val current = state.value
+        if (current.portraitVideo != null || current.settings.orientation != AnimePlayerOrientation.VIDEO) return
+        val portrait = extras?.isPortraitVideo() ?: return
+        mutableState.update { it.copy(portraitVideo = portrait) }
     }
 
     private fun syncPause() {
@@ -1053,6 +1305,7 @@ internal class AnimePlayerModel(
         if (current.playing != playing) tracker.skipNextIncrement()
         if (initialized) backend.setPaused(!playing)
         mutableState.update { it.copy(playing = playing) }
+        if (!playing) holdSpeed(false)
         // A paused or finished video has nothing to wait for: show the frame it stopped on.
         if (!playing && !current.loading && !current.revealed) reveal()
     }
@@ -1093,20 +1346,29 @@ internal class AnimePlayerModel(
         }
     }
 
-    private val screenshotResults = kotlinx.coroutines.flow.MutableSharedFlow<AnimeScreenshotResult>(extraBufferCapacity = 1)
+    private val screenshotResults = kotlinx.coroutines.flow.MutableSharedFlow<AnimeScreenshotResult>(
+        extraBufferCapacity = 1,
+    )
 
     /** A6.7: one event per Screenshot tap (snackbar "Saved to Pictures/Tsuzuki" + Share, or the failure line). */
     val screenshots = screenshotResults as kotlinx.coroutines.flow.SharedFlow<AnimeScreenshotResult>
 
     /** A6.7: save the frame on screen to Pictures/Tsuzuki; not offered while the resume cover is still up. */
-    fun saveScreenshot() {
+    fun saveScreenshot(asCover: Boolean = false) {
         val current = state.value
         val episode = current.episode
+        val failure = if (asCover) AnimeScreenshotResult.CoverFailed else AnimeScreenshotResult.Failed
         if (!initialized || !attached || current.loading || current.failed || !current.revealed || episode == null) {
-            screenshotResults.tryEmit(AnimeScreenshotResult.Failed)
+            screenshotResults.tryEmit(failure)
             return
         }
-        val raw = File(File(context.cacheDir, "anime-screenshots").apply { mkdirs() }, "shot-${java.util.UUID.randomUUID()}.png")
+        val raw =
+            File(
+                File(context.cacheDir, "anime-screenshots").apply {
+                    mkdirs()
+                },
+                "shot-${java.util.UUID.randomUUID()}.png",
+            )
         val requested = try {
             backend.captureScreenshot(raw)
         } catch (e: Exception) {
@@ -1114,14 +1376,19 @@ internal class AnimePlayerModel(
             false
         }
         if (!requested) {
-            screenshotResults.tryEmit(AnimeScreenshotResult.Failed)
+            raw.delete()
+            screenshotResults.tryEmit(failure)
             return
         }
         val name = animeScreenshotName(current.title, episode.episodeNumber, episode.name, current.position)
         processScope.launch(Dispatchers.IO) {
             val result = try {
                 if (!awaitCompletePng(raw)) {
-                    AnimeScreenshotResult.Failed
+                    failure
+                } else if (asCover) {
+                    val url = AnimeCustomCover.set(context, episode.animeId, raw)
+                    mutableState.update { if (it.episode?.animeId == episode.animeId) it.copy(coverUrl = url) else it }
+                    AnimeScreenshotResult.CoverUpdated
                 } else {
                     val image = eu.kanade.tachiyomi.data.saver.Image.Page(
                         inputStream = { raw.inputStream() },
@@ -1134,7 +1401,7 @@ internal class AnimePlayerModel(
                 throw e
             } catch (e: Exception) {
                 logcat(LogPriority.WARN, e) { "Could not save an anime screenshot" }
-                AnimeScreenshotResult.Failed
+                failure
             } finally {
                 raw.delete()
             }
@@ -1151,7 +1418,10 @@ internal class AnimePlayerModel(
         val episodeId = state.value.episode?.id ?: return
         val watched = (result.position - start).coerceIn(0.0, result.duration).toLong()
         writes.trySend(
-            PlaybackWrite.Progress(episodeId, AnimePlaybackCheckpoint(result.position, result.duration, watched)),
+            PlaybackWrite.Progress(
+                episodeId,
+                AnimePlaybackCheckpoint(result.position, result.duration, watched).withSeenSetting(),
+            ),
         )
         writes.trySend(PlaybackWrite.RefreshWidget)
     }
@@ -1167,8 +1437,11 @@ internal class AnimePlayerModel(
         if ((request as? AnimePlayback.Request.Episode)?.track != true) return
         val episodeId = state.value.episode?.id ?: return
         val checkpoint = tracker.checkpoint() ?: return
-        writes.trySend(PlaybackWrite.Progress(episodeId, checkpoint))
+        writes.trySend(PlaybackWrite.Progress(episodeId, checkpoint.withSeenSetting()))
     }
+
+    private fun AnimePlaybackCheckpoint.withSeenSetting() =
+        copy(seenFraction = state.value.settings.watchedPercent / 100.0)
 
     private sealed interface PlaybackWrite {
         data class Progress(val episodeId: Long, val checkpoint: AnimePlaybackCheckpoint) : PlaybackWrite
@@ -1187,7 +1460,6 @@ internal class AnimePlayerModel(
     }
 }
 
-/** The clock counts as moving once it is this far past where the file was loaded. */
 /** About seven frames at 24 fps: the picture is flowing, not just the audio clock (owner 2026-11-28). */
 private const val REVEAL_CLOCK_MOVED_SECONDS = 0.3
 

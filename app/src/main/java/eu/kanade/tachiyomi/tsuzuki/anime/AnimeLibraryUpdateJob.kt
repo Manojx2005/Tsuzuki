@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.tsuzuki.anime
 import android.content.Context
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import androidx.core.app.NotificationCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -13,10 +14,19 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.AnimeUpdateStrategy
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.notification.NotificationReceiver
+import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
+import eu.kanade.tachiyomi.util.storage.getUriCompat
+import eu.kanade.tachiyomi.util.system.cancelNotification
+import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
+import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -26,8 +36,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.entries.anime.model.editedAnimeTitle
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
@@ -37,13 +49,17 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSIDE_RELEASE_PERIOD
 import tachiyomi.domain.manga.interactor.FetchInterval
+import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.text.NumberFormat
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
 internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = updateLock.withLock {
+        // Left behind if the process died during the last run.
+        applicationContext.cancelNotification(PROGRESS_ID)
         if (!TsuzukiAnime.enabled) return Result.success()
         val preferences = Injekt.get<LibraryPreferences>()
         if (DEVICE_ONLY_ON_WIFI in preferences.autoUpdateDeviceRestrictions.get() &&
@@ -59,7 +75,7 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
         val zone = TimeZone.currentSystemDefault()
         val now = Clock.System.now()
         val (_, windowEnd) = Injekt.get<FetchInterval>().getWindow(now.toLocalDateTime(zone).date, zone)
-        // AP8: "Update shelf" passes one shelf; otherwise the whole anime library.
+        // AP8: "Update shelf" passes one shelf; otherwise every shelf the library update settings allow.
         val shelf = inputData.getLong(SHELF, -1L)
         val shows = if (shelf >= 0) {
             // The stored rows, not the Library's display entries with the user's edits (AP7-EDIT).
@@ -68,7 +84,7 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
             }.mapTo(hashSetOf()) { it.anime.id }
             library.getLibrary().filter { it.id in ids }
         } else {
-            library.getLibrary()
+            showsOnUpdatedShelves(library)
         }
         val entries = shows.filter {
             shouldUpdateAnime(it, restrictions, skipDays, now.toEpochMilliseconds(), windowEnd)
@@ -78,27 +94,125 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
         preferences.lastUpdatedTimestamp.set(now.toEpochMilliseconds())
         val sources = Injekt.get<AnimeSourceManager>().refresh().associateBy { it.source.id }
         var requested = false
-        entries.forEach { show ->
-            val source = sources[show.source] ?: return@forEach
-            if (requested) delay(throttle)
-            requested = true
-            try {
-                library.refresh(source, show.toSourceAnime(), fetchDetails = fetchDetails, favoriteOnly = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Could not update library anime " + show.id }
+        val failures = mutableListOf<Pair<Anime, String?>>()
+        try {
+            entries.forEachIndexed { index, show ->
+                val source = sources[show.source]
+                if (source == null) {
+                    // The local folder comes and goes; a missing extension is an error, as for books.
+                    if (show.source != LocalAnimeSource.LOCAL_ANIME_SOURCE_ID) failures += show to missingSource(show)
+                    return@forEachIndexed
+                }
+                if (requested) delay(throttle)
+                requested = true
+                showProgress(show, index, entries.size)
+                update(library, source, show, fetchDetails)?.let {
+                    failures += show to (it.message ?: it.javaClass.simpleName)
+                }
             }
-            // A6.6: AniList's real next airing time, once per anime per update; a failure keeps the last value.
-            try {
-                Injekt.get<eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking>().refreshAiring(show.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logcat(LogPriority.WARN) { "Could not read the AniList airing time for anime " + show.id }
+        } finally {
+            applicationContext.cancelNotification(PROGRESS_ID)
+        }
+        showErrors(failures)
+        Result.success()
+    }
+
+    /** Refreshes one show; returns the error when its episodes could not be read. */
+    private suspend fun update(
+        library: AnimeLibraryStore,
+        source: RegisteredAnimeSource,
+        show: Anime,
+        fetchDetails: Boolean,
+    ): Exception? {
+        var failure: Exception? = null
+        try {
+            refreshAndDownloadNew(library, show, source.source.name) {
+                library.refresh(source, show.toSourceAnime(), fetchDetails = fetchDetails, favoriteOnly = true)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Could not update library anime " + show.id }
+            failure = e
+        }
+        // A6.6: AniList's real next airing time, once per anime per update; a failure keeps the last value.
+        try {
+            Injekt.get<eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking>().refreshAiring(show.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN) { "Could not read the AniList airing time for anime " + show.id }
+        }
+        return failure
+    }
+
+    private suspend fun showsOnUpdatedShelves(library: AnimeLibraryStore): List<Anime> {
+        val shows = library.getLibrary()
+        val rules = AnimeShelfRulePreferences(Injekt.get())
+        val included = rules.updateIncluded.get()
+        val excluded = rules.updateExcluded.get()
+        if (included.isEmpty() && excluded.isEmpty()) return shows
+        val existing = library.getShelves().mapTo(hashSetOf()) { it.id }
+        val shelfIds = library.observeLibrary().first().associate { it.anime.id to it.shelfIds }
+        return shows.filter { animeShelfAllowed(shelfIds[it.id].orEmpty(), included, excluded, existing) }
+    }
+
+    private suspend fun missingSource(show: Anime): String {
+        val name = Injekt.get<AnimeSourceManager>().stub(show.source)?.name ?: show.source.toString()
+        return applicationContext.stringResource(MR.strings.source_not_installed, name)
+    }
+
+    /** The book library update's progress notification, for the anime half of the update. */
+    private fun showProgress(show: Anime, current: Int, total: Int) {
+        applicationContext.notify(PROGRESS_ID, Notifications.CHANNEL_LIBRARY_PROGRESS) {
+            setSmallIcon(R.drawable.ic_refresh_24dp)
+            setOngoing(true)
+            setOnlyAlertOnce(true)
+            setContentTitle(
+                applicationContext.stringResource(
+                    MR.strings.notification_updating_progress,
+                    NumberFormat.getPercentInstance().format(current.toFloat() / total),
+                ),
+            )
+            if (!Injekt.get<SecurityPreferences>().hideNotificationContent.get()) {
+                setContentText(show.memo.editedAnimeTitle(show.title))
+            }
+            setProgress(total, current, false)
+            // Cancelling the scheduled work by id would also end its schedule, so only a manual update offers it.
+            if (inputData.keyValueMap.containsKey(SHELF)) {
+                addAction(
+                    R.drawable.ic_close_24dp,
+                    applicationContext.stringResource(MR.strings.action_cancel),
+                    applicationContext.workManager.createCancelPendingIntent(id),
+                )
             }
         }
-        Result.success()
+    }
+
+    /** How many shows failed; tapping opens the list with the reasons, as for books. */
+    private fun showErrors(failures: List<Pair<Anime, String?>>) {
+        if (failures.isEmpty()) {
+            applicationContext.cancelNotification(ERROR_ID)
+            return
+        }
+        val log = try {
+            applicationContext.createFileInCacheDir("tsuzuki_anime_update_errors.txt").apply {
+                writeText(animeUpdateErrorLog(failures))
+            }.getUriCompat(applicationContext)
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN, e) { "Could not write the anime update errors" }
+            null
+        }
+        applicationContext.notify(ERROR_ID, Notifications.CHANNEL_LIBRARY_ERROR) {
+            setSmallIcon(R.drawable.ic_mihon)
+            setContentTitle(applicationContext.getString(R.string.tsz_anime_lib_update_errors, failures.size))
+            setPriority(NotificationCompat.PRIORITY_LOW)
+            setAutoCancel(true)
+            if (log != null) {
+                setContentText(applicationContext.stringResource(MR.strings.action_show_errors))
+                setContentIntent(NotificationReceiver.openErrorLogPendingActivity(applicationContext, log))
+            }
+        }
     }
 
     companion object {
@@ -132,6 +246,12 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
         }
 
         private const val SHELF = "shelf"
+        private const val PROGRESS_ID = -208
+        private const val ERROR_ID = -209
+
+        /** True while a manual update runs or waits to run: [start] then keeps that one. */
+        suspend fun isActive(context: Context): Boolean =
+            context.workManager.getWorkInfosForUniqueWorkFlow(MANUAL).first().any { !it.state.isFinished }
 
         fun start(context: Context, shelfId: Long? = null): Boolean {
             if (!TsuzukiAnime.enabled) return false
@@ -146,6 +266,12 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
         }
     }
 }
+
+/** One block per reason with the shows it hit, like the book library's error log. */
+internal fun animeUpdateErrorLog(failures: List<Pair<Anime, String?>>): String =
+    failures.groupBy({ it.second.orEmpty() }, { it.first }).entries.joinToString("\n\n") { (reason, shows) ->
+        "! $reason\n" + shows.joinToString("\n") { "    - ${it.memo.editedAnimeTitle(it.title)}\n      ${it.url}" }
+    } + "\n"
 
 internal fun shouldUpdateAnime(
     show: Anime,

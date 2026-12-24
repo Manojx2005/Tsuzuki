@@ -246,6 +246,11 @@ object HomeScreen : Screen() {
                                         targetState,
                                     )
                                         ?.let { return@AnimatedContent it }
+                                    if (isTsuzuki) {
+                                        return@AnimatedContent eu.kanade.presentation.theme.tsuzuki.tsuzukiScreenFade(
+                                            eu.kanade.presentation.theme.tsuzuki.TsuzukiMotion.TAB_MS,
+                                        )
+                                    }
                                     materialFadeThroughIn(
                                         initialScale = 1f,
                                         durationMillis = TabFadeDuration,

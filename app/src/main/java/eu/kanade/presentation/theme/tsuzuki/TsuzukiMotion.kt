@@ -4,12 +4,16 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -45,12 +49,12 @@ object TsuzukiMotion {
     const val TOGGLE_MS = 200
     const val SHEET_MS = 300
     const val STACK_MS = 400
-    // Owner 2026-11-28: reader/player open-close and Back felt slow at 450 ms; navigation now settles in 300 ms.
-    const val SHARED_MS = 300
 
-    // Owner 2026-11-14: details must fully open within 300 ms, including preparation.
-    // Reserve 120 ms for preparation: the refreshed candidate reached the 300 ms boundary in Colour.
-    const val DETAILS_OPEN_MS = 180
+    /** Every page, reader and player change is one short fade (owner 2026-12-24: keep transitions simple). */
+    const val SCREEN_MS = 150
+
+    /** Tabs switch a little faster than pages. */
+    const val TAB_MS = 100
     const val THEME_MS = 600
     const val REDUCED_MS = 150
 
@@ -62,6 +66,13 @@ object TsuzukiMotion {
         }
     }
 }
+
+/**
+ * The only page transition: a short crossfade, the same for push, pop and reduced motion. Navigation never waits for
+ * it, so a Back during a running fade is never lost (the gesture-driven version dropped it).
+ */
+internal fun tsuzukiScreenFade(durationMs: Int = TsuzukiMotion.SCREEN_MS): ContentTransform =
+    fadeIn(tween(durationMs, easing = LinearEasing)) togetherWith fadeOut(tween(durationMs, easing = LinearEasing))
 
 /** Reduced when the system animator scale is 0 or the app-level "Reduce motion" setting is on. */
 internal fun isMotionReduced(systemScaleIsZero: Boolean, appPreference: Boolean): Boolean =

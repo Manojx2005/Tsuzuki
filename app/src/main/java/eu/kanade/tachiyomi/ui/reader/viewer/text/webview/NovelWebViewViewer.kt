@@ -33,6 +33,7 @@ import eu.kanade.presentation.tsuzuki.dictionary.DICTIONARY_SELECTION_MENU_ID
 import eu.kanade.presentation.tsuzuki.dictionary.addDictionaryAction
 import eu.kanade.presentation.tsuzuki.reader.webNovelRecapScript
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelCssColor
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -1310,6 +1311,13 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         if (enteredViaPrevious) contentJob?.cancel()
         restoreFromPreviousEntry = false
 
+        // The outgoing chapter's progress belongs to it alone: if the next one fails to load, leaving the reader would
+        // otherwise save it there and mark that chapter read.
+        if (leavesChapter(currentPage, chapters)) {
+            flushProgress()
+            lastSavedProgress = 0f
+            lastPersistedPercent = -1
+        }
         currentPage = page
         currentChapters = chapters
         lastPreloadRequestedNextChapterId = null

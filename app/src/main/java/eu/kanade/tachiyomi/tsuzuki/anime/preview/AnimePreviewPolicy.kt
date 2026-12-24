@@ -48,6 +48,10 @@ internal fun previewUrls(preview: String?, cover: String?, allowed: Boolean): Li
         emptyList()
     }
 
+/** A cover kept on this device (one the viewer chose, or a local show's), which needs no network. */
+internal fun localArtwork(cover: String?): String? =
+    cover?.takeIf { it.startsWith("file:") || it.startsWith("content:") }
+
 internal fun previewRemaining(position: Long, duration: Long): Long? =
     if (duration > 0) (duration - position.coerceAtLeast(0)).coerceAtLeast(0) else null
 

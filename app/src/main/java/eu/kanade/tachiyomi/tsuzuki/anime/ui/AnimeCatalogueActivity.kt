@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
@@ -59,6 +60,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.filter
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -70,10 +72,8 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeScreenOverlay
-import eu.kanade.presentation.tsuzuki.anime.AnimeSharedCovers
 import eu.kanade.presentation.tsuzuki.anime.RESUME_ANIME_EPISODE_ID
 import eu.kanade.presentation.tsuzuki.anime.SAVED_ANIME_ID
-import eu.kanade.presentation.tsuzuki.anime.animeCatalogueCover
 import eu.kanade.presentation.tsuzuki.anime.applyAnimeScreenTransition
 import eu.kanade.presentation.tsuzuki.browse.ANIME_OPEN_LATEST
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SEARCH_QUERY
@@ -95,6 +95,9 @@ import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
@@ -184,7 +187,7 @@ class AnimeCatalogueActivity : BaseActivity() {
                         // Owner 2026-11-23: catalogue and details move like book screens. The catalogue stays
                         // composed under the details (its pages and scroll survive, as in book Browse) and the
                         // details fade over it on the book screens' timing.
-                        AnimeSharedCovers(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) {
                             if (result.saved == null) {
                                 Box(
                                     Modifier.fillMaxSize()
@@ -197,7 +200,11 @@ class AnimeCatalogueActivity : BaseActivity() {
                                     LaunchedEffect(source, attempt) {
                                         val previous = lastApplied
                                         val filters = loadCatalogueFilters {
-                                            carryAnimeFilters(previous) { source.getFilterList() }
+                                            if (previous.isEmpty()) {
+                                                initialAnimeFilters(Injekt.get(), source.id) { source.getFilterList() }
+                                            } else {
+                                                carryAnimeFilters(previous) { source.getFilterList() }
+                                            }
                                         }
                                         filters.getOrNull()?.let { lastApplied = it }
                                         rebound = filters
@@ -229,7 +236,6 @@ class AnimeCatalogueActivity : BaseActivity() {
                                                     opened = AnimeOpenedDetails.of(it)
                                                     catalogueDetailsOpen = true
                                                 },
-                                                openUrl = selected?.url?.takeIf { detailsOpen },
                                                 onSettings = {
                                                     startActivity(
                                                         AnimeSourcePreferencesActivity.intent(
@@ -256,6 +262,8 @@ class AnimeCatalogueActivity : BaseActivity() {
                                     result.resumeUrl,
                                     back,
                                     savedAnime = result.savedRow?.takeIf { it.url == anime.url },
+                                    // Opened from this source's catalogue: it is right underneath.
+                                    onSourceClick = back.takeIf { result.saved == null },
                                 ) { episode, track ->
                                     AnimePlayback.launchEpisode(this@AnimeCatalogueActivity, episode.id, track)
                                 }
@@ -294,7 +302,6 @@ private fun AnimeCatalogueScreen(
     onBack: () -> Unit,
     onOpen: (SAnime) -> Unit,
     onSettings: (() -> Unit)? = null,
-    openUrl: String? = null,
 ) {
     val modes = remember(source) {
         AnimeCatalogueMode.entries.filter { it != AnimeCatalogueMode.LATEST || source.supportsLatest }
@@ -322,7 +329,11 @@ private fun AnimeCatalogueScreen(
             try {
                 loadCatalogueFilters {
                     source.getFilterList().also {
-                        if (!reset) restoreAnimeFilterStates(appliedFilters, it)
+                        if (reset) {
+                            applyDefaultAnimePreset(Injekt.get(), source.id, it)
+                        } else {
+                            restoreAnimeFilterStates(appliedFilters, it)
+                        }
                     }
                 }.onSuccess {
                     if (!reset || editingFilters === previousDraft) editingFilters = it
@@ -341,16 +352,38 @@ private fun AnimeCatalogueScreen(
         keyboard?.hide()
         Unit
     }
+    var showPresets by remember { mutableStateOf(false) }
+    fun loadPreset(preset: String) {
+        filterScope.launch {
+            loadCatalogueFilters { source.getFilterList().also { applyAnimeFilterPreset(it, preset) } }.onSuccess {
+                onApplyFilters(it)
+                submitSearch()
+            }.onFailure {
+                Toast.makeText(context, context.errorHeading(errorCopyForUi(it)), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val library = remember { Injekt.get<AnimeLibraryStore>() }
     // AnimeFilterList.equals is always false (as Mihon's FilterList), so keying on it rebuilt the pager, and reloaded
     // the grid, on every recomposition, such as opening an anime. Applying filters stores a new list, so key on identity.
     val pagingFlow = remember(source, mode, appliedQuery, IdentityKey(appliedFilters)) {
-        Pager(PagingConfig(pageSize = 24, enablePlaceholders = false)) {
+        val pages = Pager(PagingConfig(pageSize = 24, enablePlaceholders = false)) {
             AnimeCataloguePagingSource(source, mode, appliedQuery, appliedFilters)
         }.flow
+        flow {
+            // Books' "Hide entries already in library". The library as the list opened: a show added from here stays.
+            val hidden = if (Injekt.get<SourcePreferences>().hideInLibraryItems.get()) {
+                withContext(Dispatchers.IO) {
+                    library.getLibrary().filter { it.source == source.id }.map { it.url }.toSet()
+                }
+            } else {
+                emptySet<String>()
+            }
+            emitAll(if (hidden.isEmpty()) pages else pages.map { page -> page.filter { it.url !in hidden } })
+        }
     }
     val shows = pagingFlow.collectAsLazyPagingItems()
     val tokens = TsuzukiTheme.tokens
-    val library = remember { Injekt.get<AnimeLibraryStore>() }
     val displayPreference = remember { Injekt.get<SourcePreferences>().sourceDisplayMode }
     val displayMode by displayPreference.collectAsState()
     var displayMenu by remember { mutableStateOf(false) }
@@ -383,6 +416,11 @@ private fun AnimeCatalogueScreen(
                     val baseUrl = (source as? AnimeHttpSource)?.baseUrl
                     AppBarActions(
                         listOfNotNull(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.tsz_catalogue_filter_presets),
+                                icon = Icons.Outlined.BookmarkBorder,
+                                onClick = { showPresets = true },
+                            ),
                             baseUrl?.takeIf(String::isNotBlank)?.let { url ->
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_open_in_web_view),
@@ -459,7 +497,6 @@ private fun AnimeCatalogueScreen(
                         inLibrary = inLibrary,
                         onClick = { onOpen(anime) },
                         onLongClick = { onLongPress(anime) },
-                        coverModifier = Modifier.animeCatalogueCover(anime.url, detailsShown = anime.url == openUrl),
                     )
                 }
                 val refresh = shows.loadState.refresh
@@ -492,6 +529,17 @@ private fun AnimeCatalogueScreen(
         }
     }
     AnimeCatalogueLongPressDialogs(longPress, source, library, savedByUrl, availableSourceIds)
+    if (showPresets) {
+        AnimeFilterPresetsSheet(
+            sourceId = source.id,
+            appliedFilters = appliedFilters,
+            onDismiss = { showPresets = false },
+            onLoad = {
+                showPresets = false
+                loadPreset(it)
+            },
+        )
+    }
     editingFilters?.let { filters ->
         AnimeFilterDialog(
             filters = filters,

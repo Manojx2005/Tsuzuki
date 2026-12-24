@@ -36,6 +36,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
+import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
 import eu.kanade.tachiyomi.tsuzuki.reader.settleNovelEdgeEffects
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -1503,7 +1504,11 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         val enteredViaPrevious = chapters.takePreviousEntry()
 
         loadJob?.cancel()
-        if (chapterEndTransition.isPending) flushProgress()
+        // The outgoing chapter's progress belongs to it alone: if the next one fails to load, leaving the reader would
+        // otherwise save it there and mark that chapter read.
+        val leavesChapter = leavesChapter(currentPage, chapters)
+        if (chapterEndTransition.isPending || leavesChapter) flushProgress()
+        if (leavesChapter) lastSavedProgress = 0f
         currentPage = page
         currentChapters = chapters
 

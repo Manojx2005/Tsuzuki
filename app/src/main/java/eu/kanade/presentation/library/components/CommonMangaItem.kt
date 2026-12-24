@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import tachiyomi.i18n.MR
@@ -98,7 +97,6 @@ fun MangaCompactGridItem(
                 MangaCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .tsuzukiSharedCover(coverData.mangaId)
                         .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
                 )
@@ -211,7 +209,6 @@ fun MangaComfortableGridItem(
                     MangaCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .tsuzukiSharedCover(coverData.mangaId)
                             .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
                     )

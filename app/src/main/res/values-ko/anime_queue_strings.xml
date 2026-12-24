@@ -3,4 +3,5 @@
     <string name="tsz_anime_retry_failed">실패 항목 재시도</string>
     <string name="tsz_anime_clear_failed">실패 항목 지우기</string>
     <string name="tsz_anime_delete_after_watched">시청한 애니 에피소드 삭제</string>
+    <string name="tsz_anime_download_new">새 애니 에피소드 다운로드</string>
 </resources>

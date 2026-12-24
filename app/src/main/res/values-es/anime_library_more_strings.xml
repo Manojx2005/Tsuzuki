@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">Estantes de anime que actualizar</string>
+    <string name="tsz_anime_lib_download_shelves">Estantes para episodios nuevos</string>
+    <string name="tsz_anime_lib_default_shelf">Estante de anime predeterminado</string>
+    <string name="tsz_anime_lib_delete_bookmarked">Permitir borrar episodios marcados</string>
+    <string name="tsz_anime_lib_delete_excluded">Estantes que conservan los episodios vistos</string>
+    <string name="tsz_anime_lib_sort_airing">Próxima emisión</string>
+    <string name="tsz_anime_lib_continue_button">Botón para seguir viendo</string>
+    <string name="tsz_anime_lib_no_next">No quedan episodios por ver</string>
+    <string name="tsz_anime_lib_update_errors">Animes que no se pudieron actualizar: %1$d</string>
+</resources>

@@ -74,7 +74,6 @@ internal data class AnimeDetailsRoute(val animeId: Long) : Screen() {
             library = library,
             resumeUrl = null,
             onBack = { navigator.pop() },
-            sharedCoverKey = animeSharedCoverKey(animeId),
             savedAnime = row,
         ) { episode, track ->
             AnimePlayback.launchEpisode(context, episode.id, track)
@@ -89,8 +88,6 @@ internal fun openAnimeInPlace(anime: Anime, push: (AnimeDetailsRoute) -> Unit) {
     primedAnime[anime.id] = anime
     push(AnimeDetailsRoute(anime.id))
 }
-
-internal fun animeSharedCoverKey(animeId: Long) = "tsuzuki-anime-cover-$animeId"
 
 private fun AnimeSourceManager.readyDetails(anime: Anime): Pair<RegisteredAnimeSource, SAnime>? =
     get(anime.source)?.let { it to anime.toSourceAnime() }

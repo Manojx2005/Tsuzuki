@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">要更新的动画书架</string>
+    <string name="tsz_anime_lib_download_shelves">下载新剧集的书架</string>
+    <string name="tsz_anime_lib_default_shelf">默认动画书架</string>
+    <string name="tsz_anime_lib_delete_bookmarked">允许删除已加书签的剧集</string>
+    <string name="tsz_anime_lib_delete_excluded">保留已看剧集的书架</string>
+    <string name="tsz_anime_lib_sort_airing">下一集播出时间</string>
+    <string name="tsz_anime_lib_continue_button">继续观看按钮</string>
+    <string name="tsz_anime_lib_no_next">没有可观看的剧集了</string>
+    <string name="tsz_anime_lib_update_errors">未能更新的动画：%1$d 部</string>
+</resources>

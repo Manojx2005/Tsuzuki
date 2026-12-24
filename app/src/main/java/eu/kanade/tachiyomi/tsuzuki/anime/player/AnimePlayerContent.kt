@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -74,6 +76,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -92,13 +95,15 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import kotlinx.coroutines.delay
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
+import kotlin.math.abs
 import tachiyomi.presentation.core.i18n.stringResource as mokoStringResource
 
 /**
  * The anime player screen (PLAYER-REDESIGN, owner-reviewed board "Tsuzuki Anime Player Redesign"): a top bar with
- * the title and audio/subtitles, picture-in-picture and settings; bare play/pause between ±10 s; a flat scrubber with
- * AniSkip chapter ticks; and a bottom row for speed, lock, episodes, audio & subtitles and the next episode. With the
- * controls hidden only a hairline progress bar, the skip cluster and the double-tap seek ripple remain.
+ * the title and audio/subtitles, picture-in-picture and settings; bare play/pause between the two seek buttons; a flat
+ * scrubber with AniSkip chapter ticks; and a bottom row for speed, lock, episodes, audio & subtitles and the next
+ * episode. With the controls hidden only a hairline progress bar, the skip cluster and the double-tap seek ripple
+ * remain.
  */
 @Composable
 internal fun AnimePlayerContent(
@@ -109,6 +114,7 @@ internal fun AnimePlayerContent(
     orientationLocked: Boolean,
     pictureInPicture: Boolean,
     onLevelGesture: (volume: Boolean, delta: Float, start: Boolean) -> Float,
+    onAddTrackFile: (AnimeTrackKind) -> Unit,
     onPictureInPicture: (() -> Unit)? = null,
     surface: @Composable (Modifier) -> Unit,
 ) {
@@ -118,6 +124,8 @@ internal fun AnimePlayerContent(
     var sheet by rememberSaveable { mutableStateOf<AnimePlayerSheet?>(null) }
     var level by remember { mutableStateOf<Pair<Boolean, Float>?>(null) }
     var ripple by remember { mutableStateOf<AnimeSeekRipple?>(null) }
+    // A sideways swipe in progress: where it started and where it would land, in seconds.
+    var swipe by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     // The settings menu lives in the top bar, so the controls must not auto-hide while it is open.
     var menuOpen by remember { mutableStateOf(false) }
     val settings = state.settings
@@ -131,6 +139,8 @@ internal fun AnimePlayerContent(
     val screenshotSaved = stringResource(R.string.tsz_anime_player_screenshot_saved)
     val screenshotFailed = stringResource(R.string.tsz_anime_player_screenshot_failed)
     val screenshotShare = stringResource(R.string.tsz_anime_player_screenshot_share)
+    val coverUpdated = mokoStringResource(MR.strings.cover_updated)
+    val coverFailed = mokoStringResource(MR.strings.error_saving_cover)
     LaunchedEffect(model) {
         model.screenshots.collect { result ->
             when (result) {
@@ -147,16 +157,21 @@ internal fun AnimePlayerContent(
                     }
                 }
                 AnimeScreenshotResult.Failed -> snackbar.showSnackbar(screenshotFailed)
+                AnimeScreenshotResult.CoverUpdated -> snackbar.showSnackbar(coverUpdated)
+                AnimeScreenshotResult.CoverFailed -> snackbar.showSnackbar(coverFailed)
             }
         }
+    }
+    LaunchedEffect(model) {
+        model.notices.collect { message -> snackbar.showSnackbar(screenshotContext.getString(message)) }
     }
     val covered = !state.revealed && !state.failed
     // Overlays (board: Episodes, Audio & subtitles) sit over the bare frame, so the chrome hides behind them.
     val showControls = visible && !locked && !covered && state.nextIn == null && sheet == null
 
-    LaunchedEffect(visible, locked, state.playing, interaction, sheet, menuOpen) {
+    LaunchedEffect(visible, locked, state.playing, interaction, sheet, menuOpen, settings.controlsTimeout) {
         if (visible && state.playing && !locked && sheet == null && !menuOpen) {
-            delay(3_000)
+            delay(settings.controlsTimeout * 1_000L)
             visible = false
         }
     }
@@ -188,45 +203,82 @@ internal fun AnimePlayerContent(
     Box(Modifier.fillMaxSize().background(tokens.background)) {
         surface(Modifier.fillMaxSize())
         if (pictureInPicture) return@Box
+        val gestureInsets = WindowInsets.systemGestures
+        val direction = LocalLayoutDirection.current
         Box(
             Modifier.fillMaxSize()
-                .pointerInput(locked, settings.seekGesture) {
+                .pointerInput(
+                    locked,
+                    settings.seekGesture,
+                    settings.seekStep,
+                    settings.centreTapGesture,
+                    settings.holdSpeedGesture,
+                ) {
+                    val step = settings.seekStep
+                    fun zone(offset: Offset) = animeTapZone(offset.x, size.width, settings.centreTapGesture)
                     fun seek(forward: Boolean) {
-                        model.seekBy(if (forward) SEEK_STEP else -SEEK_STEP)
+                        model.seekBy(if (forward) step else -step)
                         val current = ripple
                         ripple = if (current != null && current.forward == forward) {
-                            current.copy(seconds = current.seconds + SEEK_STEP, taps = current.taps + 1)
+                            current.copy(seconds = current.seconds + step, taps = current.taps + 1)
                         } else {
-                            AnimeSeekRipple(forward, SEEK_STEP)
+                            AnimeSeekRipple(forward, step)
                         }
                         interaction++
                     }
                     detectTapGestures(
                         onTap = { offset ->
-                            val forward = offset.x >= size.width / 2
+                            val side = zone(offset)
+                            val forward = side == AnimeTapZone.FORWARD
                             // Board "TAP AGAIN FOR MORE": while the ripple shows, a tap on its side seeks again.
-                            if (!locked && ripple?.forward == forward) {
+                            if (!locked && side != AnimeTapZone.CENTRE && ripple?.forward == forward) {
                                 seek(forward)
                             } else if (!locked) {
                                 visible = !visible
                             }
                         },
-                        onDoubleTap = if (!locked && settings.seekGesture) {
-                            { offset -> seek(offset.x >= size.width / 2) }
+                        onDoubleTap = if (!locked && (settings.seekGesture || settings.centreTapGesture)) {
+                            { offset ->
+                                val side = zone(offset)
+                                if (side == AnimeTapZone.CENTRE) {
+                                    model.togglePlayback()
+                                } else if (settings.seekGesture) {
+                                    seek(side == AnimeTapZone.FORWARD)
+                                }
+                            }
                         } else {
                             null
                         },
+                        onLongPress = if (!locked && settings.holdSpeedGesture) {
+                            { model.holdSpeed(true) }
+                        } else {
+                            null
+                        },
+                        onPress = {
+                            // Also runs when the gesture is cut off (a drag, a lock, the player closing).
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                model.holdSpeed(false)
+                            }
+                        },
                     )
                 }
-                .pointerInput(locked, settings.brightnessGesture, settings.volumeGesture) {
+                .pointerInput(
+                    locked,
+                    settings.brightnessGesture,
+                    settings.volumeGesture,
+                    settings.swapLevelSides,
+                ) {
                     if (locked || (!settings.brightnessGesture && !settings.volumeGesture)) return@pointerInput
                     var volume = false
                     var enabled = false
                     var delta = 0f
                     detectVerticalDragGestures(
                         onDragStart = { point ->
-                            volume = point.x >= size.width / 2
-                            enabled = if (volume) settings.volumeGesture else settings.brightnessGesture
+                            volume = (point.x >= size.width / 2) != settings.swapLevelSides
+                            enabled = (if (volume) settings.volumeGesture else settings.brightnessGesture) &&
+                                !model.state.value.holdingSpeed
                             delta = 0f
                             if (enabled) level = volume to onLevelGesture(volume, 0f, true)
                         },
@@ -237,6 +289,45 @@ internal fun AnimePlayerContent(
                             }
                         },
                     )
+                }
+                .pointerInput(locked, settings.swipeSeekGesture, direction) {
+                    if (locked || !settings.swipeSeekGesture) return@pointerInput
+                    // The system's Back swipe starts here; the video leaves it alone.
+                    val edge = SWIPE_EDGE.toPx()
+                    var pixels = 0f
+                    try {
+                        detectHorizontalDragGestures(
+                            onDragStart = { point ->
+                                val current = model.state.value
+                                val left = maxOf(edge, gestureInsets.getLeft(this, direction).toFloat())
+                                val right = size.width - maxOf(edge, gestureInsets.getRight(this, direction).toFloat())
+                                pixels = 0f
+                                swipe = if (point.x in left..right && current.duration > 0 && !current.loading &&
+                                    !current.failed && !current.holdingSpeed
+                                ) {
+                                    current.position to current.position
+                                } else {
+                                    null
+                                }
+                            },
+                            onHorizontalDrag = { _, amount ->
+                                swipe?.let { (start, _) ->
+                                    pixels += amount
+                                    swipe = start to animeSwipeTarget(start, pixels, model.state.value.duration)
+                                }
+                            },
+                            onDragEnd = {
+                                swipe?.let { (_, target) ->
+                                    model.seekTo(target)
+                                    interaction++
+                                }
+                                swipe = null
+                            },
+                            onDragCancel = { swipe = null },
+                        )
+                    } finally {
+                        swipe = null
+                    }
                 },
         )
         ripple?.let {
@@ -381,13 +472,24 @@ internal fun AnimePlayerContent(
         state.nextIn?.let { seconds ->
             AnimeNextUp(seconds, state, onPlay = model::next, onCancel = model::dismissCountdown)
         }
-        level?.let { (volume, fraction) ->
-            val label = stringResource(
-                if (volume) R.string.tsz_anime_player_volume else R.string.tsz_anime_player_brightness,
-            )
+        val swiping = swipe
+        val shownLevel = level
+        val gestureText = when {
+            state.holdingSpeed -> formatAnimeSpeed(state.playbackSpeed)
+            swiping != null -> animeSwipeText(swiping.first, swiping.second)
+            shownLevel != null -> {
+                val (volume, fraction) = shownLevel
+                val label = stringResource(
+                    if (volume) R.string.tsz_anime_player_volume else R.string.tsz_anime_player_brightness,
+                )
+                "$label ${formatAnimePercent(fraction)}"
+            }
+            else -> null
+        }
+        if (gestureText != null) {
             TsuzukiTile(Modifier.align(Alignment.TopCenter).padding(top = 72.dp), padding = 10.dp) {
                 Text(
-                    tsuzukiMenuLabel("$label ${formatAnimePercent(fraction)}"),
+                    tsuzukiMenuLabel(gestureText),
                     color = tokens.dotOn,
                     style = MaterialTheme.typography.labelMedium,
                 )
@@ -401,7 +503,14 @@ internal fun AnimePlayerContent(
         when (val active = sheet) {
             null -> Unit
             AnimePlayerSheet.EPISODES -> AnimeEpisodesDrawer(state, model, onDismiss = { sheet = null })
-            AnimePlayerSheet.AUDIO_SUBS -> AnimeAudioSubsPanel(state, model, onDismiss = { sheet = null })
+            AnimePlayerSheet.AUDIO_SUBS -> AnimeAudioSubsPanel(
+                state,
+                model,
+                onAddFile = onAddTrackFile,
+                onDismiss = { sheet = null },
+            )
+            AnimePlayerSheet.CHAPTERS -> AnimeChaptersDrawer(state, model, onDismiss = { sheet = null })
+            AnimePlayerSheet.SLEEP -> AnimeSleepTimerDrawer(state, model, onDismiss = { sheet = null })
             else -> AnimePlayerSheets(active, state, model, onPick = { sheet = it }, onDismiss = { sheet = null })
         }
     }
@@ -489,6 +598,31 @@ private fun AnimePlayerTopBar(
                         onSheet(AnimePlayerSheet.VIDEO)
                     },
                 )
+                if (state.chapters.isNotEmpty()) {
+                    TsuzukiMenuItem(
+                        text = stringResource(R.string.tsz_anime_player_chapters),
+                        onClick = {
+                            onMenu(false)
+                            onSheet(AnimePlayerSheet.CHAPTERS)
+                        },
+                    )
+                }
+                TsuzukiMenuItem(
+                    text = animeSleepTimerLabel(state),
+                    onClick = {
+                        onMenu(false)
+                        onSheet(AnimePlayerSheet.SLEEP)
+                    },
+                )
+                if (state.previous != null) {
+                    TsuzukiMenuItem(
+                        text = stringResource(R.string.tsz_anime_player_previous),
+                        onClick = {
+                            onMenu(false)
+                            model.previous()
+                        },
+                    )
+                }
                 // A6.7: not offered until a frame is on screen (the resume cover is still up before that).
                 if (state.revealed && !state.loading && !state.failed) {
                     TsuzukiMenuItem(
@@ -498,6 +632,15 @@ private fun AnimePlayerTopBar(
                             onScreenshot()
                         },
                     )
+                    if (state.episode != null) {
+                        TsuzukiMenuItem(
+                            text = mokoStringResource(MR.strings.set_as_cover),
+                            onClick = {
+                                onMenu(false)
+                                model.saveScreenshot(asCover = true)
+                            },
+                        )
+                    }
                 }
                 TsuzukiMenuItem(
                     text = stringResource(
@@ -539,9 +682,10 @@ private fun AnimePlayerTransport(
 ) {
     val tokens = TsuzukiTheme.tokens
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(72.dp)) {
-        AnimeSeekButton(forward = false) {
+        val step = state.settings.seekStep
+        AnimeSeekButton(step, forward = false) {
             onInteract()
-            model.seekBy(-SEEK_STEP)
+            model.seekBy(-step)
         }
         // Owner board comment: no circle around play/pause; a bare large icon, white in Dot, accent in Colour.
         val size = if (tokens.isDot) 76.dp else 80.dp
@@ -563,15 +707,15 @@ private fun AnimePlayerTransport(
                 tint = if (tokens.isDot) tokens.dotOn else tokens.accent,
             )
         }
-        AnimeSeekButton(forward = true) {
+        AnimeSeekButton(step, forward = true) {
             onInteract()
-            model.seekBy(SEEK_STEP)
+            model.seekBy(step)
         }
     }
 }
 
 @Composable
-private fun AnimeSeekButton(forward: Boolean, onClick: () -> Unit) {
+private fun AnimeSeekButton(seconds: Int, forward: Boolean, onClick: () -> Unit) {
     val tokens = TsuzukiTheme.tokens
     Surface(
         onClick = onClick,
@@ -583,11 +727,14 @@ private fun AnimeSeekButton(forward: Boolean, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(
                 Icons.Outlined.Replay,
-                stringResource(if (forward) R.string.tsz_anime_player_forward else R.string.tsz_anime_player_rewind),
+                stringResource(
+                    if (forward) R.string.tsz_anime_player_forward_seconds else R.string.tsz_anime_player_back_seconds,
+                    seconds,
+                ),
                 modifier = Modifier.size(30.dp).graphicsLayer { if (forward) scaleX = -1f },
             )
             Text(
-                SEEK_STEP.toString(),
+                seconds.toString(),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = if (tokens.isDot) 10.sp else 11.sp,
                     fontWeight = if (tokens.isDot) FontWeight.Normal else FontWeight.Bold,
@@ -890,7 +1037,15 @@ internal fun animeEpisodeLabel(episode: Episode): String {
         ?: episode.name
 }
 
-internal const val SEEK_STEP = 10
+/** Where a sideways swipe would land and how far that is: "12:34 · +0:35". */
+private fun animeSwipeText(start: Double, target: Double): String {
+    val moved = (target - start).toLong()
+    val sign = if (moved < 0) "−" else "+"
+    return DateUtils.formatElapsedTime(target.toLong()) + " · $sign" + DateUtils.formatElapsedTime(abs(moved))
+}
+
+/** Sideways swipes that start closer than this to the screen's side never seek. */
+private val SWIPE_EDGE = 32.dp
 
 /** How long the double-tap ripple stays, during which a tap on its side seeks again. */
 private const val SEEK_RIPPLE_MS = 800L

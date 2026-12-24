@@ -146,11 +146,12 @@ internal fun AnimeSkipCluster(
     val tokens = TsuzukiTheme.tokens
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (expanded) {
-            AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, -SKIP_SECONDS), forward = false) {
-                onSeek(-SKIP_SECONDS)
+            val seconds = state.settings.introSkip
+            AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, -seconds), forward = false) {
+                onSeek(-seconds)
             }
-            AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, SKIP_SECONDS), forward = true) {
-                onSeek(SKIP_SECONDS)
+            AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, seconds), forward = true) {
+                onSeek(seconds)
             }
         }
         state.activeAniSkip?.let { segment ->
@@ -409,6 +410,3 @@ internal fun animeEpisodeMeta(episodeId: Long, totalSeconds: Long, watched: Bool
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
-
-/** The app's long skip (one opening's length). */
-internal const val SKIP_SECONDS = 85

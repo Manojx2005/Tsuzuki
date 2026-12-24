@@ -77,6 +77,171 @@ Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary 
 - **Follow-up (same day):** A6.8 empty local folder now shows the board's folder layout (merged). **A6.7 checked on the S22** (rvapscratch debug build, Colour, AY0 fixture over adb reverse): Settings menu shows スクリーンショット only once the picture is up; tapping saved `Pictures/Tsuzuki/01 plain mp4 - EP 2 - 00-00-00.png`, a clean 1280×720 video frame (no controls, no subtitles), snackbar 「Pictures/Tsuzuki に保存しました」 with 共有; crash buffer empty. rvapscratch now runs this build. Menus: the motion board's 150 ms / 0.92 scale is **not** applied — Material 3's DropdownMenu animation (120 ms, 0.8) is fixed inside the library; matching it needs a custom popup, left as is.
 - **Still owner-only:** A5.4 Simkl (API client), other tracker registrations, anime schema questions.
 
+## Codex: finish the anime gaps (owner 2026-12-24) — start here
+
+Owner 2026-12-24: "also there are so many features not present in the anime part that are present in aniyomi", "also
+there are a lot of features that anime lack but manga and novel has", then "stop and leave the rest for codex in the
+handoff and you can continue after codex finishes and your limit resets". **Codex finishes AG1–AG4; Claude continues
+after that.** Claude stopped its four agents part way, so read this before touching anything.
+
+**State of the code**
+- Everything is **uncommitted in the main checkout** `C:/Users/Manoj/Desktop/Projects/Apps/Tsuzuki`, on `main` at
+  `7381d9400`. It also holds the finished "Whole-app check" below. A new worktree would not contain any of it.
+- So for these cards, work **in that checkout**, one thread only. Never run `git stash`, `reset`, `checkout -- .`,
+  `clean` or a repo-wide formatter. Spotless: keep its changes only in files these cards touch.
+- Make a snapshot first: `git switch -c tsuzuki/anime-gaps`, then commit on that branch (owner as author, no trailers).
+  Add only `app/`, `core/`, `data/`, `domain/`, `gradle/`, `docs/`, `AGENTS.md`, `CHANGELOG.md` and other tracked files
+  that changed. The repo root has many untracked logs and screenshots that are not ours: no `git add -A`, no deleting.
+- **The anime-gap code has never been compiled and its tests have never run.** The last good build and the 1,741 passing
+  tests (app 1,609, domain 106, core/common 26) are from 11:44, before it. That build is on the S22 as
+  `io.github.manojx2005.tsuzuki.claudeqa`.
+- Checked by script only: every `R.string`/`R.plurals` `tsz_anime*` name used in code exists in all 8 languages.
+
+| Area | State | Main files |
+|---|---|---|
+| Trackers | Written, read through by Claude | `tsuzuki/anime/track/{Shikimori,Bangumi}AnimeApi.kt`, `AnimeTrackerApi.kt`, `AnimeTracking.kt`, `AnimeTrackingSheet.kt` |
+| Library | Written, read through by Claude | `AnimeWatchExtras.kt`, `AnimeLibraryOptions.kt`, `AnimeLibraryUpdateJob.kt`, `presentation/tsuzuki/anime/{AnimeLibrarySearch,AnimeShelfPreferences,AnimeContinueWatching,TsuzukiAnimeLibrary}.kt` |
+| Backup of shelf rules | Written by Claude | `anime/backup/AnimeShelfPreferencesRestore.kt`, `AnimeBackupStore.kt`, `BackupRestorer.kt` |
+| Player | Agent said its files were saved; stopped before its report. **Not reviewed** | `anime/player/**`, `ui/AnimePlayerActivity.kt`, `ui/AnimePictureInPicture.kt` |
+| Details, calendar, downloads, catalogue | Stopped part way. **Not reviewed** | `anime/ui/**`, `anime/download/**`, `presentation/tsuzuki/upcoming/**`, `tsuzuki/upcoming/**` |
+
+Aniyomi's source for comparison (Apache-2.0, commit 9741444; mark adapted code): clone it again if this scratch copy is
+gone, `C:/Users/Manoj/AppData/Local/Temp/claude/s/757180639035/scratchpad/aniyomi-src/repo`.
+
+**Rules for all four cards:** defaults must keep today's behaviour unless a card says otherwise; new strings in all 8
+languages; no new animations (owner 2026-12-24: transitions are simple); torrents, casting and Lua buttons stay out.
+
+#### AG1 Compile, test and repair the anime gaps — `done` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
+
+1. `:app:compileDebugKotlin`, fix every error with the smallest change. Likely spots: files the agents were editing when
+   stopped (`AnimeDetailsScreen.kt`, `AnimeCatalogueItems.kt`, `AnimeEpisodeOptions.kt`, `AnimeDownloads.kt`).
+2. All app, domain and core/common unit tests, 0 failures. New suites: `ShikimoriBangumiAnimeApiTest`,
+   `AnimeTrackEditTest`, `AnimeLibrarySearchTest`, `AnimeShelfPreferencesRestoreTest`, `AnimePlayerOptionsTest`,
+   `AnimeSleepTimerTest`, `AnimeDownloadRulesTest`, `AnimeEpisodeDefaultsTest`, `AnimeFilterPresetsTest`,
+   `AnimeMissingEpisodesTest`, `AnimeRelatedGroupsTest`, `UpcomingAnimeTest`. Do not weaken a test to pass it.
+3. Restore into a database with other shelf ids: the shelf rules must follow the shelf by name.
+
+Done when: compile and tests pass, committed on `tsuzuki/anime-gaps`, counts in Result.
+
+Result: Debug Kotlin compiled on JDK 21. Unit tests: app 1,701, domain 106, core/common 26, zero failures, errors or skips. `AnimeDatabaseTest` verifies all shelf preference sets and the default shelf against a real SQLite database with an ID collision, matching the destination shelf by name. Baseline snapshot: `549b4845d`.
+
+#### AG2 Review and finish the player — `done`
+
+Read all of `anime/player/**` against this list and finish what is missing.
+- Seen in the code: audio delay, pitch correction, channels, volume boost, five picture filters, debanding, picture fit,
+  hardware decoder choice, second subtitle, own subtitle/audio file (`OpenDocument`), sleep timer, chapter list, seek
+  step, intro length, hold for speed, swipe to seek, swapped sides, controls timeout, orientation, remembered
+  brightness/volume, watched percentage, keep position, screenshot with subtitles, `mpv.conf`, statistics page.
+- **Not found:** "Set as cover" for a screenshot. Use the existing custom cover code behind `AnimeCoverDialog.kt`.
+- Must still hold: `applySettings` sends only changed values; the resume cover (`revealed`); ducking with boosted volume;
+  audio focus; the external player; every stored value is bounded; the old `hardwareDecoding` switch keeps its meaning;
+  the statistics page only if the bundled libmpv really has it; opened files are closed; a finished sleep timer does not
+  autoplay the next episode.
+
+Result: Screenshot frames can become local anime covers via the cover viewer and library card image paths. Normal screenshots still save to Pictures and offer Share. The stored watched threshold now reaches SQLite, the sleep timer cancels the next-episode countdown, and picked track files are closed on failed or cancelled opens. The bundled arm64 libmpv contains the actual stats script and page bindings. Debug compile and 1,701 app tests passed, including the custom threshold regression. Device checks are in AG4. AG1 implementation: `735023c9b`.
+
+#### AG3 Review and finish details, calendar, downloads, catalogue — `done`
+
+- Written at least in part: missing-episode markers, default episode settings, server and quality per episode, play here
+  or in another app, copy/share link, related shows, saved filter presets, save-episodes sheet, low-space message, anime
+  in Upcoming with reminders, default-shelf hooks (`AnimeCatalogueItems.kt:315`, `AnimeDetailsScreen.kt:268`) and the
+  delete rule (`AnimeDownloads.kt:403`).
+- Check both add paths in each screen, "apply to all shows", hidden release groups, seasons and duplicate numbers in the
+  missing-episode count, and that details database work stays off the UI thread (0.2.6 fix).
+- **Not found:** the show's `backgroundUrl` in the details header. Add it only if the AnimeDetails board allows it.
+- Behaviour change on purpose, same as books: bookmarked episodes are kept after watching unless "Allow deleting
+  bookmarked episodes" is on, and a show is added without asking when there are no custom shelves.
+
+Result: Both normal and duplicate-confirmation adds use the default shelf flow. Details and catalogue database actions run on IO. Applying defaults to the library is transactional and preserves flags it does not own and excluded release groups. Missing counts use source episode numbers for the current season, including hidden releases. Play here passes the selected video to the internal player with the normal stream fallback. Upcoming recalculates after a source refresh even if the episode count is unchanged. The header already reads the source background in the existing faded backdrop, with a cover fallback. Scoped format and 1,833 unit tests passed across app, domain and core/common. AG2 implementation: `d77443972`.
+
+#### AG4 Device pass and notes — `done` (2026-12-24)
+
+S22 (`RZCWA139X1X`) and the tablet when connected, never `R5GL23ZYE1V`. Release build:
+`scripts/perf/build-qa-release.sh RZCWA139X1X`. If it is interrupted, remove its `.claudeqa` line from
+`app/build.gradle.kts`; the navigationEvent dependency there is ours and stays. Dot first, then Colour.
+- Player with a real playable video: each new option, sleep timer over an episode change, rotation, PiP. The two anime in
+  the S22 test app are fixtures without a source; use the fixture server in `docs/ANIME_ANIYOMI_PARITY.md` §9.1.
+- Library: continue button in every display mode, hidden shelf tabs, pull to refresh, update progress, Cancel, error log,
+  shelf include/exclude, random sort. Details, Upcoming, saving episodes, filter presets, tracking sheet.
+- The Colour theme has not been checked for the "Whole-app check" layout fixes either.
+- Crash log empty. Then add what works to CHANGELOG [Unreleased], the upstream-touch list in `AGENTS.md` and
+  `docs/ANIME_ANIYOMI_PARITY.md`. Set `review`; Claude reviews next. No merge to `main` and no push.
+
+Result (Claude, 2026-12-24): the owner let Claude take over the branch, so **this is a self-review by Claude**. Codex's
+code passed apart from two problems with covers taken from a video, fixed in `e3759cc67`: there was no way back to the
+source's cover, and it only showed in the anime library and details; and episodes without a picture of their own lost
+their fallback picture. Not read line by line: `AnimePlayerPanels`, `AnimePlayerMoreSheets`,
+`AnimePlayerSettingsScreen`, `AnimeFilterPresets`, `AnimeRelatedSheet`, `AnimeSaveSheet`, `AnimeTrackingSheet`,
+`TsuzukiAnimeLibrary`, `AnimeLibraryUpdateJob`.
+- Tests: app, domain and core/common, all passing.
+- S22, release build, both themes: Library › All and Anime, details, cover viewer with Reset, save sheet, tracking sheet.
+  In Colour also the player, its menu, setting a cover, picture-in-picture, History and Updates.
+- S22, debug build with the fixture server, Dot: pull to refresh, progress with the show's name, Cancel, and the failure
+  notification. Codex's screenshots cover the display modes, hidden shelf tabs, random sort, Upcoming, reminders, the
+  sleep timer and the statistics page. Crash log empty.
+- Not checked: the tablet (not connected), and real Shikimori and Bangumi accounts.
+- Known: a cover taken from a video is not in backups.
+
+**Tracker facts to keep**
+- Bangumi takes `ep_status` for books only, so anime episodes are marked watched one by one. It has no call to remove an
+  entry and no "rewatching" (sent as "watching", kept locally).
+- Shikimori completes an entry itself at the last episode, so "completed" is left out of that request.
+- Auto-sync for AniList, MyAnimeList and Kitsu now also sends status and dates, as books do. Progress never goes down.
+- Only the owner can check Shikimori and Bangumi with real accounts.
+
+**Left out for now:** Jellyfin (needs a server), tracking a show when it is added, Always/Ask/Never when marking watched,
+Aniyomi's Simkl id 101 in imported backups, source-name and regex search on Library › All (`NovelsTab.kt`), the custom
+release-interval filter (no data for anime).
+
+## Whole-app check (Claude, 2026-12-24) — finished, uncommitted on `main`
+
+Owner: "check the whole codebase … smoothness and transition issues … integration of anime … good features of mihon …
+novel extensions are not working sometimes … downloads are slow", "make the transitions simple", "if you slowly get
+back from a manga or a noval it gets stuck sometimes", "check … for security and overall wellness", "improve on the
+current layout". Self-reviewed by Claude. Nothing is committed or pushed.
+
+**Decision in force: simple transitions (owner 2026-12-24).** One linear fade, 150 ms for screens, reader and player,
+100 ms for tabs. This replaces the SM4 screen, tab, cover and predictive-Back values. Sheets keep theirs.
+
+- **Transitions.** `TsuzukiMotion.kt` (`tsuzukiScreenFade`), `Navigator.kt`, `HomeScreen.kt`. Removed the custom screen
+  host, shared covers and their `res/anim` / `res/interpolator` files. The owner's stuck Back was **not reproduced**; on
+  0.2.6 a second Back within about 250 ms was lost and a pop took about 590 ms. The code that did this is gone.
+- **Novel extensions.** Tsundoku #501, #534, #532, plus `JsSource.kt`: a runtime in use is never closed, a failed page
+  is retried once and then fails the list instead of storing half of it, per-path locks, no extra probe request.
+  `SourcePagingSource.kt` ends a list on an empty or repeated page.
+- **Downloads.** `AnimeVideoTransfer.kt` (4 segments at once, no 2-minute limit on a whole video), `AnimeDownloads.kt`
+  (exempt from novel pacing), `ChapterImageEmbedder.kt` (4 images at once). Novel chapter pacing (owner 2026-11-07) is
+  unchanged. Checked with fixture tests only, no real-source speed was measured.
+- **Upstream.** See the 2026-12-24 table in `docs/UPSTREAM.md`.
+- **Security fixes.** `NovelActiveContent.kt` strips event handlers, script links and frames from chapter HTML (the
+  reader page has an app bridge; only `<script>` tags were removed before; skipped when Embedded JavaScript is on).
+  `RepoLinkConfirmDialog.kt` for `lnreader://repo/add`. Cookie values out of `TrackerWebViewLoginActivity.kt` logs. A
+  plugin id can no longer leave the plugins folder (`JsPluginManager.kt`).
+- **Security, reported and not changed (upstream behaviour):** `TrackLoginActivity` accepts sign-in links from any app
+  and only MangaBaka checks OAuth state, so another app could sign a tracker in or out; `network_security_config.xml`
+  allows plain HTTP and user certificates; `provider_paths.xml` shares broad roots (each file still needs a grant); JS
+  plugins are downloaded without a checksum.
+- **Anime vs Aniyomi.** The 15 PARITY §4 findings were handled earlier. Added automatic download of new episodes
+  (`AnimeAutoDownload.kt`, off by default). The remaining gaps are cards AG1–AG4 above.
+- **Layout.** `WholeWordAutoSize.kt` for the Home title, `PeopleNames.kt` for scraped author names, space under the
+  Library tab control.
+- **Tests:** app 1,609, domain 106, core/common 26, 0 failures.
+- **Not ported, conflicts with our reader or loader:** Tsundoku `08a548e6f`, `37459970e`, `b1a9a0592`, `f2461f542` (its own
+  find in chapter; ours is `TsuzukiReaderFindBar.kt`), `383775f86` (chapter search). Not tried: `3d4ad134b`, `17e4bd6a1`,
+  `33cd6cac6` (EPUB read aloud), `c46317f09`, `260e31cd2`, `fb309c6c1` (its own auto scroll; ours is already in the
+  reader), `2cf5477dd` (chapter thumbnails).
+
+- **S22, release build (claudeqa, R8), Dot, before the anime features below:**
+  - Tabs, longest frame after a cold start, compiled build: first visits 16–28 ms, repeats 3–26 ms. 0.2.6 measured up to
+    785 ms on a first visit, but its compile state is unknown, so treat the comparison as indicative.
+  - Back held slowly, cancelled, released early, and Back followed by an instant reopen: all correct, three rounds each.
+  - AllNovelFull: list in 4.7 s, a new book's details in about 3 s, all 7,645 chapters shortly after. The source settings
+    page opened normally. The repository link asked first, and Cancel added nothing.
+  - Crash buffer empty throughout. Real download speed was not measured.
+- **Layout fixes after the first pass:** Home and book titles keep whole words; unread badges and cover corners match the
+  LibraryMixed board; anime progress dots are spaced; the read-aloud bar follows the ListenMini board on phones; a stray
+  "•" before some extension rows is gone (`ExtensionsScreen.kt`).
+
 ## Current state — 0.2.5 released (2026-11-29)
 
 [Tsuzuki v0.2.5](https://github.com/Manojx2005/Tsuzuki/releases/tag/v0.2.5) is the latest stable release, versionCode 31, tagged at `fc0069d6f` (owner: "Do all of that and then relese"). The [Release workflow](https://github.com/Manojx2005/Tsuzuki/actions/runs/46228288516) succeeded. All five uploaded APK digests match the SHA-256 values in the release notes. Contents: Kokoro read-aloud without waits, audio prepared ahead, fewer phone-voice fallbacks, More voices (`voices-v2`).
@@ -911,6 +1076,9 @@ card, tagging or pushing.
 
 ## Codex queue
 
+**First (owner 2026-12-24): cards AG1 → AG4** in "Codex: finish the anime gaps" near the top of this file, in order, one
+thread, in the main checkout. They come before every card below.
+
 #### READER-DEFAULTS Narrower book-style reader gutters (owner 2026-11-15) — `review passed (device), not merged` (Claude device check 2026-11-15: tablet ≈17 dp gutters, serif, left-aligned in TextView and scrolling WebView; S22 keeps 16 dp. Paged WebView not checked. Merges with `review/app-chain`) (`tsuzuki/reader-defaults`, `.worktrees/reader-defaults`)
 
 Owner screenshot `C:/Users/Manoj/Downloads/Screenshot_20261115_125306_Tsuzuki.jpg` is the layout reference: keep serif text, left alignment and paragraph spacing, reduce excessive side whitespace and make that the first-install default. Widen the shared tablet column from 600 to 720 dp (Tab S11 portrait default gutters ≈16/17 dp instead of 76/77 dp). Native and WebView, including paged WebView, must agree; preserve saved margins, font, line and paragraph choices. Phones keep their existing 16 dp defaults. No preference migration or forced style reset.
@@ -1672,7 +1840,7 @@ tablet and the S22** (owner 2026-11-12: anime-lane implementers may use adb; PAR
 script with what you saw at each step in Result. The review lane re-runs it on the merged branch. Aniyomi is
 Apache-2.0: adapting its code is allowed with the header line from §1.
 
-**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Claude 2026-11-29; tablet and S22 have the merged main debug build with the anime fix; S22 debug app at onboarding)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
+**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
 
 **Lane 1 prompt (anime):** `Read AGENTS.md, docs/HANDOFF.md and docs/ANIME_ANIYOMI_PARITY.md. You are the anime lane: finish A6.4 if it is still yours, then take the next ready card in the Batch AY order.`
 

@@ -146,7 +146,11 @@ internal class AnimeBackupStore(private val database: Database) {
         )
     }
 
-    suspend fun restoreCategories(shelves: List<AnimeBackupCategory>) = database.transactionWithResult {
+    /** Backup shelf ids to this device's, matched by name; with [create] off a missing shelf is left out. */
+    suspend fun restoreCategories(
+        shelves: List<AnimeBackupCategory>,
+        create: Boolean = true,
+    ) = database.transactionWithResult {
         val local = categories.awaitAll().filterNot { it.isSystem }
             .associate { it.name.lowercase(Locale.ROOT) to it.id }.toMutableMap()
         buildMap {
@@ -154,6 +158,7 @@ internal class AnimeBackupStore(private val database: Database) {
             for (shelf in shelves.sortedBy(AnimeBackupCategory::order)) {
                 if (shelf.id <= 0 || shelf.name.isBlank()) continue
                 val normalized = shelf.name.lowercase(Locale.ROOT)
+                if (!create && normalized !in local) continue
                 val id = local[normalized] ?: categories.insert(shelf.name, shelf.flags).also { local[normalized] = it }
                 put(shelf.id, id)
             }

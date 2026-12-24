@@ -8,6 +8,8 @@ import java.io.RandomAccessFile
 /** A6.7 (board `docs/design/boards/remaining-2026-11/Screenshot.dc.html`): the outcome shown in the snackbar. */
 internal sealed interface AnimeScreenshotResult {
     data class Saved(val uri: Uri) : AnimeScreenshotResult
+    data object CoverUpdated : AnimeScreenshotResult
+    data object CoverFailed : AnimeScreenshotResult
     data object Failed : AnimeScreenshotResult
 }
 

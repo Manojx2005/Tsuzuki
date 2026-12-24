@@ -42,6 +42,7 @@ import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource as mokoStringResource
 
@@ -87,7 +88,7 @@ internal fun AnimeEpisodePreview(
                         .combinedClickable(role = Role.Button, onClick = onOpenAnime),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val image = entry.coverUrl ?: entry.previewUrl
+                    val image = rememberAnimeCoverUrl(entry.animeId, entry.coverUrl) ?: entry.previewUrl
                     if (image == null) {
                         Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = tokens.mutedText)
                     } else {

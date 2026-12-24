@@ -55,6 +55,7 @@ internal data class AnimeEpisodes(
     val items: List<Episode>,
     val resume: Episode?,
     val groups: List<String> = emptyList(),
+    val sourceNumbers: List<Double> = emptyList(),
 )
 
 internal class AnimeLibraryStore(
@@ -144,6 +145,9 @@ internal class AnimeLibraryStore(
         }
     }
 
+    /** Every tracker entry, for the library's tracker filters and score sort. */
+    fun observeTrackSummaries() = database.anime_syncQueries.getTrackSummaries(::AnimeTrackSummary).subscribeToList()
+
     fun observeContinueWatching() = history.subscribeContinueWatching().map { entries ->
         entries.firstNotNullOfOrNull { entry ->
             val show = anime.awaitById(entry.animeId) ?: return@firstNotNullOfOrNull null
@@ -206,7 +210,12 @@ internal class AnimeLibraryStore(
             val groups = (excluded + items.mapNotNull { it.scanlator?.trim()?.takeIf(String::isNotEmpty) })
                 .distinctBy { it.lowercase(Locale.ROOT) }
                 .sortedWith(String.CASE_INSENSITIVE_ORDER)
-            AnimeEpisodes(visible, chooseAnimeEpisode(visible, history.latestInProgressEpisodeId(animeId)), groups)
+            AnimeEpisodes(
+                visible,
+                chooseAnimeEpisode(visible, history.latestInProgressEpisodeId(animeId)),
+                groups,
+                items.map(Episode::episodeNumber),
+            )
         }.flowOn(Dispatchers.IO)
 
     suspend fun getShelves() = shelves.awaitAll()
@@ -404,6 +413,17 @@ internal class AnimeLibraryStore(
             )
         }
 
+    suspend fun setLibraryEpisodeDisplay(display: AnimeEpisodeDisplay) {
+        val ids = getLibrary().map(Anime::id)
+        database.transaction {
+            for (id in ids) {
+                val show = anime.awaitById(id)?.takeIf(Anime::favorite) ?: continue
+                val flags = display.toFlags(show.episodeFlags)
+                if (flags != show.episodeFlags) anime.update(show.copy(episodeFlags = flags))
+            }
+        }
+    }
+
     suspend fun markUntilLastWatched(animeId: Long): List<Episode> = database.transactionWithResult {
         val show = checkNotNull(anime.awaitById(animeId))
         val ordered = episodes.awaitByAnimeId(animeId).filterAnimeGroups(show.memo.excludedAnimeGroups())
@@ -441,7 +461,7 @@ internal class AnimeLibraryStore(
         database.transactionWithResult {
             val episode = episodes.awaitById(episodeId) ?: return@transactionWithResult null
             val duration = progress.duration.takeIf { it > 0.0 } ?: episode.totalSeconds.toDouble()
-            val seen = episode.seen || animeEpisodeSeen(progress.position, duration)
+            val seen = episode.seen || animeEpisodeSeen(progress.position, duration, progress.seenFraction)
             episodes.updateProgress(episode.id, seen, progress.position.toLong(), duration.toLong())
             val now = Instant.now()
             history.upsert(episode.id, Date.from(now), progress.watchSeconds)

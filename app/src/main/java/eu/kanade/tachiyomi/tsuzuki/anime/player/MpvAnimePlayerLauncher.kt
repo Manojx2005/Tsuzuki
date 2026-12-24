@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.player
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
@@ -29,11 +30,17 @@ internal object MpvAnimePlayerLauncher : AnimePlayerLauncher {
     override fun createBackend(): AnimePlayerBackend? = if (MpvPlayer.isAvailable) MpvAnimePlayerBackend() else null
 }
 
-private class MpvAnimePlayerBackend : AnimePlayerBackend {
+private class MpvAnimePlayerBackend : AnimePlayerBackend, AnimePlayerExtras {
     private var created = false
     private var previewCache: File? = null
     private var defaultUserAgent: String? = null
-    private var originalVolume: Double? = null
+
+    /** mpv's volume without ducking: read when ducking starts, changed by [setVolumeBoost]. */
+    private var volume = 100.0
+    private var ducked = false
+    private var secondSubtitleSet = false
+    private var statisticsPage = 0
+    private var surfaceSize = 0 to 0
     private var appliedSettings: AnimePlayerSettings? = null
     private var externalTracks: Pair<List<Track>, List<Track>>? = null
     private var eventObserver: MPVLib.EventObserver? = null
@@ -43,7 +50,7 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
     private var contentResolver: android.content.ContentResolver? = null
 
     /** A6.8: descriptors of local anime files mpv is reading (fd://N); closed on the next load and on close. */
-    private val openDescriptors = mutableListOf<android.os.ParcelFileDescriptor>()
+    private val openDescriptors = mutableListOf<ParcelFileDescriptor>()
 
     /** A6.8: an issued local content:// file as fd://N (mpv cannot open content://); anything else unchanged. */
     private fun playableAddress(url: String): String? {
@@ -124,11 +131,14 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
         MpvPlayer.observeProperty("track-list/count", MPVLib.mpvFormat.MPV_FORMAT_INT64)
         MpvPlayer.observeProperty("sid", MPVLib.mpvFormat.MPV_FORMAT_STRING)
         MpvPlayer.observeProperty("aid", MPVLib.mpvFormat.MPV_FORMAT_STRING)
+        MpvPlayer.observeProperty("secondary-sid", MPVLib.mpvFormat.MPV_FORMAT_STRING)
     }
 
     private fun setOpt(name: String, value: String) {
         if (!MpvPlayer.optionOrFalse(name, value)) AnimeLog.w("mpv rejected option $name=$value")
     }
+
+    private val trackProperties = setOf("sid", "aid", "secondary-sid")
 
     private var pausedForCache = false
 
@@ -148,7 +158,7 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
 
     private fun newEventObserver(listener: AnimePlayerBackend.Listener) = object : MPVLib.EventObserver {
         override fun eventProperty(property: String) {
-            if (property == "sid" || property == "aid") listener.onTracksChanged()
+            if (property in trackProperties) listener.onTracksChanged()
         }
 
         override fun eventProperty(property: String, value: Long) {
@@ -156,7 +166,7 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
         }
 
         override fun eventProperty(property: String, value: String) {
-            if (property == "sid" || property == "aid") listener.onTracksChanged()
+            if (property in trackProperties) listener.onTracksChanged()
         }
 
         override fun eventProperty(property: String, value: Boolean) {
@@ -222,6 +232,8 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
             return
         }
         closeDescriptors()
+        // A second subtitle belongs to the file it was chosen in; the model chooses again once this one is loaded.
+        if (secondSubtitleSet) selectSecondSubtitle(null)
         // A6.8: the validated address is swapped for the descriptor only after the URL check passed.
         command[1] = playableAddress(video.videoUrl) ?: run {
             listener?.onError("The local video file could not be opened")
@@ -252,6 +264,8 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
     override fun resize(width: Int, height: Int) {
         AnimeLog.i("surfaceChanged ${width}x$height")
         MpvPlayer.property("android-surface-size", "${width}x$height")
+        surfaceSize = width to height
+        if (appliedSettings?.aspect == AnimeVideoAspect.STRETCH) applyAspect(AnimeVideoAspect.STRETCH)
     }
 
     override fun detach() {
@@ -270,14 +284,25 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
     }
 
     override fun setDucked(ducked: Boolean) {
-        if (ducked && originalVolume == null) {
-            val volume = MPVLib.getPropertyDouble("volume") ?: return
-            originalVolume = volume
-            MPVLib.setPropertyDouble("volume", volume * 0.25)
-        } else if (!ducked) {
-            originalVolume?.let { MPVLib.setPropertyDouble("volume", it) }
-            originalVolume = null
-        }
+        if (ducked == this.ducked) return
+        if (ducked) volume = MPVLib.getPropertyDouble("volume") ?: return
+        this.ducked = ducked
+        applyVolume()
+    }
+
+    override fun setVolumeBoost(percent: Int) {
+        volume = 100.0 + percent.coerceIn(animeVolumeBoostCaps)
+        applyVolume()
+    }
+
+    private fun applyVolume() {
+        MPVLib.setPropertyDouble("volume", if (ducked) volume * 0.25 else volume)
+    }
+
+    // Adapted from Aniyomi (Apache-2.0): app/src/main/java/eu/kanade/tachiyomi/ui/player/PlayerViewModel.kt
+    private fun applyAspect(aspect: AnimeVideoAspect) {
+        val (width, height) = surfaceSize
+        MPVLib.setPropertyDouble("video-aspect-override", animeAspectOverride(aspect, width, height))
     }
 
     override fun applySettings(settings: AnimePlayerSettings) {
@@ -293,9 +318,9 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
         changedSubtitleStyleOptions(previous?.subtitleStyle, settings.subtitleStyle).forEach { (name, value) ->
             MpvPlayer.property(name, value)
         }
-        if (settings.hardwareDecoding != previous?.hardwareDecoding) {
-            MpvPlayer.property("hwdec", if (settings.hardwareDecoding) "auto" else "no")
-        }
+        if (settings.hwdec != previous?.hwdec) MpvPlayer.property("hwdec", settings.hwdec)
+        changedAnimeMpvOptions(previous, settings).forEach { (name, value) -> MpvPlayer.property(name, value) }
+        if (settings.aspect != (previous ?: AnimePlayerSettings()).aspect) applyAspect(settings.aspect)
         appliedSettings = settings
     }
 
@@ -319,14 +344,19 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
             val type = MPVLib.getPropertyString("$path/type")
             val kind = AnimeTrackKind.entries.firstOrNull { it.mpvType == type } ?: return@mapNotNull null
             val id = MPVLib.getPropertyInt("$path/id") ?: return@mapNotNull null
+            val selected = MPVLib.getPropertyBoolean("$path/selected") == true
+            // mpv marks both subtitles as selected; main-selection is 0 for the main one and 1 for the second.
+            val secondary = kind == AnimeTrackKind.SUBTITLE && selected &&
+                MPVLib.getPropertyInt("$path/main-selection") == 1
             AnimePlayerTrack(
                 id = id,
                 kind = kind,
                 language = MPVLib.getPropertyString("$path/lang"),
                 title = MPVLib.getPropertyString("$path/title"),
                 codec = MPVLib.getPropertyString("$path/codec"),
-                selected = MPVLib.getPropertyBoolean("$path/selected") == true,
+                selected = selected && !secondary,
                 forced = MPVLib.getPropertyBoolean("$path/forced") == true,
+                secondary = secondary,
             )
         }
     }
@@ -343,7 +373,57 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
 
     override fun selectTrack(kind: AnimeTrackKind, id: Int?) {
         val property = if (kind == AnimeTrackKind.SUBTITLE) "sid" else "aid"
+        // mpv refuses a track that is already shown as the other subtitle.
+        if (kind == AnimeTrackKind.SUBTITLE && id != null && secondSubtitleSet &&
+            MPVLib.getPropertyString("secondary-sid") == id.toString()
+        ) {
+            selectSecondSubtitle(null)
+        }
         MpvPlayer.property(property, id?.toString() ?: "no")
+    }
+
+    override fun selectSecondSubtitle(id: Int?) {
+        secondSubtitleSet = id != null
+        MpvPlayer.property("secondary-sid", id?.toString() ?: "no")
+    }
+
+    override fun addTrackFile(kind: AnimeTrackKind, file: ParcelFileDescriptor, name: String): Int? {
+        try {
+            val before = trackIds(kind)
+            val command = if (kind == AnimeTrackKind.SUBTITLE) "sub-add" else "audio-add"
+            MpvPlayer.command(command, "fd://${file.fd}", "auto", name, animeAddedTrackLanguage(name).orEmpty())
+            val trackId = (trackIds(kind) - before).maxOrNull() ?: return null
+            openDescriptors += file
+            return trackId
+        } finally {
+            if (file !in openDescriptors) runCatching { file.close() }
+        }
+    }
+
+    private fun trackIds(kind: AnimeTrackKind): Set<Int> {
+        val count = MPVLib.getPropertyInt("track-list/count") ?: 0
+        return (0 until count).mapNotNullTo(mutableSetOf()) { index ->
+            MPVLib.getPropertyInt("track-list/$index/id")
+                ?.takeIf { MPVLib.getPropertyString("track-list/$index/type") == kind.mpvType }
+        }
+    }
+
+    // Adapted from Aniyomi (Apache-2.0):
+    // app/src/main/java/eu/kanade/tachiyomi/ui/player/controls/components/sheets/MoreSheet.kt
+    override fun showStatistics(page: Int) {
+        if (page == statisticsPage) return
+        if ((page == 0) != (statisticsPage == 0)) {
+            MpvPlayer.command("script-binding", "stats/display-stats-toggle")
+        }
+        if (page != 0) MpvPlayer.command("script-binding", "stats/display-page-$page")
+        statisticsPage = page
+    }
+
+    override fun isPortraitVideo(): Boolean? {
+        val width = MPVLib.getPropertyInt("video-params/w")?.takeIf { it > 0 } ?: return null
+        val height = MPVLib.getPropertyInt("video-params/h")?.takeIf { it > 0 } ?: return null
+        val turned = (MPVLib.getPropertyInt("video-params/rotate") ?: 0) % 180 != 0
+        return if (turned) width > height else height > width
     }
 
     override fun capturePreview(): File? {
@@ -357,7 +437,8 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend {
 
     override fun captureScreenshot(target: File): Boolean {
         if (!created) return false
-        MpvPlayer.command("async", "screenshot-to-file", target.path, "video")
+        val subtitles = appliedSettings?.screenshotSubtitles == true
+        MpvPlayer.command("async", "screenshot-to-file", target.path, if (subtitles) "subtitles" else "video")
         return true
     }
 

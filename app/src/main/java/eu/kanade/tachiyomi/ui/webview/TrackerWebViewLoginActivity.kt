@@ -420,7 +420,6 @@ private suspend fun extractTokenFromCookies(trackerId: Long, currentUrl: String)
             // NovelUpdates - extract session cookies
             TrackerManager.NOVELUPDATES -> {
                 val cookies = cookieManager.getCookie("https://www.novelupdates.com")
-                logcat(LogPriority.DEBUG) { "NovelUpdates cookies: $cookies" }
                 if (cookies != null && cookies.contains("wordpress_logged_in")) {
                     // Return all cookies as the token
                     cookies
@@ -432,7 +431,6 @@ private suspend fun extractTokenFromCookies(trackerId: Long, currentUrl: String)
             // NovelList - extract JWT from cookie
             TrackerManager.NOVELLIST -> {
                 val cookies = cookieManager.getCookie("https://www.novellist.co")
-                logcat(LogPriority.DEBUG) { "NovelList cookies: $cookies" }
                 if (cookies != null) {
                     // Session is either a single `novellist` cookie or chunked
                     // across `novellist.0`, `novellist.1`, ...
@@ -455,7 +453,6 @@ private suspend fun extractTokenFromCookies(trackerId: Long, currentUrl: String)
             // RanobeDB - extract auth_session cookie
             TrackerManager.RANOBEDB -> {
                 val cookies = cookieManager.getCookie("https://ranobedb.org")
-                logcat(LogPriority.DEBUG) { "RanobeDB cookies: $cookies" }
                 if (cookies != null) {
                     val regex = Regex("auth_session=([^;]+)")
                     val match = regex.find(cookies)

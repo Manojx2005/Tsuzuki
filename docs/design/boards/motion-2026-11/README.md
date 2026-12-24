@@ -1,5 +1,9 @@
 # Motion system board (Batch SM, card SM4) — 2026-11-28
 
+> **Superseded in part, owner 2026-12-24 ("make the transitions simple").** Screens, reader and player use one 150 ms
+> linear fade and tabs a 100 ms one; the shared axis, shared cover and predictive Back values below are no longer
+> built. Sheets, menus and controls still follow this board. Values: `theme/tsuzuki/TsuzukiMotion.kt`.
+
 Live canvas (owner's Claude account, private): https://claude.ai/artifact/BsV5GpMxfMVQ4ku4KHEg2r
 Status: **approved by the owner 2026-11-28.** `docs/design/specs.md` §Motion now carries these values.
 

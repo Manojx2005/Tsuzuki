@@ -23,11 +23,13 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -60,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -85,7 +90,6 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackEnabled
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiSharedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.updates.AnimeAiringStrip
@@ -95,6 +99,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryDisplay
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryEntry
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryOptionPreferences
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryOptions
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibrarySort
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.tsuzuki.anime.ContinueAnime
@@ -104,21 +109,28 @@ import eu.kanade.tachiyomi.tsuzuki.anime.applyAnimeLibraryOptions
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.groupAnimeSeasons
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCatalogueActivity
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.library.NovelsTab
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.domain.track.anime.repository.AnimeTrackRepository
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.components.RadioItem
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.time.Duration.Companion.seconds
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 internal const val SAVED_ANIME_ID = "saved_anime_id"
 internal const val RESUME_ANIME_EPISODE_ID = "resume_anime_episode_id"
@@ -157,6 +169,8 @@ internal data object AnimeLibraryTab : Tab {
         val savedAnime = remember(downloads) { downloads.savedAnimeIds() }
         // AP8: Filter / Sort / Display options, in the book library's sheet.
         val optionPrefs = remember { AnimeLibraryOptionPreferences(Injekt.get()) }
+        val trackers = rememberSignedInAnimeTrackers()
+        val tracked by optionPrefs.tracked.collectAsState()
         val options = AnimeLibraryOptions(
             sort = optionPrefs.sort.collectAsState().value,
             descending = optionPrefs.descending.collectAsState().value,
@@ -164,24 +178,35 @@ internal data object AnimeLibraryTab : Tab {
             unwatched = optionPrefs.unwatched.collectAsState().value,
             started = optionPrefs.started.collectAsState().value,
             completed = optionPrefs.completed.collectAsState().value,
-            tracked = optionPrefs.tracked.collectAsState().value,
+            // Books' rule: one filter per tracker once more than one is signed in, so a hidden one never applies.
+            tracked = if (trackers.size > 1) TriState.DISABLED else tracked,
             display = optionPrefs.display.collectAsState().value,
+            bookmarked = optionPrefs.bookmarked.collectAsState().value,
+            trackers = if (trackers.size > 1) {
+                trackers.associate { tracker ->
+                    tracker.id to remember(tracker.id) { optionPrefs.tracker(tracker.id) }.collectAsState().value
+                }
+            } else {
+                emptyMap()
+            },
+            randomSeed = optionPrefs.randomSeed.collectAsState().value,
         )
         var showOptions by rememberSaveable { mutableStateOf(false) }
-        val trackedIds by remember { Injekt.get<AnimeTrackRepository>().subscribeTrackedAnimeIds() }
-            .collectAsState(emptySet())
+        val extras = rememberAnimeLibraryExtras(store, trackers, airing = options.sort == AnimeLibrarySort.NEXT_AIRING)
         val libraryPrefs = remember { Injekt.get<LibraryPreferences>() }
         val badges = rememberAnimeLibraryBadges(downloads)
         val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
         val columnCount by (if (landscape) libraryPrefs.landscapeColumns else libraryPrefs.portraitColumns)
             .collectAsState()
+        val matchesSearch = rememberAnimeSearch(search, libraryPrefs)
         val filtered =
-            remember(library, shelfId, search, groupSeasons, downloadedOnly, savedAnime, options, trackedIds) {
+            remember(library, shelfId, matchesSearch, groupSeasons, downloadedOnly, savedAnime, options, extras) {
                 val matches = library.filter {
-                    shelfId in it.shelfIds && it.anime.title.contains(search, ignoreCase = true) &&
-                        (!downloadedOnly || it.anime.id in savedAnime)
+                    shelfId in it.shelfIds && (!downloadedOnly || it.anime.id in savedAnime) &&
+                        (matchesSearch == null || matchesSearch(it.anime))
                 }
-                val order = applyAnimeLibraryOptions(matches.map { it.anime }, options, savedAnime, trackedIds)
+                val trackedIds = extras.trackerIds.keys
+                val order = applyAnimeLibraryOptions(matches.map { it.anime }, options, savedAnime, trackedIds, extras)
                     .withIndex().associate { (index, anime) -> anime.id to index }
                 val sorted = matches.filter { it.anime.id in order }.sortedBy { order.getValue(it.anime.id) }
                 if (groupSeasons && search.isEmpty()) groupAnimeSeasons(sorted) else sorted
@@ -206,6 +231,31 @@ internal data object AnimeLibraryTab : Tab {
                 },
             )
         }
+        val scope = rememberCoroutineScope()
+        var pulled by remember { mutableStateOf(false) }
+        val startUpdate: (Long?) -> Unit = { shelf ->
+            scope.launch {
+                val message = if (AnimeLibraryUpdateJob.isActive(context)) {
+                    MR.strings.update_already_running
+                } else {
+                    AnimeLibraryUpdateJob.start(context, shelf)
+                    if (shelf == null) MR.strings.updating_library else MR.strings.updating_category
+                }
+                actionModel.snackbar.showSnackbar(context.contextStringResource(message))
+            }
+        }
+        // The book library's tab settings. With the tabs hidden the title names the shelf and the overflow switches it.
+        val categoryTabs by libraryPrefs.categoryTabs.collectAsState()
+        val showCount by libraryPrefs.categoryNumberOfItems.collectAsState()
+        val hiddenShelves = !categoryTabs && shelves.size > 1
+        var choosingShelf by remember { mutableStateOf(false) }
+        val showShelf: (Long) -> Unit = {
+            selection.clear()
+            selectedShelf = it
+        }
+        if (choosingShelf) {
+            AnimeShelfMenu(shelves, shelfId, onSelect = showShelf, onDismiss = { choosingShelf = false })
+        }
         val tokens = TsuzukiTheme.tokens
         val compact = LocalConfiguration.current.screenWidthDp < 600
         val bottomPad = when {
@@ -229,7 +279,17 @@ internal data object AnimeLibraryTab : Tab {
                 SearchToolbar(
                     searchQuery = query,
                     onChangeSearchQuery = { query = it },
-                    titleContent = { AppBarTitle(stringResource(MR.strings.label_library)) },
+                    titleContent = {
+                        val shelf = shelves.getOrNull(activeShelf)?.takeIf { hiddenShelves }
+                        AnimeLibraryTitle(
+                            title = shelf?.displayName() ?: stringResource(MR.strings.label_library),
+                            count = when {
+                                !showCount -> null
+                                shelf != null -> library.count { shelf.id in it.shelfIds }
+                                else -> library.size
+                            },
+                        )
+                    },
                     actions = {
                         IconButton(onClick = { showOptions = true }) {
                             Icon(
@@ -238,17 +298,36 @@ internal data object AnimeLibraryTab : Tab {
                                 tint = if (options.hasFilters) tokens.accent else LocalContentColor.current,
                             )
                         }
-                        // AP8: the book library toolbar's overflow: update this shelf, open a random title.
+                        // AP8: the book library toolbar's overflow: update, open a random title.
                         AppBarActions(
-                            listOf(
+                            listOfNotNull(
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.tsz_anime_shelves),
+                                    onClick = { choosingShelf = true },
+                                ).takeIf { hiddenShelves },
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_update_library),
+                                    onClick = { startUpdate(null) },
+                                ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_update_category),
-                                    onClick = { AnimeLibraryUpdateJob.start(context, shelfId) },
+                                    onClick = { startUpdate(shelfId) },
                                 ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_open_random_manga),
                                     onClick = {
-                                        filtered.randomOrNull()?.let { openAnimeInPlace(it.anime, navigator::push) }
+                                        val random = filtered.randomOrNull()
+                                        if (random != null) {
+                                            openAnimeInPlace(random.anime, navigator::push)
+                                        } else {
+                                            scope.launch {
+                                                actionModel.snackbar.showSnackbar(
+                                                    context.contextStringResource(
+                                                        MR.strings.information_no_entries_found,
+                                                    ),
+                                                )
+                                            }
+                                        }
                                     },
                                 ),
                             ),
@@ -265,16 +344,13 @@ internal data object AnimeLibraryTab : Tab {
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 AnimeLibraryMedia(onMediaChange = selection::clear)
-                if (shelves.size > 1) {
+                if (shelves.size > 1 && (categoryTabs || search.isNotEmpty())) {
                     TsuzukiPillRow(
                         labels = shelves.map { shelf ->
                             "${shelf.displayName()} ${library.count { shelf.id in it.shelfIds }}"
                         },
                         selected = activeShelf,
-                        onClick = {
-                            selection.clear()
-                            selectedShelf = shelves[it].id
-                        },
+                        onClick = { showShelf(shelves[it].id) },
                     )
                 }
                 if (filtered.isEmpty() && loadedLibrary != null) {
@@ -289,46 +365,65 @@ internal data object AnimeLibraryTab : Tab {
                         modifier = Modifier.padding(16.dp),
                     )
                 }
-                LazyVerticalGrid(
-                    columns = when {
-                        options.display == AnimeLibraryDisplay.LIST -> GridCells.Fixed(1)
-                        columnCount > 0 -> GridCells.Fixed(columnCount)
-                        compact -> GridCells.Fixed(3)
-                        else -> GridCells.Adaptive(126.dp)
+                PullRefresh(
+                    refreshing = pulled,
+                    enabled = !selecting,
+                    onRefresh = {
+                        startUpdate(shelfId)
+                        scope.launch {
+                            // As in the book library: the update goes on in the background, so only acknowledge it.
+                            pulled = true
+                            delay(1.seconds)
+                            pulled = false
+                        }
                     },
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPad),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(filtered, key = { it.anime.id }) { item ->
-                        val id = item.anime.id
-                        val onLongClick = {
-                            selection.range(id, visibleIds)
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        }
-                        val onOpen = {
-                            if (selecting) selection.toggle(id) else openAnimeInPlace(item.anime, navigator::push)
-                        }
-                        val itemBadges = badges.forAnime(item.anime)
-                        if (options.display == AnimeLibraryDisplay.LIST) {
-                            AnimeLibraryListRow(
-                                item.anime,
-                                id in selection.ids,
-                                selecting,
-                                itemBadges,
-                                onLongClick,
-                                onOpen,
-                            )
-                        } else {
-                            AnimeLibraryCover(
-                                item.anime,
-                                selected = id in selection.ids,
-                                selectionMode = selecting,
-                                onLongClick = onLongClick,
-                                badges = itemBadges,
-                                display = options.display,
-                                onOpen = onOpen,
-                            )
+                    LazyVerticalGrid(
+                        // The whole page can be pulled, also when the shelf is short or empty.
+                        modifier = Modifier.fillMaxSize(),
+                        columns = when {
+                            options.display == AnimeLibraryDisplay.LIST -> GridCells.Fixed(1)
+                            columnCount > 0 -> GridCells.Fixed(columnCount)
+                            compact -> GridCells.Fixed(3)
+                            else -> GridCells.Adaptive(126.dp)
+                        },
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPad),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        items(filtered, key = { it.anime.id }) { item ->
+                            val id = item.anime.id
+                            val onLongClick = {
+                                selection.range(id, visibleIds)
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            }
+                            val onOpen = {
+                                if (selecting) selection.toggle(id) else openAnimeInPlace(item.anime, navigator::push)
+                            }
+                            val itemBadges = badges.forAnime(item.anime)
+                            val onContinue = rememberContinueWatching(item.anime, selecting)
+                            if (options.display == AnimeLibraryDisplay.LIST) {
+                                AnimeLibraryListRow(
+                                    item.anime,
+                                    id in selection.ids,
+                                    selecting,
+                                    itemBadges,
+                                    onContinue,
+                                    onLongClick,
+                                    onOpen,
+                                )
+                            } else {
+                                AnimeLibraryCover(
+                                    item.anime,
+                                    selected = id in selection.ids,
+                                    selectionMode = selecting,
+                                    onLongClick = onLongClick,
+                                    badges = itemBadges,
+                                    display = options.display,
+                                    onContinue = onContinue,
+                                    onOpen = onOpen,
+                                )
+                            }
                         }
                     }
                 }
@@ -443,7 +538,7 @@ private fun AnimeWatchHero(resume: ContinueAnime, wide: Boolean, onOpen: () -> U
         eu.kanade.tachiyomi.tsuzuki.anime.preview.AnimeEpisodeThumbnail(
             sourceId = resume.anime.source,
             episode = resume.episode,
-            coverUrl = resume.anime.thumbnailUrl,
+            coverUrl = rememberAnimeCoverUrl(resume.anime.id, resume.anime.thumbnailUrl),
             modifier = modifier.aspectRatio(16f / 9f),
             hero = true,
         )
@@ -529,6 +624,8 @@ internal fun AnimeLibraryCover(
     onLongClick: (() -> Unit)? = null,
     badges: AnimeCoverBadges = AnimeCoverBadges(),
     display: AnimeLibraryDisplay = AnimeLibraryDisplay.GRID,
+    coverShape: Shape = MaterialTheme.shapes.extraSmall,
+    onContinue: (() -> Unit)? = null,
     onOpen: () -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
@@ -541,8 +638,9 @@ internal fun AnimeLibraryCover(
     ) {
         Box(Modifier.fillMaxWidth()) {
             MangaCover.Book(
-                anime.thumbnailUrl,
-                modifier = Modifier.fillMaxWidth().tsuzukiSharedCover(animeSharedCoverKey(anime.id)),
+                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
+                modifier = Modifier.fillMaxWidth(),
+                shape = coverShape,
                 generatedTitle = anime.title,
             )
             // AP8: the book covers' badges, following Library settings' download / unread badge switches.
@@ -552,9 +650,9 @@ internal fun AnimeLibraryCover(
                     UnreadBadge(badges.unwatched)
                 }
             }
-            if (badges.language.isNotEmpty()) {
+            if (badges.isLocal || badges.language.isNotEmpty()) {
                 BadgeGroup(Modifier.padding(4.dp).align(Alignment.TopEnd)) {
-                    LanguageBadge(isLocal = false, sourceLanguage = badges.language)
+                    LanguageBadge(isLocal = badges.isLocal, sourceLanguage = badges.language)
                 }
             }
             if (display == AnimeLibraryDisplay.COMPACT) {
@@ -566,12 +664,16 @@ internal fun AnimeLibraryCover(
                 )
                 Text(
                     tsuzukiMenuLabel(anime.title),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+                        .padding(end = if (onContinue != null) 36.dp else 0.dp),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (onContinue != null) {
+                AnimeContinueButton(onContinue, Modifier.align(Alignment.BottomEnd).padding(6.dp))
             }
             if (selected) TsuzukiSelectedCover()
         }
@@ -591,7 +693,7 @@ internal fun AnimeLibraryCover(
                 color = tokens.mutedText,
                 style = MaterialTheme.typography.labelSmall,
             )
-            TsuzukiProgressBar(anime.seenCount.toFloat() / anime.totalCount)
+            TsuzukiProgressBar(anime.seenCount.toFloat() / anime.totalCount, dots = 12, thickness = 4.dp)
         }
     }
 }
@@ -603,6 +705,7 @@ internal fun AnimeLibraryListRow(
     selected: Boolean,
     selectionMode: Boolean,
     badges: AnimeCoverBadges,
+    onContinue: (() -> Unit)?,
     onLongClick: () -> Unit,
     onOpen: () -> Unit,
 ) {
@@ -616,7 +719,11 @@ internal fun AnimeLibraryListRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.width(48.dp)) {
-            MangaCover.Book(anime.thumbnailUrl, modifier = Modifier.fillMaxWidth(), generatedTitle = anime.title)
+            MangaCover.Book(
+                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
+                modifier = Modifier.fillMaxWidth(),
+                generatedTitle = anime.title,
+            )
             if (selected) TsuzukiSelectedCover()
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -640,9 +747,53 @@ internal fun AnimeLibraryListRow(
         BadgeGroup {
             DownloadsBadge(badges.downloaded)
             UnreadBadge(badges.unwatched)
-            LanguageBadge(isLocal = false, sourceLanguage = badges.language)
+            LanguageBadge(isLocal = badges.isLocal, sourceLanguage = badges.language)
+        }
+        if (onContinue != null) AnimeContinueButton(onContinue)
+    }
+}
+
+/** The book library toolbar's title: with "Show number of items", the count follows it. */
+@Composable
+private fun AnimeLibraryTitle(title: String, count: Int?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        AppBarTitle(title, Modifier.weight(1f, false))
+        if (count != null) {
+            Pill(
+                text = "$count",
+                color = TsuzukiTheme.tokens.dotOn.copy(alpha = 0.12f),
+                contentColor = TsuzukiTheme.tokens.dotOn,
+                fontSize = 14.sp,
+            )
         }
     }
+}
+
+/** Switches shelf while "Show category tabs" is off. */
+@Composable
+private fun AnimeShelfMenu(
+    shelves: List<AnimeCategory>,
+    selected: Long,
+    onSelect: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(MR.strings.tsz_anime_shelves)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                shelves.forEach { shelf ->
+                    RadioItem(label = shelf.displayName(), selected = shelf.id == selected) {
+                        onSelect(shelf.id)
+                        onDismiss()
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
+        },
+    )
 }
 
 @Composable

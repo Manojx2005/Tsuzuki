@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_anime_lib_update_shelves">Étagères anime à mettre à jour</string>
+    <string name="tsz_anime_lib_download_shelves">Étagères pour les nouveaux épisodes</string>
+    <string name="tsz_anime_lib_default_shelf">Étagère anime par défaut</string>
+    <string name="tsz_anime_lib_delete_bookmarked">Autoriser la suppression des épisodes avec marque-page</string>
+    <string name="tsz_anime_lib_delete_excluded">Étagères qui gardent les épisodes vus</string>
+    <string name="tsz_anime_lib_sort_airing">Prochaine diffusion</string>
+    <string name="tsz_anime_lib_continue_button">Bouton pour continuer à regarder</string>
+    <string name="tsz_anime_lib_no_next">Aucun épisode à regarder</string>
+    <string name="tsz_anime_lib_update_errors">Animés non mis à jour : %1$d</string>
+</resources>

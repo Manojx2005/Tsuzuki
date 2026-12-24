@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="tsz_anime_more_save_next">
+        <item quantity="one">Next %1$d episode</item>
+        <item quantity="other">Next %1$d episodes</item>
+    </plurals>
+    <plurals name="tsz_anime_more_missing">
+        <item quantity="one">Missing %1$d episode</item>
+        <item quantity="other">Missing %1$d episodes</item>
+    </plurals>
+    <string name="tsz_anime_more_episode_settings">Episode settings</string>
+    <string name="tsz_anime_more_defaults_updated">Updated the default episode settings</string>
+    <string name="tsz_anime_more_save_title">Save episodes</string>
+    <plurals name="tsz_anime_more_save_count">
+        <item quantity="one">Save %1$d episode</item>
+        <item quantity="other">Save %1$d episodes</item>
+    </plurals>
+    <string name="tsz_anime_more_choose">Choose episodes yourself</string>
+    <string name="tsz_anime_more_options">Server and quality</string>
+    <string name="tsz_anime_more_play_here">Play in Tsuzuki</string>
+    <string name="tsz_anime_more_play_other">Play in another app</string>
+    <string name="tsz_anime_more_no_videos">No videos found</string>
+    <string name="tsz_anime_more_only_here">Only Tsuzuki can play this video</string>
+    <string name="tsz_anime_more_no_app">No app could open this video</string>
+    <string name="tsz_anime_more_related">Related shows</string>
+    <string name="tsz_anime_more_low_space">Not enough free space to save episodes</string>
+    <string name="tsz_anime_more_estimated">Estimated</string>
+    <string name="tsz_anime_more_reminder_message">A new episode is expected today.</string>
+</resources>

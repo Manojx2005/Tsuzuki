@@ -91,6 +91,7 @@ import kotlinx.datetime.yearMonth
 import mihon.feature.upcoming.UpcomingUIModel
 import mihon.feature.upcoming.UpcomingViewModel
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
@@ -120,14 +121,16 @@ internal fun TsuzukiUpcomingScreen(
     val tokens = TsuzukiTheme.tokens
     val navigator = LocalNavigator.currentOrThrow
     val uriHandler = LocalUriHandler.current
-    val (reminders, setReminder) = upcomingReminderControls()
+    val (reminders, setReminder) = upcomingReminderControls { UpcomingReminderPreferences(it) }
+    val anime = rememberUpcomingAnimeRows()
+    val dates = remember(state.events, anime.byDate) { state.events.keys + anime.byDate.keys }
     val month = state.selectedYearMonth
     val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
     var pickedDay by rememberSaveable(month.toString()) { mutableIntStateOf(0) }
     val selectedDate = if (pickedDay in 1..month.numberOfDays) {
         LocalDate(month.year, month.month, pickedDay)
     } else {
-        defaultUpcomingDate(month, today, state.events.keys)
+        defaultUpcomingDate(month, today, dates)
     }
     val books = remember(state.items, state.headerIndexes, selectedDate) {
         upcomingBooksForDay(state.items, state.headerIndexes[selectedDate])
@@ -137,7 +140,7 @@ internal fun TsuzukiUpcomingScreen(
             month = month,
             today = today,
             selected = selectedDate,
-            datesWithUpdates = state.events.keys,
+            datesWithUpdates = dates,
             onSelectMonth = setSelectedYearMonth,
             onSelectDate = { pickedDay = it.day },
         )
@@ -185,25 +188,28 @@ internal fun TsuzukiUpcomingScreen(
                 },
                 endContent = {
                     FastScrollLazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
-                        upcomingDayRows(selectedDate, books, onClickUpcoming, reminders, setReminder)
+                        upcomingDayRows(selectedDate, books, onClickUpcoming, reminders, setReminder, anime)
                     }
                 },
             )
         } else {
             FastScrollLazyColumn(contentPadding = paddingValues) {
                 item(key = "upcoming-calendar", content = { calendar() })
-                upcomingDayRows(selectedDate, books, onClickUpcoming, reminders, setReminder)
+                upcomingDayRows(selectedDate, books, onClickUpcoming, reminders, setReminder, anime)
                 item(key = "upcoming-spacer") { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
 }
 
+/** The reminders that are on and how to switch one, asking for the notification permission first. */
 @Composable
-private fun upcomingReminderControls(): Pair<Set<String>, (Long, Boolean) -> Unit> {
+internal fun upcomingReminderControls(
+    preferences: (PreferenceStore) -> UpcomingReminderPreferences,
+): Pair<Set<String>, (Long, Boolean) -> Unit> {
     if (LocalInspectionMode.current) return emptySet<String>() to { _, _ -> }
     val context = LocalContext.current
-    val reminderPrefs = remember { UpcomingReminderPreferences(Injekt.get()) }
+    val reminderPrefs = remember { preferences(Injekt.get()) }
     val reminders by remember(reminderPrefs) { reminderPrefs.enabled.changes() }.collectAsState(initial = emptySet())
     var pendingPermission by rememberSaveable { mutableStateOf<Long?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -362,7 +368,10 @@ private fun LazyListScope.upcomingDayRows(
     onClickUpcoming: (Manga) -> Unit,
     reminders: Set<String>,
     setReminder: (Long, Boolean) -> Unit,
+    anime: UpcomingAnimeRows,
 ) {
+    val shows = anime.byDate[date].orEmpty()
+    val lastIndex = books.size + shows.size - 1
     item(key = "upcoming-date") {
         val locale = Locale.getDefault()
         val heading = remember(date, locale) {
@@ -370,7 +379,7 @@ private fun LazyListScope.upcomingDayRows(
         }
         TsuzukiSectionLabel(heading)
     }
-    if (books.isEmpty()) {
+    if (lastIndex < 0) {
         item(key = "upcoming-empty") {
             Text(
                 text = tsuzukiCase(stringResource(MR.strings.tsz_upcoming_no_updates)).orEmpty(),
@@ -381,45 +390,74 @@ private fun LazyListScope.upcomingDayRows(
         }
     }
     itemsIndexed(books, key = { _, book -> book.id }, contentType = { _, _ -> "upcoming_book" }) { index, book ->
-        val tokens = TsuzukiTheme.tokens
-        Column(
-            tsuzukiGroupedTile(first = index == 0, last = index == books.lastIndex)
-                .fillMaxWidth(),
+        UpcomingRow(
+            title = book.title,
+            first = index == 0,
+            last = index == lastIndex,
+            reminder = book.id.toString() in reminders,
+            onReminder = { setReminder(book.id, it) },
+            onClick = { onClickUpcoming(book) },
+        ) { MangaCover.Book(data = book.asMangaCover(), modifier = it) }
+    }
+    upcomingAnimeRows(anime, shows, firstIndex = books.size, lastIndex = lastIndex)
+}
+
+/** One expected release: cover, title, an optional [detail] line and its reminder switch. */
+@Composable
+internal fun UpcomingRow(
+    title: String,
+    first: Boolean,
+    last: Boolean,
+    reminder: Boolean,
+    onReminder: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    detail: String? = null,
+    cover: @Composable (Modifier) -> Unit,
+) {
+    val tokens = TsuzukiTheme.tokens
+    Column(tsuzukiGroupedTile(first = first, last = last).fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
+                modifier = Modifier.weight(1f)
+                    .tsuzukiClickable(role = Role.Button, onClick = onClick)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier.weight(1f)
-                        .tsuzukiClickable(role = Role.Button, onClick = { onClickUpcoming(book) })
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    MangaCover.Book(data = book.asMangaCover(), modifier = Modifier.width(36.dp))
+                cover(Modifier.width(36.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = tsuzukiCase(book.title).orEmpty(),
+                        text = tsuzukiCase(title).orEmpty(),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = tokens.dotOn,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
-                }
-                val enabled = book.id.toString() in reminders
-                IconToggleButton(checked = enabled, onCheckedChange = { setReminder(book.id, it) }) {
-                    Icon(
-                        if (enabled) Icons.Outlined.NotificationsActive else Icons.Outlined.Notifications,
-                        contentDescription = stringResource(MR.strings.tsz_upcoming_reminder_toggle, book.title),
-                        tint = if (enabled) tokens.accent else tokens.mutedText,
-                    )
+                    if (detail != null) {
+                        Text(
+                            text = tsuzukiCase(detail).orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.mutedText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-            if (index != books.lastIndex) {
-                Box(Modifier.fillMaxWidth().height(1.dp).background(tokens.tileBorder ?: tokens.track))
+            IconToggleButton(checked = reminder, onCheckedChange = onReminder) {
+                Icon(
+                    if (reminder) Icons.Outlined.NotificationsActive else Icons.Outlined.Notifications,
+                    contentDescription = stringResource(MR.strings.tsz_upcoming_reminder_toggle, title),
+                    tint = if (reminder) tokens.accent else tokens.mutedText,
+                )
             }
+        }
+        if (!last) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(tokens.tileBorder ?: tokens.track))
         }
     }
 }

@@ -42,19 +42,23 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-internal class UpcomingReminderPreferences(private val store: PreferenceStore) {
-    val enabled = store.getStringSet(Preference.appStateKey("tsz_upcoming_reminders"))
+internal class UpcomingReminderPreferences(
+    private val store: PreferenceStore,
+    private val prefix: String = "tsz_upcoming",
+) {
+    val enabled = store.getStringSet(Preference.appStateKey("${prefix}_reminders"))
 
     fun setEnabled(id: Long, enable: Boolean) {
         val ids = enabled.get()
         enabled.set(if (enable) ids + id.toString() else ids - id.toString())
     }
 
-    fun lastNotified(id: Long) = store.getLong(Preference.appStateKey("tsz_upcoming_notified_$id"), 0L)
+    fun lastNotified(id: Long) = store.getLong(Preference.appStateKey("${prefix}_notified_$id"), 0L)
 }
 
 internal object UpcomingReleaseReminders {
     fun observe(context: Context, scope: CoroutineScope) {
+        UpcomingAnimeReminders.observe(context, scope)
         scope.launch(Dispatchers.IO) {
             val preferences = UpcomingReminderPreferences(Injekt.get())
             val getUpcoming = Injekt.get<GetUpcomingManga>()

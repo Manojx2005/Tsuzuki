@@ -48,6 +48,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import kotlinx.coroutines.CancellationException
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -184,7 +185,7 @@ internal fun AnimeUpdateTile(
                 .clip(RoundedCornerShape(6.dp)).background(tokens.track),
             contentAlignment = Alignment.Center,
         ) {
-            val image = entry.coverUrl ?: entry.previewUrl
+            val image = rememberAnimeCoverUrl(entry.animeId, entry.coverUrl) ?: entry.previewUrl
             if (image == null) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = tokens.mutedText)
             } else {

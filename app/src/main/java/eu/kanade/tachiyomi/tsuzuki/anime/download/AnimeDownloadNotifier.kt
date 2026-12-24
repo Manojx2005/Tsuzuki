@@ -135,7 +135,7 @@ internal class AnimeDownloadNotifier(private val context: Context) {
         context.notify(ERROR_ID, Notifications.CHANNEL_DOWNLOADER_ERROR) {
             setSmallIcon(R.drawable.ic_warning_white_24dp)
             setContentTitle(context.stringResource(MR.strings.download_notifier_title_error))
-            setContentText(title(entry))
+            setContentText(if (entry.lowSpace) context.getString(R.string.tsz_anime_more_low_space) else title(entry))
             setOnlyAlertOnce(true)
             setAutoCancel(true)
             setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
