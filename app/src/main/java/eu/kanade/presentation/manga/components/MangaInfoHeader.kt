@@ -916,8 +916,7 @@ internal fun RowScope.MangaActionButton(
                 fontSize = if (themed) 11.sp else 12.sp,
                 lineHeight = 13.sp,
                 textAlign = TextAlign.Center,
-                maxLines = if (themed) 1 else 2,
-                softWrap = !themed,
+                maxLines = 2,
                 overflow = if (themed) TextOverflow.Ellipsis else TextOverflow.Clip,
             )
         }
