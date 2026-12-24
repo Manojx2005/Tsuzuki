@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">폴더 열기</string>
     <string name="local_novel_source_refresh_covers">표지 새로고침</string>
     <string name="local_novel_source_delete_title">소설을 삭제할까요?</string>
-    <string name="local_novel_source_delete_message">선택한 소설마다 폴더와 모든 파일이 영구적으로 삭제되고 서재에서도 제거됩니다. 되돌릴 수 없습니다.</string>
+    <string name="local_novel_source_delete_message">선택한 소설마다 폴더 또는 파일이 영구적으로 삭제되고 서재에서도 제거됩니다. 되돌릴 수 없습니다.</string>
     <string name="local_novel_source_add_to_library">서재에 추가</string>
     <string name="local_novel_source_covers_refreshed">소설 %d개의 표지를 새로고침했습니다</string>
     <string name="local_novel_source_select_category">카테고리 선택</string>

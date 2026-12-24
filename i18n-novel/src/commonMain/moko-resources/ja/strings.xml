@@ -62,7 +62,7 @@
     <string name="local_novel_source_open_folder">フォルダーを開く</string>
     <string name="local_novel_source_refresh_covers">表紙を更新</string>
     <string name="local_novel_source_delete_title">小説を削除しますか？</string>
-    <string name="local_novel_source_delete_message">選択した小説のフォルダーとすべてのファイルを完全に削除し、ライブラリから取り除きます。この操作は取り消せません。</string>
+    <string name="local_novel_source_delete_message">選択した小説のフォルダーまたはファイルを完全に削除し、ライブラリから取り除きます。この操作は取り消せません。</string>
     <string name="local_novel_source_add_to_library">ライブラリに追加</string>
     <string name="local_novel_source_covers_refreshed">%d 件の小説の表紙を更新しました</string>
     <string name="local_novel_source_select_category">本棚を選択</string>

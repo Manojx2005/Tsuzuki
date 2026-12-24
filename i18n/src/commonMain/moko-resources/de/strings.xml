@@ -1848,8 +1848,8 @@
     <string name="duplicate_match_url">Gleiche URL</string>
     <string name="action_clear_category">Kategorie leeren…</string>
     <string name="duplicate_listing_mode">Alle auflisten</string>
-    <string name="duplicate_listing_truncated">2000 von %1$d passenden Einträgen werden angezeigt. Grenze sie mit Kategoriefiltern ein oder nutze „ALLE Duplikate auswählen“, um alle %1$d zu bearbeiten.</string>
-    <string name="duplicate_scan_groups_truncated">%1$d von %2$d Duplikatgruppen werden angezeigt (größte zuerst). Grenze sie mit Kategoriefiltern ein oder wechsle zu „Alle auflisten“.</string>
+    <string name="duplicate_listing_truncated">%1$d von %2$d passenden Einträgen werden angezeigt. Grenze sie mit Kategoriefiltern ein oder nutze „ALLE Duplikate auswählen“, um alle %2$d zu bearbeiten.</string>
+    <string name="duplicate_scan_groups_truncated">Die %1$d größten von %2$d Duplikatgruppen sind geladen. Wechsle zu „Alle auflisten“, um mehr zu sehen.</string>
     <string name="duplicate_blank_label">Leere Titel/URLs:</string>
     <string name="duplicate_blank_exclude">Ausschließen</string>
     <string name="duplicate_blank_include">Einschließen</string>
@@ -1991,4 +1991,9 @@
     <string name="pref_library_layout">Bibliothekslayout</string>
     <string name="pref_combined_library">Gemeinsame Bibliothek</string>
     <string name="pref_combined_library_summary">Romane und Manga in einem Tab „Bibliothek“ zusammenführen</string>
+    <string name="duplicate_listing_truncated_search">%1$d von %2$d passenden Einträgen werden angezeigt. Die Suche gilt nur für die angezeigten Einträge, daher wählt „ALLE Duplikate auswählen“ nur die angezeigten Treffer.</string>
+    <string name="duplicate_hidden_entries_excluded">Solange Filter aktiv sind, gehören ausgeblendete Einträge weder zu „ALLE Duplikate auswählen“ noch zu Sammelaktionen. Setze die Filter zurück, um sie einzubeziehen.</string>
+    <string name="duplicate_hidden_entries_load_failed">Ausgeblendete Einträge konnten nicht geladen werden und fehlen daher bei „ALLE Duplikate auswählen“ und bei Sammelaktionen. Starte die Suche neu, um es noch einmal zu versuchen.</string>
+    <string name="duplicate_hidden_tail_capped">Einige ausgeblendete Einträge in sehr großen Gruppen liegen über der Auswahlgrenze. „ALLE Duplikate auswählen“ und Sammelaktionen erfassen sie möglicherweise nicht.</string>
+    <string name="duplicate_delete_failed">Einige Einträge konnten nicht gelöscht werden</string>
 </resources>

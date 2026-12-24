@@ -152,7 +152,7 @@ class DuplicateDetectionScreen : Screen {
                         }
                     },
                     actions = {
-                        if (state.selection.isNotEmpty()) {
+                        if (state.selection.isNotEmpty() && !state.isLoading) {
                             // Copy links
                             IconButton(onClick = {
                                 scope.launch {
@@ -193,7 +193,7 @@ class DuplicateDetectionScreen : Screen {
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             floatingActionButton = {
-                if (state.filteredDuplicateGroups.isNotEmpty()) {
+                if (state.filteredDuplicateGroups.isNotEmpty() && !state.isLoading) {
                     var showMenu by remember { mutableStateOf(false) }
                     Box {
                         FloatingActionButton(
@@ -377,7 +377,15 @@ class DuplicateDetectionScreen : Screen {
                 if (state.listingMode && state.listingTruncated) {
                     item(key = "listing_truncated") {
                         Text(
-                            text = stringResource(MR.strings.duplicate_listing_truncated, state.listingTotalMatches),
+                            text = stringResource(
+                                if (state.searchQuery.isBlank()) {
+                                    MR.strings.duplicate_listing_truncated
+                                } else {
+                                    MR.strings.duplicate_listing_truncated_search
+                                },
+                                DuplicateDetectionViewModel.LISTING_MAX,
+                                state.listingTotalMatches,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -980,6 +988,37 @@ class DuplicateDetectionScreen : Screen {
                             )
                         }
 
+                        val hiddenEntriesNotice = when {
+                            state.hiddenTailLoadFailed -> MR.strings.duplicate_hidden_entries_load_failed
+                            !state.canIncludeHiddenTail -> MR.strings.duplicate_hidden_entries_excluded
+                            else -> null
+                        }
+                        if (hiddenEntriesNotice != null &&
+                            state.allGroupIds.any { (key, ids) ->
+                                ids.size > (state.filteredDuplicateGroups[key]?.size ?: 0)
+                            }
+                        ) {
+                            item(key = "hidden_entries_excluded") {
+                                Text(
+                                    text = stringResource(hiddenEntriesNotice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+
+                        if (state.hiddenTailCapped) {
+                            item(key = "hidden_tail_capped") {
+                                Text(
+                                    text = stringResource(MR.strings.duplicate_hidden_tail_capped),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+
                         items(
                             state.filteredDuplicateGroups.toList(),
                             key = { it.first },
@@ -1028,7 +1067,7 @@ class DuplicateDetectionScreen : Screen {
                     ->
                     val count = state.selection.size
                     scope.launch {
-                        screenModel.deleteSelected(
+                        val success = screenModel.deleteSelected(
                             removeFromLibrary = removeFromLibrary,
                             deleteDownloads = deleteDownloads,
                             clearChaptersFromDb = clearChaptersFromDb,
@@ -1037,9 +1076,12 @@ class DuplicateDetectionScreen : Screen {
                             clearDescriptions = clearDescriptions,
                             clearTags = clearTags,
                         )
-                        snackbarHostState.showSnackbar(
-                            context.ctxStringResource(MR.strings.duplicate_deleted_count, count),
-                        )
+                        val message = if (success) {
+                            context.ctxStringResource(MR.strings.duplicate_deleted_count, count)
+                        } else {
+                            context.ctxStringResource(MR.strings.duplicate_delete_failed)
+                        }
+                        snackbarHostState.showSnackbar(message)
                     }
                 },
             )

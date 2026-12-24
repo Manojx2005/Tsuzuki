@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">Abrir carpeta</string>
     <string name="local_novel_source_refresh_covers">Actualizar portadas</string>
     <string name="local_novel_source_delete_title">¿Eliminar las novelas?</string>
-    <string name="local_novel_source_delete_message">Se eliminarán para siempre la carpeta y todos los archivos de cada novela seleccionada, y se quitarán de la biblioteca. No se puede deshacer.</string>
+    <string name="local_novel_source_delete_message">Se eliminará para siempre la carpeta o el archivo de cada novela seleccionada, y se quitarán de la biblioteca. No se puede deshacer.</string>
     <string name="local_novel_source_add_to_library">Añadir a la biblioteca</string>
     <string name="local_novel_source_covers_refreshed">Portadas actualizadas: %d</string>
     <string name="local_novel_source_select_category">Elegir categoría</string>

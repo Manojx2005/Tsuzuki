@@ -1835,8 +1835,8 @@
     <string name="duplicate_match_url">Misma URL</string>
     <string name="action_clear_category">Vaciar categoría…</string>
     <string name="duplicate_listing_mode">Listar todo</string>
-    <string name="duplicate_listing_truncated">Se muestran 2000 de %1$d obras coincidentes. Acota con filtros de categoría o usa «Seleccionar TODOS los duplicados» para actuar sobre las %1$d.</string>
-    <string name="duplicate_scan_groups_truncated">Se muestran %1$d de %2$d grupos de duplicados (primero los más grandes). Acota con filtros de categoría o cambia a «Listar todo».</string>
+    <string name="duplicate_listing_truncated">Se muestran %1$d de %2$d obras coincidentes. Acota con filtros de categoría o usa «Seleccionar TODOS los duplicados» para actuar sobre las %2$d.</string>
+    <string name="duplicate_scan_groups_truncated">Se han cargado los %1$d grupos más grandes de %2$d grupos de duplicados. Cambia a «Listar todo» para ver más.</string>
     <string name="duplicate_blank_label">Títulos/URL vacíos:</string>
     <string name="duplicate_blank_exclude">Excluir</string>
     <string name="duplicate_blank_include">Incluir</string>
@@ -1984,4 +1984,9 @@
     <string name="considering">En consideración</string>
     <string name="pref_filter_update_categories_details">No se mostrarán las actualizaciones de categorías excluidas, aunque también estén en alguna categoría incluida.</string>
     <string name="pref_filter_upcoming_categories_details">No se muestran los títulos de categorías excluidas, aunque también estén en alguna de las incluidas.</string>
+    <string name="duplicate_listing_truncated_search">Se muestran %1$d de %2$d obras coincidentes. La búsqueda solo abarca las obras mostradas, así que «Seleccionar TODOS los duplicados» actúa sobre los resultados mostrados.</string>
+    <string name="duplicate_hidden_entries_excluded">Mientras haya filtros activos, las obras ocultas no se incluyen en «Seleccionar TODOS los duplicados» ni en las acciones en grupo. Quita los filtros para incluirlas.</string>
+    <string name="duplicate_hidden_entries_load_failed">No se han podido cargar las obras ocultas, así que «Seleccionar TODOS los duplicados» y las acciones en grupo no las incluyen. Vuelve a analizar para intentarlo de nuevo.</string>
+    <string name="duplicate_hidden_tail_capped">Algunas obras ocultas de grupos muy grandes superan el límite de selección, así que «Seleccionar TODOS los duplicados» y las acciones en grupo pueden dejarlas fuera.</string>
+    <string name="duplicate_delete_failed">No se han podido eliminar algunas obras</string>
 </resources>

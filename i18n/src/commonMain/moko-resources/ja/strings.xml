@@ -1496,8 +1496,8 @@
     <string name="duplicate_match_url">同じ URL</string>
     <string name="action_clear_category">カテゴリー内の作品を削除…</string>
     <string name="duplicate_listing_mode">すべて表示</string>
-    <string name="duplicate_listing_truncated">該当する %1$d 件のうち 2000 件を表示しています。カテゴリーで絞り込むか、「すべて選択」で全 %1$d 件を操作できます。</string>
-    <string name="duplicate_scan_groups_truncated">重複する %2$d グループのうち %1$d グループを件数の多い順に表示しています。カテゴリーで絞り込むか、「すべて表示」に切り替えてください。</string>
+    <string name="duplicate_listing_truncated">該当する %2$d 件のうち %1$d 件を表示しています。カテゴリーで絞り込むか、「すべて選択」で全 %2$d 件を操作できます。</string>
+    <string name="duplicate_scan_groups_truncated">重複する %2$d グループのうち、件数の多い %1$d グループを読み込みました。続きは「すべて表示」に切り替えると見られます。</string>
     <string name="duplicate_blank_label">空のタイトル・URL:</string>
     <string name="duplicate_blank_exclude">除外する</string>
     <string name="duplicate_blank_include">含める</string>
@@ -2027,4 +2027,9 @@
     <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
     <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
     <string name="tsz_no_scanlator">スキャンレーターなし</string>
+    <string name="duplicate_listing_truncated_search">該当する %2$d 件のうち %1$d 件を表示しています。検索の対象は表示中の項目だけなので、「すべて選択」は表示中の一致項目に適用されます。</string>
+    <string name="duplicate_hidden_entries_excluded">フィルターの使用中は、非表示の項目は「すべて選択」や一括操作に含まれません。含めるにはフィルターを解除してください。</string>
+    <string name="duplicate_hidden_entries_load_failed">非表示の項目を読み込めなかったため、「すべて選択」や一括操作には含まれません。もう一度分析してください。</string>
+    <string name="duplicate_hidden_tail_capped">非常に大きなグループでは、非表示の項目の一部が選択数の上限を超えるため、「すべて選択」や一括操作から漏れることがあります。</string>
+    <string name="duplicate_delete_failed">一部の項目を削除できませんでした</string>
 </resources>

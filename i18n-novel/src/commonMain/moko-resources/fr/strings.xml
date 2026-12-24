@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">Ouvrir le dossier</string>
     <string name="local_novel_source_refresh_covers">Actualiser les couvertures</string>
     <string name="local_novel_source_delete_title">Supprimer les romans ?</string>
-    <string name="local_novel_source_delete_message">Le dossier et tous les fichiers de chaque roman sélectionné seront supprimés définitivement, et les romans retirés de la bibliothèque. Cette action est irréversible.</string>
+    <string name="local_novel_source_delete_message">Le dossier ou le fichier de chaque roman sélectionné sera supprimé définitivement, et les romans retirés de la bibliothèque. Cette action est irréversible.</string>
     <string name="local_novel_source_add_to_library">Ajouter à la bibliothèque</string>
     <string name="local_novel_source_covers_refreshed">Couvertures actualisées : %d</string>
     <string name="local_novel_source_select_category">Choisir une catégorie</string>

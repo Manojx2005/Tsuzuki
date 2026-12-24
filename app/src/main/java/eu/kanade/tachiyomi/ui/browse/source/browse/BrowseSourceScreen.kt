@@ -472,11 +472,7 @@ data class BrowseSourceScreen(
                                 )
                                 FilterChip(
                                     selected = true,
-                                    onClick = {
-                                        viewModel.setDialog(
-                                            BrowseSourceViewModel.Dialog.ConfirmDeleteLocalNovels(state.selection),
-                                        )
-                                    },
+                                    onClick = viewModel::showDeleteLocalNovelsDialog,
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Outlined.Delete,
@@ -642,7 +638,7 @@ data class BrowseSourceScreen(
                     confirmButton = {
                         TextButton(
                             onClick = {
-                                viewModel.deleteLocalNovels(dialog.mangas) { _, failed ->
+                                viewModel.deleteLocalNovels(dialog.targets) { _, failed ->
                                     if (failed > 0) {
                                         scope.launchIO {
                                             snackbarHostState.showSnackbar(

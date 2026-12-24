@@ -1847,8 +1847,8 @@
     <string name="duplicate_match_url">같은 URL</string>
     <string name="action_clear_category">카테고리 비우기…</string>
     <string name="duplicate_listing_mode">전체 나열</string>
-    <string name="duplicate_listing_truncated">일치하는 항목 %1$d개 중 2000개를 표시합니다. 카테고리 필터로 좁히거나, \'모든 중복 선택\'으로 %1$d개 전체에 작업하세요.</string>
-    <string name="duplicate_scan_groups_truncated">중복 그룹 %2$d개 중 %1$d개를 표시합니다(큰 그룹부터). 카테고리 필터로 좁히거나 \'전체 나열\'로 바꾸세요.</string>
+    <string name="duplicate_listing_truncated">일치하는 항목 %2$d개 중 %1$d개를 표시합니다. 카테고리 필터로 좁히거나, \'모든 중복 선택\'으로 %2$d개 전체에 작업하세요.</string>
+    <string name="duplicate_scan_groups_truncated">중복 그룹 %2$d개 중 가장 큰 %1$d개를 불러왔습니다. 더 보려면 \'전체 나열\'로 바꾸세요.</string>
     <string name="duplicate_blank_label">빈 제목/URL:</string>
     <string name="duplicate_blank_exclude">제외</string>
     <string name="duplicate_blank_include">포함</string>
@@ -1991,4 +1991,9 @@
     <string name="pref_combined_library">통합 서재</string>
     <string name="pref_combined_library_summary">소설과 만화를 하나의 서재 탭으로 합칩니다</string>
     <string name="pref_filter_upcoming_categories_details">제외한 카테고리의 작품은 포함한 카테고리에도 있더라도 표시되지 않습니다.</string>
+    <string name="duplicate_listing_truncated_search">일치하는 항목 %2$d개 중 %1$d개를 표시합니다. 검색은 표시된 항목에만 적용되므로 \'모든 중복 선택\'은 표시된 결과에 적용됩니다.</string>
+    <string name="duplicate_hidden_entries_excluded">필터를 쓰는 동안에는 숨겨진 항목이 \'모든 중복 선택\'이나 일괄 작업에 포함되지 않습니다. 포함하려면 필터를 해제하세요.</string>
+    <string name="duplicate_hidden_entries_load_failed">숨겨진 항목을 불러오지 못해 \'모든 중복 선택\'과 일괄 작업에서 빠집니다. 다시 시도하려면 다시 분석하세요.</string>
+    <string name="duplicate_hidden_tail_capped">매우 큰 그룹의 숨겨진 항목 일부가 선택 한도를 넘어 \'모든 중복 선택\'과 일괄 작업에서 빠질 수 있습니다.</string>
+    <string name="duplicate_delete_failed">일부 항목을 삭제하지 못했습니다</string>
 </resources>

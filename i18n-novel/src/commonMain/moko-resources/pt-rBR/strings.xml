@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">Abrir pasta</string>
     <string name="local_novel_source_refresh_covers">Atualizar capas</string>
     <string name="local_novel_source_delete_title">Excluir as novels?</string>
-    <string name="local_novel_source_delete_message">A pasta e todos os arquivos de cada novel selecionada serão excluídos para sempre, e as novels sairão da biblioteca. Não é possível desfazer.</string>
+    <string name="local_novel_source_delete_message">A pasta ou o arquivo de cada novel selecionada será excluído para sempre, e as novels sairão da biblioteca. Não é possível desfazer.</string>
     <string name="local_novel_source_add_to_library">Adicionar à biblioteca</string>
     <string name="local_novel_source_covers_refreshed">Capas atualizadas: %d</string>
     <string name="local_novel_source_select_category">Selecionar categoria</string>

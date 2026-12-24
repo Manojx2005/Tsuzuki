@@ -1845,8 +1845,8 @@
     <string name="duplicate_match_url">Mesma URL</string>
     <string name="action_clear_category">Esvaziar categoria…</string>
     <string name="duplicate_listing_mode">Listar tudo</string>
-    <string name="duplicate_listing_truncated">Mostrando 2000 de %1$d itens correspondentes. Refine com os filtros de categoria ou use “Selecionar TODAS as duplicatas” para agir sobre todos os %1$d.</string>
-    <string name="duplicate_scan_groups_truncated">Mostrando %1$d de %2$d grupos de duplicatas (maiores primeiro). Refine com os filtros de categoria ou mude para “Listar tudo”.</string>
+    <string name="duplicate_listing_truncated">Mostrando %1$d de %2$d itens correspondentes. Refine com os filtros de categoria ou use “Selecionar TODAS as duplicatas” para agir sobre todos os %2$d.</string>
+    <string name="duplicate_scan_groups_truncated">Os %1$d maiores de %2$d grupos de duplicatas foram carregados. Mude para “Listar tudo” para ver mais.</string>
     <string name="duplicate_blank_label">Títulos/URLs vazios:</string>
     <string name="duplicate_blank_exclude">Excluir</string>
     <string name="duplicate_blank_include">Incluir</string>
@@ -1991,4 +1991,9 @@
     <string name="downloading_with_progress">Baixando… (%d%%)</string>
     <string name="pref_filter_update_categories_details">Atualizações de categorias excluídas não serão mostradas, mesmo que também estejam em alguma categoria incluída.</string>
     <string name="pref_filter_upcoming_categories_details">Títulos de categorias excluídas não são mostrados, mesmo que também estejam em alguma das categorias incluídas.</string>
+    <string name="duplicate_listing_truncated_search">Mostrando %1$d de %2$d itens correspondentes. A busca só cobre os itens mostrados, então “Selecionar TODAS as duplicatas” age sobre os resultados mostrados.</string>
+    <string name="duplicate_hidden_entries_excluded">Com filtros ativos, os itens ocultos não entram em “Selecionar TODAS as duplicatas” nem nas ações em massa. Limpe os filtros para incluí-los.</string>
+    <string name="duplicate_hidden_entries_load_failed">Não foi possível carregar os itens ocultos, então “Selecionar TODAS as duplicatas” e as ações em massa os deixam de fora. Analise de novo para tentar outra vez.</string>
+    <string name="duplicate_hidden_tail_capped">Alguns itens ocultos em grupos muito grandes passam do limite de seleção, então “Selecionar TODAS as duplicatas” e as ações em massa podem deixá-los de fora.</string>
+    <string name="duplicate_delete_failed">Não foi possível excluir alguns itens</string>
 </resources>

@@ -1848,8 +1848,8 @@
     <string name="duplicate_match_url">URL 相同</string>
     <string name="action_clear_category">清空分类…</string>
     <string name="duplicate_listing_mode">全部列出</string>
-    <string name="duplicate_listing_truncated">正在显示 %1$d 个匹配作品中的 2000 个。请用分类筛选缩小范围，或使用“选择全部重复项”对全部 %1$d 个进行操作。</string>
-    <string name="duplicate_scan_groups_truncated">正在显示 %2$d 组重复项中的 %1$d 组（从大到小）。请用分类筛选缩小范围，或切换到“全部列出”。</string>
+    <string name="duplicate_listing_truncated">正在显示 %2$d 个匹配作品中的 %1$d 个。请用分类筛选缩小范围，或使用“选择全部重复项”对全部 %2$d 个进行操作。</string>
+    <string name="duplicate_scan_groups_truncated">已加载 %2$d 组重复项中最大的 %1$d 组。切换到“全部列出”可查看更多。</string>
     <string name="duplicate_blank_label">空标题/URL：</string>
     <string name="duplicate_blank_exclude">排除</string>
     <string name="duplicate_blank_include">包含</string>
@@ -1991,4 +1991,9 @@
     <string name="pref_library_layout">书架布局</string>
     <string name="pref_combined_library">合并书架</string>
     <string name="pref_combined_library_summary">将小说和漫画合并到同一个书架标签页</string>
+    <string name="duplicate_listing_truncated_search">正在显示 %2$d 个匹配作品中的 %1$d 个。搜索只涵盖已显示的作品，因此“选择全部重复项”只作用于已显示的匹配项。</string>
+    <string name="duplicate_hidden_entries_excluded">使用筛选时，隐藏的作品不会包含在“选择全部重复项”或批量操作中。清除筛选即可包含它们。</string>
+    <string name="duplicate_hidden_entries_load_failed">无法加载隐藏的作品，因此“选择全部重复项”和批量操作不包含它们。请重新分析以重试。</string>
+    <string name="duplicate_hidden_tail_capped">超大分组中的部分隐藏作品超出选择上限，“选择全部重复项”和批量操作可能会漏掉它们。</string>
+    <string name="duplicate_delete_failed">部分作品删除失败</string>
 </resources>

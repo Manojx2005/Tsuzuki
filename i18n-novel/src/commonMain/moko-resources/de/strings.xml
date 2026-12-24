@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">Ordner öffnen</string>
     <string name="local_novel_source_refresh_covers">Cover neu laden</string>
     <string name="local_novel_source_delete_title">Romane löschen?</string>
-    <string name="local_novel_source_delete_message">Für jeden ausgewählten Roman werden der Ordner und alle Dateien endgültig gelöscht und der Roman aus der Bibliothek entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <string name="local_novel_source_delete_message">Für jeden ausgewählten Roman wird der Ordner oder die Datei endgültig gelöscht und der Roman aus der Bibliothek entfernt. Das lässt sich nicht rückgängig machen.</string>
     <string name="local_novel_source_add_to_library">Zur Bibliothek hinzufügen</string>
     <string name="local_novel_source_covers_refreshed">Cover neu geladen: %d</string>
     <string name="local_novel_source_select_category">Kategorie wählen</string>

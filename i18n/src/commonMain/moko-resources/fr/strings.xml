@@ -1841,8 +1841,8 @@
     <string name="duplicate_match_url">Même URL</string>
     <string name="action_clear_category">Vider la catégorie…</string>
     <string name="duplicate_listing_mode">Tout lister</string>
-    <string name="duplicate_listing_truncated">2000 séries correspondantes affichées sur %1$d. Affinez avec les filtres de catégorie ou utilisez « Sélectionner TOUS les doublons » pour agir sur les %1$d.</string>
-    <string name="duplicate_scan_groups_truncated">%1$d groupes de doublons affichés sur %2$d (les plus grands d’abord). Affinez avec les filtres de catégorie ou passez à « Tout lister ».</string>
+    <string name="duplicate_listing_truncated">%1$d séries correspondantes affichées sur %2$d. Affinez avec les filtres de catégorie ou utilisez « Sélectionner TOUS les doublons » pour agir sur les %2$d.</string>
+    <string name="duplicate_scan_groups_truncated">Les %1$d plus grands groupes de doublons sur %2$d sont chargés. Passez à « Tout lister » pour en voir plus.</string>
     <string name="duplicate_blank_label">Titres/URL vides :</string>
     <string name="duplicate_blank_exclude">Exclure</string>
     <string name="duplicate_blank_include">Inclure</string>
@@ -1990,4 +1990,9 @@
     <string name="considering">À envisager</string>
     <string name="pref_filter_update_categories_details">Les mises à jour des catégories exclues ne sont pas affichées, même si elles sont aussi dans une catégorie incluse.</string>
     <string name="pref_filter_upcoming_categories_details">Les titres des catégories exclues ne sont pas affichés, même s’ils sont aussi dans une catégorie incluse.</string>
+    <string name="duplicate_listing_truncated_search">%1$d séries correspondantes affichées sur %2$d. La recherche ne porte que sur les séries affichées, donc « Sélectionner TOUS les doublons » agit sur les résultats affichés.</string>
+    <string name="duplicate_hidden_entries_excluded">Tant que des filtres sont actifs, les séries masquées ne sont incluses ni dans « Sélectionner TOUS les doublons » ni dans les actions groupées. Effacez les filtres pour les inclure.</string>
+    <string name="duplicate_hidden_entries_load_failed">Les séries masquées n’ont pas pu être chargées : « Sélectionner TOUS les doublons » et les actions groupées les ignorent. Relancez l’analyse pour réessayer.</string>
+    <string name="duplicate_hidden_tail_capped">Certaines séries masquées de très grands groupes dépassent la limite de sélection : « Sélectionner TOUS les doublons » et les actions groupées peuvent les ignorer.</string>
+    <string name="duplicate_delete_failed">Certaines séries n’ont pas pu être supprimées</string>
 </resources>

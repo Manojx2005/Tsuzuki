@@ -1298,9 +1298,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
         syncCurrentChapterIndexWithCurrentPage()
-        val text = loadedChapters.getOrNull(currentChapterIndex)?.block?.fullText
-            ?: loadedChapters.firstOrNull()?.block?.fullText
+        val target = loadedChapters.getOrNull(currentChapterIndex) ?: loadedChapters.firstOrNull()
+        val text = target?.block?.fullText
         if (text.isNullOrEmpty()) {
+            if (target?.isTextSet == true) {
+                logcat(LogPriority.WARN) { "TTS: chapter has no text, stopping" }
+                stopTts()
+                return
+            }
             // Chapter text hasn't rendered yet; defer so onChapterTextSet starts playback
             // once it's ready instead of failing the start silently.
             logcat(LogPriority.WARN) {
@@ -1410,9 +1415,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
         syncCurrentChapterIndexWithCurrentPage()
-        val text = loadedChapters.getOrNull(currentChapterIndex)?.block?.fullText
-            ?: loadedChapters.firstOrNull()?.block?.fullText
+        val target = loadedChapters.getOrNull(currentChapterIndex) ?: loadedChapters.firstOrNull()
+        val text = target?.block?.fullText
         if (text.isNullOrEmpty()) {
+            if (target?.isTextSet == true) {
+                logcat(LogPriority.WARN) { "TTS: chapter has no text, stopping" }
+                stopTts()
+                return
+            }
             // Chapter text not rendered yet; defer to onChapterTextSet rather than no-op.
             logcat(LogPriority.WARN) { "TTS: text not ready for viewport start, deferring" }
             pendingTtsAutoStart = true

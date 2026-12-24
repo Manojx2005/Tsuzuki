@@ -41,7 +41,7 @@
     <string name="local_novel_source_open_folder">打开文件夹</string>
     <string name="local_novel_source_refresh_covers">刷新封面</string>
     <string name="local_novel_source_delete_title">要删除小说吗？</string>
-    <string name="local_novel_source_delete_message">将永久删除每本所选小说的文件夹和所有文件，并将其移出书架。此操作无法撤销。</string>
+    <string name="local_novel_source_delete_message">将永久删除每本所选小说的文件夹或文件，并将其移出书架。此操作无法撤销。</string>
     <string name="local_novel_source_add_to_library">添加到书架</string>
     <string name="local_novel_source_covers_refreshed">已刷新 %d 本小说的封面</string>
     <string name="local_novel_source_select_category">选择分类</string>
