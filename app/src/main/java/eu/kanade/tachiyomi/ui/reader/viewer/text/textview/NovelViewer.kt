@@ -2360,6 +2360,11 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         // With several chapters loaded this is the top of the first one.
         activity.viewModel.onNovelJump(loadedChapters.firstOrNull()?.chapter?.pages?.firstOrNull() ?: currentPage, 0)
         scrollView.scrollTo(0, 0)
+        // One jump into another chapter gives no second scroll event that would report the place in it.
+        if (!isTtsDrivingVisibleChapter()) {
+            scheduleProgressSave(0f)
+            activity.onNovelProgressChanged(0f)
+        }
     }
 
     fun getProgressPercent(): Int {
