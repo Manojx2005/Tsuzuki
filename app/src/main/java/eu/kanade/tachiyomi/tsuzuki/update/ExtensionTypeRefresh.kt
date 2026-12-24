@@ -9,18 +9,14 @@ import eu.kanade.tachiyomi.extension.model.Extension
 internal fun storesOfOtherType(known: Collection<Extension.Available>, isNovel: Boolean): Set<String> =
     known.groupBy { it.store.indexUrl }.filterValues { listed -> listed.none { it.isNovel == isNovel } }.keys
 
-/**
- * The available extensions after a refresh that left [skipped] alone. What those stores had stays, because an
- * installed extension that is missing from the list counts as obsolete. When none of the asked stores answered,
- * everything known stays for the same reason.
- */
+/** Keep cached entries for stores that were skipped or failed to answer. */
 internal fun extensionsAfterRefresh(
     known: Collection<Extension.Available>,
     fetched: List<Extension.Available>,
     skipped: Set<String>,
     disabled: Set<String>,
+    failed: Set<String>,
 ): List<Extension.Available> {
-    if (skipped.isEmpty()) return fetched
-    return known.filter { it.store.indexUrl !in disabled && (fetched.isEmpty() || it.store.indexUrl in skipped) } +
-        fetched
+    val retainedStores = (skipped + failed) - disabled
+    return known.filter { it.store.indexUrl in retainedStores } + fetched
 }

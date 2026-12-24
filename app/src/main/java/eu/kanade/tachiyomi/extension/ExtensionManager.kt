@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.tsuzuki.update.extensionsAfterRefresh
 import eu.kanade.tachiyomi.tsuzuki.update.storesOfOtherType
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -176,20 +177,28 @@ class ExtensionManager(
     private suspend fun fetchAvailableExtensions(isNovel: Boolean?) {
         val known = availableExtensionMapFlow.value.values
         val skippedStores = isNovel?.let { storesOfOtherType(known, it) }.orEmpty()
-        val fetched: List<Extension.Available> = try {
+        val fetched = try {
             api.findExtensions(skippedStores)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
             withUIContext { context.toast(MR.strings.extension_api_error) }
             return
         }
-        val extensions =
-            extensionsAfterRefresh(known, fetched, skippedStores, preferences.disabledExtensionRepos.get())
+        val extensions = extensionsAfterRefresh(
+            known,
+            fetched.extensions,
+            skippedStores,
+            preferences.disabledExtensionRepos.get(),
+            fetched.failedIndexUrls,
+        )
 
         enableAdditionalSubLanguages(extensions)
 
-        availableExtensionMapFlow.value = extensions.associateBy { it.pkgName }
-        updatedInstalledExtensionsStatuses(extensions)
+        val byPackage = extensions.associateBy { it.pkgName }
+        availableExtensionMapFlow.value = byPackage
+        updatedInstalledExtensionsStatuses(byPackage, fetched.failedIndexUrls)
         setupAvailableExtensionsSourcesDataMap(extensions)
     }
 
@@ -226,9 +235,13 @@ class ExtensionManager(
     /**
      * Sets the update field of the installed extensions with the given [availableExtensions].
      *
-     * @param availableExtensions The list of extensions given by the [api].
+     * @param availableExtensions The available entries keyed by package name.
+     * @param failedStores Stores whose absence cannot be used to decide whether an extension is obsolete.
      */
-    private fun updatedInstalledExtensionsStatuses(availableExtensions: List<Extension.Available>) {
+    private fun updatedInstalledExtensionsStatuses(
+        availableExtensions: Map<String, Extension.Available>,
+        failedStores: Set<String>,
+    ) {
         if (availableExtensions.isEmpty()) {
             preferences.extensionUpdatesCount.set(0)
             return
@@ -237,9 +250,11 @@ class ExtensionManager(
         val installedExtensionsMap = installedExtensionMapFlow.value.toMutableMap()
         var changed = false
         for ((pkgName, extension) in installedExtensionsMap) {
-            val availableExt = availableExtensions.find { it.pkgName == pkgName }
+            val availableExt = availableExtensions[pkgName]
 
-            if (availableExt == null && !extension.isObsolete) {
+            val absenceConfirmed = failedStores.isEmpty() ||
+                extension.store?.indexUrl?.let { it !in failedStores } == true
+            if (availableExt == null && !extension.isObsolete && absenceConfirmed) {
                 installedExtensionsMap[pkgName] = extension.copy(isObsolete = true)
                 changed = true
             } else if (availableExt != null) {

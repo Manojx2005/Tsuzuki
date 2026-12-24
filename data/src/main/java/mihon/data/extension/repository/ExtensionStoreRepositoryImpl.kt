@@ -9,6 +9,7 @@ import kotlinx.coroutines.supervisorScope
 import logcat.LogPriority
 import mihon.data.extension.service.ExtensionStoreService
 import mihon.domain.extension.model.ExtensionStore
+import mihon.domain.extension.repository.ExtensionCatalogues
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.data.Database
@@ -76,30 +77,31 @@ class ExtensionStoreRepositoryImpl(
         )
     }
 
-    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): List<Extension.Available> {
-        return try {
-            supervisorScope {
-                database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
-                    .filterNot { it.indexUrl in disabledIndexUrls }
-                    .map { store ->
-                        async {
-                            val resolved = normalizeIfStub(store)
-                            service.getExtensions(resolved)
-                                .onSuccess { syncContentType(resolved, it) }
-                                .onFailure {
-                                    this@ExtensionStoreRepositoryImpl.logcat(LogPriority.ERROR, it) {
-                                        "Failed to fetch extensions for store '${resolved.name} (${resolved.indexUrl})'"
-                                    }
-                                }
-                        }
-                    }
-                    .awaitAll()
-                    .flatMap { it.getOrDefault(emptyList()) }
+    override suspend fun fetchExtensions(disabledIndexUrls: Set<String>): ExtensionCatalogues = supervisorScope {
+        val catalogues = database.extension_storeQueries.getAll(::extensionStoreMapper).awaitAsList()
+            .filterNot { it.indexUrl in disabledIndexUrls }
+            .map { store ->
+                async {
+                    val resolved = normalizeIfStub(store)
+                    service.getExtensions(resolved).fold(
+                        onSuccess = {
+                            syncContentType(resolved, it)
+                            ExtensionCatalogues(it, emptySet())
+                        },
+                        onFailure = {
+                            this@ExtensionStoreRepositoryImpl.logcat(LogPriority.ERROR, it) {
+                                "Failed to fetch extensions for store '${resolved.name} (${resolved.indexUrl})'"
+                            }
+                            ExtensionCatalogues(emptyList(), setOf(store.indexUrl, resolved.indexUrl))
+                        },
+                    )
+                }
             }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e)
-            emptyList()
-        }
+            .awaitAll()
+        ExtensionCatalogues(
+            catalogues.flatMap { it.extensions },
+            catalogues.flatMapTo(mutableSetOf()) { it.failedIndexUrls },
+        )
     }
 
     // The isNovel tag on the store row is only a UI-list sorting hint set at add time; correct it

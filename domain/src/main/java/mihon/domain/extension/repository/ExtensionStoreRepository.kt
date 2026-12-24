@@ -4,6 +4,11 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import kotlinx.coroutines.flow.Flow
 import mihon.domain.extension.model.ExtensionStore
 
+data class ExtensionCatalogues(
+    val extensions: List<Extension.Available>,
+    val failedIndexUrls: Set<String>,
+)
+
 interface ExtensionStoreRepository {
     suspend fun insert(indexUrl: String, isNovel: Boolean = false): Result<Unit>
 
@@ -11,7 +16,7 @@ interface ExtensionStoreRepository {
 
     suspend fun refreshAll()
 
-    suspend fun fetchExtensions(disabledIndexUrls: Set<String> = emptySet()): List<Extension.Available>
+    suspend fun fetchExtensions(disabledIndexUrls: Set<String> = emptySet()): ExtensionCatalogues
 
     suspend fun getAll(): List<ExtensionStore>
 

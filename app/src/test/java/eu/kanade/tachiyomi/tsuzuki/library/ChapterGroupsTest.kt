@@ -4,7 +4,11 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
+import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.protobuf.ProtoBuf
@@ -23,6 +27,9 @@ import tachiyomi.data.anime.AnimeDatabaseAdapters
 import tachiyomi.data.chapter.ChapterRepositoryImpl
 import tachiyomi.data.manga.MangaRepositoryImpl
 import tachiyomi.data.updates.UpdatesRepositoryImpl
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.manga.interactor.FetchInterval
+import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 
 class ChapterGroupsTest {
     @Test
@@ -90,6 +97,35 @@ class ChapterGroupsTest {
         )
         val restored = ProtoBuf.decodeFromByteArray(BackupManga.serializer(), bytes)
         assertEquals(listOf("", "Alpha"), restored.excludedScanlators)
+    }
+
+    @Test
+    fun `restoring a backup also excludes hidden groups from its library counts`() = book { _, db ->
+        val chapters = GetChaptersByMangaId(ChapterRepositoryImpl(db))
+        val restorer = MangaRestorer(
+            database = db,
+            getCategories = mockk { coEvery { await() } returns emptyList() },
+            getMangaByUrlAndSourceId = GetMangaByUrlAndSourceId(MangaRepositoryImpl(db)),
+            getChaptersByMangaId = chapters,
+            updateManga = mockk(relaxed = true),
+            getTracks = mockk { coEvery { await(any()) } returns emptyList() },
+            insertTrack = mockk(),
+            fetchInterval = FetchInterval(chapters),
+        )
+        val id = restorer.restore(
+            BackupManga(101, "/restored").apply {
+                excludedScanlators = listOf("")
+                this.chapters = listOf(
+                    BackupChapter("/hidden", "Hidden").apply { read = true },
+                    BackupChapter("/shown", "Shown").apply { scanlator = "Group" },
+                )
+            },
+            emptyList(),
+        )
+
+        val restored = requireNotNull(MangaRepositoryImpl(db).getLibraryMangaById(id))
+        assertEquals(1L, restored.totalChapters)
+        assertEquals(0L, restored.readCount)
     }
 
     private suspend fun Database.visible() =

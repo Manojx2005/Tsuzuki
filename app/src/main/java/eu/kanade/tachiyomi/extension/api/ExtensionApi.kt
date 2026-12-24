@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import mihon.domain.extension.interactor.UpdateExtensionStores
+import mihon.domain.extension.repository.ExtensionCatalogues
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -28,7 +29,7 @@ internal class ExtensionApi {
         preferenceStore.getLong(Preference.appStateKey("last_ext_check"), 0)
     }
 
-    suspend fun findExtensions(skippedStores: Set<String> = emptySet()): List<Extension.Available> {
+    suspend fun findExtensions(skippedStores: Set<String> = emptySet()): ExtensionCatalogues {
         // Skip stores disabled via the enable/disable toggle.
         val skipped = sourcePreferences.disabledExtensionRepos.get() + skippedStores
         return withIOContext { repository.fetchExtensions(skipped) }
@@ -50,7 +51,7 @@ internal class ExtensionApi {
         val extensions = if (fromAvailableExtensionList) {
             extensionManager.availableExtensionsFlow.value
         } else {
-            findExtensions().also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+            findExtensions().extensions.also { lastExtCheck.set(Instant.now().toEpochMilli()) }
         }
 
         val installedExtensions = withIOContext { ExtensionLoader.loadExtensions(context) }
