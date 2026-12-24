@@ -148,6 +148,10 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 
 **Later that morning (Claude, `tsuzuki/ts-fixes`, self-reviewed).** P3.0 is decided: no full merge of Tsundoku (68 files conflict, one
 a shipped migration). Its missing fixes were taken one by one: 13 commits, listed with what was left out in `docs/UPSTREAM.md`.
+2,332 tests, 0 failed. S22 (Colour): next chapter during a fling starts at the top and the old chapter keeps its place; listening
+goes on into the next chapter without endless scrolling; deleting a single-file local novel leaves the others; a filter in the
+duplicate finder starts no search. **Not checked on a device:** the own-source setup steps, a large LNReader backup, adding many
+links, Dot for these screens. The debug app on the S22 keeps its files in `/sdcard/Test`, not in `/sdcard/Tsuzuki`.
 
 **Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`
 are merged but hold uncommitted changes, so they stay until the owner decides.
