@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.drawable.Animatable
@@ -97,6 +98,28 @@ open class ReaderPageImageView @JvmOverloads constructor(
     @CallSuper
     open fun onViewClicked() {
         onViewClicked?.invoke()
+    }
+
+    /** Zooms by [factor] within the limits of a pinch, keeping the picture under [x], [y] of this view there. */
+    fun zoomBy(factor: Float, x: Float, y: Float) {
+        when (val view = pageView) {
+            is SubsamplingScaleImageView -> {
+                if (!view.isReady) return
+                val scale = (view.scale * factor).coerceIn(view.minScale, maxOf(view.minScale, view.maxScale))
+                val focus = view.viewToSourceCoord(x, y) ?: return
+                // The new centre is as far from the focus as the middle of the view is from the pointer
+                val center = PointF(focus.x - (x - view.width / 2f) / scale, focus.y - (y - view.height / 2f) / scale)
+                view.setScaleAndCenter(scale, center)
+                onScaleChanged(scale)
+            }
+            is PhotoView -> {
+                val change = (view.scale * factor).coerceIn(view.minimumScale, view.maximumScale) / view.scale
+                val matrix = Matrix().also(view::getSuppMatrix)
+                matrix.postScale(change, change, x, y)
+                view.setSuppMatrix(matrix)
+                onScaleChanged(view.scale)
+            }
+        }
     }
 
     open fun onPageSelected(forward: Boolean) {

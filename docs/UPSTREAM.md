@@ -438,3 +438,4 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 | Commit | Disposition |
 |---|---|
 | `e973d060d` | Adapted (P3.6). Stored chapters are not rewritten: a missing name counts as empty in the queries and in `42.sqm`, because backups and imports keep writing missing names. The choice is left out of books without any group. |
+| `9668cbaf6` | Adapted (P3.9): same step per notch and easing, for our View based readers. The long strip also zooms at the pointer, not at the middle. |

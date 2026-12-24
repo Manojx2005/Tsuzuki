@@ -109,7 +109,7 @@ upgrade test pass, keep it. If not, throw it away and take the groups below one 
 | **P3.6** Chapter lists | Hide chapters without a translator group; small picture beside a chapter | Mihon `e973d060d`, `2cf5477dd` | Hiding is built. Picture: drawn, not built, needs P3.8 |
 | **P3.7** Preview while seeking | A small picture above the seek bar, when the source offers it | Aniyomi #2343 | The source interface has it, the player doesn't use it. Needs a drawing |
 | **P3.8** New extension format 1.7 | New manga extensions keep working | Mihon `f8d0357e2`, 103 files | **Wait** until extension lists start shipping 1.7. Check monthly |
-| **P3.9** Keyboard and mouse | Ctrl + wheel zoom; choose how far volume keys scroll in novels | Mihon `9668cbaf6`; Tsundoku `39ca6ff5b` | Missing |
+| **P3.9** Keyboard and mouse | Ctrl + wheel zoom; choose how far volume keys scroll in novels | Mihon `9668cbaf6`; Tsundoku `39ca6ff5b` | Zoom is built for manga. Volume keys in novels: missing |
 
 ## Phase 4 — bigger ideas, only if you want them
 

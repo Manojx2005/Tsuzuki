@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerPageHolder
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import java.util.WeakHashMap
@@ -92,6 +93,9 @@ internal class MangaSpreadController(
         if (item !is MangaSpread) return null
         return pager.children.filterIsInstance<MangaSpreadHolder>().firstOrNull { it.item == item }
     }
+
+    fun pageHolderAt(item: Any?, x: Float): PagerPageHolder? =
+        holder(item)?.let { if (x < pager.width / 2f) it.left else it.right }
 
     fun notifyHolder(item: Any?, forward: Boolean): Boolean {
         if (item !is MangaSpread) return false
