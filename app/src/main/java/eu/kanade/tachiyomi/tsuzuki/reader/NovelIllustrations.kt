@@ -19,6 +19,9 @@ import androidx.core.content.getSystemService
 internal class NovelIllustration : Drawable() {
     var image: Drawable? = null
 
+    /** The line spacing of the text, which Android also applies to the line a picture is on. */
+    var lineScale = 1f
+
     /** Set while the picture's box says it didn't load. */
     val failure: FailedPictureDrawable? get() = image as? FailedPictureDrawable
 
@@ -115,6 +118,7 @@ internal class NovelIllustrationTextView(context: Context) : TextView(context) {
                 usesNovelReadingColumn(resources.configuration.smallestScreenWidthDp)
             val spanned = text as? Spanned
             spanned?.getSpans(0, spanned.length, ImageSpan::class.java)?.forEach { span ->
+                (span.drawable as? NovelIllustration)?.lineScale = lineSpacingMultiplier
                 // The picture can be measured before the text has its margins, and would then be cut at both sides.
                 (span.drawable as? NovelIllustration)?.takeIf {
                     refit || it.failure != null || it.bounds.width() > availableWidth

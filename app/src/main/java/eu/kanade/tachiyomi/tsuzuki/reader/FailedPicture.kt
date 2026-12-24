@@ -33,6 +33,7 @@ import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Locale
+import kotlin.math.ceil
 
 /** A picture has this character in the reader's text; it is not something to copy. */
 internal const val PICTURE_CHAR = '\uFFFC'
@@ -212,7 +213,22 @@ internal class FailedPictureDrawable(
  * The reader's picture span. Pictures draw as before; the failed box sits in the middle of its line, since the
  * reader's line spacing also stretches picture lines.
  */
+/** The height to ask for, so that a line of [lineScale] spacing is as tall as the picture and leaves no gap. */
+internal fun pictureLineHeight(pictureHeight: Int, lineScale: Float): Int =
+    if (lineScale > 0f) ceil(pictureHeight / lineScale).toInt() else pictureHeight
+
 internal class NovelImageSpan(private val picture: Drawable, source: String) : ImageSpan(picture, source) {
+
+    override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+        val width = super.getSize(paint, text, start, end, fm)
+        if (fm != null) {
+            // Android leaves the spacing out on the last line.
+            val scale = (picture as? NovelIllustration)?.lineScale?.takeIf { end < (text?.length ?: 0) } ?: 1f
+            fm.ascent = -pictureLineHeight(picture.bounds.height(), scale)
+            fm.top = fm.ascent
+        }
+        return width
+    }
 
     override fun draw(
         canvas: Canvas,
@@ -225,10 +241,6 @@ internal class NovelImageSpan(private val picture: Drawable, source: String) : I
         bottom: Int,
         paint: Paint,
     ) {
-        if ((picture as? NovelIllustration)?.failure == null) {
-            super.draw(canvas, text, start, end, x, top, y, bottom, paint)
-            return
-        }
         canvas.withTranslation(x, top + (bottom - top - picture.bounds.height()) / 2f) { picture.draw(this) }
     }
 

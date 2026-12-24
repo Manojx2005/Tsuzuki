@@ -52,4 +52,12 @@ class NovelBlankLinesTest {
         pictureAlignment(text, 5, text.length) shouldBe null
         pictureAlignment("A.\nB.", 3, 3) shouldBe IntRange.EMPTY
     }
+
+    @Test
+    fun `line spacing does not make the line of a picture taller`() {
+        pictureLineHeight(1000, 2f) shouldBe 500
+        pictureLineHeight(1000, 1f) shouldBe 1000
+        pictureLineHeight(100, 1.6f) shouldBe 63
+        pictureLineHeight(100, 0f) shouldBe 100
+    }
 }
