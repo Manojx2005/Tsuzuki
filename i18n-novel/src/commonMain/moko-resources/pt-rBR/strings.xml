@@ -6,4 +6,7 @@
     <string name="pref_novel_status_bar">Barra de status de leitura</string>
     <string name="pref_novel_status_bar_customize">Personalizar a barra de status</string>
     <string name="pref_novel_status_bar_customize_summary">Reordene, mostre ou oculte a hora, o capítulo, o progresso e a bateria</string>
+    <string name="error_cant_edit_error_page">Não é possível editar uma página de erro</string>
+    <string name="error_cant_edit_while_loading">Não é possível editar enquanto o capítulo carrega</string>
+    <string name="error_cant_edit_no_chapter">Não há nada para editar neste capítulo</string>
 </resources>

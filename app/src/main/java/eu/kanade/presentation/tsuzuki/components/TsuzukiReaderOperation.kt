@@ -115,7 +115,11 @@ private fun ReaderActivity.readerWebViewAction(): (() -> Unit)? {
 }
 
 /** Covers stale WebView documents without putting error text into the reader's progress or TTS DOM. */
-internal class TsuzukiReaderOperation(private val activity: ReaderActivity, private val parent: FrameLayout) {
+internal class TsuzukiReaderOperation(
+    private val activity: ReaderActivity,
+    private val parent: FrameLayout,
+    private val onRetryError: () -> Unit,
+) {
     private data class State(val key: Any, val step: Int, val error: Throwable? = null)
     private var state by mutableStateOf<State?>(null)
     private var view: ComposeView? = null
@@ -144,7 +148,7 @@ internal class TsuzukiReaderOperation(private val activity: ReaderActivity, priv
                                     TsuzukiErrorState(
                                         current.error,
                                         title,
-                                        onRetry = { activity.viewModel.reloadChapter(fromSource = false) },
+                                        onRetry = onRetryError,
                                         onWebView = activity.readerWebViewAction(),
                                     )
                                 } else {

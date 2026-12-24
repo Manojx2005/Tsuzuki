@@ -6,4 +6,7 @@
     <string name="pref_novel_status_bar">읽기 상태 표시줄</string>
     <string name="pref_novel_status_bar_customize">상태 표시줄 맞춤설정</string>
     <string name="pref_novel_status_bar_customize_summary">시간, 챕터, 진행률, 배터리의 표시 여부와 순서를 변경합니다</string>
+    <string name="error_cant_edit_error_page">오류 페이지는 편집할 수 없습니다</string>
+    <string name="error_cant_edit_while_loading">회차를 불러오는 중에는 편집할 수 없습니다</string>
+    <string name="error_cant_edit_no_chapter">이 회차에는 편집할 내용이 없습니다</string>
 </resources>

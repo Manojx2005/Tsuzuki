@@ -1097,4 +1097,7 @@
     <string name="font_manager_delete_failed">Failed to delete font</string>
     <string name="font_manager_downloaded">Font \"%s\" downloaded</string>
     <string name="font_manager_download_failed">Download failed: %s</string>
+    <string name="error_cant_edit_error_page">Can\'t edit an error page</string>
+    <string name="error_cant_edit_while_loading">Can\'t edit while the chapter is loading</string>
+    <string name="error_cant_edit_no_chapter">Nothing to edit in this chapter</string>
 </resources>
