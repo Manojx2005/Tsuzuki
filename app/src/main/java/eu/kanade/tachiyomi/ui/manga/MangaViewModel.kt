@@ -52,6 +52,7 @@ import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.rateLimitHost
+import eu.kanade.tachiyomi.tsuzuki.track.offersBookTracking
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -127,7 +128,7 @@ class MangaViewModel(
     private val mangaId: Long,
     private val isFromSource: Boolean,
     private val libraryPreferences: LibraryPreferences = Injekt.get(),
-    trackPreferences: TrackPreferences = Injekt.get(),
+    private val trackPreferences: TrackPreferences = Injekt.get(),
     readerPreferences: ReaderPreferences = Injekt.get(),
     private val trackerManager: TrackerManager = Injekt.get(),
     private val trackChapter: TrackChapter = Injekt.get(),
@@ -552,8 +553,17 @@ class MangaViewModel(
 
                 // Finally match with enhanced tracking when available
                 addTracks.bindEnhancedTrackers(manga, state.source)
+                // With a category to choose first, moveMangaToCategoriesAndAddToLibrary asks
+                if (defaultCategory != null || defaultCategoryId == 0L || categories.isEmpty()) offerTracking()
             }
         }
+    }
+
+    /** Tsuzuki P3.1a: the tracking sheet for a book just added; a dialog opened meanwhile stays. */
+    private suspend fun offerTracking() {
+        val isNovel = successState?.isNovel ?: return
+        if (!offersBookTracking(mangaId, isNovel, trackPreferences, trackerManager, getTracks)) return
+        updateSuccessState { if (it.dialog == null) it.copy(dialog = Dialog.TrackSheet) else it }
     }
 
     fun showRemoveFromLibraryDialog() {
@@ -674,7 +684,7 @@ class MangaViewModel(
         if (manga.favorite) return
 
         viewModelScope.launchIO {
-            updateManga.awaitUpdateFavorite(manga.id, true)
+            if (updateManga.awaitUpdateFavorite(manga.id, true)) offerTracking()
         }
     }
 

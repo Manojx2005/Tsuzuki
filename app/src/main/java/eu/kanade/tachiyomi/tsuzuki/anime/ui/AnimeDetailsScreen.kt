@@ -273,13 +273,21 @@ internal fun AnimeDetailsScreen(
         }
     }
 
+    // P3.1a, as for books: a show new to the library offers its tracking sheet.
+    suspend fun addToShelves(shelfIds: Set<Long>) {
+        val added = model.state.value.saved?.favorite != true
+        model.setFavorite(true, shelfIds)
+        val id = model.state.value.saved?.id ?: return
+        if (added && withContext(Dispatchers.IO) { tracking.offersOnAdding(id) }) showTracking = true
+    }
+
     // Books' default category: straight onto the default shelf, or the shelf picker when none is chosen.
     suspend fun addToDefaultShelfOrAsk(id: Long) {
         val (defaultShelves, initial) = withContext(Dispatchers.IO) {
             val preferred = defaultAnimeShelves(library)
             preferred to if (preferred == null) library.shelfIds(id) else emptySet()
         }
-        if (defaultShelves == null) shelfSelection = initial else model.setFavorite(true, defaultShelves)
+        if (defaultShelves == null) shelfSelection = initial else addToShelves(defaultShelves)
     }
 
     fun play(episode: Episode) {
@@ -782,7 +790,7 @@ internal fun AnimeDetailsScreen(
     shelfSelection?.let { initial ->
         AnimeShelfPicker(shelves, initial, onDismiss = { shelfSelection = null }) { selectedShelves ->
             shelfSelection = null
-            mutate { model.setFavorite(true, selectedShelves) }
+            mutate { addToShelves(selectedShelves) }
         }
     }
     coverUrl?.takeIf { showCover && it.isNotBlank() }?.let { url ->

@@ -51,6 +51,9 @@ class TrackPreferences(
         AutoTrackState.ALWAYS,
     )
 
+    /** Tsuzuki P3.1a: open the tracking sheet for a book or show just added (Aniyomi's key and default). */
+    val trackOnAddingToLibrary: Preference<Boolean> = preferenceStore.getBoolean("track_on_adding_to_library", true)
+
     // NovelUpdates Settings
     val novelUpdatesMarkChaptersAsRead: Preference<Boolean> = preferenceStore.getBoolean(
         "novelupdates_mark_chapters_read",
