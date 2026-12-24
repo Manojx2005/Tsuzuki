@@ -901,4 +901,5 @@
     <string name="error_cant_edit_while_loading">Impossible de modifier pendant le chargement du chapitre</string>
     <string name="error_cant_edit_no_chapter">Rien à modifier dans ce chapitre</string>
     <string name="pref_translation_models_failed">Impossible de charger les modèles. Vérifiez la clé, l’adresse et la connexion</string>
+    <string name="selector_setup_language_hint">Laisser vide pour utiliser la langue déclarée par le site</string>
 </resources>

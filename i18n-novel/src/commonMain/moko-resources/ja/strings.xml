@@ -975,4 +975,5 @@
     <string name="pref_translation_reasoning_effort">思考の深さ</string>
     <string name="pref_translation_thinking_level">思考レベル</string>
     <string name="pref_translation_models_failed">モデルを読み込めませんでした。キー、アドレス、接続を確認してください</string>
+    <string name="selector_setup_language_hint">空欄にすると、サイトが指定している言語を使います</string>
 </resources>

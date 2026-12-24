@@ -901,4 +901,5 @@
     <string name="error_cant_edit_while_loading">챕터를 불러오는 중에는 편집할 수 없습니다</string>
     <string name="error_cant_edit_no_chapter">이 챕터에는 편집할 내용이 없습니다</string>
     <string name="pref_translation_models_failed">모델을 불러오지 못했습니다. 키, 주소, 연결을 확인하세요</string>
+    <string name="selector_setup_language_hint">비워 두면 사이트에 지정된 언어를 사용합니다</string>
 </resources>
