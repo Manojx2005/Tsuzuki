@@ -32,6 +32,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiMotion
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiTokensFor
+import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.tachiyomi.databinding.ReaderErrorBinding
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -60,7 +61,7 @@ internal fun ReaderActivity.createReaderErrorView(error: Throwable, retry: (() -
             TachiyomiTheme {
                 TsuzukiErrorState(
                     error,
-                    viewModel.state.value.viewerChapters?.currChapter?.chapter?.name.orEmpty(),
+                    currentChapterTitle(),
                     onRetry = retry,
                     onWebView = readerWebViewAction(),
                 )
@@ -91,7 +92,7 @@ internal fun ReaderActivity.createReaderLoadingView(key: Any): View? {
                 )
                 Box(Modifier.graphicsLayer { this.alpha = alpha }) {
                     TsuzukiLoadingStages(
-                        viewModel.state.value.viewerChapters?.currChapter?.chapter?.name.orEmpty(),
+                        currentChapterTitle(),
                         listOf(stringResource(MR.strings.tsz_error_open)),
                         0,
                         operationKey = key,
@@ -103,6 +104,9 @@ internal fun ReaderActivity.createReaderLoadingView(key: Any): View? {
         }
     }
 }
+
+private fun ReaderActivity.currentChapterTitle(): String =
+    viewModel.state.value.viewerChapters?.currChapter?.chapter?.let { titleOrNumber(it) }.orEmpty()
 
 private fun ReaderActivity.readerWebViewAction(): (() -> Unit)? {
     val source = viewModel.getSource()
@@ -149,8 +153,7 @@ internal class TsuzukiReaderOperation(
                             contentAlignment = Alignment.Center,
                         ) {
                             if (current != null) {
-                                val title = activity.viewModel.state.value.viewerChapters
-                                    ?.currChapter?.chapter?.name.orEmpty()
+                                val title = activity.currentChapterTitle()
                                 if (current.error != null) {
                                     TsuzukiErrorState(
                                         current.error,

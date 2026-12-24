@@ -13,6 +13,9 @@ internal class ChunkPlan(
     val forNeural: Boolean,
 )
 
+/** Closing quotes belong to the sentence; it goes on after them with "と" or "って" (「…。」と言った). */
+private val SPACELESS_SENTENCE_END = Regex("[。！？]++(?:[」』”’）】〉》]++(?!と|って)|(?![」』”’）】〉》]))")
+
 internal object TtsChunker {
     /** [paragraph] cut after each sentence ([splitFirstSentence], the same rule Kokoro's pieces use). */
     private fun sentences(paragraph: String): List<String> {
@@ -100,7 +103,11 @@ internal object TtsChunker {
             found = at
             searchFrom = at + sentence.length
         }
-        return found
+        // Japanese and Chinese have no space between sentences, which the rule above asks for.
+        val stop = SPACELESS_SENTENCE_END.findAll(text, found).takeWhile { it.range.last < offset }.lastOrNull()
+            ?: return found
+        val next = stop.range.last + 1
+        return (next..offset).first { it == offset || !text[it].isWhitespace() }
     }
 
     /**

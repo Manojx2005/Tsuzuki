@@ -1261,8 +1261,9 @@ class ReaderViewModel @JvmOverloads constructor(
         // Re-stamping it here (on a chapter switch or pause flush) can push the just-left chapter's
         // last_read past the one being read, so on a hard kill the wrong chapter tops history. Only
         // accumulate duration for novels; manga keeps the entry-less last_read = now behavior.
+        // The zero date is only used for a chapter without a row: one a link was followed to just to look something up.
         if (manga?.isNovel == true) {
-            upsertHistory.awaitTimeReadOnly(HistoryUpdate(chapterId, endTime, sessionReadDuration))
+            upsertHistory.awaitTimeReadOnly(HistoryUpdate(chapterId, Date(0), sessionReadDuration))
         } else {
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
             manga?.let { m -> getLibraryManga.applyChapterUpdates(mangaId = m.id, lastRead = endTime.time) }
