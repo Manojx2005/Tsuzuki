@@ -66,6 +66,10 @@ fun ScreenTransition(
     modifier: Modifier = Modifier,
     content: ScreenTransitionContent = { it.Content() },
 ) {
+    // Before the content: Back goes to the handler registered last, and after a restart (theme, rotation) the content
+    // registers its own at the same time. A navigator inside a screen, as in Settings, has to come after this one.
+    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
+
     AnimatedContent(
         targetState = navigator.lastItem,
         // Saved Compose state must match after Voyager deserializes a new screen instance.
@@ -78,6 +82,4 @@ fun ScreenTransition(
             content(screen)
         }
     }
-
-    BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
 }
