@@ -935,7 +935,6 @@
     <string name="tsz_greeting_morning">今朝</string>
     <string name="tsz_greeting_afternoon">今日の午後</string>
     <string name="tsz_greeting_night">今夜</string>
-    <string name="tsz_books_count">%1$d 冊</string>
     <string name="tsz_continue">続きから</string>
     <string name="tsz_start_reading">読み始める</string>
     <string name="tsz_resume">再開</string>
@@ -1048,7 +1047,7 @@
     <string name="tsz_rs_volume_keys">音量キーでスクロール</string>
     <string name="tsz_rs_swipe_chapter">スワイプで章を移動</string>
     <string name="tsz_rs_all_settings">すべての設定</string>
-    <string name="tsz_rs_page_book">作品</string>
+    <string name="tsz_rs_page_book">本</string>
     <string name="tsz_rs_page_paper">紙</string>
     <string name="tsz_rs_page_sepia">セピア</string>
     <string name="tsz_rs_page_sage">セージ</string>
@@ -1276,6 +1275,8 @@
     <string name="tsz_reader_page_position">%1$sページ</string>
     <string name="tsz_reader_up_next">次の章</string>
     <string name="tsz_reader_chapter_position">第%1$s章</string>
+    <string name="tsz_reader_picture_failed">画像を読み込めませんでした</string>
+    <string name="tsz_reader_picture_try_again">再試行</string>
     <string name="tsz_reader_chapter_end">章の終わり</string>
     <!-- Q3 -->
     <string name="tsz_download_from">開始する章</string>
@@ -1329,6 +1330,9 @@
     <string name="tsz_q9_pending_delete_downloads">ダウンロードを削除します</string>
     <string name="tsz_q9_pending_history_remove">選択した履歴を削除します</string>
     <string name="tsz_q9_selection_count">%d 件選択</string>
+    <string name="tsz_reset_screen_title">設定をリセット</string>
+    <string name="tsz_reset_screen_body">この画面の設定をすべて既定値に戻しますか？</string>
+    <string name="tsz_action_select">選択</string>
     <string name="tsz_q9_mark_read">既読にする</string>
     <string name="tsz_x3_test_passed">テストに成功しました</string>
     <string name="tsz_x3_test_failed">テストに失敗しました</string>
@@ -1612,6 +1616,8 @@
     <string name="tsz_dictionary_get_pack">オフライン辞書を入手</string>
     <string name="tsz_dictionary_no_handler">この操作に対応するアプリがありません。</string>
     <string name="tsz_dictionary_no_match">定義が見つかりませんでした。</string>
+    <string name="tsz_dictionary_no_language">この言語の辞書はアプリにありません。</string>
+    <string name="tsz_dictionary_borrowed">この言語の辞書はアプリにありません。別の辞書（%1$s）の意味を表示しています。</string>
     <string name="tsz_dictionary_pack_error">辞書を読み込むか更新できませんでした。</string>
     <string name="tsz_dictionary_pack_unavailable">辞書パックはまだ公開されていません。</string>
     <string name="tsz_dictionary_save">ノートに追加</string>
@@ -1900,6 +1906,8 @@
     <string name="tsz_str6_fp_remove_default">デフォルトを解除</string>
     <string name="tsz_str6_fp_set_default">デフォルトに設定</string>
     <string name="tsz_str6_fp_delete_preset">プリセットを削除</string>
+    <string name="tsz_preset_favourite">お気に入りに追加</string>
+    <string name="tsz_preset_unfavourite">お気に入りから削除</string>
     <string name="tsz_str6_qm_note">このオプションは、同じ URL／拡張機能の間、または JS 拡張機能から KT 拡張機能へ移行する場合に使います。まったく異なる拡張機能への移行には使えません。</string>
     <string name="tsz_str6_qm_no_sources">利用できるソースがありません</string>
     <string name="tsz_str6_qm_add_new_category">新しいカテゴリに追加</string>
@@ -2006,4 +2014,15 @@
     <string name="tsz_source_health_migrate">移行（%1$d）</string>
     <string name="tsz_source_health_passive">この端末が既に行った通信をもとに表示しています。</string>
     <string name="tsz_action_reload_library">ライブラリを再読み込み</string>
+    <string name="tsz_similar_novels">似ている小説</string>
+    <string name="tsz_similar_novels_summary">ライブラリ内のタイトルが似ている小説です。重複や関連作品の可能性があります。</string>
+    <string name="tsz_similar_novels_none">ライブラリに似たタイトルの小説はありません。</string>
+    <string name="tsz_library_reloading">ライブラリを再読み込みしています…</string>
+    <string name="tsz_leave_source_title">このソースを離れますか？</string>
+    <string name="tsz_leave_source_text">%dページ読み込み済みです。戻ると最初のページからやり直しになります。</string>
+    <string name="tsz_add_alternative_titles">別名を追加</string>
+    <string name="tsz_no_novels_selected">小説が選択されていません</string>
+    <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
+    <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
+    <string name="tsz_no_scanlator">スキャンレーターなし</string>
 </resources>

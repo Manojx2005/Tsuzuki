@@ -7,6 +7,7 @@ import android.text.style.ImageSpan
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import eu.kanade.tachiyomi.tsuzuki.reader.withoutPictures
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsTextUtils
 
 /**
@@ -92,7 +93,7 @@ internal class ChapterTextBlock(
         val start = view.selectionStart
         val end = view.selectionEnd
         if (start < 0 || end < 0 || start >= end) return null
-        return view.text.subSequence(start, end).toString()
+        return view.text.subSequence(start, end).toString().withoutPictures().ifBlank { null }
     }
 
     /**

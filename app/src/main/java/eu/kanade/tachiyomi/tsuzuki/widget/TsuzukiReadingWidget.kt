@@ -53,6 +53,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
+import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.tsuzuki.home.homeChapterNumber
@@ -61,8 +62,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
+import logcat.LogPriority
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetNextChapters
@@ -383,4 +386,6 @@ internal fun loadWidgetCover(
     }
     android.graphics.Canvas(out).drawBitmap(bitmap, 0f, 0f, paint)
     out
+}.onRecoverableFailure {
+    context.logcat(LogPriority.WARN) { "Could not prepare widget cover (${it.javaClass.simpleName})" }
 }.getOrNull()

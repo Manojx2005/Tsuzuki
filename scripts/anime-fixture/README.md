@@ -5,7 +5,7 @@ without depending on a live site. It pairs with the debug-only **Tsuzuki Fixture
 AY0, in `app/src/debug`), which reads the case JSON below. Preview and release builds don't contain that source.
 
 Debug-build sources (registered by `AnimeSourceManager` through `debugBuiltInAnimeSources`, found by class name so
-main code never imports them): **Tsuzuki Fixture**, id `7311000000000001`, cases 01–15 and 17, with a "Preferred quality"
+main code never imports them): **Tsuzuki Fixture**, id `7311000000000001`, cases 01–15, 17 and 18, with a "Preferred quality"
 setting (`preferred_quality`, 1080/720/480, default 720) read by `sortVideos`; **Tsuzuki Fixture lib16 no hosters**,
 id `7311000000000016`, case 16, which implements only `getVideoList(episode)`. Both send `User-Agent:
 TsuzukiFixture/1` and `Referer: http://127.0.0.1:8765/`, and show under Browse › Anime › Sources (not in the
@@ -38,6 +38,7 @@ adb -s <serial> reverse --remove tcp:8765        # afterwards
 | `tracks.mkv` | 90 s; audio `jpn` "Japanese (440 Hz)" and `eng` "English (880 Hz)"; one styled ASS track; chapters Opening 0–20 s, Part A 20–70 s, Ending 70–90 s |
 | `en.srt`, `en.vtt`, `ja.srt` | 12 cues each, every 5 s from 0 to 60 s; the Japanese one says 「これは字幕のテストです」 and others |
 | `thumb-01.jpg` … `thumb-03.jpg` | 640×360 episode previews (`preview_url`, AY9) |
+| `seek-1.jpg`, `seek-2.jpg` | 3×2 sheets of 160×90 pictures, one every 5 s of `ok.mp4` with its clock (P3.7) |
 
 ## Routes
 
@@ -53,7 +54,7 @@ adb -s <serial> reverse --remove tcp:8765        # afterwards
 | `/api/slow.json` | waits `--slow-seconds`, then `{}` (case 17's slow hoster list) |
 | `/api/anime.json` | the case list: `case`, `title`, `url`, `thumbnail`, `noHosters` |
 | `/api/episodes/<case>.json` | two episodes (2 then 1): `url`, `name`, `number`, `dateUpload`, `previewUrl` |
-| `/api/videos/<case>.json` | `hosters[]`: `name`, `lazy`, `throws`, `videos[]` (`url`, `quality`, `preferred`, `headers`, `subtitleTracks`, `mpvArgs`, `timestamps`) |
+| `/api/videos/<case>.json` | `hosters[]`: `name`, `lazy`, `throws`, `videos[]` (`url`, `quality`, `preferred`, `headers`, `subtitleTracks`, `mpvArgs`, `timestamps`, `seekPictures`) |
 
 Each request prints `time method path status referer ua x-fixture`. **That log is the evidence for the header
 checks** in AY1/AY2.
@@ -81,3 +82,4 @@ The anime title is the case name. The source maps the video JSON onto `Hoster`/`
 | 15 sortVideos honours quality | 1080/720/480 in that order | the "Preferred quality" setting's choice plays first |
 | 16 lib16 no hosters | served by the second source, which only implements `getVideoList(episode)` | plays (AY1 detection) |
 | 17 slow mirror beside a fast one | hoster A (1080p) answers `getVideoList(hoster)` after `--slow-seconds`; hoster B (720p) at once | ANIME-FAST-START: B starts about 1 s after the tap; A joins the quality sheet when it arrives |
+| 18 seek pictures | `/header/ok.mp4` with `X-Fixture: video`; `getVideoThumbnails` gives a picture every 5 s, in sheets behind `/header/`, the one from 0:55 behind `/fail/` | P3.7: dragging the seek bar shows the picture whose clock is the time below it, rounded down to 5 s; from 0:55 only the time. The log shows `/header/seek-1.jpg 200`, once per sheet and only after dragging |

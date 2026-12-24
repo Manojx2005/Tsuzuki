@@ -34,6 +34,7 @@ import eu.kanade.presentation.tsuzuki.reader.createNovelRecapView
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
@@ -210,6 +211,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 if (e.eventTime - e.downTime >= android.view.ViewConfiguration.getLongPressTimeout()) return true
                 // The chapter-end card's buttons handle their own taps; don't also toggle the menu.
                 if (touchDownOnEndCard) return true
+                failedPictureRetryAt(loadedChapters.flatMap { it.block.chunkViews }, e.rawX, e.rawY)?.let {
+                    it.onRetry()
+                    return true
+                }
                 // Never toggle menu while text is selected
                 if (loadedChapters.any { it.block.hasSelection() }) return false
 
@@ -787,8 +792,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                                 getSelectedText()?.let {
                                     activity.openReaderDictionary(
                                         it,
-                                        getCurrentChapterName(),
+                                        getSelectedChapterName(),
                                         getSelectedParagraphIndex(),
+                                        selectionChapter()?.chapter?.chapter?.id,
                                     )
                                 }
                                 mode.finish()
@@ -2037,6 +2043,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         textRenderer.render(
             block = loaded.block,
             processed = processed,
+            pageLoader = loaded.chapter.pageLoader,
             onTextSet = { onChapterTextSet(loaded) },
         )
     }
@@ -2372,15 +2379,21 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         return false
     }
 
+    /** The chapter holding the selection, which can be below the one the scroll position counts as current. */
+    private fun selectionChapter(): LoadedChapter? =
+        loadedChapters.firstOrNull { it.block.hasSelection() } ?: loadedChapters.getOrNull(currentChapterIndex)
+
     fun getSelectedText(): String? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
+        val loaded = selectionChapter() ?: return null
         return loaded.block.selectedText()
     }
 
     fun getSelectedParagraphIndex(): Int? {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
+        val loaded = selectionChapter() ?: return null
         return loaded.block.selectedParagraphIndex()
     }
+
+    fun getSelectedChapterName(): String? = selectionChapter()?.chapter?.chapter?.name
 
     fun getCurrentChapterName(): String? {
         val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
@@ -2388,13 +2401,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     fun clearTextSelection() {
-        val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return
-        loaded.block.clearSelections()
+        loadedChapters.forEach { it.block.clearSelections() }
     }
 
     private fun onRememberSelectedText() {
         val selectedText = getSelectedText()
-        val chapterName = getCurrentChapterName()
+        val chapterName = getSelectedChapterName()
 
         if (selectedText != null && chapterName != null) {
             activity.onRememberSelectedText()

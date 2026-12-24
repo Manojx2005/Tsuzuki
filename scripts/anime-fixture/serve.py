@@ -55,6 +55,13 @@ SUBS = [
     {"url": BASE + "/media/ja.srt", "lang": "ja", "title": "日本語 (SRT)"},
 ]
 
+# P3.7: what FixtureAnimeSource.getVideoThumbnails returns. One 160x90 picture every 5 s, six to a sheet; each tile is
+# [sheet, time in ms, x, y, width, height]. Both sheets need the video's own headers, the last picture's sheet fails.
+SEEK_PICTURES = {
+    "sheets": [BASE + "/header/seek-1.jpg", BASE + "/header/seek-2.jpg", BASE + "/fail/seek-2.jpg"],
+    "tiles": [[2 if n == 11 else n // 6, n * 5000, n % 3 * 160, n % 6 // 3 * 90, 160, 90] for n in range(12)],
+}
+
 CASES: dict[str, dict] = {
     "01": {"title": "01 plain mp4", "thumb": 1, "hosters": [hoster("Fixture", [video("/media/ok.mp4")])]},
     "02": {"title": "02 hls variants", "thumb": 2,
@@ -106,6 +113,9 @@ CASES: dict[str, dict] = {
         hoster("A (slow list, 1080p)", [video("/media/hls/1080/index.m3u8", "1080p")], slowList=True),
         hoster("B (fast, 720p)", [video("/media/hls/720/index.m3u8", "720p")]),
     ]},
+    "18": {"title": "18 seek pictures", "hosters": [hoster("Fixture", [
+        video("/header/ok.mp4", headers={"X-Fixture": "video"}, seekPictures=SEEK_PICTURES),
+    ])]},
 }
 
 

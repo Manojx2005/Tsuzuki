@@ -429,6 +429,32 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 | Tsundoku `513e6c6e9` | Its loader half is in `HttpPageLoader.loadPage`; our `NovelPageLoader` has no restart to fix. |
 | Tsundoku `1db4804fa` | Applied (P1.5): lazy images; its cleaner replaces our `NovelActiveContent.kt`. |
 | Tsundoku `98af045a4`, `c0668e425`, `ddea65de2`, `de1b6cbbf`, `39d29365c`, `48d33de17` | Applied (P1.5), fitted to our themed error screen. |
-| Tsundoku `556e7e938` | Open as card P1.5b: new UI, needs a drawing. |
+| Tsundoku `556e7e938` | Idea built our way (P1.5b) from the board `pictures-2026-12`: `assets/novel-reader/failed-pictures.js` and `tsuzuki/reader/FailedPicture.kt`. |
 | Tsundoku `df4c5bf57`, `0a1ba2e2f` | Applied (P1.7); our batched chapter list and undo delete kept. |
 | Tsundoku `dcf726f29` | Applied (P1.7) with our hidden keys, our own failure message, and a move of saved engine id 5. |
+
+## Mihon picks, 2026-12-25, chapter list and manga reader (Claude)
+
+| Commit | Disposition |
+|---|---|
+| `e973d060d` | Adapted (P3.6). Stored chapters are not rewritten: a missing name counts as empty in the queries and in `41.sqm`, because backups and imports keep writing missing names. The choice is left out of books without any group. |
+| `9668cbaf6` | Adapted (P3.9): same step per notch and easing, for our View based readers. The long strip also zooms at the pointer, not at the middle. |
+| `2cf5477dd` | Not built (P3.6b): no extension can hand the app a chapter picture today, see below. |
+
+**Chapter pictures (P3.6b), what is missing.** Checked 2026-12-25 in the public source code, not in published APKs:
+
+- Keiyoushi's extensions still say 1.6, which we load. Their shared code (`keiyoushi/source/internal/AppSupport.kt`) asks the
+  app for each 1.7 member separately. It hands over a chapter picture only if our `SChapter` has `getThumbnail`. It has not.
+- LNReader's `ChapterItem` has no picture field, and no key for one in `SChapter.memo` was found.
+- So neither the 1.7 loader nor the rest of `f8d0357e2` (103 files) is needed for this, and waiting for lists that say 1.7 is
+  the wrong sign to wait for.
+
+Smallest later step, which adds to the source interface and so needs the owner's yes and a run of `scripts/anime-abi/`:
+
+1. `SChapter.thumbnail`, getter and setter with default bodies as `read` has, together with the nested
+   `SChapter.Thumbnail(url: String, aspectRatio: Double)` exactly as in Mihon 1.7; `SChapterImpl` and `copyFrom` keep it. All
+   of it at once: extensions check only the getter, so half of it would crash them. No existing member changes.
+2. A nullable column on `chapters` (own migration), the chapter models, the sync and the backup field.
+3. An image fetcher that uses the source's own client and headers, then the row and the switch as drawn.
+
+Mihon shows the book's cover for a chapter without a picture; the approved board starts the text at the left instead.

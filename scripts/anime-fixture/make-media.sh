@@ -125,6 +125,10 @@ for n in 1 2 3; do
     -vf "$(label "Fixture preview 0$n" 48)" -frames:v 1 -q:v 4 -fflags +bitexact "thumb-0$n.jpg"
 done
 
+echo "seek-1..2.jpg (3x2 sheets of 160x90 pictures, one every 5 s of ok.mp4)"
+ffmpeg "${q[@]}" -i ok.mp4 -vf "select='not(mod(n,120))',scale=160:90,tile=3x2" -fps_mode vfr \
+  -q:v 4 -fflags +bitexact "seek-%d.jpg"
+
 total=$(du -sk "$out" | cut -f1)
 echo "Done: $out (${total} KB)"
 if [ "$total" -gt 20480 ]; then

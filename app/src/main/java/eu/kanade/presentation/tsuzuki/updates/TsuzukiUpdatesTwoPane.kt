@@ -509,6 +509,7 @@ private fun ChapterPreview(
                 MangaCover.Book(
                     data = update.coverData,
                     modifier = Modifier.width(96.dp),
+                    contentDescription = update.mangaTitle,
                     onClick = onOpenBook,
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
@@ -600,6 +601,7 @@ private fun GroupPreview(
                 MangaCover.Book(
                     data = group.coverUrl,
                     modifier = Modifier.width(96.dp),
+                    contentDescription = group.mangaTitle,
                     onClick = onOpenBook,
                     generatedTitle = group.mangaTitle,
                 )

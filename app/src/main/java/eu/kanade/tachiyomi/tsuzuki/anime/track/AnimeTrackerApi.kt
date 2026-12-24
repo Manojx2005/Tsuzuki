@@ -148,6 +148,18 @@ internal fun continuousWatchedNumber(episodes: List<Episode>): Double {
     return last
 }
 
+/**
+ * The episodes [remote] has as watched that are not yet watched here, from every group. None when the list counts on
+ * past the entry's last episode: it then covers more than one season, and the entry's numbers may mean other episodes.
+ */
+internal fun episodesWatchedOnTracker(remote: AnimeTrack, episodes: List<Episode>): List<Episode> {
+    val numbered = episodes.filter { it.episodeNumber.isFinite() && it.episodeNumber >= 0.0 }
+    val severalSeasons = remote.totalEpisodes > 0 &&
+        numbered.any { floor(it.episodeNumber).toLong() > remote.totalEpisodes }
+    if (remote.lastEpisodeSeen < 1.0 || severalSeasons) return emptyList()
+    return numbered.filter { !it.seen && it.episodeNumber <= remote.lastEpisodeSeen }
+}
+
 internal fun LocalDate.toTrackDate(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 internal fun Long.toTrackLocalDate(): LocalDate? =

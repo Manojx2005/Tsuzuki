@@ -142,3 +142,6 @@ SELECT last_insert_rowid();
 
 recordLibraryRefresh:
 UPDATE animes SET last_update = :timestamp WHERE _id = :id;
+
+recordReleaseSchedule:
+UPDATE animes SET next_update = :nextUpdate, calculate_interval = :interval WHERE _id = :id;

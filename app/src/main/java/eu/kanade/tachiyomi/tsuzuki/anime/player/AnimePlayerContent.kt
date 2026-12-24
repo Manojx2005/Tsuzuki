@@ -56,7 +56,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -74,6 +78,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -81,8 +87,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -128,6 +136,10 @@ internal fun AnimePlayerContent(
     var swipe by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     // The settings menu lives in the top bar, so the controls must not auto-hide while it is open.
     var menuOpen by remember { mutableStateOf(false) }
+    // P3.7: the finger on the seek bar. It may rest on a picture, so the controls stay until it lets go.
+    val seekDrag = remember { AnimeSeekDrag() }
+    val scrubbing by remember { derivedStateOf { seekDrag.fraction != null } }
+    val seekPictures by model.seekPictures.collectAsState()
     val settings = state.settings
     var interaction by remember { mutableIntStateOf(0) }
     var lastNotice by rememberSaveable { mutableIntStateOf(0) }
@@ -169,8 +181,8 @@ internal fun AnimePlayerContent(
     // Overlays (board: Episodes, Audio & subtitles) sit over the bare frame, so the chrome hides behind them.
     val showControls = visible && !locked && !covered && state.nextIn == null && sheet == null
 
-    LaunchedEffect(visible, locked, state.playing, interaction, sheet, menuOpen, settings.controlsTimeout) {
-        if (visible && state.playing && !locked && sheet == null && !menuOpen) {
+    LaunchedEffect(visible, locked, state.playing, interaction, sheet, menuOpen, scrubbing, settings.controlsTimeout) {
+        if (visible && state.playing && !locked && sheet == null && !menuOpen && !scrubbing) {
             delay(settings.controlsTimeout * 1_000L)
             visible = false
         }
@@ -382,6 +394,7 @@ internal fun AnimePlayerContent(
                 ) {
                     AnimePlayerTimeline(
                         state,
+                        drag = seekDrag,
                         onSeek = model::seekTo,
                         onInteract = { interaction++ },
                         modifier = Modifier.padding(horizontal = 12.dp),
@@ -417,6 +430,8 @@ internal fun AnimePlayerContent(
                     .padding(end = 24.dp, bottom = if (showControls) 104.dp else 40.dp),
             )
         }
+        // After the skip buttons, which it covers near the end of the bar.
+        AnimeSeekPreviewOverlay(seekDrag, state.duration, seekPictures)
         if (locked) {
             Box(Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp)) {
                 AnimePlayerAction(
@@ -792,16 +807,20 @@ private fun AnimePlayerControlsRow(
 @Composable
 private fun AnimePlayerTimeline(
     state: AnimePlayerState,
+    drag: AnimeSeekDrag,
     onSeek: (Double) -> Unit,
     onInteract: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = TsuzukiTheme.tokens
-    var preview by remember(state.episode?.id) { mutableStateOf<Float?>(null) }
+    // Another episode, or the controls going away, ends the drag without a seek.
+    DisposableEffect(state.episode?.id) { onDispose { drag.fraction = null } }
+    // The slider runs from the right in right-to-left layouts; the drawn bar has to run with the finger.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val duration = state.duration
     val progress = if (duration > 0) (state.position / duration).toFloat().coerceIn(0f, 1f) else 0f
     val buffered = if (duration > 0) (state.bufferedUntil / duration).toFloat().coerceIn(0f, 1f) else 0f
-    val current = preview ?: progress
+    val current = drag.fraction ?: progress
     // AY5 chapter ticks: where each chapter of the merged list (file chapters, source stamps, AniSkip) starts.
     val ticks = remember(state.chapters, duration) { state.chapters.tickFractions(duration) }
     // The chapter under the playhead (or under the finger while scrubbing), beside the time when there is room.
@@ -826,16 +845,23 @@ private fun AnimePlayerTimeline(
                 )
             }
             Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
-                AnimeScrubber(current, buffered, ticks, Modifier.fillMaxWidth().height(20.dp))
+                AnimeScrubber(
+                    current,
+                    buffered,
+                    ticks,
+                    Modifier.fillMaxWidth().height(20.dp)
+                        .onGloballyPositioned { drag.bar = Rect(it.positionInRoot(), it.size.toSize()) }
+                        .graphicsLayer { scaleX = if (rtl) -1f else 1f },
+                )
                 Slider(
                     value = current,
                     onValueChange = {
                         onInteract()
-                        preview = it
+                        drag.fraction = it
                     },
                     onValueChangeFinished = {
-                        preview?.let { onSeek(it * duration) }
-                        preview = null
+                        drag.fraction?.let { onSeek(it * duration) }
+                        drag.fraction = null
                     },
                     enabled = duration > 0 && !state.loading,
                     colors = SliderDefaults.colors(
@@ -1023,7 +1049,7 @@ internal fun animeActionStyle(bold: Boolean = false): TextStyle = if (TsuzukiThe
 }
 
 @Composable
-private fun animeTimeStyle(): TextStyle = if (TsuzukiTheme.tokens.isDot) {
+internal fun animeTimeStyle(): TextStyle = if (TsuzukiTheme.tokens.isDot) {
     MaterialTheme.typography.headlineSmall.copy(fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
 } else {
     MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)

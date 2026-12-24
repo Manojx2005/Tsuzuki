@@ -184,6 +184,6 @@ fun ProvideBookPalette(palette: BookPalette?, content: @Composable () -> Unit) {
 val TsuzukiTokens.activeColor: Color
     get() = if (style == TsuzukiStyle.NONE) Color.Unspecified else accent
 
-/** Listen dock (board 4): a dark translucent surface over the Colour page. */
+/** Listen dock (board 4): the Colour page darkened by a third, solid because chapter text scrolls behind it. */
 val TsuzukiTokens.readerDockFill: Color
-    get() = if (isDot) tile else Color.Black.copy(alpha = .32f)
+    get() = if (isDot) tile else Color.Black.copy(alpha = .32f).compositeOver(background)

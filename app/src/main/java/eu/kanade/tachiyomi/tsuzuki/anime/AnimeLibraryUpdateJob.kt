@@ -86,8 +86,10 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
         } else {
             showsOnUpdatedShelves(library)
         }
+        val airing = Injekt.get<eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking>().airing.get()
         val entries = shows.filter {
-            shouldUpdateAnime(it, restrictions, skipDays, now.toEpochMilliseconds(), windowEnd)
+            val airingAt = airing[it.id]?.airingAt
+            shouldUpdateAnime(it, restrictions, skipDays, now.toEpochMilliseconds(), windowEnd, airingAt)
         }
         if (entries.isEmpty()) return Result.success()
         // Like the book job, a real run stamps the shared "last library update" line shown in Updates.
@@ -279,15 +281,18 @@ internal fun shouldUpdateAnime(
     skipDays: Int,
     now: Long,
     windowEnd: Long,
+    /** AniList's time for the next episode, which is surer than the date worked out from the earlier ones. */
+    airingAt: Long? = null,
 ): Boolean {
     val lastUpdate = show.lastUpdate ?: 0L
+    val nextUpdate = minOf(show.nextUpdate ?: 0L, airingAt ?: Long.MAX_VALUE)
     return when {
         !show.favorite || show.fetchType != FetchType.Episodes -> false
         show.updateStrategy == AnimeUpdateStrategy.ONLY_FETCH_ONCE && show.totalCount > 0 -> false
         MANGA_NON_COMPLETED in restrictions && show.status == SAnime.COMPLETED.toLong() -> false
         MANGA_HAS_UNREAD in restrictions && show.seenCount < show.totalCount -> false
         MANGA_NON_READ in restrictions && show.totalCount > 0 && show.seenCount == 0L -> false
-        MANGA_OUTSIDE_RELEASE_PERIOD in restrictions && (show.nextUpdate ?: 0L) > windowEnd -> false
+        MANGA_OUTSIDE_RELEASE_PERIOD in restrictions && nextUpdate > windowEnd -> false
         skipDays > 0 && lastUpdate > 0 -> now - lastUpdate >= TimeUnit.DAYS.toMillis(skipDays.toLong())
         else -> true
     }

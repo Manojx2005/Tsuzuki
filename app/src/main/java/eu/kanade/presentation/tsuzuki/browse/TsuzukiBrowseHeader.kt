@@ -2,20 +2,29 @@ package eu.kanade.presentation.tsuzuki.browse
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -90,21 +99,69 @@ internal fun TsuzukiBrowseMediaPills(
             add(BrowseMedia.ANIME to stringResource(MR.strings.tsz_anime_media))
         }
     }
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        for ((media, label) in mediaOptions) {
-            val isSelected = active.media == media
-            TsuzukiPill(
-                text = label,
-                selected = isSelected,
-                modifier = Modifier.semantics { selected = isSelected },
-                onClick = { if (!isSelected) onSelectMedia(media) },
-                role = Role.Tab,
-            )
+    val labels = mediaOptions.map { it.second }
+    val style = MaterialTheme.typography.labelLarge
+    val isDot = TsuzukiTheme.tokens.isDot
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints {
+        val fit = remember(labels, style, isDot, density, maxWidth) {
+            fitMediaPills(maxWidth, labels.size) { scale ->
+                val measured = style.copy(fontSize = style.fontSize * scale, fontWeight = FontWeight.ExtraBold)
+                val width = labels.sumOf {
+                    measurer.measure(if (isDot) it.uppercase() else it, measured, softWrap = false, maxLines = 1)
+                        .size.width
+                }
+                with(density) { width.toDp() }
+            }
+        }
+        Row(
+            // Only text enlarged far in Android's settings still needs to scroll.
+            Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(fit.gap),
+        ) {
+            for ((media, label) in mediaOptions) {
+                val isSelected = active.media == media
+                TsuzukiPill(
+                    text = label,
+                    selected = isSelected,
+                    modifier = Modifier.semantics { selected = isSelected },
+                    onClick = { if (!isSelected) onSelectMedia(media) },
+                    role = Role.Tab,
+                    horizontalPadding = fit.padding,
+                    labelStyle = style.copy(fontSize = style.fontSize * fit.textScale),
+                )
+            }
         }
     }
+}
+
+/** How the media pills are drawn so that all of them fit beside the buttons. */
+internal data class MediaPillFit(val padding: Dp, val gap: Dp, val textScale: Float = 1f)
+
+private val RoomyPills = MediaPillFit(padding = 14.dp, gap = 6.dp)
+private val TightPills = MediaPillFit(padding = 9.dp, gap = 4.dp)
+
+/**
+ * Fits [count] pills into [available]: first less space in and between them, only as much as needed, then smaller
+ * text. [textWidth] is the width of all labels together at a text scale. The height never changes.
+ */
+internal fun fitMediaPills(available: Dp, count: Int, textWidth: (scale: Float) -> Dp): MediaPillFit {
+    // One dp a pill for the rounding of its parts to whole pixels.
+    fun MediaPillFit.room() = available - (padding * 2 + 1.dp) * count - gap * (count - 1)
+    val text = textWidth(1f)
+    val roomy = RoomyPills.room()
+    if (text <= roomy) return RoomyPills
+    val tight = TightPills.room()
+    if (text <= tight) {
+        val squeeze = (text - roomy) / (tight - roomy)
+        return MediaPillFit(
+            padding = lerp(RoomyPills.padding, TightPills.padding, squeeze),
+            gap = lerp(RoomyPills.gap, TightPills.gap, squeeze),
+        )
+    }
+    val scales = listOf(0.95f, 0.9f, 0.85f, 0.8f)
+    return TightPills.copy(textScale = scales.firstOrNull { textWidth(it) <= tight } ?: scales.last())
 }
 
 /** Sources / Extensions / Migrate within the chosen media. */

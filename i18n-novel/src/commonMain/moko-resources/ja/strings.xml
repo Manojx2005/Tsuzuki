@@ -245,6 +245,8 @@
     <string name="pref_novel_request_delay_summary">同じソースへのリクエスト間の基本待機時間（ミリ秒）です。リクエストごとに待機するため、チャプター数が多い小説ほど時間がかかります。</string>
     <string name="pref_novel_request_jitter">待機時間のランダム幅</string>
     <string name="pref_novel_request_jitter_summary">一定間隔でアクセスするボットに見えないよう、基本待機時間にランダムな時間（ミリ秒）を加えます</string>
+    <string name="pref_http_ping_interval">切れた接続を早く検出</string>
+    <string name="pref_http_ping_interval_summary">HTTP/2 の ping を定期的に送り、気づかないうちに切れた接続を、チャプターの読み込みがタイムアウトまで止まる前に破棄します</string>
     <string name="pref_clear_rate_limit_history">アクセス間隔の履歴を消去</string>
     <string name="pref_clear_rate_limit_history_summary">ホストごとのリクエスト間隔の履歴をリセットします。いつでも実行でき、次回のリクエストは古い履歴に基づいて待機しません。</string>
     <string name="rate_limit_history_cleared">アクセス間隔の履歴を消去しました</string>
@@ -438,6 +440,8 @@
     <string name="novel_sample_input">入力例</string>
     <string name="novel_pattern_empty">パターンが空です</string>
     <string name="novel_invalid_regex">正規表現が無効です</string>
+    <string name="novel_regex_timed_out">時間がかかりすぎたため、パターンを停止しました</string>
+    <string name="novel_regex_disabled">このパターンは以前タイムアウトしました。パターンかオプションを変更するまでオフのままです</string>
     <string name="novel_run_test">テストを実行</string>
     <string name="novel_output_format">出力：%s</string>
     <string name="novel_error_format">エラー：%s</string>

@@ -116,6 +116,14 @@ internal class NovelWebViewImageCache(
         }
     }
 
+    /** Drops what an earlier load saved for a chapter-prefixed [url], so a retry asks the chapter's loader again. */
+    fun forget(url: String) {
+        val reference = url.removePrefix(URL_SCHEME_NOVEL_IMAGE).takeIf { it != url } ?: return
+        val chapterId = reference.substringBefore('/').toLongOrNull() ?: return
+        val imagePath = runCatching { URLDecoder.decode(reference.substringAfter('/'), "UTF-8") }.getOrNull() ?: return
+        synchronized(lock) { cache.remove(buildCacheKey(chapterId, imagePath)) }?.delete()
+    }
+
     fun schedulePrefetch(content: String, chapterId: Long?, loader: PageLoader?) {
         if (chapterId == null || loader == null) return
         chapterLoaderMap[chapterId] = loader

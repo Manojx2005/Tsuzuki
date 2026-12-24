@@ -208,7 +208,7 @@ class MangaScreen(
                 navigator.push(MigrationConfigScreen(successState.manga.id))
             }.takeIf { successState.manga.favorite },
             onSimilarNovelsClicked = viewModel::showSimilarNovelsDialog.takeIf {
-                successState.manga.favorite && successState.similarNovels.isNotEmpty()
+                successState.manga.favorite && successState.isNovel
             },
             onFindDuplicatesClicked = viewModel::showFindDuplicatesDialog.takeIf {
                 successState.manga.favorite

@@ -75,4 +75,7 @@
     <plurals name="tsz_mark_until_last_read_failed">
         <item quantity="other">%1$d 冊のチャプターを既読にできませんでした</item>
     </plurals>
+    <plurals name="tsz_books_count">
+        <item quantity="other">%1$d 冊</item>
+    </plurals>
 </resources>

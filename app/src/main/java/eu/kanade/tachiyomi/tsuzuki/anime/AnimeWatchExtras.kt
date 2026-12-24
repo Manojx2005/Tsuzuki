@@ -114,8 +114,7 @@ internal fun animeShelfAllowed(
     val known = existing + DEFAULT_SHELF
     val include = included.mapNotNullTo(hashSetOf<Long>()) { id -> id.toLongOrNull()?.takeIf { it in known } }
     val exclude = excluded.mapNotNullTo(hashSetOf<Long>()) { id -> id.toLongOrNull()?.takeIf { it in known } }
-    val shelves = shelfIds.ifEmpty { setOf(DEFAULT_SHELF) }
-    return (include.isEmpty() || shelves.any { it in include }) && shelves.none { it in exclude }
+    return matchesShelfSelection(shelfIds, include) { it in exclude }
 }
 
 /**
@@ -145,7 +144,7 @@ internal fun animeMayDeleteAfterWatched(
     deleteBookmarked: Boolean,
     excludedShelves: Set<String>,
 ): Boolean = (!bookmarked || deleteBookmarked) &&
-    shelfIds.ifEmpty { setOf(DEFAULT_SHELF) }.none { it.toString() in excludedShelves }
+    matchesShelfSelection(shelfIds) { it.toString() in excludedShelves }
 
 /** [animeMayDeleteAfterWatched] for [episode] with the saved settings. */
 internal suspend fun animeMayDeleteAfterWatched(library: AnimeLibraryStore, episode: Episode): Boolean {
@@ -156,6 +155,15 @@ internal suspend fun animeMayDeleteAfterWatched(library: AnimeLibraryStore, epis
         deleteBookmarked = rules.deleteBookmarked.get(),
         excludedShelves = rules.deleteExcluded.get(),
     )
+}
+
+private inline fun matchesShelfSelection(
+    shelfIds: Set<Long>,
+    included: Set<Long> = emptySet(),
+    isExcluded: (Long) -> Boolean,
+): Boolean {
+    val shelves = shelfIds.ifEmpty { setOf(DEFAULT_SHELF) }
+    return (included.isEmpty() || shelves.any { it in included }) && shelves.none(isExcluded)
 }
 
 private const val DEFAULT_SHELF = 0L

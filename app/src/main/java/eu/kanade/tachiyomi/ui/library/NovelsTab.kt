@@ -178,7 +178,7 @@ data object NovelsTab : Tab {
         val onLocalRefresh: () -> Unit = {
             viewModel.reloadLibraryFromDB()
             scope.launch {
-                snackbarHostState.showSnackbar("Reloading library from database...")
+                snackbarHostState.showSnackbar(context.stringResource(MR.strings.tsz_library_reloading))
             }
         }
 

@@ -472,18 +472,12 @@ private fun MangaScreenSmallImpl(
         floatingActionButton = {
             val hasUnread = remember(chapters) { chapters.fastAny { !it.chapter.read } }
             val isFABVisible = hasUnread && !isAnySelected && (!hasResumeTile || !resumeTileVisible)
+            val isReading = remember(state.chapters) { state.chapters.fastAny { it.chapter.read } }
+            val action = stringResource(if (isReading) MR.strings.action_resume else MR.strings.action_start)
             SmallExtendedFloatingActionButton(
-                text = {
-                    val isReading = remember(state.chapters) {
-                        state.chapters.fastAny { it.chapter.read }
-                    }
-                    Text(
-                        text = tsuzukiMenuLabel(
-                            stringResource(if (isReading) MR.strings.action_resume else MR.strings.action_start),
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null) },
+                text = { Text(text = tsuzukiMenuLabel(action)) },
+                // The button only reads out its icon, never the text.
+                icon = { Icon(Icons.Filled.PlayArrow, contentDescription = action) },
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
                 modifier = Modifier.animateFloatingActionButton(
@@ -811,18 +805,12 @@ fun MangaScreenLargeImpl(
         floatingActionButton = {
             val hasUnread = remember(chapters) { chapters.fastAny { !it.chapter.read } }
             val isFABVisible = hasUnread && !isAnySelected && (!hasResumeTile || !resumeTileVisible)
+            val isReading = remember(state.chapters) { state.chapters.fastAny { it.chapter.read } }
+            val action = stringResource(if (isReading) MR.strings.action_resume else MR.strings.action_start)
             SmallExtendedFloatingActionButton(
-                text = {
-                    val isReading = remember(state.chapters) {
-                        state.chapters.fastAny { it.chapter.read }
-                    }
-                    Text(
-                        text = tsuzukiMenuLabel(
-                            stringResource(if (isReading) MR.strings.action_resume else MR.strings.action_start),
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null) },
+                text = { Text(text = tsuzukiMenuLabel(action)) },
+                // The button only reads out its icon, never the text.
+                icon = { Icon(Icons.Filled.PlayArrow, contentDescription = action) },
                 onClick = onContinueReading,
                 expanded = chapterListState.shouldExpandFAB(),
                 modifier = Modifier.animateFloatingActionButton(

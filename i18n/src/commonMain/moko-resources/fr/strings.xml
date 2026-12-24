@@ -936,7 +936,6 @@
     <string name="tsz_greeting_morning">Ce matin</string>
     <string name="tsz_greeting_afternoon">Cet après-midi</string>
     <string name="tsz_greeting_night">Ce soir</string>
-    <string name="tsz_books_count">%1$d livres</string>
     <string name="tsz_continue">Continuer</string>
     <string name="tsz_start_reading">Commencer la lecture</string>
     <string name="tsz_resume">Reprendre</string>
@@ -1270,6 +1269,8 @@
     <string name="tsz_reader_page_position">Page %1$s</string>
     <string name="tsz_reader_up_next">À suivre</string>
     <string name="tsz_reader_chapter_position">Chapitre %1$s</string>
+    <string name="tsz_reader_picture_failed">Image non chargée</string>
+    <string name="tsz_reader_picture_try_again">Réessayer</string>
     <string name="tsz_reader_chapter_end">Fin du chapitre</string>
     <!-- Q3 -->
     <string name="tsz_download_from">Du chapitre</string>
@@ -1323,6 +1324,9 @@
     <string name="tsz_q9_pending_delete_downloads">Les téléchargements seront supprimés</string>
     <string name="tsz_q9_pending_history_remove">L’historique sélectionné sera supprimé</string>
     <string name="tsz_q9_selection_count">%d sélectionnés</string>
+    <string name="tsz_reset_screen_title">Réinitialiser les réglages</string>
+    <string name="tsz_reset_screen_body">Rétablir les valeurs par défaut de tous les réglages de cet écran ?</string>
+    <string name="tsz_action_select">Sélectionner</string>
     <string name="tsz_q9_mark_read">Marquer lu</string>
     <string name="tsz_x3_test_passed">Test réussi</string>
     <string name="tsz_x3_test_failed">Échec du test</string>
@@ -1386,6 +1390,8 @@
     <string name="tsz_dictionary_get_pack">Obtenir un dictionnaire hors ligne</string>
     <string name="tsz_dictionary_no_handler">Aucune application ne peut effectuer cette action.</string>
     <string name="tsz_dictionary_no_match">Aucune définition trouvée.</string>
+    <string name="tsz_dictionary_no_language">L’application n’a pas de dictionnaire pour cette langue.</string>
+    <string name="tsz_dictionary_borrowed">L’application n’a pas de dictionnaire pour cette langue. Ces définitions viennent d’un autre : %1$s.</string>
     <string name="tsz_dictionary_pack_error">Impossible de charger ou de mettre à jour ce dictionnaire.</string>
     <string name="tsz_dictionary_pack_unavailable">Aucun pack n’a encore été publié.</string>
     <string name="tsz_dictionary_save">Ajouter au carnet</string>
@@ -1677,6 +1683,8 @@
     <string name="tsz_str6_fp_remove_default">Retirer par défaut</string>
     <string name="tsz_str6_fp_set_default">Définir par défaut</string>
     <string name="tsz_str6_fp_delete_preset">Supprimer le préréglage</string>
+    <string name="tsz_preset_favourite">Ajouter aux favoris</string>
+    <string name="tsz_preset_unfavourite">Retirer des favoris</string>
     <string name="tsz_str6_qm_note">Cette option sert à migrer entre la même URL/extension, ou lors du passage d'extensions JS à KT. Elle ne peut pas servir à migrer vers des extensions totalement différentes.</string>
     <string name="tsz_str6_qm_no_sources">Aucune source disponible</string>
     <string name="tsz_str6_qm_add_new_category">Ajouter à une nouvelle catégorie</string>
@@ -1784,4 +1792,15 @@
     <string name="tsz_source_health_passive">D’après les requêtes déjà effectuées par cet appareil.</string>
     <string name="tsz_action_reload_library">Recharger la bibliothèque</string>
     <string name="duplicate_find_duplicates">Rechercher les doublons</string>
+    <string name="tsz_similar_novels">Romans similaires</string>
+    <string name="tsz_similar_novels_summary">Romans de votre bibliothèque au titre similaire. Il peut s\'agir de doublons ou d\'œuvres liées.</string>
+    <string name="tsz_similar_novels_none">Aucun roman de votre bibliothèque n\'a un titre similaire.</string>
+    <string name="tsz_library_reloading">Rechargement de la bibliothèque…</string>
+    <string name="tsz_leave_source_title">Quitter cette source ?</string>
+    <string name="tsz_leave_source_text">%d pages sont chargées. En revenant, vous repartirez de la première page.</string>
+    <string name="tsz_add_alternative_titles">Ajouter des titres alternatifs</string>
+    <string name="tsz_no_novels_selected">Aucun roman sélectionné</string>
+    <string name="tsz_track_on_add">Proposer le suivi à l’ajout à la bibliothèque</string>
+    <string name="tsz_track_on_add_summary">Ouvre le suivi d’un nouveau livre ou animé si vous êtes connecté à un service</string>
+    <string name="tsz_no_scanlator">Sans team de scantrad</string>
 </resources>

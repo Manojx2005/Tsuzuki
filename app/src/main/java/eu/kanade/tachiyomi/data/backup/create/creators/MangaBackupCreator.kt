@@ -132,4 +132,5 @@ private fun Manga.toBackupManga() =
         initialized = this.initialized,
         isNovel = this.isNovel,
         memo = MemoColumnAdapter.encode(this.memo),
+        nextUpdate = this.nextUpdate,
     )

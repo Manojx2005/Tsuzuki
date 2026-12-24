@@ -39,7 +39,7 @@ class KavitaApi(private val client: OkHttpClient, interceptor: KavitaInterceptor
      */
     fun getNewToken(apiUrl: String, apiKey: String): String? {
         val request = POST(
-            "$apiUrl/Plugin/authenticate?apiKey=$apiKey&pluginName=Tachiyomi-Kavita",
+            "$apiUrl/Plugin/authenticate?apiKey=$apiKey&pluginName=Tsuzuki",
             body = "{}".toRequestBody("application/json; charset=utf-8".toMediaTypeOrNull()),
         )
         try {

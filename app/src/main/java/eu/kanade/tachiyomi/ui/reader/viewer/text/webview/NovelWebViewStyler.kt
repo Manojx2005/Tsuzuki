@@ -8,6 +8,8 @@ import eu.kanade.presentation.reader.settings.CodeSnippet
 import eu.kanade.presentation.reader.settings.safeTitle
 import eu.kanade.presentation.tsuzuki.reader.chapterEndDownloaded
 import eu.kanade.presentation.tsuzuki.reader.webChapterEndPayload
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureCss
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
 import eu.kanade.tachiyomi.tsuzuki.reader.novelFeedbackColors
 import eu.kanade.tachiyomi.tsuzuki.reader.novelReadingColumnCss
 import eu.kanade.tachiyomi.tsuzuki.reader.novelSelectionCss
@@ -30,6 +32,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 
 internal class NovelWebViewStyler(
     private val activity: ReaderActivity,
@@ -140,6 +144,7 @@ internal class NovelWebViewStyler(
             $customCss
             $enabledSnippetsCss
             $selectionCss
+            ${failedPictureCss(failedPictureLook(activity, preferences))}
         """.trimIndent().replace("\n", " ")
 
         return CustomStylePayload(
@@ -242,6 +247,19 @@ internal class NovelWebViewStyler(
         )
         evaluateJs(js)
     }
+
+    /** Goes into the document's head, ahead of the pictures whose errors it hears. */
+    fun failedPicturesScript(): String = NovelWebViewJsAssets.loadWith(
+        activity,
+        "failed-pictures.js",
+        mapOf(
+            "SCHEME" to NovelWebViewImageCache.URL_SCHEME_NOVEL_IMAGE,
+            "LABEL" to quoteForJson(activity.stringResource(MR.strings.tsz_reader_picture_failed)),
+            "RETRY" to quoteForJson(activity.stringResource(MR.strings.tsz_reader_picture_try_again)),
+            "CHAPTER_TAG_NAME" to CHAPTER_TAG_NAME,
+            "CHAPTER_ID_ATTR" to CHAPTER_ID_ATTR,
+        ),
+    )
 
     fun injectScript(
         isAppend: Boolean = false,

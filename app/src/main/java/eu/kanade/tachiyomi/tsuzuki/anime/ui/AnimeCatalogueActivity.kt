@@ -78,6 +78,7 @@ import eu.kanade.presentation.tsuzuki.anime.applyAnimeScreenTransition
 import eu.kanade.presentation.tsuzuki.browse.ANIME_OPEN_LATEST
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SEARCH_QUERY
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SOURCE_ID
+import eu.kanade.presentation.tsuzuki.browse.FavouriteAnimePresetChips
 import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -354,12 +355,12 @@ private fun AnimeCatalogueScreen(
         Unit
     }
     var showPresets by remember { mutableStateOf(false) }
-    fun loadPreset(preset: String) {
+    val presets = rememberAnimeFilterPresets(source.id)
+    fun loadPreset(preset: String, onLoaded: (AnimeFilterList) -> Unit) {
         filterScope.launch {
-            loadCatalogueFilters { source.getFilterList().also { applyAnimeFilterPreset(it, preset) } }.onSuccess {
-                onApplyFilters(it)
-                submitSearch()
-            }.onFailure {
+            loadCatalogueFilters {
+                source.getFilterList().also { applyAnimeFilterPreset(it, preset) }
+            }.onSuccess(onLoaded).onFailure {
                 Toast.makeText(context, context.errorHeading(errorCopyForUi(it)), Toast.LENGTH_SHORT).show()
             }
         }
@@ -460,6 +461,16 @@ private fun AnimeCatalogueScreen(
                 selected = modes.indexOf(mode),
                 onClick = { mode = modes[it] },
             )
+            FavouriteAnimePresetChips(
+                presets = presets,
+                applied = appliedFilters.takeIf { mode == AnimeCatalogueMode.SEARCH },
+                onApply = { preset ->
+                    loadPreset(preset.filterState) {
+                        onApplyFilters(it)
+                        submitSearch()
+                    }
+                },
+            )
             if (mode == AnimeCatalogueMode.SEARCH) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
@@ -533,11 +544,13 @@ private fun AnimeCatalogueScreen(
     if (showPresets) {
         AnimeFilterPresetsSheet(
             sourceId = source.id,
+            presets = presets,
             appliedFilters = appliedFilters,
             onDismiss = { showPresets = false },
-            onLoad = {
+            // As for books, a picked preset opens in the filters; the chips are the ones that apply at once.
+            onLoad = { preset ->
                 showPresets = false
-                loadPreset(it)
+                loadPreset(preset) { editingFilters = it }
             },
         )
     }

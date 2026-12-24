@@ -200,7 +200,7 @@ fun MangaToolbar(
                     if (onClickSimilarNovels != null) {
                         add(
                             AppBar.OverflowAction(
-                                title = "Similar Novels",
+                                title = stringResource(MR.strings.tsz_similar_novels),
                                 onClick = onClickSimilarNovels,
                                 icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.similar,
                             ),

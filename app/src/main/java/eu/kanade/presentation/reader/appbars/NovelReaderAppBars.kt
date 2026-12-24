@@ -859,7 +859,7 @@ private fun NovelTtsControlsOverlay(
         IconButton(onClick = onStartFromViewport) {
             Icon(
                 Icons.Outlined.Visibility,
-                contentDescription = "Read from here",
+                contentDescription = stringResource(MR.strings.tsz_tts_read_from_here),
                 modifier = Modifier.size(22.dp),
             )
         }

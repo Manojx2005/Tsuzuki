@@ -10,7 +10,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -46,6 +48,7 @@ fun FilterPresetsDialog(
     onLoadPreset: (Long) -> Unit,
     onDeletePreset: (Long) -> Unit,
     onSetDefaultPreset: (Long?) -> Unit,
+    onSetFavoritePreset: (id: Long, favorite: Boolean) -> Unit,
     onToggleAutoApply: (Boolean) -> Unit,
 ) {
     var showSaveDialog by remember { mutableStateOf(false) }
@@ -104,6 +107,7 @@ fun FilterPresetsDialog(
                         val newDefaultId = if (preset.isDefault) null else preset.id
                         onSetDefaultPreset(newDefaultId)
                     },
+                    onSetFavorite = { onSetFavoritePreset(preset.id, !preset.isFavorite) },
                 )
             }
 
@@ -137,6 +141,7 @@ private fun PresetItem(
     onLoad: () -> Unit,
     onDelete: () -> Unit,
     onSetDefault: () -> Unit,
+    onSetFavorite: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -161,6 +166,19 @@ private fun PresetItem(
         }
 
         Row {
+            IconButton(onClick = onSetFavorite) {
+                Icon(
+                    imageVector = if (preset.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(
+                        if (preset.isFavorite) MR.strings.tsz_preset_unfavourite else MR.strings.tsz_preset_favourite,
+                    ),
+                    tint = if (preset.isFavorite) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
             IconButton(onClick = onSetDefault) {
                 Icon(
                     imageVector = if (preset.isDefault) Icons.Filled.Star else Icons.Outlined.StarBorder,

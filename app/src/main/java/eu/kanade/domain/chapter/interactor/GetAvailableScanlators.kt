@@ -9,7 +9,8 @@ class GetAvailableScanlators(
 ) {
 
     private fun List<String>.cleanupAvailableScanlators(): Set<String> {
-        return mapNotNull { it.ifBlank { null } }.toSet()
+        // An empty name stands for the chapters without a group
+        return filterTo(mutableSetOf()) { it.isEmpty() || it.isNotBlank() }
     }
 
     suspend fun await(mangaId: Long): Set<String> {

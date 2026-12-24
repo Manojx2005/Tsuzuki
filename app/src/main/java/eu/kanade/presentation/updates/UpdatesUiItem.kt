@@ -225,6 +225,7 @@ private fun UpdatesUiItem(
                 .padding(vertical = 6.dp)
                 .fillMaxHeight(),
             data = update.coverData,
+            contentDescription = update.mangaTitle,
             onClick = onClickCover,
         )
 

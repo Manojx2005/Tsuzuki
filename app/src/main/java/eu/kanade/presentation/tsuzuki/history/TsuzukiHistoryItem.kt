@@ -100,6 +100,7 @@ fun TsuzukiHistoryItem(
     ) {
         MangaCover.Book(
             data = history.coverData,
+            contentDescription = if (selectionMode) "" else history.title,
             modifier = Modifier.width(44.dp),
             shape = RoundedCornerShape(6.dp),
             onClick = if (selectionMode) null else onClickCover,

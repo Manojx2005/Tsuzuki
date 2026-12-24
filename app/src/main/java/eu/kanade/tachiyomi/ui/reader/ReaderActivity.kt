@@ -2097,8 +2097,9 @@ class ReaderActivity : BaseActivity() {
         showQuotesSheet = true
     }
 
-    internal fun openReaderDictionary(text: String, chapterName: String?, paragraphIndex: Int?) {
-        val term = eu.kanade.tachiyomi.tsuzuki.dictionary.dictionaryTerm(text) ?: return
+    internal fun openReaderDictionary(text: String, chapterName: String?, paragraphIndex: Int?, chapterId: Long?) {
+        val language = viewModel.novelTextLanguage(chapterId)
+        val term = eu.kanade.tachiyomi.tsuzuki.dictionary.dictionaryTerm(text, language) ?: return
         dictionarySelection = ReaderDictionarySelection(
             term,
             chapterName.orEmpty(),
@@ -2122,8 +2123,8 @@ class ReaderActivity : BaseActivity() {
             else -> null
         }
         val chapterName = when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> viewer.getCurrentChapterName()
-            is NovelWebViewViewer -> viewer.getCurrentChapterName()
+            is NovelViewer -> viewer.getSelectedChapterName()
+            is NovelWebViewViewer -> viewer.pendingChapterName ?: viewer.getCurrentChapterName()
             else -> null
         }
 
@@ -2136,6 +2137,7 @@ class ReaderActivity : BaseActivity() {
                     viewer.clearTextSelection()
                     viewer.pendingSelectedText = null
                     viewer.pendingParagraphIndex = null
+                    viewer.pendingChapterName = null
                 }
             }
             toast("Quote saved!")

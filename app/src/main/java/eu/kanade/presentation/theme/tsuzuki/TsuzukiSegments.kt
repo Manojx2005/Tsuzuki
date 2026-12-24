@@ -84,7 +84,11 @@ fun TsuzukiSegments(
         val rowHeight = with(LocalDensity.current) { rowHeightPx.toDp().coerceAtLeast(minHeight) }
         Box(
             Modifier
-                .graphicsLayer { translationX = direction * segmentWidth.toPx() * position.value }
+                .graphicsLayer {
+                    translationX = direction * segmentWidth.toPx() * position.value
+                    // With nothing selected it waits at -1, where its edge would still show in the padding.
+                    alpha = (position.value + 1f).coerceIn(0f, 1f)
+                }
                 .width(segmentWidth)
                 .height(rowHeight)
                 .padding(vertical = inset)

@@ -942,7 +942,6 @@
     <string name="tsz_greeting_morning">오늘 아침</string>
     <string name="tsz_greeting_afternoon">오늘 오후</string>
     <string name="tsz_greeting_night">오늘 밤</string>
-    <string name="tsz_books_count">책 %1$d권</string>
     <string name="tsz_continue">계속</string>
     <string name="tsz_start_reading">읽기 시작</string>
     <string name="tsz_resume">계속</string>
@@ -1276,6 +1275,8 @@
     <string name="tsz_reader_page_position">%1$s 페이지</string>
     <string name="tsz_reader_up_next">다음 읽을 장</string>
     <string name="tsz_reader_chapter_position">%1$s장</string>
+    <string name="tsz_reader_picture_failed">이미지를 불러오지 못함</string>
+    <string name="tsz_reader_picture_try_again">다시 시도</string>
     <string name="tsz_reader_chapter_end">장 끝</string>
     <!-- Q3 -->
     <string name="tsz_download_from">시작 장</string>
@@ -1329,6 +1330,9 @@
     <string name="tsz_q9_pending_delete_downloads">다운로드를 삭제합니다</string>
     <string name="tsz_q9_pending_history_remove">선택한 기록을 삭제합니다</string>
     <string name="tsz_q9_selection_count">%d개 선택됨</string>
+    <string name="tsz_reset_screen_title">설정 초기화</string>
+    <string name="tsz_reset_screen_body">이 화면의 모든 설정을 기본값으로 되돌릴까요?</string>
+    <string name="tsz_action_select">선택</string>
     <string name="tsz_q9_mark_read">읽음 표시</string>
     <string name="tsz_x3_test_passed">테스트 성공</string>
     <string name="tsz_x3_test_failed">테스트 실패</string>
@@ -1392,6 +1396,8 @@
     <string name="tsz_dictionary_get_pack">오프라인 사전 받기</string>
     <string name="tsz_dictionary_no_handler">이 작업을 처리할 앱이 없습니다.</string>
     <string name="tsz_dictionary_no_match">정의를 찾을 수 없습니다.</string>
+    <string name="tsz_dictionary_no_language">앱에 이 언어의 사전이 없습니다.</string>
+    <string name="tsz_dictionary_borrowed">앱에 이 언어의 사전이 없습니다. 다른 사전(%1$s)의 뜻을 표시합니다.</string>
     <string name="tsz_dictionary_pack_error">이 사전을 불러오거나 업데이트할 수 없습니다.</string>
     <string name="tsz_dictionary_pack_unavailable">아직 공개된 팩이 없습니다.</string>
     <string name="tsz_dictionary_save">노트에 추가</string>
@@ -1683,6 +1689,8 @@
     <string name="tsz_str6_fp_remove_default">기본값 해제</string>
     <string name="tsz_str6_fp_set_default">기본값으로 설정</string>
     <string name="tsz_str6_fp_delete_preset">프리셋 삭제</string>
+    <string name="tsz_preset_favourite">즐겨찾기에 추가</string>
+    <string name="tsz_preset_unfavourite">즐겨찾기에서 제거</string>
     <string name="tsz_str6_qm_note">이 옵션은 같은 URL/확장 프로그램 간에 이전하거나 JS 확장 프로그램에서 KT 확장 프로그램으로 옮길 때 사용합니다. 완전히 다른 확장 프로그램으로는 이전할 수 없습니다.</string>
     <string name="tsz_str6_qm_no_sources">사용 가능한 소스가 없습니다</string>
     <string name="tsz_str6_qm_add_new_category">새 카테고리에 추가</string>
@@ -1790,4 +1798,15 @@
     <string name="tsz_source_health_passive">이 기기에서 이미 보낸 요청을 기준으로 표시합니다.</string>
     <string name="tsz_action_reload_library">서재 새로고침</string>
     <string name="duplicate_find_duplicates">중복 찾기</string>
+    <string name="tsz_similar_novels">비슷한 소설</string>
+    <string name="tsz_similar_novels_summary">서재에서 제목이 비슷한 소설입니다. 중복이거나 관련 작품일 수 있습니다.</string>
+    <string name="tsz_similar_novels_none">서재에 제목이 비슷한 소설이 없습니다.</string>
+    <string name="tsz_library_reloading">서재를 다시 불러오는 중…</string>
+    <string name="tsz_leave_source_title">이 소스에서 나갈까요?</string>
+    <string name="tsz_leave_source_text">%d페이지를 불러왔습니다. 돌아가면 첫 페이지부터 다시 시작합니다.</string>
+    <string name="tsz_add_alternative_titles">다른 제목 추가</string>
+    <string name="tsz_no_novels_selected">선택한 소설이 없습니다</string>
+    <string name="tsz_track_on_add">서재에 추가할 때 동기화 제안</string>
+    <string name="tsz_track_on_add_summary">트래커에 로그인되어 있으면 새 책이나 애니메이션을 추가할 때 동기화 화면을 엽니다</string>
+    <string name="tsz_no_scanlator">스캔레이터 없음</string>
 </resources>

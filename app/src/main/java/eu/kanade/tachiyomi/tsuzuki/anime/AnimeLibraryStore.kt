@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnimeEpisodeUpdate
 import eu.kanade.tachiyomi.animesource.model.SAnimeSeasonUpdate
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.anime.track.episodesWatchedOnTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import tachiyomi.data.Database
@@ -35,6 +37,8 @@ import tachiyomi.domain.entries.anime.repository.AnimeRepository
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.items.episode.repository.EpisodeRepository
+import tachiyomi.domain.manga.interactor.episodeFetchInterval
+import tachiyomi.domain.track.anime.model.AnimeTrack
 import tachiyomi.domain.track.anime.repository.AnimeTrackRepository
 import java.time.Instant
 import java.time.ZoneId
@@ -400,8 +404,27 @@ internal class AnimeLibraryStore(
             it.url !in urls && it.id !in downloadedEpisodeIds && !it.seen && !it.bookmark && it.lastSecondSeen == 0L
         }.forEach { episodes.delete(it.id) }
         database.animesQueries.recordLibraryRefresh(now, entry.id)
-        entry.copy(lastUpdate = now)
+        val removedNumbers = existing.values.filter { it.url !in urls }.mapTo(hashSetOf(), Episode::episodeNumber)
+        val foundRelease = existing.isNotEmpty() &&
+            additions.filterAnimeGroups(entry.memo.excludedAnimeGroups())
+                .any { it.episodeNumber < 0 || it.episodeNumber !in removedNumbers }
+        recordReleaseSchedule(entry, now, foundRelease).copy(lastUpdate = now)
     }.also { entry -> prunePreviewFrames(entry.id, getEpisodes(entry.id).mapTo(hashSetOf(), Episode::id)) }
+
+    /** P3.2: when to look for the next episode, worked out from the episode dates as for books. */
+    private suspend fun recordReleaseSchedule(show: Anime, now: Long, foundRelease: Boolean): Anime {
+        val shown = episodes.awaitByAnimeId(show.id).filterAnimeGroups(show.memo.excludedAnimeGroups())
+        val (interval, nextUpdate) = episodeFetchInterval(
+            uploads = shown.map(Episode::dateUpload),
+            fetches = shown.map(Episode::dateFetch),
+            expected = show.nextUpdate ?: 0L,
+            foundRelease = foundRelease,
+            now = kotlin.time.Instant.fromEpochMilliseconds(now),
+            timeZone = TimeZone.currentSystemDefault(),
+        )
+        database.animesQueries.recordReleaseSchedule(nextUpdate, interval.toLong(), show.id)
+        return show.copy(nextUpdate = nextUpdate, calculateInterval = interval.toLong())
+    }
 
     suspend fun setEpisodeDisplay(animeId: Long, display: AnimeEpisodeDisplay, excludedGroups: Set<String>? = null) =
         database.transaction {
@@ -431,6 +454,14 @@ internal class AnimeLibraryStore(
             .sortedWith(animeEpisodeNumberOrder)
         val ids = episodesBeforeLastWatched(ordered).mapTo(mutableSetOf(), Episode::id)
         setEpisodesSeen(ids, seen = true)
+    }
+
+    /** P3.1b, as for books: episodes [track]'s service has as watched become watched here; resume positions stay. */
+    suspend fun markWatchedOnTracker(track: AnimeTrack) {
+        database.transaction {
+            val watched = episodesWatchedOnTracker(track, episodes.awaitByAnimeId(track.animeId))
+            setEpisodesSeen(watched.mapTo(hashSetOf(), Episode::id), seen = true)
+        }
     }
 
     suspend fun setEpisodesSeen(ids: Set<Long>, seen: Boolean): List<Episode> = database.transactionWithResult {

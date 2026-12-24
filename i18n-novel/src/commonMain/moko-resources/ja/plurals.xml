@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="chapter_search_matches">
+        <item quantity="other">%d 件一致</item>
+    </plurals>
+    <plurals name="chapter_search_matched_chapters">
+        <item quantity="other">（%d チャプター）</item>
+    </plurals>
+    <plurals name="chapter_search_failed_chapters">
+        <item quantity="other">%d 件のチャプターを読み込めませんでした</item>
+    </plurals>
     <plurals name="translate_chapters_confirm">
         <item quantity="other">%d 件のチャプターを翻訳しますか？</item>
     </plurals>

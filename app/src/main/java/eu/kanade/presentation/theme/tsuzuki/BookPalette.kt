@@ -8,8 +8,11 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import coil3.asDrawable
 import coil3.request.allowHardware
+import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
 
 /** The two colours the Colour theme takes from a book cover (docs/PLAN.md §3). */
 @Immutable
@@ -122,6 +125,8 @@ fun rememberBookPalette(cover: Any?): BookPalette? {
             val bitmap = (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
                 ?: drawable?.toBitmap(128, 192)
             bitmap?.let { extractBookPalette(it) }
+        }.onRecoverableFailure {
+            logcat(LogPriority.WARN) { "Could not extract cover palette (${it.javaClass.simpleName})" }
         }.getOrNull()
     }.value
 }

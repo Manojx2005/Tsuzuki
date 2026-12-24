@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -54,6 +55,7 @@ internal fun TsuzukiDetailsDescription(
                 Icon(
                     if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
                     stringResource(if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand),
+                    tint = TsuzukiTheme.tokens.dotOn,
                 )
             }
         }

@@ -28,9 +28,10 @@ internal class ExtensionApi {
         preferenceStore.getLong(Preference.appStateKey("last_ext_check"), 0)
     }
 
-    suspend fun findExtensions(): List<Extension.Available> {
+    suspend fun findExtensions(skippedStores: Set<String> = emptySet()): List<Extension.Available> {
         // Skip stores disabled via the enable/disable toggle.
-        return withIOContext { repository.fetchExtensions(sourcePreferences.disabledExtensionRepos.get()) }
+        val skipped = sourcePreferences.disabledExtensionRepos.get() + skippedStores
+        return withIOContext { repository.fetchExtensions(skipped) }
     }
 
     suspend fun checkForUpdates(

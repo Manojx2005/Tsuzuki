@@ -159,7 +159,9 @@ class MainActivity : BaseActivity() {
 
             var incognito by remember { mutableStateOf(getIncognitoState.await(null)) }
             val downloadOnly by preferences.downloadedOnly.collectAsState()
-            val indexing by downloadCache.isInitializing.collectAsState()
+            // Tsuzuki: indexing is routine, so it stays quiet; in Downloaded only it explains why books are missing.
+            val indexingDownloads by downloadCache.isInitializing.collectAsState()
+            val indexing = indexingDownloads && downloadOnly
 
             val isSystemInDarkTheme = isSystemInDarkTheme()
             val statusBarBackgroundColor = when {

@@ -524,7 +524,12 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                         } else {
                             Icons.Filled.PlayArrow
                         }
-                        Icon(imageVector = icon, contentDescription = null)
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = stringResource(
+                                if (isRunning) MR.strings.action_pause else MR.strings.action_resume,
+                            ),
+                        )
                     },
                     onClick = {
                         if (animeSelected) {

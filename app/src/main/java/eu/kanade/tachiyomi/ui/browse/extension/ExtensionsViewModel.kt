@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
-import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -35,7 +34,6 @@ import uy.kohesive.injekt.api.get
 import kotlin.time.Duration.Companion.seconds
 
 class ExtensionsViewModel(
-    preferences: SourcePreferences = Injekt.get(),
     basePreferences: BasePreferences = Injekt.get(),
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val getExtensions: GetExtensionsByType = Injekt.get(),
@@ -60,9 +58,8 @@ class ExtensionsViewModel(
                 currentDownloads,
                 getExtensions.subscribe(),
             ) { predicate, downloads, (_updates, _installed, _available, _untrusted, _failed) ->
-                val updates = _updates.filter {
-                    !it.isNovel
-                }.filter(predicate).map(extensionMapper(downloads))
+                val mangaUpdates = _updates.filter { !it.isNovel }
+                val updates = mangaUpdates.filter(predicate).map(extensionMapper(downloads))
                 buildMap {
                     if (updates.isNotEmpty()) {
                         put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updates)
@@ -93,7 +90,7 @@ class ExtensionsViewModel(
                     if (languagesWithExtensions.isNotEmpty()) {
                         putAll(languagesWithExtensions)
                     }
-                } to updates.size
+                } to mangaUpdates.size
             }
                 .collectLatest { (items, updatesCount) ->
                     mutableState.update { state ->
@@ -106,11 +103,7 @@ class ExtensionsViewModel(
                 }
         }
 
-        viewModelScope.launchIO { findAvailableExtensions() }
-
-        preferences.extensionUpdatesCount.changes()
-            .onEach { mutableState.update { state -> state.copy(updates = it) } }
-            .launchIn(viewModelScope)
+        viewModelScope.launchIO { findAvailableExtensions(onlyThisType = false) }
 
         basePreferences.extensionInstaller.changes()
             .onEach { mutableState.update { state -> state.copy(installer = it) } }
@@ -199,11 +192,12 @@ class ExtensionsViewModel(
         extensionManager.uninstallExtension(extension)
     }
 
-    fun findAvailableExtensions() {
+    /** Pulling to refresh asks only for this tab's type; the first load is shared with the other tab. */
+    fun findAvailableExtensions(onlyThisType: Boolean = true) {
         viewModelScope.launchIO {
             mutableState.update { it.copy(isRefreshing = true) }
 
-            extensionManager.findAvailableExtensions()
+            extensionManager.findAvailableExtensions(isNovel = false.takeIf { onlyThisType })
 
             // Fake slower refresh so it doesn't seem like it's not doing anything
             delay(1.seconds)

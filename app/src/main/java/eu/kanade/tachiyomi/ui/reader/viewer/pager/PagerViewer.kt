@@ -13,6 +13,8 @@ import androidx.viewpager.widget.ViewPager
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.tsuzuki.reader.MangaSpreadController
+import eu.kanade.tachiyomi.tsuzuki.reader.MangaWheelZoom
+import eu.kanade.tachiyomi.tsuzuki.reader.isZoomWheel
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
@@ -60,6 +62,7 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
         MangaSpreadController(this, activity.useTsuzukiMangaSpreads, { isIdle }, ::setChaptersInternal) {
             refreshAdapter(silent = true)
         }
+    private val wheelZoom = MangaWheelZoom(pager)
     internal val isTabletSpreadActive get() = spreads.active
 
     internal fun onSpreadPageShape(page: ReaderPage, portrait: Boolean) = spreads.recordShape(page, portrait)
@@ -449,6 +452,11 @@ abstract class PagerViewer(val activity: ReaderActivity) : Viewer {
      * return true if the event was handled, false otherwise.
      */
     override fun handleGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.isZoomWheel) {
+            val page = spreads.pageHolderAt(currentPage, event.x) ?: (currentPage as? ReaderPage)?.let(::getPageHolder)
+            if (page != null) wheelZoom.turn(event, page, page::zoomBy)
+            return true
+        }
         if (event.source and InputDevice.SOURCE_CLASS_POINTER != 0) {
             when (event.action) {
                 MotionEvent.ACTION_SCROLL -> {

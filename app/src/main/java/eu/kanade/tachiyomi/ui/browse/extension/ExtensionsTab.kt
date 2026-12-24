@@ -95,7 +95,7 @@ fun extensionsTab(
                 onTrustExtension = { extensionsViewModel.trustExtension(it) },
                 onUninstallExtension = { extensionsViewModel.uninstallExtension(it) },
                 onUpdateExtension = { if (it is Extension.Installed) extensionsViewModel.updateExtension(it) },
-                onRefresh = extensionsViewModel::findAvailableExtensions,
+                onRefresh = { extensionsViewModel.findAvailableExtensions() },
             )
 
             privateExtensionToUninstall?.let { extension ->

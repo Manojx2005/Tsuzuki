@@ -24,11 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
@@ -82,6 +84,9 @@ internal fun preferenceRowPadding() = if (LocalCompactPreferences.current) 4.dp 
 @Composable
 internal fun preferenceTitleSize() = if (LocalCompactPreferences.current) 14.sp else TitleFontSize
 
+/** titleLarge is meant for bigger letters: its own line height leaves a gap inside a title on two lines. */
+internal val PreferenceTitleLineHeight = 1.35.em
+
 @Composable
 internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: ImageVector?, onClick: () -> Unit) {
     Row(
@@ -97,26 +102,67 @@ internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: Image
         if (icon != null) {
             Icon(icon, contentDescription = null, tint = TsuzukiTheme.tokens.accent)
         }
-        Text(
-            text = tsuzukiCase(title) ?: title,
-            style = MaterialTheme.typography.titleLarge,
-            fontSize = preferenceTitleSize(),
-            fontWeight = FontWeight.Bold,
-        )
-        PreferenceValueText(value, Modifier.weight(1f))
+        TitleAndValue(title, value, Modifier.weight(1f))
     }
 }
 
+/** The value at the end of the title's line, or below the title when the two do not fit, so neither is cut off. */
 @Composable
-private fun PreferenceValueText(value: String, modifier: Modifier) {
+private fun TitleAndValue(title: String, value: String, modifier: Modifier) {
+    Layout(
+        content = {
+            Text(
+                text = tsuzukiCase(title) ?: title,
+                style = MaterialTheme.typography.titleLarge,
+                fontSize = preferenceTitleSize(),
+                lineHeight = PreferenceTitleLineHeight,
+                fontWeight = FontWeight.Bold,
+            )
+            PreferenceValueText(value, Modifier, textAlign = TextAlign.Start, maxLines = Int.MAX_VALUE)
+        },
+        modifier = modifier,
+    ) { (titleText, valueText), constraints ->
+        val width = constraints.maxWidth
+        val gap = 12.dp.roundToPx()
+        val (titleWidth, valueWidth) = listOf(titleText, valueText).map { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val stacked = valueGoesBelow(titleWidth, valueWidth, gap, width)
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val valueBox = valueText.measure(loose)
+        val titleBox = titleText.measure(if (stacked) loose else loose.copy(maxWidth = width - gap - valueBox.width))
+        if (stacked) {
+            val valueTop = titleBox.height + 4.dp.roundToPx()
+            layout(width, valueTop + valueBox.height) {
+                titleBox.placeRelative(0, 0)
+                valueBox.placeRelative(0, valueTop)
+            }
+        } else {
+            val rowHeight = maxOf(titleBox.height, valueBox.height)
+            layout(width, rowHeight) {
+                titleBox.placeRelative(0, (rowHeight - titleBox.height) / 2)
+                valueBox.placeRelative(width - valueBox.width, (rowHeight - valueBox.height) / 2)
+            }
+        }
+    }
+}
+
+internal fun valueGoesBelow(titleWidth: Int, valueWidth: Int, gap: Int, available: Int): Boolean =
+    titleWidth.toLong() + valueWidth + gap > available
+
+@Composable
+private fun PreferenceValueText(
+    value: String,
+    modifier: Modifier,
+    textAlign: TextAlign = TextAlign.End,
+    maxLines: Int = 1,
+) {
     Text(
         text = tsuzukiCase(value) ?: value,
         modifier = modifier,
         color = TsuzukiTheme.tokens.accent,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.End,
-        maxLines = 1,
+        textAlign = textAlign,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }

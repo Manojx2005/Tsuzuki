@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import mihon.domain.upcoming.interactor.GetUpcomingManga
 import tachiyomi.core.common.Constants
@@ -39,6 +40,7 @@ import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -69,7 +71,9 @@ internal object UpcomingReleaseReminders {
                         flowOf(emptyMap())
                     } else {
                         getUpcoming.subscribe(emptyList(), emptyList()).map { books ->
-                            books.filter { it.id.toString() in ids }.associate { it.id to it.nextUpdate }
+                            books.filter { it.id.toString() in ids }.associate {
+                                it.id to BookForecast(it.nextUpdate, it.lastUpdate, it.fetchInterval)
+                            }
                         }
                     }
                 }
@@ -77,9 +81,11 @@ internal object UpcomingReleaseReminders {
                 .collect { forecasts ->
                     val now = Clock.System.now()
                     val zone = TimeZone.currentSystemDefault()
-                    val desired = forecasts.filter { (id, time) ->
-                        shouldScheduleUpcomingRelease(time, preferences.lastNotified(id).get(), now, zone)
-                    }
+                    val desired = forecasts.filter { (id, book) ->
+                        val lastNotified = preferences.lastNotified(id).get()
+                        shouldScheduleUpcomingRelease(book.time, lastNotified, now, zone) &&
+                            !book.isLateSince(lastNotified, zone)
+                    }.mapValues { it.value.time }
                     if (desired.isEmpty() && scheduled.isEmpty()) return@collect
                     val workManager = WorkManager.getInstance(context)
                     scheduled.forEach { (id, time) ->
@@ -99,6 +105,20 @@ internal object UpcomingReleaseReminders {
                     scheduled = desired
                 }
         }
+    }
+}
+
+/** A book's expected release [time], when its chapters last changed and the days between its releases. */
+internal data class BookForecast(val time: Long, val lastUpdate: Long, val interval: Int) {
+    /**
+     * Whether this is still the release the reminder at [lastNotified] was for: a late one is expected again day by
+     * day, up to half an interval after its date (`ReleaseSchedule`), and must not remind every time.
+     */
+    fun isLateSince(lastNotified: Long, zone: TimeZone): Boolean {
+        if (lastNotified <= 0L || lastUpdate > lastNotified) return false
+        val reminded = Instant.fromEpochMilliseconds(lastNotified).toLocalDateTime(zone).date
+        val expected = Instant.fromEpochMilliseconds(time).toLocalDateTime(zone).date
+        return reminded.daysUntil(expected) in 0..abs(interval) / 2
     }
 }
 
@@ -149,7 +169,9 @@ class UpcomingReleaseReminderJob(context: Context, params: WorkerParameters) : C
                 lastNotified.get(),
                 Clock.System.now(),
                 TimeZone.currentSystemDefault(),
-            )
+            ) &&
+            !BookForecast(book.nextUpdate, book.lastUpdate, book.fetchInterval)
+                .isLateSince(lastNotified.get(), TimeZone.currentSystemDefault())
         ) {
             notifyBook(book)
             lastNotified.set(book.nextUpdate)

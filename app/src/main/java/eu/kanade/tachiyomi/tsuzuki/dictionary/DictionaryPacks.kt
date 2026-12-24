@@ -183,15 +183,18 @@ internal class DictionaryPacks(private val context: Context, private val client:
     }
 
     suspend fun lookup(term: DictionaryTerm): List<DictionaryEntry> = withContext(Dispatchers.IO) {
-        val file = packFile(term.language).takeIf(File::isFile) ?: bundled(term.language)
+        val language = term.language ?: return@withContext emptyList()
+        val file = packFile(language).takeIf(File::isFile) ?: bundled(language)
             ?: return@withContext emptyList()
         readPack(file) { db ->
-            val candidates = when (term.language) {
-                DictionaryLanguage.English -> englishCandidates(db, term.value)
+            // A borrowed dictionary gives whole matches only: shortened or inflected forms would be other words.
+            val candidates = when (language) {
+                DictionaryLanguage.English ->
+                    if (term.isBorrowed) listOf(term.value) else englishCandidates(db, term.value)
                 DictionaryLanguage.Japanese -> japaneseDictionaryForms(term.value)
             }
             val exact = candidates.firstNotNullOfOrNull { form -> entriesFor(db, form).takeIf { it.isNotEmpty() } }
-            exact ?: if (term.language == DictionaryLanguage.Japanese && term.value.length > 1) {
+            exact ?: if (language == DictionaryLanguage.Japanese && !term.isBorrowed && term.value.length > 1) {
                 // A platform selection may contain adjacent Japanese text as well as the word.
                 (term.value.length - 1 downTo 1).firstNotNullOfOrNull { length ->
                     val forms = japaneseDictionaryForms(term.value.take(length))

@@ -120,17 +120,25 @@ internal fun initialAnimeFilters(
     return freshFilters().also { applyAnimeFilterPreset(it, preset) }
 }
 
+/** The saved presets of an anime source, up to date from the first frame so its chips don't push the list down. */
+@Composable
+internal fun rememberAnimeFilterPresets(sourceId: Long): List<FilterPreset> {
+    val manager = remember { Injekt.get<ManageFilterPresets>() }
+    val saved = remember(sourceId) { manager.getPresets(sourceId).presets }
+    return remember(sourceId) { manager.getPresetsFlow(sourceId) }.collectAsState(saved).value
+}
+
 /** The books' filter preset sheet for an anime source. [onLoad] gets the picked preset's stored values. */
 @Composable
 internal fun AnimeFilterPresetsSheet(
     sourceId: Long,
+    presets: List<FilterPreset>,
     appliedFilters: AnimeFilterList,
     onDismiss: () -> Unit,
     onLoad: (String) -> Unit,
 ) {
     val preferences = remember { Injekt.get<SourcePreferences>() }
     val manager = remember { Injekt.get<ManageFilterPresets>() }
-    val presets by remember(sourceId) { manager.getPresetsFlow(sourceId) }.collectAsState(emptyList())
     val autoApply by preferences.autoApplyFilterPresets.collectAsState()
     FilterPresetsDialog(
         onDismissRequest = onDismiss,
@@ -155,6 +163,7 @@ internal fun AnimeFilterPresetsSheet(
         onLoadPreset = { id -> presets.firstOrNull { it.id == id }?.let { onLoad(it.filterState) } },
         onDeletePreset = { manager.deletePreset(sourceId, it) },
         onSetDefaultPreset = { manager.setDefaultPreset(sourceId, it) },
+        onSetFavoritePreset = { id, favorite -> manager.setFavorite(sourceId, id, favorite) },
         onToggleAutoApply = manager::setAutoApplyEnabled,
     )
 }

@@ -58,6 +58,11 @@ internal fun LibraryPager(
     mixedLibrary: Boolean = false,
     animeSelection: AnimeLibrarySelection? = null,
 ) {
+    // A search or filter that leaves no category has no page to say so on.
+    if (state.pageCount == 0) {
+        LibraryPagerEmptyScreen(searchQuery, hasActiveFilters, contentPadding, onGlobalSearchClicked)
+        return
+    }
     HorizontalPager(
         modifier = Modifier.fillMaxSize(),
         state = state,

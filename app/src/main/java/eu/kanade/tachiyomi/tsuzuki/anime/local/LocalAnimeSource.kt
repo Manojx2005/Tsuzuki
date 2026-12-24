@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
+import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -73,6 +75,8 @@ internal class LocalAnimeSource(
         val meta = folder.findFile(DETAILS_FILE)?.let { file ->
             runCatching {
                 file.openInputStream().use { json.decodeFromString<LocalAnimeDetails>(it.reader().readText()) }
+            }.onRecoverableFailure {
+                AnimeLog.w("Could not read local anime details (${it.javaClass.simpleName})")
             }.getOrNull()
         }
         if (meta != null) {

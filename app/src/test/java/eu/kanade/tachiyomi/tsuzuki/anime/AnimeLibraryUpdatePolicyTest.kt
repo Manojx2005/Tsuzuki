@@ -48,6 +48,19 @@ class AnimeLibraryUpdatePolicyTest {
     }
 
     @Test
+    fun aKnownAiringTimeGoesBeforeTheWorkedOutDate() {
+        val later = show.copy(nextUpdate = end + TimeUnit.DAYS.toMillis(5))
+        fun eligible(show: Anime, airingAt: Long?) =
+            shouldUpdateAnime(show, setOf(MANGA_OUTSIDE_RELEASE_PERIOD), 0, now, end, airingAt)
+
+        assertFalse(eligible(later, airingAt = null))
+        assertTrue(eligible(later, airingAt = now))
+        assertFalse(eligible(later, airingAt = end + 1))
+        // An airing time further away doesn't hold back a check that is due.
+        assertTrue(eligible(show.copy(nextUpdate = now), airingAt = end + 1))
+    }
+
+    @Test
     fun skipsRecentRefreshesUntilTheConfiguredDaysPass() {
         assertFalse(eligible(show.copy(lastUpdate = now - TimeUnit.DAYS.toMillis(1)), skipDays = 2))
         assertTrue(eligible(show.copy(lastUpdate = now - TimeUnit.DAYS.toMillis(2)), skipDays = 2))

@@ -371,6 +371,13 @@ data class BrowseSourceScreen(
                                 },
                             )
                         }
+                        if (!state.selectionMode) {
+                            eu.kanade.presentation.tsuzuki.browse.FavouriteBookPresetChips(
+                                presets = viewModel.filterPresets.collectAsState().value,
+                                applied = state.filters.takeIf { state.listing is Listing.Search },
+                                onApply = viewModel::applyFilterPreset,
+                            )
+                        }
                         // Translation chip
                         FilterChip(
                             selected = state.translateTitles,
@@ -402,9 +409,9 @@ data class BrowseSourceScreen(
                             label = {
                                 Text(
                                     text = if (state.selectionMode && state.selection.isNotEmpty()) {
-                                        "${state.selection.size} selected"
+                                        stringResource(MR.strings.tsz_q9_selection_count, state.selection.size)
                                     } else {
-                                        "Select"
+                                        stringResource(MR.strings.tsz_action_select)
                                     },
                                 )
                             },
@@ -582,6 +589,7 @@ data class BrowseSourceScreen(
                     },
                     onDeletePreset = viewModel::deleteFilterPreset,
                     onSetDefaultPreset = viewModel::setDefaultFilterPreset,
+                    onSetFavoritePreset = viewModel::setFavoriteFilterPreset,
                     onToggleAutoApply = viewModel::setAutoApplyPresets,
                 )
             }
@@ -701,8 +709,8 @@ data class BrowseSourceScreen(
         if (showBackConfirmDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showBackConfirmDialog = false },
-                title = { Text(text = "Leave browse?") },
-                text = { Text(text = "You have loaded $currentPage pages. Are you sure you want to go back?") },
+                title = { Text(text = stringResource(MR.strings.tsz_leave_source_title)) },
+                text = { Text(text = stringResource(MR.strings.tsz_leave_source_text, currentPage)) },
                 confirmButton = {
                     androidx.compose.material3.TextButton(
                         onClick = {

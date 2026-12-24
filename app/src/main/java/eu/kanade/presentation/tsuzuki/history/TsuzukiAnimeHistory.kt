@@ -310,11 +310,11 @@ private fun AnimeHistoryRow(
         ) {
             val cover = rememberAnimeCoverUrl(item.animeId, item.thumbnailUrl) ?: item.previewUrl
             if (cover == null) {
-                Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = tokens.mutedText)
+                Icon(Icons.Outlined.PlayArrow, contentDescription = item.title, tint = tokens.mutedText)
             } else {
                 AsyncImage(
                     model = cover,
-                    contentDescription = null,
+                    contentDescription = item.title,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
                     colorFilter = tsuzukiCoverFilter(),

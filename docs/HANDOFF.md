@@ -49,9 +49,8 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 |---|---|
 | Rest of the plan: P1.5b, P2.0, P2.8, then Phase 3 | `docs/PLAN-NEXT.md`; check every layout change against "Owner 2026-12-24 (later)" below |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
-| Owner names two sites that fail today (P1.4) | waits for the owner |
+| AllNovelFull, NovelFull, AllNovel (P1.4) | fixed on `main` since `549b4845d`; the owner's phone (0.2.6) needs a newer release |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
-| Four branches with work that is not in `main`: `tsuzuki/details-refresh-tracking` (no spinner while a cover refreshes), `tsuzuki/dict-hint-f` (dictionary picks its language from the selected text), `tsuzuki/tts-polish` (translated speech controls), `tsuzuki/download-popup-fix` (hides the download indexing banner) | not checked against today's code; ask the owner whether they are still wanted |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
 
 ## Owner 2026-12-25, night: finish the list while they sleep
@@ -89,6 +88,40 @@ The owner's answers, given in one go so that nothing waits overnight:
   aloud (P3.4), tracking (P3.1), updates (P3.2), Browse filters (P3.3), keyboard and mouse (P3.9), tap count and
   accessibility (P2.0, P2.8), C1; clean-up of old logs and merged worktrees; morning summary for the owner.
 
+**01:20 update.** `tsuzuki/p2.5` is merged into local `main` (`cdde1ea6a`, 2,015 tests, 0 failures), not pushed. Failing sites:
+0.2.6 cannot run plugin 2.4.0 (missing `@libs/pluginError` and parser `pause()`); already fixed by `549b4845d`. AllNovelFull and
+AllNovel (same site and template as NovelFull) checked on the S22 from list to chapter text; the owner's phone needs a newer
+app version. Small fixes (1)-(4) and five more fixed English texts are on `tsuzuki/n-flaws`; still to do there: see the build result, tests,
+phone check (filter without a match, "Similar novels" with and without results, German). Then text (5) for the menus.
+
+**02:30 update (Claude).** Everything tonight is collected on **`tsuzuki/night`** (worktree `.worktrees/night`), which goes to
+`main` once its full tests pass. In it, reviewed:
+
+- the four old branches (cover refresh, dictionary language, speech controls, download banner), the small flaws, the seek preview,
+  the merge-sources plan (`docs/PLAN-MERGE-SOURCES.md`, plan and drawings only), Codex's C5, C2 and C6;
+- novel texts (`i18n-novel`) in de, es, fr, ko, pt-rBR, zh-rCN; the 70 missing ones are used by no code;
+- Browse (P3.3): favourite filter presets as chips, search in filter groups over 15 entries, extension tabs refresh and count only
+  their own type, the three media pills fit, a missing source says so at once;
+- accessibility (P2.8): the main screens, book page, chapter list, History and reader were scanned on the S22 for unnamed or small
+  buttons. Fixed: covers in History and Updates, all round extended buttons (Material reads only their icon). Double-size text:
+  bottom bar labels, action tiles and the "LN" badge no longer cut.
+- Taps counted (P2.0): continue reading from Home 1; save 25 chapters from a book page 2.
+
+**02:45 update (Claude).** Also merged into `tsuzuki/night`, all reviewed: P1.5b failed picture line; P3.1 (offer tracking when added,
+take over watched episodes); P3.2 (weekly and monthly release patterns for books and anime, largest sources first, an interval set by
+hand stays); P3.6a (hide chapters without a group, migration **41**); P3.9 Ctrl and wheel zoom. 2,145 tests, 0 failures. Installed
+over the old version on the S22: the database upgrade kept everything, no crash.
+
+- **Next free migration: 42.** **Next release: versionCode 33 or higher.**
+- **Not checked on a device:** failed picture line, offer to track (needs a signed-in account), taking over watched episodes, preset
+  chips, search in filter lists, hiding chapters without a group, wheel zoom (needs a mouse), anything on the tablet, Dot for tonight's changes.
+- **Left:** cards R1, R2, R3 and T1 below; C1 (split the player files).
+- **For the owner:** chapter pictures (P3.6b): no extension can supply them until the app's `SChapter` gets a `thumbnail` field; may
+  the source interface get it? Comick tracking needs the owner's own registered client. `docs/PLAN-MERGE-SOURCES.md` has questions.
+
+**Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`
+are merged but hold uncommitted changes, so they stay until the owner decides.
+
 ### Codex queue, night of 2026-12-25
 
 Rules for all of them: own worktree and branch from `main`, one card at a time and in this order, **no behaviour change**, tests
@@ -98,12 +131,28 @@ Tsuzuki's own files; do not touch files named under "Claude works on" below.
 
 | Card | Status | What |
 |---|---|---|
-| **C5** (`tsuzuki/c5`) | `ready` | Go through the places in `tsuzuki` packages that swallow an error silently (empty `catch`, `runCatching` without a use of the failure). Log the ones that matter with the existing loggers, always rethrow `CancellationException`, and list in the commit which ones stay silent and why. No new messages on screen |
-| **C2** (`tsuzuki/c2`) | `ready` | Split `TsuzukiHomeScreen.kt` into section files in the same package. The Home layout must stay exactly as it is |
-| **C6** (`tsuzuki/c6`) | `ready` | One shared, tested set of rules where books and anime do the same: shelf include/exclude, what may be deleted automatically, next unread or unwatched. First write tests for today's behaviour of both, then share only what is really the same |
+| **C5** (`tsuzuki/c5`) | `done, reviewed, merged` | Go through the places in `tsuzuki` packages that swallow an error silently (empty `catch`, `runCatching` without a use of the failure). Log the ones that matter with the existing loggers, always rethrow `CancellationException`, and list in the commit which ones stay silent and why. No new messages on screen |
+| **C2** (`tsuzuki/c2`) | `done, reviewed, merged` | Split `TsuzukiHomeScreen.kt` into section files in the same package. The Home layout must stay exactly as it is |
+| **C6** (`tsuzuki/c6`) | `done, reviewed, merged` | One shared, tested set of rules where books and anime do the same: shelf include/exclude, what may be deleted automatically, next unread or unwatched. First write tests for today's behaviour of both, then share only what is really the same |
 
 **Claude works on** (Codex: keep out): the Library, chapter and episode lists, the novel reader and read-aloud, the anime player
 and `AnimeDetailsScreen.kt`, Browse and its filters, trackers and update jobs, all `strings.xml`, `docs/`.
+
+### Codex queue, second part (Claude is out of usage until 06:40 on 2026-12-25)
+
+Same rules as above, with these changes: branch from **`main`** as it is now (it holds tonight's work), new behaviour is allowed
+where a card describes it, and the files a card needs are free to edit. New texts go in all 8 languages. No database change.
+Write tests for the logic, run `:app:compileDebugKotlin` and the card's tests, and commit on the card branch. Claude reviews,
+tests on the S22 and merges.
+
+| Card | Status | What |
+|---|---|---|
+| **R1** (`tsuzuki/r1-links`), P3.5 | `ready` | **Links between novel chapters.** Take the idea of Tsundoku `3d4ad134b` (`NovelChapterLinks`): a link in a chapter whose address is another chapter of the same book opens it in the reader; in an EPUB match the file name inside the same `.epub#`, then the place in it. Load through `loadAdjacent(chapter, enteredViaPrevious = true)` so chapters in between are not marked read. **Back** returns to the place the first link was followed from: a small tested class keeps it, progress is not saved while only looking something up, and the place is dropped after two screens of reading on or on moving to another chapter. Register Back in `ReaderActivity.onCreate` before the Compose content, so open panels still close first; the toolbar arrow skips it. Text view: links do nothing today while text can be selected (the default); follow them in `onSingleTapConfirmed`. Links to other sites keep today's behaviour. **Names:** a chapter without a title shows its number (`26b6ca2e2`, text `display_mode_chapter`), for display only, never for download paths; leave out the part that changes a database view |
+| **R2** (`tsuzuki/r2-speech`), P3.4 | `ready` | **Reading aloud and pictures.** Keep the picture character U+FFFC in the text and the chunks; swap in a spoken notice ("Picture") only in the string given to the voice, English for Kokoro and otherwise the voice's language. Use the same function in `KokoroPrepareJob`, and stop `ChapterSpeechText` from turning that character into a space, or saved audio no longer matches. A picture that did not load is never read out. "Read from here" starts at the sentence that was chosen: Kokoro at the whole sentence that holds the line, a phone voice also inside a chunk |
+| **R3** (`tsuzuki/r3-keys`), P3.9 | `ready` | **Volume keys scroll distance** in the novel reader: one row in the existing reader settings; 0 is "Default" and keeps today's distance in each view, other values are a share of the screen; paged mode still turns one page. Reference: Tsundoku `39ca6ff5b` |
+| **T1** (`tsuzuki/t1-texts`) | `ready` | **Missing texts in `i18n/`.** About 190 texts that code uses are missing in each of de, es, fr, ko, pt-rBR and zh-rCN (duplicate finder, translation settings, EPUB compression, database tools, source page loading). Translate them, add them at the end of each file, keep every placeholder and escape, valid XML, LF. Korean: chapter 챕터, extension 확장 앱. Chinese: extension 插件. Portuguese: "novel/novels" (12 old texts still say "romance(s)"). Skip texts that no code uses |
+
+**Not for Codex:** `tsuzuki/n-track` and `tsuzuki/n-chapters` (database versions 41 and 42), merging, pushing, devices.
 
 ## Owner 2026-12-25: Library categories live in the title
 

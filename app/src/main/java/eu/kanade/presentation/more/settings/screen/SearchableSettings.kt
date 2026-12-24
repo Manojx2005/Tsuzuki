@@ -52,21 +52,21 @@ interface SearchableSettings : Screen {
             val preferences = getPreferences()
             val additionalPrefs = getAdditionalResetPreferences()
             IconButton(onClick = { showResetDialog = true }) {
-                Icon(Icons.Outlined.RestartAlt, contentDescription = "Reset to defaults")
+                Icon(Icons.Outlined.RestartAlt, contentDescription = stringResource(MR.strings.tsz_reset_screen_title))
             }
 
             if (showResetDialog) {
                 AlertDialog(
                     onDismissRequest = { showResetDialog = false },
-                    title = { Text("Reset settings") },
-                    text = { Text("Reset all settings on this screen to their default values?") },
+                    title = { Text(stringResource(MR.strings.tsz_reset_screen_title)) },
+                    text = { Text(stringResource(MR.strings.tsz_reset_screen_body)) },
                     confirmButton = {
                         TextButton(onClick = {
                             resetPreferencesToDefaults(preferences)
                             additionalPrefs.forEach { it.delete() }
                             showResetDialog = false
                         }) {
-                            Text("Reset")
+                            Text(stringResource(MR.strings.action_reset))
                         }
                     },
                     dismissButton = {
