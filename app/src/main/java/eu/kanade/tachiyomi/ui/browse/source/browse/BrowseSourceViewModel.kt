@@ -383,6 +383,18 @@ class BrowseSourceViewModel(
                                     dstGroupFilter is SourceModelFilter.TriState -> {
                                     dstGroupFilter.state = srcGroupFilter.state
                                 }
+                                srcGroupFilter is SourceModelFilter.Text &&
+                                    dstGroupFilter is SourceModelFilter.Text -> {
+                                    dstGroupFilter.state = srcGroupFilter.state
+                                }
+                                srcGroupFilter is SourceModelFilter.Select<*> &&
+                                    dstGroupFilter is SourceModelFilter.Select<*> -> {
+                                    dstGroupFilter.state = srcGroupFilter.state
+                                }
+                                srcGroupFilter is SourceModelFilter.Sort &&
+                                    dstGroupFilter is SourceModelFilter.Sort -> {
+                                    dstGroupFilter.state = srcGroupFilter.state
+                                }
                             }
                         }
                     }
@@ -641,6 +653,20 @@ class BrowseSourceViewModel(
         } else {
             logcat(LogPriority.WARN) { "BrowseSource: Preset state is null for presetId=$presetId" }
         }
+    }
+
+    /** A favourite's chip: shows its results at once, with the search text kept as "Filter" does. */
+    fun applyFilterPreset(presetId: Long) {
+        if (source !is CatalogueSource) return
+        val presetState = manageFilterPresets.loadPresetState(sourceId, presetId) ?: return
+        val filters = source.getFilterList()
+        ManageFilterPresets.applyPresetState(filters, presetState)
+        search(filters = filters)
+    }
+
+    fun setFavoriteFilterPreset(presetId: Long, favorite: Boolean) {
+        manageFilterPresets.setFavorite(sourceId, presetId, favorite)
+        refreshFilterPresets()
     }
 
     fun deleteFilterPreset(presetId: Long) {

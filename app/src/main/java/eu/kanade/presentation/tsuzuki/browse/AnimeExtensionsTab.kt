@@ -95,8 +95,30 @@ import androidx.compose.ui.res.stringResource as androidStringResource
 internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     var reload by remember { mutableIntStateOf(0) }
+    // Loaded here rather than on the page, so the Extensions segment can show the number of updates as for books.
+    val context = LocalContext.current.applicationContext
+    val installer = remember(context) { AnimeExtensionInstaller(context) }
+    val store = remember(installer) { AnimeExtensionRepos(Injekt.get(), installer) }
+    val owner = LocalLifecycleOwner.current
+    val catalogue by produceState<AnimeExtensionCatalogue?>(null, store, repos, reload) {
+        value = null
+        value = store.catalogue(repos)
+    }
+    val installed by produceState(emptyMap(), installer, owner, reload) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            AnimeSourceManager.extensionChanges.collect {
+                value = installer.installed()
+            }
+        }
+    }
+    val rows by produceState(emptyList<AnimeStoreRow>(), catalogue, installed) {
+        value = withContext(Dispatchers.IO) {
+            animeStoreRows(catalogue?.entries.orEmpty(), installed, installer::isPrivate)
+        }
+    }
     return TabContent(
         titleRes = MR.strings.label_extensions,
+        badgeNumber = rows.count { it.action == AnimeStoreAction.UPDATE }.takeIf { it > 0 },
         searchEnabled = true,
         actions = listOf(
             AppBar.Action(
@@ -111,29 +133,14 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
             ),
         ),
     ) { padding, _ ->
-        val context = LocalContext.current.applicationContext
-        val installer = remember(context) { AnimeExtensionInstaller(context) }
-        val store = remember(installer) { AnimeExtensionRepos(Injekt.get(), installer) }
         val scope = rememberCoroutineScope()
         val tokens = TsuzukiTheme.tokens
-        val owner = LocalLifecycleOwner.current
         var language by rememberSaveable { mutableStateOf<String?>(null) }
         var busy by remember { mutableStateOf<String?>(null) }
         var operationFailed by remember { mutableStateOf(false) }
         var trust by remember { mutableStateOf<AnimeExtension.Untrusted?>(null) }
         var remove by remember { mutableStateOf<AnimeStoreRow?>(null) }
         var details by remember { mutableStateOf<AnimeStoreRow?>(null) }
-        val catalogue by produceState<AnimeExtensionCatalogue?>(null, store, repos, reload) {
-            value = null
-            value = store.catalogue(repos)
-        }
-        val installed by produceState(emptyMap(), installer, owner, reload) {
-            owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                AnimeSourceManager.extensionChanges.collect {
-                    value = installer.installed()
-                }
-            }
-        }
         // AY2: the loaded sources with settings of their own, by extension package.
         val configurable by produceState(emptyMap<String, List<AnimeSource>>(), installed) {
             value = try {
@@ -155,15 +162,13 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                 pickSettings = sources
             }
         }
-        val rows by produceState(emptyList<AnimeStoreRow>(), catalogue, installed) {
-            value = withContext(Dispatchers.IO) {
-                animeStoreRows(catalogue?.entries.orEmpty(), installed, installer::isPrivate)
-            }
-        }
         val languages = remember(rows) { animeExtensionLanguages(rows) }
         if (language != null && language !in languages) language = null
         val shown = remember(rows, language, query) { filterAnimeStoreRows(rows, language, query) }
-        val updates = shown.filter { it.action == AnimeStoreAction.UPDATE }
+        // As for books, a language pill narrows the list but not the updates.
+        val updates = remember(rows, query) {
+            filterAnimeStoreRows(rows, null, query).filter { it.action == AnimeStoreAction.UPDATE }
+        }
         val installedRows = shown.filter {
             it.action == AnimeStoreAction.INSTALLED || it.action == AnimeStoreAction.TRUST ||
                 it.action == AnimeStoreAction.BROKEN
@@ -260,7 +265,7 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                     )
                 }
             }
-            if (catalogue != null && shown.isEmpty()) {
+            if (catalogue != null && shown.isEmpty() && updates.isEmpty()) {
                 item(key = "empty") {
                     Column {
                         Text(

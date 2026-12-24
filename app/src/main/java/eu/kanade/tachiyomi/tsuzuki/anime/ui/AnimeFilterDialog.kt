@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.browse.SearchableFilterGroup
+import eu.kanade.presentation.tsuzuki.browse.isSet
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import tachiyomi.i18n.MR
@@ -74,7 +76,11 @@ private fun AnimeFilterField(filter: AnimeFilter<*>) {
         is AnimeFilter.Separator -> HorizontalDivider()
         is AnimeFilter.Group<*> -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(tsuzukiMenuLabel(filter.name), style = MaterialTheme.typography.titleSmall)
-            filter.state.filterIsInstance<AnimeFilter<*>>().forEach { AnimeFilterField(it) }
+            SearchableFilterGroup(
+                filters = filter.state.filterIsInstance<AnimeFilter<*>>(),
+                name = { it.name },
+                isSet = { it.isSet() },
+            ) { AnimeFilterField(it) }
         }
         is AnimeFilter.Text -> {
             var value by remember(filter) { mutableStateOf(filter.state) }

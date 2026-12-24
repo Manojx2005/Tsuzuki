@@ -239,3 +239,10 @@ done
   `presentation/tsuzuki/settings/TsuzukiPreferenceInfo.kt`), and the app name in the requests of `data/track/`: `AnilistInterceptor.kt`,
   `KavitaApi.kt`, `KavitaInterceptor.kt`, `KitsuInterceptor.kt`, `KomgaApi.kt`, `MangaBakaApi.kt`, `MangaUpdatesInterceptor.kt`,
   `MyAnimeListInterceptor.kt`. Shikimori and Bangumi keep "Tsundoku" while they use its registered client.
+- **P3.3 Browse (2026-12-25):** `domain/source/model/FilterPreset.kt` (`isFavorite`), `domain/source/interactor/ManageFilterPresets.kt`
+  (favourites; filters inside groups; presets match filters by name), `ui/browse/source/browse/BrowseSourceViewModel.kt`,
+  `BrowseSourceScreen.kt` and `FilterPresetsDialog.kt` (one call each). Chips in `presentation/tsuzuki/browse/FavouritePresetChips.kt`.
+  Search in long filter groups (`FilterGroupSearch.kt`): `ui/browse/source/browse/SourceFilterDialog.kt`.
+  Refresh by type (`tsuzuki/update/ExtensionTypeRefresh.kt`): `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
+  `ui/browse/extension/{ExtensionsViewModel,NovelExtensionsViewModel,ExtensionsTab,NovelExtensionsTab}.kt`.
+  No wait for a source that isn't installed (`findUntilLoaded` in `tsuzuki/update/SourcesReady.kt`): `ui/reader/loader/ChapterLoader.kt`.

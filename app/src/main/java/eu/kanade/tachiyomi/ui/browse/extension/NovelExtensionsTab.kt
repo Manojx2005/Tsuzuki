@@ -115,7 +115,7 @@ fun novelExtensionsTab(
                         else -> {}
                     }
                 },
-                onRefresh = extensionsViewModel::findAvailableExtensions,
+                onRefresh = { extensionsViewModel.findAvailableExtensions() },
                 onEmptyReposAction = { navigator.push(NovelExtensionReposScreen()) },
             )
 

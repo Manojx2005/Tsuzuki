@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.jsplugin.JsPluginManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.tsuzuki.download.isChapterOnDisk
+import eu.kanade.tachiyomi.tsuzuki.update.findUntilLoaded
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -137,15 +138,9 @@ class ChapterLoader(
                 }
 
                 // Fallback: try JS plugins directly
-                val jsSource = jsPluginManager.getSource(source.id)
-                    ?: run {
-                        withTimeoutOrNull(5000L) {
-                            jsPluginManager.jsSources.first { sources ->
-                                sources.any { it.id == source.id }
-                            }
-                        }
-                        jsPluginManager.getSource(source.id)
-                    }
+                val jsSource = findUntilLoaded(sourceManager.isInitialized, jsPluginManager.jsSources) {
+                    jsPluginManager.getSource(source.id)
+                }
                 if (jsSource != null && jsSource.isNovelSource) {
                     logcat { "ChapterLoader: StubSource ${source.id} resolved via JsPluginManager → ${jsSource.name}" }
                     LocalNovelPageLoader(chapter, jsSource)

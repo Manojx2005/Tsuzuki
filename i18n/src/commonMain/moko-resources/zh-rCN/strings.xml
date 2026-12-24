@@ -1688,6 +1688,8 @@
     <string name="tsz_str6_fp_remove_default">取消默认</string>
     <string name="tsz_str6_fp_set_default">设为默认</string>
     <string name="tsz_str6_fp_delete_preset">删除预设</string>
+    <string name="tsz_preset_favourite">添加到收藏</string>
+    <string name="tsz_preset_unfavourite">取消收藏</string>
     <string name="tsz_str6_qm_note">此选项用于在相同 URL/扩展之间迁移，或从 JS 扩展迁移到 KT 扩展。不能用于迁移到完全不同的扩展。</string>
     <string name="tsz_str6_qm_no_sources">没有可用的来源</string>
     <string name="tsz_str6_qm_add_new_category">添加到新分类</string>

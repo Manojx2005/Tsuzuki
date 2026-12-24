@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.source.model.FilterPreset
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.tsuzuki.browse.SearchableFilterGroup
+import eu.kanade.presentation.tsuzuki.browse.isSet
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import tachiyomi.core.common.preference.TriState
@@ -217,9 +219,11 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
                 heading = filter.name,
             ) {
                 Column {
-                    filter.state
-                        .filterIsInstance<Filter<*>>()
-                        .map { FilterItem(filter = it, onUpdate = onUpdate) }
+                    SearchableFilterGroup(
+                        filters = filter.state.filterIsInstance<Filter<*>>(),
+                        name = { it.name },
+                        isSet = { it.isSet() },
+                    ) { FilterItem(filter = it, onUpdate = onUpdate) }
                 }
             }
         }
