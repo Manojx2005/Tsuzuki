@@ -2121,6 +2121,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             logcat(LogPriority.ERROR) { "NovelViewer: Chapter load failed (${error.javaClass.simpleName})" }
             contentContainer.removeAllViews()
             contentContainer.addView(it)
+            activity.hideMenu() // The controls and the listening bar would cover Retry.
             chapterEndTransition.revealWhenReady(scrollView, animate = false)
             return
         }

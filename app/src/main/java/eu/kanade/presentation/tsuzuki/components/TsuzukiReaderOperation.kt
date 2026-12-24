@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.children
@@ -125,7 +127,10 @@ internal class TsuzukiReaderOperation(
     private var view: ComposeView? = null
 
     fun loading(key: Any, step: Int = 0): Boolean = show(State(key, step))
-    fun error(error: Throwable): Boolean = show(State(error, 0, error))
+    fun error(error: Throwable): Boolean = show(State(error, 0, error)).also { shown ->
+        // The controls and the listening bar would cover Retry.
+        if (shown) activity.hideMenu()
+    }
 
     private fun show(next: State): Boolean {
         if (!usesTsuzukiErrors()) return false
@@ -138,6 +143,8 @@ internal class TsuzukiReaderOperation(
                         val current = state
                         Box(
                             Modifier.fillMaxSize().background(TsuzukiTheme.tokens.background)
+                                // This covers the page, so it answers the tap that shows or hides the controls.
+                                .pointerInput(Unit) { detectTapGestures { activity.toggleMenu() } }
                                 .verticalScroll(rememberScrollState()),
                             contentAlignment = Alignment.Center,
                         ) {
