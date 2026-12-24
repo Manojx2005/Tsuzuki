@@ -36,7 +36,7 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 
 - Latest release: **0.2.6** (versionCode 32). The next one needs versionCode 33 or higher, because `main` has database
   migration 40.
-- `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except P3.0,
+- `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except
   P3.6b, P3.8 and Comick. It is pushed to GitHub. **No release** until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
 
@@ -49,7 +49,7 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 | Chapter pictures (P3.6b) | waits for the owner: may the source interface get a `thumbnail` field? |
 | Merging sources | waits for the owner's answers to `docs/PLAN-MERGE-SOURCES.md`; nothing is built |
 | Comick tracking (rest of P3.1) | waits for the owner's own registered client |
-| Trial merge of Tsundoku (P3.0), new extension format (P3.8) | not started; P3.8 waits for Keiyoushi |
+| New extension format (P3.8) | waits for Keiyoushi |
 | Signed-in tracker checks: offer to track, taking over watched episodes | needs a real account |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
 | AllNovelFull, NovelFull, AllNovel (P1.4) | fixed on `main` since `549b4845d`; the owner's phone (0.2.6) needs a newer release |
@@ -145,6 +145,9 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
 - **Known:** the web view doesn't say "Picture". Updates shows a chapter without a name as blank.
+
+**Later that morning (Claude, `tsuzuki/ts-fixes`, self-reviewed).** P3.0 is decided: no full merge of Tsundoku (68 files conflict, one
+a shipped migration). Its missing fixes were taken one by one: 13 commits, listed with what was left out in `docs/UPSTREAM.md`.
 
 **Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`
 are merged but hold uncommitted changes, so they stay until the owner decides.

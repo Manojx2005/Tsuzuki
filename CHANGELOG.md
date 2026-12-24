@@ -72,6 +72,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Novel reader: going back with Top or the slider is now remembered; the book used to reopen at the old place. Links have
   the text colour instead of Android's blue. Top works when turning pages, and a label in the bottom bar no longer loses its last letter.
 - Back works again right after changing the app theme.
+- Novel reader: a chapter whose loading was interrupted no longer stays on "Loading". A fling, or a finger still on the screen,
+  no longer moves the next chapter. The clock follows the phone's 12 or 24-hour setting.
+- Read aloud: Play no longer starts the finished chapter again while the next one is loading.
+- Local novels: deleting works for single files too, and only ever deletes the entry you see.
+- Duplicate finder: choosing a filter no longer starts a search, and it says when hidden books are left out or could not
+  be deleted.
+- Adding many links at once: links with commas or brackets are read correctly.
+- EPUB: the table of contents is found in more books.
+- Your own sources: several repairs to the setup steps and to sources with more than one chapter page.
+- Restoring a large LNReader backup no longer runs out of memory.
 - Extensions: a store that could not be reached keeps its extensions in the list, and its update marks.
 - Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates
   wish list entry no longer counts as one chapter read.

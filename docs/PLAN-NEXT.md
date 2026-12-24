@@ -96,8 +96,9 @@ then they are built. Animations stay as simple as they are now.
 | Everything in Tsundoku today | 72 | 209 |
 | Only up to just before it took in Mihon 0.21.3 (`080ad34e2^`) | 64 | 50 |
 
-So: merge up to `080ad34e2^` in a throwaway worktree, with a limit of one working session. If the build, all tests and the
-upgrade test pass, keep it. If not, throw it away and take the groups below one by one. No other card waits for this.
+**Decided 2026-12-25: no full merge.** Tried again on the night's `main`, 68 files conflict, one of them a database migration we
+already shipped (`36.sqm`). The groups below and the single fixes in `docs/UPSTREAM.md` are taken one by one instead. Two of
+Tsundoku's reworks are left out on purpose for now; they are listed there with the reason.
 
 | Card | Feature | From | State today |
 |---|---|---|---|

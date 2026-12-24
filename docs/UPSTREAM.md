@@ -458,3 +458,19 @@ Smallest later step, which adds to the source interface and so needs the owner's
 3. An image fetcher that uses the source's own client and headers, then the row and the switch as drawn.
 
 Mihon shows the book's cover for a chapter without a picture; the approved board starts the text at the left instead.
+
+## Tsundoku fixes, 2026-12-25, taken one by one instead of a merge (Claude, `tsuzuki/ts-fixes`)
+
+| Commit | Disposition |
+|---|---|
+| `2b5150f14`, `b0fd7fc5d`, `48d48d6d8`, `294d8c5bf`, `8c940f06b`, `624b222e9` | Applied as they are; the one new text is translated. |
+| `e5355c458`, `513e6c6e9` | Applied to the novel side of `HttpPageLoader`. Our own handling of dropped manga pages (P1.3) stays; their tests are in `HttpPageLoaderNovelTest`. |
+| `48c937a0e` | Applied. Our `renderGeneration` still guards a new rendering of the same content; `contentGeneration` guards positions after the content is cleared. |
+| `d73638cd0`, `e2a2f7dae` | Applied. Two messages got a second number, so all translations were rewritten. |
+| `275bd532d` | Applied. |
+| `246ec6d8a` | Applied with our shelf mapping (`LNReaderShelves`). |
+| `8cea48997` | Only the cause fixed: Play no longer falls back to the first loaded chapter. The rest is a rework of a handover we changed and tested ourselves. |
+| `dd5067e2e` | Left out: saves repeated loading while listening in the web view, by reworking the same handover. Take it if listening there loads chapters twice. |
+| `08a548e6f`, `3d30b1f28`, `fb29a8d0e` | Left out: a new way to read ZIP and EPUB files, only for speed when searching chapters. |
+| `5ef02c318`, `3e68a1bd3` | Already ours. |
+| `8b2a05df8`, `dc9992776` | Not needed: our selection menu floats over the text, and our reader has its own page colours. |

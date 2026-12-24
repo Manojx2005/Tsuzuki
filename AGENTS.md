@@ -292,3 +292,9 @@ done
   load is reported, so its entries stay), `restore/restorers/MangaRestorer.kt` (counts after a restore), `presentation/util/Navigator.kt`
   (Back after a theme change), `ui/reader/ReaderActivity.kt` (Play calls `startTtsFromViewport()`, never `startTts()`),
   `ui/reader/ReaderViewModel.kt` and both novel viewers (`onNovelJump`: a chosen step back is saved, `tsuzuki/reader/NovelJump.kt`).
+- **Tsundoku fixes taken one by one (2026-12-25, `docs/UPSTREAM.md`):** `MassImport.kt`, `DeeplinkResolver.kt`, `MassImportJob.kt`,
+  `MassImportStore.kt`, `NovelStatusBar.kt`, `source/custom/{CustomNovelSource,CustomSourceManager}.kt`, `ui/customsource/`,
+  `ui/browse/source/custom/CustomSourcesScreen.kt`, `ui/library/duplicate/`, `FindDuplicateNovels.kt`, `LibraryClearJob.kt`,
+  `DownloadManager.kt`, `EpubReader.kt`, `MangaRepository(Impl).kt`, `mangas.sq` (one read-only query), `source-local/` (delete by exact entry),
+  `ui/reader/loader/`, `viewer/text/shared/NovelPageLoader.kt`, `NovelViewer.kt`, `BrowseSourceScreen.kt`, `BrowseSourceViewModel.kt`,
+  `LNReaderBackupImporter.kt`. Merging all of Tsundoku was tried and dropped: one of its migrations clashes with one we shipped.
