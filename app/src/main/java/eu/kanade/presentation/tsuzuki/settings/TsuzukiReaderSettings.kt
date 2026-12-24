@@ -68,7 +68,9 @@ private fun novelReaderPage(): SettingsHubPage {
                     SettingsPick(stringResource(TDMR.strings.pref_font_family), text),
                     SettingsPick(stringResource(TDMR.strings.pref_novel_line_height), text),
                     SettingsPick(stringResource(MR.strings.tsz_rs_page_colour), display) { item ->
-                        Preference.PreferenceItem.CustomPreference(item.title) { PageColourRow(item.title, preferences) }
+                        Preference.PreferenceItem.CustomPreference(item.title) {
+                            PageColourRow(item.title, preferences)
+                        }
                     },
                 ),
             ),

@@ -44,7 +44,6 @@ class NovelExtensionsViewModel(
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val jsPluginManager: JsPluginManager = Injekt.get(),
     private val getExtensions: GetExtensionsByType = Injekt.get(),
-    includeAllLanguages: Boolean = false,
 ) : StateViewModel<ExtensionScreenState>(ExtensionScreenState()) {
 
     private val currentDownloads = MutableStateFlow<Map<String, InstallStep>>(hashMapOf())
@@ -101,7 +100,7 @@ class NovelExtensionsViewModel(
             combine(
                 state.map { it.searchQuery }.distinctUntilChanged().debounce(SEARCH_DEBOUNCE_MILLIS),
                 currentDownloads,
-                getExtensions.subscribe(includeAllLanguages),
+                getExtensions.subscribe(),
                 jsPluginManager.availablePlugins,
                 jsPluginManager.installedPlugins,
             ) { query, downloads, (_updates, _installed, _available, _untrusted, _failed), jsAvailable, jsInstalled ->
@@ -177,10 +176,7 @@ class NovelExtensionsViewModel(
                     val allJsExtensions = jsExtensions + installedOnlyExtensions
                     val jsUpdates = allJsExtensions.filter { it.hasUpdate }
                     val jsInstalledExt = allJsExtensions.filter { it.isInstalled && !it.hasUpdate }
-                    val jsAvailableExt = allJsExtensions.filter {
-                        !it.isInstalled &&
-                            (includeAllLanguages || it.lang in enabledLanguages)
-                    }
+                    val jsAvailableExt = allJsExtensions.filter { !it.isInstalled && it.lang in enabledLanguages }
 
                     val updates = (_updates.filter { it.isNovel } + jsUpdates)
                         .filter(queryFilter(searchQuery)).map(extensionMapper(downloads))

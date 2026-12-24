@@ -104,7 +104,12 @@ internal fun TsuzukiSettingsHub(
 ) {
     val navigator = LocalNavigator.current
     val back = LocalBackPress.current?.let { { it() } }
-        ?: navigator?.takeIf { it.canPop }?.let { { it.pop(); Unit } }
+        ?: navigator?.takeIf { it.canPop }?.let {
+            {
+                it.pop()
+                Unit
+            }
+        }
     val highlight = remember { SearchableSettings.highlightKey }
     var selected by rememberSaveable { mutableStateOf(initialTab) }
     val tab = selected.takeIf { it in tabs } ?: tabs.first()

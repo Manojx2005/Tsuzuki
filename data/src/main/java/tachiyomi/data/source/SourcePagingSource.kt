@@ -75,7 +75,7 @@ abstract class BaseSourcePagingSource(
 
             val startTime = System.currentTimeMillis()
             val mangasPage = withIOContext {
-                source.withSourceHealth { requestNextPage(page.toInt()) }
+                source.withSourceHealth(listing = true) { requestNextPage(page.toInt()) }
                     // Past the first page an empty page is the end of the list, not an error.
                     .takeIf { it.mangas.isNotEmpty() || page > 1 }
                     ?: throw NoResultsException()

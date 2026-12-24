@@ -56,7 +56,10 @@ internal fun TsuzukiSourceRow(
         icon = { sourceIcon(it) },
         content = { item, language ->
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (showHealth) SourceHealthDot(item.id)
                     Text(
                         text = tsuzukiMenuLabel(item.name),

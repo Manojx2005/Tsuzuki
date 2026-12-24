@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -98,8 +97,6 @@ import uy.kohesive.injekt.api.get
 data class BrowseSourceScreen(
     val sourceId: Long,
     private val listingQuery: String?,
-    private val startLatest: Boolean = false,
-    private val openFilters: Boolean = false,
 ) : Screen(), AssistContentScreen {
 
     private var assistUrl: String? = null
@@ -117,13 +114,10 @@ data class BrowseSourceScreen(
             factory = BrowseSourceViewModel.Factory,
             extras = CreationExtras {
                 set(BrowseSourceViewModel.SOURCE_ID_KEY, sourceId)
-                set(BrowseSourceViewModel.LISTING_QUERY_KEY, if (startLatest) Listing.Latest.query else listingQuery)
+                set(BrowseSourceViewModel.LISTING_QUERY_KEY, listingQuery)
             },
         )
         val state by viewModel.state.collectAsState()
-        LaunchedEffect(openFilters, viewModel) {
-            if (openFilters) viewModel.openFilterSheet()
-        }
         val source = viewModel.source
 
         val navigator = LocalNavigator.currentOrThrow
@@ -264,7 +258,6 @@ data class BrowseSourceScreen(
                         .background(MaterialTheme.colorScheme.surface)
                         .pointerInput(Unit) {},
                 ) {
-                    val tsuzuki = eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()
                     BrowseSourceToolbar(
                         searchQuery = state.toolbarQuery,
                         onSearchQueryChange = viewModel::setToolbarQuery,
@@ -296,54 +289,24 @@ data class BrowseSourceScreen(
                         onHelpClick = onHelpClick,
                         onSettingsClick = { navigator.push(SourcePreferencesScreen(sourceId)) },
                         onSearch = viewModel::search,
-                        more = if (tsuzuki) {
-                            listOf(
-                                eu.kanade.presentation.components.AppBar.OverflowAction(
-                                    title = androidx.compose.ui.res.stringResource(
-                                        eu.kanade.tachiyomi.R.string.tsz_browse_select,
-                                    ),
-                                    icon = Icons.Outlined.Checklist,
-                                    onClick = viewModel::toggleSelectionMode,
-                                ),
-                                eu.kanade.presentation.components.AppBar.OverflowAction(
-                                    title = androidx.compose.ui.res.stringResource(
-                                        eu.kanade.tachiyomi.R.string.tsz_browse_translate,
-                                    ),
-                                    icon = Icons.Outlined.Translate,
-                                    onClick = viewModel::toggleTranslateTitles,
-                                ),
-                            )
-                        } else {
-                            emptyList()
-                        },
                     )
 
-                    if (tsuzuki && state.toolbarQuery == null) {
-                        Row(
-                            Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        ) {
-                            androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                                eu.kanade.presentation.tsuzuki.browse.TsuzukiListingSegments(
-                                    supportsLatest = viewModel.source.supportsLatest,
-                                    popular = state.listing == Listing.Popular,
-                                    latest = state.listing == Listing.Latest,
-                                    onPopular = {
-                                        viewModel.resetFilters()
-                                        viewModel.setListing(Listing.Popular)
-                                    },
-                                    onLatest = {
-                                        viewModel.resetFilters()
-                                        viewModel.setListing(Listing.Latest)
-                                    },
-                                )
-                            }
-                            if (state.filters.isNotEmpty()) {
-                                androidx.compose.material3.IconButton(onClick = viewModel::openFilterSheet) {
-                                    Icon(Icons.Outlined.FilterList, stringResource(MR.strings.action_filter))
-                                }
-                            }
-                        }
+                    // Tsuzuki themes: Popular / Latest as the board's segment control (04-browse "Catalogue")
+                    val tsuzuki = eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()
+                    if (tsuzuki) {
+                        eu.kanade.presentation.tsuzuki.browse.TsuzukiListingSegments(
+                            supportsLatest = viewModel.source.supportsLatest,
+                            popular = state.listing == Listing.Popular,
+                            latest = state.listing == Listing.Latest,
+                            onPopular = {
+                                viewModel.resetFilters()
+                                viewModel.setListing(Listing.Popular)
+                            },
+                            onLatest = {
+                                viewModel.resetFilters()
+                                viewModel.setListing(Listing.Latest)
+                            },
+                        )
                     }
                     Row(
                         modifier = Modifier
@@ -391,7 +354,7 @@ data class BrowseSourceScreen(
                                 },
                             )
                         }
-                        if (!tsuzuki && state.filters.isNotEmpty()) {
+                        if (state.filters.isNotEmpty()) {
                             FilterChip(
                                 selected = state.listing is Listing.Search,
                                 onClick = viewModel::openFilterSheet,
@@ -409,47 +372,43 @@ data class BrowseSourceScreen(
                             )
                         }
                         // Translation chip
-                        if (!tsuzuki) {
-                            FilterChip(
-                                selected = state.translateTitles,
-                                onClick = viewModel::toggleTranslateTitles,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Translate,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(FilterChipDefaults.IconSize),
-                                    )
-                                },
-                                label = {
-                                    Text(text = stringResource(TDMR.strings.action_translate))
-                                },
-                            )
-                        }
+                        FilterChip(
+                            selected = state.translateTitles,
+                            onClick = viewModel::toggleTranslateTitles,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Translate,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            label = {
+                                Text(text = stringResource(TDMR.strings.action_translate))
+                            },
+                        )
                         // Multi-select chip for mass import
-                        if (!tsuzuki) {
-                            FilterChip(
-                                selected = state.selectionMode,
-                                onClick = viewModel::toggleSelectionMode,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Checklist,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(FilterChipDefaults.IconSize),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = if (state.selectionMode && state.selection.isNotEmpty()) {
-                                            "${state.selection.size} selected"
-                                        } else {
-                                            "Select"
-                                        },
-                                    )
-                                },
-                            )
-                        }
+                        FilterChip(
+                            selected = state.selectionMode,
+                            onClick = viewModel::toggleSelectionMode,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Checklist,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = if (state.selectionMode && state.selection.isNotEmpty()) {
+                                        "${state.selection.size} selected"
+                                    } else {
+                                        "Select"
+                                    },
+                                )
+                            },
+                        )
                         // Select All chip (only visible in selection mode)
                         if (state.selectionMode) {
                             FilterChip(

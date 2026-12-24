@@ -13,7 +13,11 @@ internal fun settingsHubSearchPages(): List<Triple<String, Screen, List<Preferen
     val reader = stringResource(MR.strings.pref_category_reader)
     val downloads = stringResource(MR.strings.pref_category_downloads)
     val readerPages = readerSettingsTabs().map { tab ->
-        Triple("$reader · ${tab.label()}", TsuzukiReaderSettingsScreen(tab) as Screen, readerSettingsPage(tab).settings.all)
+        Triple(
+            "$reader · ${tab.label()}",
+            TsuzukiReaderSettingsScreen(tab) as Screen,
+            readerSettingsPage(tab).settings.all,
+        )
     }
     val downloadPages = downloadSettingsTabs().map { tab -> tab to downloadSettingsPage(tab).settings.all }
     val shared = downloadPages.first().second

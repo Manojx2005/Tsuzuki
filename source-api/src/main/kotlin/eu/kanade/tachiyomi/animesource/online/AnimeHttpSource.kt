@@ -129,7 +129,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getPopularAnime"),
     )
     override fun fetchPopularAnime(page: Int): Observable<AnimesPage> {
-        return client.newCall(popularAnimeRequest(page).forSourceHealth(id, anime = true))
+        return client.newCall(popularAnimeRequest(page).forSourceHealth(id, anime = true, listing = true))
             .asObservableSuccess()
             .map { response ->
                 popularAnimeParse(response)
@@ -172,7 +172,9 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getSearchAnime"),
     )
     override fun fetchSearchAnime(page: Int, query: String, filters: AnimeFilterList): Observable<AnimesPage> {
-        return client.newCall(searchAnimeRequest(page, query, filters).forSourceHealth(id, anime = true))
+        return client.newCall(
+            searchAnimeRequest(page, query, filters).forSourceHealth(id, anime = true, listing = true),
+        )
             .asObservableSuccess()
             .map { response ->
                 searchAnimeParse(response)
@@ -218,7 +220,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getLatestUpdates"),
     )
     override fun fetchLatestUpdates(page: Int): Observable<AnimesPage> {
-        return client.newCall(latestUpdatesRequest(page).forSourceHealth(id, anime = true))
+        return client.newCall(latestUpdatesRequest(page).forSourceHealth(id, anime = true, listing = true))
             .asObservableSuccess()
             .map { response ->
                 latestUpdatesParse(response)
@@ -450,7 +452,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      */
     @Suppress("DEPRECATION")
     override suspend fun getVideoList(hoster: Hoster): List<Video> {
-        return client.newCall(videoListRequest(hoster).forSourceHealth(id, anime = true))
+        return client.newCall(videoListRequest(hoster))
             .awaitSuccess()
             .let { response ->
                 videoListParse(response, hoster)
@@ -532,7 +534,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      * @return the image bitmap
      */
     open suspend fun getImageTile(url: String): Bitmap? {
-        return client.newCall(GET(url, headers).forSourceHealth(id, anime = true)).execute().body.byteStream().use {
+        return client.newCall(GET(url, headers)).execute().body.byteStream().use {
             BitmapFactory.decodeStream(it)
         }
     }
@@ -626,7 +628,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use resolveVideo for lazy loading instead", replaceWith = ReplaceWith("resolveVideo"))
     open fun fetchVideoUrl(video: Video): Observable<String> {
-        return client.newCall(videoUrlRequest(video).forSourceHealth(id, anime = true))
+        return client.newCall(videoUrlRequest(video))
             .asObservableSuccess()
             .map { videoUrlParse(it) }
     }

@@ -126,16 +126,12 @@ abstract class SearchViewModel(
             .filter { it in enabledSources }
     }
 
-    protected fun restoreSearch(initialQuery: String, initialPinnedOnly: Boolean? = null) {
+    protected fun restoreSearch(initialQuery: String) {
         val filter = when (savedState?.get<String>("source_filter")) {
             "all" -> SourceFilter.All
             "pinned" -> SourceFilter.PinnedOnly
             "group" -> savedState.get<String>("source_group")?.let { SourceFilter.Group(it) } ?: SourceFilter.PinnedOnly
-            else -> when (initialPinnedOnly) {
-                true -> SourceFilter.PinnedOnly
-                false -> SourceFilter.All
-                null -> if (extensionFilter != null) SourceFilter.All else state.value.sourceFilter
-            }
+            else -> if (extensionFilter != null) SourceFilter.All else state.value.sourceFilter
         }
         val draft = if (savedState?.contains("draft_query") == true) {
             savedState.get<String>("draft_query")
@@ -243,7 +239,7 @@ abstract class SearchViewModel(
     private suspend fun searchSource(source: Source, query: String, request: Long) {
         try {
             val page = withContext(coroutineDispatcher) {
-                source.withSourceHealth { source.getSearchManga(1, query, source.getFilterList()) }
+                source.withSourceHealth(listing = true) { source.getSearchManga(1, query, source.getFilterList()) }
             }
 
             val titles = page.mangas

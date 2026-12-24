@@ -9,10 +9,14 @@ import logcat.LogPriority
 import okhttp3.Interceptor
 import okhttp3.Response
 import tachiyomi.core.common.tsuzuki.SourceHealthRequest
+import tachiyomi.core.common.tsuzuki.SourceListingRequest
 import tachiyomi.core.common.util.system.logcat
 import java.io.IOException
 import java.io.InterruptedIOException
 import kotlin.time.TimeSource
+
+private const val TOO_MANY_REQUESTS = 429
+private val PAGE_MISSING = setOf(404, 410)
 
 internal class SourceHealthInterceptor(
     private val store: SourceHealthStore,
@@ -27,6 +31,7 @@ internal class SourceHealthInterceptor(
         val source = request.tag(SourceHealthRequest::class.java)
             ?: call.tag(SourceHealthRequest::class.java)
         if (source == null || request.cacheControl.onlyIfCached) return chain.proceed(request)
+        val listing = request.tag(SourceListingRequest::class.java) ?: call.tag(SourceListingRequest::class.java)
         val start = TimeSource.Monotonic.markNow()
         val onlineAtStart = isOnline()
 
@@ -56,6 +61,10 @@ internal class SourceHealthInterceptor(
                 when {
                     response.header("cf-mitigated") == "challenge" -> record(SourceHealthError.CLOUDFLARE)
                     response.isSuccessful -> record()
+                    // The site works: it is asking this device to slow down.
+                    response.code == TOO_MANY_REQUESTS -> Unit
+                    // One removed book must not put its whole source down.
+                    response.code in PAGE_MISSING && listing == null -> Unit
                     else -> record(SourceHealthError.HTTP, response.code)
                 }
             }

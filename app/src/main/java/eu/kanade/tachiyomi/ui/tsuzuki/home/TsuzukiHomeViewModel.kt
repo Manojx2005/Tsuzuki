@@ -47,7 +47,6 @@ data class HomeBook(
     val recentChapters: List<HomeChapter> = emptyList(),
     /** Source name and chapter count, e.g. "109 ch · Royal Road". */
     val meta: String? = null,
-    val upNext: List<HomeChapter> = emptyList(),
 )
 
 /** One row in the details pane's chapter list. */
@@ -74,8 +73,6 @@ data class HomeState(
     val isEmpty get() = !loading && books.isEmpty()
     val hero get() = books.firstOrNull()
     val shelf get() = books.drop(1)
-
-    fun hasShelf(columns: Int): Boolean = books.size > columns
 }
 
 /** Chapter number as shown in the details pane: whole numbers without a decimal point. */
@@ -100,24 +97,6 @@ internal fun homeChapterStatus(read: Boolean, lastPageRead: Long, dateFetch: Lon
         dateFetch > lastReadAt -> ChapterStatus.NEW
         else -> ChapterStatus.UNREAD
     }
-
-/** Source order 0 is newest. Start after the chapter shown in the hero, even if it is unfinished. */
-internal fun upcomingHomeChapters(chapters: List<Chapter>, current: Chapter?): List<HomeChapter> =
-    chapters.asSequence()
-        .filter { !it.read && (current == null || it.sourceOrder < current.sourceOrder) }
-        .sortedByDescending { it.sourceOrder }
-        .take(30)
-        .map { chapter ->
-            val heading = novelChapterHeading(chapter.name)
-            val number = (heading?.number ?: chapter.chapterNumber).takeIf { it >= 0 }
-            HomeChapter(
-                id = chapter.id,
-                number = number?.let(::homeChapterNumber).orEmpty(),
-                name = heading?.title ?: chapter.name,
-                status = ChapterStatus.UNREAD,
-            )
-        }
-        .toList()
 
 class TsuzukiHomeViewModel(
     getHistory: GetHistory = Injekt.get(),
@@ -182,7 +161,6 @@ class TsuzukiHomeViewModel(
                     unread = chapters.count { !it.read && it.dateFetch > lastRead },
                     isNovel = h.isNovel,
                     recentChapters = chapters.toRecent(lastRead, h.isNovel),
-                    upNext = upcomingHomeChapters(chapters, current),
                     meta = listOfNotNull(
                         chapters.takeIf { it.isNotEmpty() }?.let {
                             localizedContext.stringResource(MR.strings.tsz_home_chapter_count, it.size)
@@ -213,7 +191,6 @@ class TsuzukiHomeViewModel(
                         unread = 0,
                         isNovel = lib.manga.isNovel,
                         recentChapters = chapters.toRecent(Long.MAX_VALUE, lib.manga.isNovel),
-                        upNext = upcomingHomeChapters(chapters, null),
                         meta = listOfNotNull(
                             chapters.takeIf { it.isNotEmpty() }?.let {
                                 localizedContext.stringResource(MR.strings.tsz_home_chapter_count, it.size)

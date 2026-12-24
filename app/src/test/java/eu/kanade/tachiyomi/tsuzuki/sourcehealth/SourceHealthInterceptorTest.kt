@@ -100,6 +100,24 @@ class SourceHealthInterceptorTest {
         assertEquals(2, record(1, anime = true).consecutiveFailures)
     }
 
+    @Test
+    fun `removed books and rate limits do not count but a missing list does`() = runBlocking {
+        coroutineScope {
+            val client = testClient(this)
+            repeat(2) {
+                client.newCall(request("missing").forSourceHealth(1)).execute().close()
+                withSourceHealthRequest(1) { client.newCall(request("missing")).execute().close() }
+                client.newCall(request("busy").forSourceHealth(1, listing = true)).execute().close()
+                client.newCall(request("missing").forSourceHealth(2, listing = true)).execute().close()
+                withSourceHealthRequest(3, listing = true) { client.newCall(request("missing")).execute().close() }
+            }
+        }
+        assertEquals(SourceHealth(), record(1))
+        assertEquals(2, record(2).consecutiveFailures)
+        assertEquals(404, record(3).lastError?.httpCode)
+        assertEquals(2, record(3).consecutiveFailures)
+    }
+
     private fun request(path: String): Request = Request.Builder().url("https://example.invalid/$path").build()
 
     private fun testClient(
@@ -116,6 +134,8 @@ class SourceHealthInterceptorTest {
             val code = when (path) {
                 "unavailable" -> 503
                 "cache-miss" -> 504
+                "missing" -> 404
+                "busy" -> 429
                 else -> 200
             }
             val response = Response.Builder()

@@ -24,6 +24,6 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
     }
 
     private fun makeSearchAction(source: Source): SearchAction<SManga> = { query ->
-        source.withSourceHealth { source.getSearchManga(1, query, source.getFilterList()).mangas }
+        source.withSourceHealth(listing = true) { source.getSearchManga(1, query, source.getFilterList()).mangas }
     }
 }

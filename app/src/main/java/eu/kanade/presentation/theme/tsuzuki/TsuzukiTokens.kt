@@ -50,6 +50,10 @@ data class TsuzukiTokens(
     val sourceSlow: Color get() = if (isDot) mutedText else Color(0xFFE9B44C)
     val sourceDown: Color get() = if (isDot) accent else Color(0xFFFF8D73)
 
+    /** What is not working sits on this tile (board easier-2026-12 "SourceDown"): dark red in Dot, plum in Colour. */
+    val problemTile: Color get() = if (isDot) Color(0xFF1C0907) else Color(0xFF46344A)
+    val problemBorder: Color get() = if (isDot) Color(0xFF5A1F1A) else Color(0xFF7A5160)
+
     /** Read and secondary labels still need to be readable on both the base and the tile. */
     val mutedText: Color
         get() {

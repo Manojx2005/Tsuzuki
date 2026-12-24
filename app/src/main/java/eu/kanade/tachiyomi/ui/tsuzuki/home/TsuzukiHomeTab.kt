@@ -18,7 +18,6 @@ import eu.kanade.presentation.tsuzuki.home.HomeActions
 import eu.kanade.presentation.tsuzuki.home.TsuzukiHomeScreen
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.ImportEpubScreen
@@ -70,7 +69,7 @@ data object TsuzukiHomeTab : Tab {
                 onAllBooks = { scope.launch { HomeScreen.openTab(HomeScreen.Tab.Library()) } },
                 onUpdates = { tabNavigator.current = UpdatesTab },
                 onHistory = { tabNavigator.current = HistoryTab },
-                onSearch = { navigator.push(NovelGlobalSearchScreen()) },
+                onSearch = { tabNavigator.current = NovelsTab },
                 onBrowse = { tabNavigator.current = BrowseTab },
                 onImportBackup = { navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage)) },
                 onOpenEpub = { navigator.push(ImportEpubScreen()) },

@@ -15,21 +15,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.TabbedScreen
-import eu.kanade.presentation.tsuzuki.browse.BrowseLanding
 import eu.kanade.presentation.tsuzuki.browse.BrowseMedia
 import eu.kanade.presentation.tsuzuki.browse.BrowsePage
 import eu.kanade.presentation.tsuzuki.browse.BrowseSection
-import eu.kanade.presentation.tsuzuki.browse.FirstRunBrowseLanding
-import eu.kanade.presentation.tsuzuki.browse.ManageSourcesScreen
-import eu.kanade.presentation.tsuzuki.browse.SourceSetupStage
-import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseHeader
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseMediaPills
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseSections
 import eu.kanade.presentation.tsuzuki.browse.animeExtensionsTab
 import eu.kanade.presentation.tsuzuki.browse.animeMigrateSourceTab
 import eu.kanade.presentation.tsuzuki.browse.animeSourcesTab
@@ -39,12 +34,10 @@ import eu.kanade.presentation.tsuzuki.browse.pageIndex
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeBrowseRepos
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeBrowseSources
 import eu.kanade.presentation.tsuzuki.browse.rememberHasAnimeMigration
-import eu.kanade.presentation.tsuzuki.browse.rememberSourceSetup
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
-import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.extension.NovelExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.extension.extensionsTab
@@ -98,7 +91,6 @@ data object BrowseTab : Tab {
         val basePreferences = remember { Injekt.get<BasePreferences>() }
         val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
         val themed = isTsuzukiStyle()
-        val navigator = LocalNavigator.currentOrThrow
 
         // Hoisted for extensions tab's search bar
         val extensionsViewModel = viewModel<ExtensionsViewModel>()
@@ -154,75 +146,35 @@ data object BrowseTab : Tab {
         val animeExtensionsTabIndex = pages.indexOf(BrowsePage.ANIME_EXTENSIONS)
         val animeSourcesTabIndex = pages.indexOf(BrowsePage.ANIME_SOURCES)
 
-        LaunchedEffect(hideMangaUi, themed, allPages, navigator) {
-            switchToExtensionTabChannel.receiveAsFlow().collectLatest {
-                val target = if (hideMangaUi) BrowseMedia.NOVELS else BrowseMedia.MANGA
-                if (themed) {
-                    navigator.push(ManageSourcesScreen(target, allPages.map(BrowsePage::media).distinct()))
-                } else {
-                    state.scrollToPage(pages.pageIndex(target, BrowseSection.EXTENSIONS))
-                }
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            (context as? MainActivity)?.ready = true
-        }
-
-        val setup = if (themed) rememberSourceSetup(animeEnabled)?.get(activeMedia) else null
-        if (setup != null && setup.stage != SourceSetupStage.READY &&
-            pages.getOrNull(state.currentPage)?.section == BrowseSection.SOURCES
-        ) {
-            FirstRunBrowseLanding(
-                media = activeMedia,
-                allMedia = allPages.map(BrowsePage::media).distinct(),
-                stage = setup.stage,
-                showLocalAnime = animeSources.any { it.source.id == LocalAnimeSource.LOCAL_ANIME_SOURCE_ID },
-                onMedia = {
-                    media = it
-                    state.requestScrollToPage(0)
-                },
-            )
-            return
-        }
-
-        if (themed && pages.getOrNull(state.currentPage)?.section == BrowseSection.SOURCES) {
-            BrowseLanding(
-                media = activeMedia,
-                allMedia = allPages.map(BrowsePage::media).distinct(),
-                animeSources = animeSources,
-                updates = when (activeMedia) {
-                    BrowseMedia.NOVELS -> novelExtensionsState.updates
-                    BrowseMedia.MANGA -> extensionsState.updates
-                    BrowseMedia.ANIME -> 0
-                },
-                onMedia = {
-                    media = it
-                    state.requestScrollToPage(0)
-                },
-            )
-            return
-        }
-
         TabbedScreen(
             titleRes = MR.strings.browse,
             tabs = tabs,
             state = state,
-            tabsHeader = if (themed) {
-                { currentPage, onSelectPage ->
-                    TsuzukiBrowseHeader(
+            titleContent = if (themed) {
+                {
+                    TsuzukiBrowseMediaPills(
                         hasManga = allPages.any { it.media == BrowseMedia.MANGA },
-                        active = pages[currentPage.coerceIn(pages.indices)],
-                        extensionBadge = tabs.getOrNull(pages.pageIndex(activeMedia, BrowseSection.EXTENSIONS))
-                            ?.badgeNumber,
+                        active = pages[state.targetPage.coerceIn(pages.indices)],
                         onSelectMedia = {
                             val section = pages.getOrNull(state.currentPage)?.section ?: BrowseSection.SOURCES
                             val next = browsePagesFor(allPages, it).pageIndex(it, section).coerceAtLeast(0)
                             state.requestScrollToPage(next)
                             media = it
                         },
-                        onSelectSection = { onSelectPage(pages.pageIndex(activeMedia, it)) },
                         hasAnime = animeEnabled,
+                        hasAnimeLibrary = hasAnimeLibrary,
+                    )
+                }
+            } else {
+                null
+            },
+            tabsHeader = if (themed) {
+                { currentPage, onSelectPage ->
+                    TsuzukiBrowseSections(
+                        active = pages[currentPage.coerceIn(pages.indices)],
+                        extensionBadge = tabs.getOrNull(pages.pageIndex(activeMedia, BrowseSection.EXTENSIONS))
+                            ?.badgeNumber,
+                        onSelectSection = { onSelectPage(pages.pageIndex(activeMedia, it)) },
                         hasAnimeLibrary = hasAnimeLibrary,
                         hasAnimeRepos = hasAnimeRepos,
                     )
@@ -252,5 +204,20 @@ data object BrowseTab : Tab {
                 }
             },
         )
+        LaunchedEffect(hideMangaUi) {
+            switchToExtensionTabChannel.receiveAsFlow().collectLatest {
+                val target = if (hideMangaUi) BrowseMedia.NOVELS else BrowseMedia.MANGA
+                if (themed) {
+                    media = target
+                    state.scrollToPage(browsePagesFor(allPages, target).pageIndex(target, BrowseSection.EXTENSIONS))
+                } else {
+                    state.scrollToPage(pages.pageIndex(target, BrowseSection.EXTENSIONS))
+                }
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            (context as? MainActivity)?.ready = true
+        }
     }
 }

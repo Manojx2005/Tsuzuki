@@ -127,7 +127,10 @@ fun TsuzukiMoreScreen(
             val titleSize = if (layout.flat) 30.sp else 40.sp
             Text(
                 text = t.case(stringResource(MR.strings.label_more)),
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.05f),
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontSize = titleSize,
+                    lineHeight = titleSize * 1.05f,
+                ),
                 color = Color.White,
                 modifier = Modifier.padding(start = 4.dp, bottom = 10.dp).semantics { heading() },
             )

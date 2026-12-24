@@ -132,7 +132,7 @@ private fun CataloguePreview(source: Source, contentPadding: PaddingValues, onOp
         value = try {
             val books = withIOContext {
                 val catalogue = sourceManager.get(source.id) as? CatalogueSource
-                catalogue?.withSourceHealth { catalogue.getPopularManga(1).mangas }.orEmpty()
+                catalogue?.withSourceHealth(listing = true) { catalogue.getPopularManga(1).mangas }.orEmpty()
             }
             Preview.Ready(books)
         } catch (e: CancellationException) {

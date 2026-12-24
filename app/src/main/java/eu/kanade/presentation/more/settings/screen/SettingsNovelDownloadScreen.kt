@@ -452,9 +452,15 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                                         )
                                         val details = if (row.isSaved) {
                                             buildList {
-                                                override.permits?.let { add(stringResource(MR.strings.tsz_ovr_requests, it)) }
-                                                override.delayMillis?.let { add(stringResource(MR.strings.tsz_ovr_wait, it)) }
-                                                override.jitterMillis?.let { add(stringResource(MR.strings.tsz_ovr_random, it)) }
+                                                override.permits?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_requests, it))
+                                                }
+                                                override.delayMillis?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_wait, it))
+                                                }
+                                                override.jitterMillis?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_random, it))
+                                                }
                                             }.joinToString(", ")
                                         } else {
                                             val rateLimited = source as? RateLimited

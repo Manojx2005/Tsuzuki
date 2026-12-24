@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,14 +13,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -36,29 +44,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.source.rateLimitBaseUrl
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeMigrationActivity
@@ -70,10 +79,14 @@ import eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthStatus
 import eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthStore
 import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.core.common.tsuzuki.SourceHealthRequest
+import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.source.repository.SourceRepository
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -115,8 +128,13 @@ internal fun sourceHealthAction(onClick: () -> Unit): AppBar.OverflowAction? =
     }
 
 @Composable
-internal fun SourceHealthDot(sourceId: Long) {
-    val status = rememberSourceHealthRecords()[SourceHealthRequest(sourceId)]?.status(LocalDate.now().toEpochDay())
+internal fun SourceHealthDot(sourceId: Long, anime: Boolean = false) {
+    val status = rememberSourceHealthRecords()[
+        SourceHealthRequest(
+            sourceId,
+            anime,
+        ),
+    ]?.status(LocalDate.now().toEpochDay())
     if (status != null && status != SourceHealthStatus.UNKNOWN) HealthMark(status)
 }
 
@@ -146,131 +164,141 @@ private fun rememberHealthCounts(): Pair<Map<Long, Long>, Map<Long, Int>> {
     return remember(books, anime) { books.associate { it.first.id to it.second } to anime }
 }
 
+private val HealthFilters = listOf(SourceHealthStatus.DOWN, SourceHealthStatus.SLOW, SourceHealthStatus.WORKING)
+
+/** Board easier-2026-12 "SourceHealth": opens on what needs attention; each count shows its own sources. */
 internal data class TsuzukiSourceHealthScreen(private val media: BrowseMedia? = null) : Screen() {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
         val tokens = TsuzukiTheme.tokens
         val sources = rememberHealthSources(media)
         val records = rememberSourceHealthRecords()
         val (books, anime) = rememberHealthCounts()
         val today = LocalDate.now().toEpochDay()
-        val statuses = remember(sources, records, today) {
-            sources.associateWith { records[it.catalogue.healthKey()]?.status(today) ?: SourceHealthStatus.UNKNOWN }
+        val measured = remember(sources, records, today) {
+            sources.mapNotNull { source ->
+                val status = records[source.catalogue.healthKey()]?.status(today)
+                status?.takeIf { it != SourceHealthStatus.UNKNOWN }?.let { source to it }
+            }
         }
-        val counts = remember(statuses) { statuses.values.groupingBy { it }.eachCount() }
-        var filter by rememberSaveable { mutableStateOf<SourceHealthStatus?>(null) }
-        val visible = remember(statuses, filter) {
-            statuses.filterValues { filter == null || it == filter }.keys.toList()
-        }
-        Column(Modifier.fillMaxSize().tsuzukiBackground(tokens).statusBarsPadding().padding(horizontal = 12.dp)) {
-            BrowsePageHeader(stringResource(MR.strings.tsz_source_health), onBack = { navigator.pop() })
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                item("status-counts") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(SourceHealthStatus.DOWN, SourceHealthStatus.SLOW, SourceHealthStatus.WORKING).forEach {
-                            HealthCountTile(it, counts[it] ?: 0, filter == it, Modifier.weight(1f)) {
-                                filter = it.takeUnless { filter == it }
+        val counts = remember(measured) { measured.groupingBy { it.second }.eachCount() }
+        val repeated = remember(sources) { repeatedNames(sources.map { it.catalogue.name }) }
+        var chosen by rememberSaveable { mutableStateOf<SourceHealthStatus?>(null) }
+        val filter = chosen ?: HealthFilters.firstOrNull { (counts[it] ?: 0) > 0 } ?: SourceHealthStatus.WORKING
+        val visible = remember(measured, filter) { measured.filter { it.second == filter }.map { it.first } }
+        SourcePage(stringResource(MR.strings.tsz_source_health), onBack = { navigator.pop() }) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val columns = if (maxWidth >= 720.dp) 2 else 1
+                LazyVerticalGrid(
+                    GridCells.Fixed(columns),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = sourceListPadding(),
+                ) {
+                    item("counts", span = { GridItemSpan(maxLineSpan) }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HealthFilters.forEach { status ->
+                                val count = counts[status] ?: 0
+                                SourceNumberTile(
+                                    status.label(),
+                                    count,
+                                    unit = null,
+                                    onClick = { chosen = status },
+                                    modifier = Modifier.weight(1f),
+                                    alert = status == SourceHealthStatus.DOWN && count > 0,
+                                    chosen = status == filter,
+                                    mark = { HealthMark(status, announce = false) },
+                                )
                             }
                         }
                     }
-                }
-                if (sources.isNotEmpty()) {
-                    item("overview") {
-                        FlowRow(
-                            Modifier.fillMaxWidth().then(tsuzukiGroupedTile(true, true)).padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            sources.forEach {
-                                val status = statuses.getValue(it)
-                                val label = "${it.catalogue.name} · ${status.label()}"
-                                Box(Modifier.semantics { contentDescription = label }) {
-                                    HealthMark(status, announce = false)
-                                }
-                            }
+                    if (measured.isNotEmpty()) {
+                        item("overview", span = { GridItemSpan(maxLineSpan) }) {
+                            HealthField(measured.map { it.second }, Modifier.padding(vertical = 6.dp))
                         }
                     }
-                }
-                items(visible, key = { "${it.media}/${it.catalogue.id}" }) { entry ->
-                    val source = entry.catalogue
-                    val health = records[source.healthKey()] ?: SourceHealth()
-                    val count = if (source.anime != null) anime[source.id] ?: 0 else books[source.id]?.toInt() ?: 0
-                    HealthSourceRow(source.name, health, today, count, source.anime != null) {
-                        navigator.push(SourceDownScreen(entry.media, source.id))
+                    itemsIndexed(visible, key = { _, it -> "${it.media}/${it.catalogue.id}" }) { index, entry ->
+                        val source = entry.catalogue
+                        val health = records[source.healthKey()] ?: SourceHealth()
+                        val count = if (source.anime != null) anime[source.id] ?: 0 else books[source.id]?.toInt() ?: 0
+                        val tile = if (filter == SourceHealthStatus.DOWN) tokens.problemTile else tokens.tile
+                        val detail = listOfNotNull(
+                            health.lastError?.takeIf { filter == SourceHealthStatus.DOWN }?.let { failureReason(it) },
+                            source.lang.takeIf { source.name in repeated }
+                                ?.let { LocaleHelper.getSourceDisplayName(it, context) },
+                            if (count > 0) moveCount(count, source.anime != null, action = false) else null,
+                        )
+                        HealthSourceRow(
+                            source.name,
+                            detail.joinToString(" · "),
+                            health,
+                            today,
+                            Modifier.sourceListTile(index, visible.size, columns, tile),
+                        ) { navigator.push(SourceDownScreen(entry.media, source.id)) }
                     }
-                }
-                item("explanation") {
-                    Text(
-                        androidString(R.string.tsz_health_explainer),
-                        Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = tokens.mutedText,
-                    )
+                    item("explanation", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            androidString(R.string.tsz_health_explainer),
+                            Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.mutedText,
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** One mark per source that has been used. The counts above say the same in words. */
 @Composable
-private fun HealthCountTile(
-    status: SourceHealthStatus,
-    count: Int,
-    active: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val tokens = TsuzukiTheme.tokens
-    val shape = RoundedCornerShape(20.dp)
-    val outline = if (active) Modifier.border(1.dp, tokens.dotOn, shape) else Modifier
-    Column(
-        modifier.clip(shape).background(tokens.tile).then(outline)
-            .semantics { selected = active }.clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 68.dp).padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.Center,
+private fun HealthField(states: List<SourceHealthStatus>, modifier: Modifier) {
+    FlowRow(
+        modifier.fillMaxWidth().sourceTile().padding(horizontal = 16.dp, vertical = 14.dp).clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            HealthMark(status, announce = false)
-            Text(
-                tsuzukiMenuLabel(status.label()),
-                style = MaterialTheme.typography.labelSmall,
-                color = tokens.mutedText,
-            )
-        }
-        Text(count.toString(), style = MaterialTheme.typography.headlineMedium, color = status.color())
+        states.forEach { HealthMark(it, announce = false, size = 11.dp) }
     }
 }
 
 @Composable
 private fun HealthSourceRow(
     name: String,
+    detail: String,
     health: SourceHealth,
     today: Long,
-    count: Int,
-    anime: Boolean,
+    modifier: Modifier,
     onOpen: () -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
-    val status = health.status(today)
-    val detail = health.lastError?.takeIf { status == SourceHealthStatus.DOWN }?.let { failureReason(it) }
-        ?: status.label()
-    FlowRow(
-        Modifier.fillMaxWidth().then(tsuzukiGroupedTile(true, true)).heightIn(min = 50.dp)
-            .clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    Row(
+        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)
+            .heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(end = 6.dp)) {
-            Text(tsuzukiMenuLabel(name), style = MaterialTheme.typography.titleSmall, color = tokens.dotOn)
-            val counts = if (count > 0) moveCount(count, anime, action = false) else null
+        Column(Modifier.weight(1f)) {
             Text(
-                listOfNotNull(detail, counts).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = tokens.mutedText,
+                tsuzukiMenuLabel(name),
+                style = MaterialTheme.typography.titleSmall,
+                color = tokens.dotOn,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (detail.isNotEmpty()) {
+                Text(
+                    tsuzukiMenuLabel(detail),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.mutedText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         HealthHistory(health, today)
+        SourceChevron()
     }
 }
 
@@ -278,7 +306,7 @@ private fun HealthSourceRow(
 private fun HealthHistory(health: SourceHealth, today: Long) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale) }
-    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         health.recentDays(today).forEachIndexed { index, day ->
             val date = LocalDate.ofEpochDay(today - SOURCE_HEALTH_DAYS + 1 + index).format(formatter)
             val status = day?.status ?: SourceHealthStatus.UNKNOWN
@@ -300,9 +328,9 @@ internal fun SourceUnavailableCard(
     val personCheck = health.lastError?.kind == SourceHealthError.CLOUDFLARE
     val website = source.website()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(tokens.sourceDown.copy(alpha = 0.12f)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().clip(SourceTileShape).background(tokens.problemTile)
+            .border(1.dp, tokens.problemBorder, SourceTileShape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val title = health.lastError?.let { failureReason(it) } ?: SourceHealthStatus.DOWN.label()
         Text(tsuzukiMenuLabel(title), style = MaterialTheme.typography.titleSmall, color = tokens.dotOn)
@@ -338,6 +366,20 @@ internal fun SourceUnavailableCard(
     }
 }
 
+/** Asks for the first popular page; Source health records how it went. */
+private suspend fun BrowseCatalogue.askAgain() {
+    try {
+        withIOContext {
+            book?.withSourceHealth(listing = true) { book.getPopularManga(1) }
+            anime?.withSourceHealth(listing = true) { anime.getPopularAnime(1) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logcat(LogPriority.WARN, e) { "Source $id did not answer" }
+    }
+}
+
 private fun BrowseCatalogue.website(): String? =
     (book?.rateLimitBaseUrl() ?: (anime as? AnimeHttpSource)?.baseUrl)?.toHttpUrlOrNull()?.toString()
 
@@ -352,57 +394,86 @@ internal data class SourceDownScreen(private val media: BrowseMedia, private val
         val (books, anime) = rememberHealthCounts()
         val pref = remember { Injekt.get<BasePreferences>().downloadedOnly }
         val downloadedOnly by pref.changes().collectAsState(pref.get())
-        val model = viewModel<BrowsePreviewViewModel>()
-        val cache by model.cache.entries.collectAsState()
+        var retrying by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         val today = LocalDate.now().toEpochDay()
+        var options by remember { mutableStateOf(false) }
         if (source == null) {
-            BrowsePageHeader(stringResource(MR.strings.tsz_source_health), onBack = { navigator.pop() })
+            SourcePage(stringResource(MR.strings.tsz_source_health), onBack = { navigator.pop() }) {}
             return
         }
         val health = records[source.healthKey()] ?: SourceHealth()
-        val down = health.status(today) == SourceHealthStatus.DOWN
-        val key = PreviewKey(media, sourceId, false)
-        val count = if (media == BrowseMedia.ANIME) anime[sourceId] ?: 0 else books[sourceId]?.toInt() ?: 0
-        Column(Modifier.fillMaxSize().tsuzukiBackground(tokens).statusBarsPadding().padding(horizontal = 12.dp)) {
-            BrowsePageHeader(source.name, onBack = { navigator.pop() })
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (down) {
-                    item("outage") {
-                        SourceUnavailableCard(source, health, !downloadedOnly && cache[key]?.loading != true) {
-                            scope.launch { model.load(key, source, next = false, retry = true) }
+        val status = health.status(today)
+        val isAnime = media == BrowseMedia.ANIME
+        val count = if (isAnime) anime[sourceId] ?: 0 else books[sourceId]?.toInt() ?: 0
+        SourcePage(
+            source.name,
+            onBack = { navigator.pop() },
+            note = { SourceState(status) },
+            actions = {
+                SourceRoundButton(Icons.Outlined.MoreVert, stringResource(MR.strings.label_more), { options = true })
+            },
+        ) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(sourceListPadding()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (status == SourceHealthStatus.DOWN) {
+                    SourceUnavailableCard(source, health, !downloadedOnly && !retrying) {
+                        retrying = true
+                        scope.launch {
+                            source.askAgain()
+                            retrying = false
                         }
                     }
                 }
-                if (count > 0) {
-                    item("move") {
-                        BrowseDirectoryRow(
-                            moveCount(count, media == BrowseMedia.ANIME, action = true),
+                Column(Modifier.sourceTile()) {
+                    if (count > 0) {
+                        SourceLine(
+                            Icons.AutoMirrored.Outlined.MenuBook,
+                            moveCount(count, isAnime, action = true),
                             onClick = {
-                                if (media == BrowseMedia.ANIME) {
+                                if (isAnime) {
                                     context.startActivity(AnimeMigrationActivity.fromSource(context, sourceId))
                                 } else {
                                     navigator.push(MigrateMangaScreen(sourceId))
                                 }
                             },
-                        )
+                        ) { SourceChevron() }
                     }
-                }
-                item("history") {
-                    Row(
-                        Modifier.fillMaxWidth().then(tsuzukiGroupedTile(true, true)).padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            tsuzukiMenuLabel(stringResource(MR.strings.tsz_source_health_history)),
-                            color = tokens.dotOn,
-                        )
+                    SourceLine(Icons.Outlined.BarChart, stringResource(MR.strings.tsz_source_health_history)) {
                         HealthHistory(health, today)
                     }
                 }
             }
         }
+        if (options) SourceActions(source) { options = false }
+    }
+}
+
+@Composable
+private fun SourceLine(
+    icon: ImageVector,
+    label: String,
+    onClick: (() -> Unit)? = null,
+    end: @Composable () -> Unit,
+) {
+    val tokens = TsuzukiTheme.tokens
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = tokens.dotOn)
+        Text(
+            tsuzukiMenuLabel(label),
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = tokens.dotOn,
+        )
+        end()
     }
 }
 
@@ -439,7 +510,7 @@ internal fun SourceHealthStatus.label(): String = stringResource(
 )
 
 @Composable
-private fun SourceHealthStatus.color(): Color {
+internal fun SourceHealthStatus.color(): Color {
     val tokens = TsuzukiTheme.tokens
     return when (this) {
         SourceHealthStatus.WORKING -> tokens.sourceWorking
@@ -447,22 +518,4 @@ private fun SourceHealthStatus.color(): Color {
         SourceHealthStatus.DOWN -> tokens.sourceDown
         SourceHealthStatus.UNKNOWN -> tokens.mutedText
     }
-}
-
-@Composable
-internal fun HealthMark(status: SourceHealthStatus, announce: Boolean = true) {
-    val label = status.label()
-    Text(
-        when (status) {
-            SourceHealthStatus.DOWN -> "×"
-            SourceHealthStatus.SLOW -> "◐"
-            SourceHealthStatus.WORKING -> "●"
-            SourceHealthStatus.UNKNOWN -> "–"
-        },
-        Modifier.padding(horizontal = 2.dp).then(
-            if (announce) Modifier.semantics { contentDescription = label } else Modifier,
-        ),
-        style = MaterialTheme.typography.labelMedium,
-        color = status.color(),
-    )
 }

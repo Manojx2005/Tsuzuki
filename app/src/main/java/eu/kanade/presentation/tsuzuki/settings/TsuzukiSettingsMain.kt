@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,6 +69,7 @@ fun TsuzukiSettingsTitle(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    note: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     val t = TsuzukiTheme.tokens
@@ -97,16 +99,19 @@ fun TsuzukiSettingsTitle(
                 )
             }
         }
-        Text(
-            if (t.isDot) title.uppercase() else title,
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.displaySmall.copy(lineHeight = 40.sp),
-            color = Color.White,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp),
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+            Text(
+                if (t.isDot) title.uppercase() else title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.displaySmall.copy(lineHeight = 40.sp),
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp),
+                overflow = TextOverflow.Ellipsis,
+            )
+            note?.invoke()
+        }
         end?.invoke()
     }
 }

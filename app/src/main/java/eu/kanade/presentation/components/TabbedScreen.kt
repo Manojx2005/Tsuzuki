@@ -36,6 +36,8 @@ fun TabbedScreen(
     searchQuery: String? = null,
     tabsHeader: (@Composable (currentPage: Int, onSelectPage: (Int) -> Unit) -> Unit)? = null,
     onChangeSearchQuery: (String?) -> Unit = {},
+    /** Tsuzuki: takes the title's place; actions that no longer fit beside it go to the menu. */
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -50,11 +52,19 @@ fun TabbedScreen(
             val searchEnabled = tab.searchEnabled
 
             SearchToolbar(
-                titleContent = { AppBarTitle(stringResource(titleRes)) },
+                titleContent = titleContent ?: { AppBarTitle(stringResource(titleRes)) },
                 searchEnabled = searchEnabled,
                 searchQuery = if (searchEnabled) searchQuery else null,
                 onChangeSearchQuery = onChangeSearchQuery,
-                actions = { AppBarActions(tab.actions) },
+                actions = {
+                    AppBarActions(
+                        if (titleContent == null) {
+                            tab.actions
+                        } else {
+                            eu.kanade.presentation.tsuzuki.browse.compactBrowseActions(tab.actions, searchEnabled)
+                        },
+                    )
+                },
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

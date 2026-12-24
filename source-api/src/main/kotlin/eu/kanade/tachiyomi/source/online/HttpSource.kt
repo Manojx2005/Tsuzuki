@@ -130,7 +130,7 @@ abstract class HttpSource : CatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the suspend API instead", ReplaceWith("getPopularManga"))
     override fun fetchPopularManga(page: Int): Observable<MangasPage> {
-        return client.newCall(popularMangaRequest(page).forSourceHealth(id))
+        return client.newCall(popularMangaRequest(page).forSourceHealth(id, listing = true))
             .asObservableSuccess()
             .map { response ->
                 popularMangaParse(response)
@@ -170,7 +170,7 @@ abstract class HttpSource : CatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the suspend API instead", ReplaceWith("getSearchManga"))
     override fun fetchSearchManga(page: Int, query: String, filters: FilterList): Observable<MangasPage> {
-        return client.newCall(searchMangaRequest(page, query, filters).forSourceHealth(id))
+        return client.newCall(searchMangaRequest(page, query, filters).forSourceHealth(id, listing = true))
             .asObservableSuccess()
             .map { response ->
                 searchMangaParse(response)
@@ -213,7 +213,7 @@ abstract class HttpSource : CatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the suspend API instead", ReplaceWith("getLatestUpdates"))
     override fun fetchLatestUpdates(page: Int): Observable<MangasPage> {
-        return client.newCall(latestUpdatesRequest(page).forSourceHealth(id))
+        return client.newCall(latestUpdatesRequest(page).forSourceHealth(id, listing = true))
             .asObservableSuccess()
             .map { response ->
                 latestUpdatesParse(response)

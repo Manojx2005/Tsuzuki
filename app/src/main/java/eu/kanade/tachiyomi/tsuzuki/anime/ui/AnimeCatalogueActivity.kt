@@ -575,7 +575,7 @@ private class AnimeCataloguePagingSource(
         return try {
             val result = withContext(Dispatchers.IO) {
                 callAnimeSource {
-                    source.withSourceHealth {
+                    source.withSourceHealth(listing = true) {
                         when (mode) {
                             AnimeCatalogueMode.POPULAR -> source.getPopularAnime(page)
                             AnimeCatalogueMode.LATEST -> source.getLatestUpdates(page)

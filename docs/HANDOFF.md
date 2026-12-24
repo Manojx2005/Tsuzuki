@@ -80,13 +80,13 @@ Transitions stay simple fades (150 ms screens, 100 ms tabs).
 
 | Card | State | What |
 |---|---|---|
-| P2.2 More | `review` | `b07292271`. Seen on the S22 in Dot, Japanese. Colour not checked |
-| P2.1 Settings, Reader, Downloads | `review` | `be5e68556`. Compiles, 26 settings tests pass, main list and both pages seen on the S22 in Dot. Not checked: slider, page colour and reset dialogs, search result opening the right tab, Colour, tablet panes |
-| P2.1a Shorter anime download names | `review` | On the Anime tab of `TsuzukiDownloadSettings.kt` five names wrap to two lines because each repeats "anime". Use the board's short names through `renamed()` with new strings in all 8 languages |
-| P2.3 First run | `review` | Boards FirstRun, AddSources. Headline, filled "Add a source list" tile, Restore a backup, Open a file, then "Now pick your sources". The app suggests no source lists |
-| P2.7 Home | `review` | First split `TsuzukiHomeScreen.kt` (1,173 lines) with no change in behaviour, as its own commit, with tests for the Home state (C2, C4). Then the Home boards. Nothing says zero. `TabletPortraitHome` gets no bottom padding today: fix that too |
-| P2.4 Browse | `review` | **BrowseB is the landing page.** BrowseAMany is only the page behind "All N". BrowseA as a landing page was rejected. Also SourcePage and ManageSources. Ask only the shown source for books, keep its last answer, send no request while "Downloaded only" is on |
-| P2.4b Source health | `review` | The code was taken out of `main` by `89e1ac9ac`; the last fix is `9cfc67ed7` on `tsuzuki/r12-warn`. Merging that branch does not bring it back: revert `89e1ac9ac`, cherry-pick `9cfc67ed7`, then replace its screen with the SourceHealth and SourceDown boards. Fix: one failure must not mark a source down, failures while offline do not count, record anime sources (`AnimeHttpSource`), no background checks, one in-memory map for the state. Needs an existing or new migration only from number 40 up; never renumber 36-39 |
+| P2.2 More | `done` | `b07292271`. Claude self-review (Codex was finished), S22 in Dot and Colour, Japanese |
+| P2.1 Settings, Reader, Downloads | `done` | `be5e68556`. Claude self-review. S22: main list in both themes, Reader (Novels, Manga) and Downloads in Dot. Not looked at: slider, page colour and reset dialogs, a search result opening its tab, tablet panes |
+| P2.1a Shorter anime download names | `done` | `555ead360`, reviewed by Claude |
+| P2.3 First run | `withdrawn` | Goes with the new Home and Browse. Kept on `tsuzuki/browse-b-parked` |
+| P2.7 Home | `replaced` | **Owner 2026-12-24: old Home back, only its top made smaller.** The switch, the date and search now share one row on phones. Watch also opened scrolled past its resume card; fixed |
+| P2.4 Browse | `replaced` | **Owner 2026-12-24: "I hate the new browse can you revert it back to the old layout and make minimum changes to make it take less space through the top lists."** Old Browse and source page are back. Novels / Manga / Anime sit in the title bar where "Browse" stood; on phones the buttons that no longer fit are in its menu |
+| P2.4b Source health | `done` | Reviewed by Claude, S22 in both themes. Opened from the menu of Browse › Sources (novels, manga, anime); a mark beside each used source. A missing page (404/410) or "too many requests" (429) no longer counts against a source, except a missing list page. "Try again" not run against a site that recovers |
 
 For every card: write tests for the logic, run `:app:compileDebugKotlin`, the tests of the packages you touched and
 `spotlessApply` (keep only its changes in files you edited), add new upstream files to the list in `AGENTS.md`, put new
@@ -178,6 +178,13 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
 conflicts and adds something new to look at, so it needs a drawing in Dot and Colour and the owner's approval first.
 Later Tsundoku reader commits not taken yet: `17e4bd6a1`, `50956d8ed`, `7416ecf85`, `3d4ad134b` (links to the novel's
 own chapters open in the reader), `4312d1317`.
+
+## Owner 2026-12-24 (later): old Browse and Home stay
+
+This overrides the approval below for Home, Browse, the source page, Manage sources and first run. **Do not rebuild those
+boards.** Settings, More and Source health stay as built. The withdrawn screens are saved on the branch
+`tsuzuki/browse-b-parked` (Codex's version is in the history of `tsuzuki/p2.1`). Checked on the S22 in Dot and Colour, in
+Japanese, English and German; 1,998 unit tests passed. The tablet was not connected.
 
 ## Phase 2 drawings (Claude, 2026-12-24) — approved by the owner 2026-12-24, with Browse B
 
