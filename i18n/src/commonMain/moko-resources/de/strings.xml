@@ -1059,7 +1059,7 @@
     <string name="tsz_rs_font_mono">Mono</string>
     <string name="tsz_follow_book">Buchfarben übernehmen</string>
     <string name="tsz_follow_book_sub">Die Farben passen sich deiner Lektüre an</string>
-    <string name="tsz_chapter_filter_mark_previous">Vorherige als gelesen markieren (%1$d)</string>
+    <string name="tsz_chapter_filter_mark_previous">Vorherige gelesen (%1$d)</string>
     <string name="tsz_streak">Leseserie</string>
     <string name="tsz_action_list_view">Listenansicht</string>
     <string name="tsz_action_last_only">Nur neueste</string>
