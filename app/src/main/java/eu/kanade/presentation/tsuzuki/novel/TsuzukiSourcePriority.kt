@@ -46,11 +46,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.bodyStyle
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
@@ -158,7 +159,7 @@ fun TsuzukiSourcePriorityScreen(
                         )
                         Text(
                             t.case(stringResource(MR.strings.tsz_source_priority_subtitle)),
-                            style = body(13.sp, FontWeight.Medium),
+                            style = bodyStyle(13.sp, FontWeight.Medium),
                             color = muted,
                         )
                     }
@@ -204,7 +205,7 @@ fun TsuzukiSourcePriorityScreen(
             item(key = "empty") {
                 Text(
                     t.case(stringResource(MR.strings.duplicate_no_sources_found)),
-                    style = body(14.sp, FontWeight.Medium),
+                    style = bodyStyle(14.sp, FontWeight.Medium),
                     color = muted,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -230,7 +231,7 @@ fun TsuzukiSourcePriorityScreen(
         item(key = "footnote") {
             Text(
                 t.case(stringResource(MR.strings.tsz_source_priority_footnote)),
-                style = body(13.sp, FontWeight.Medium),
+                style = bodyStyle(13.sp, FontWeight.Medium),
                 color = muted,
                 modifier = Modifier
                     .navigationBarsPadding()
@@ -248,7 +249,7 @@ private fun Label(text: String) {
     val t = TsuzukiTheme.tokens
     Text(
         text.uppercase(),
-        style = body(12.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.4.sp),
+        style = bodyStyle(12.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.4.sp),
         color = if (t.isDot) Color(0xFFB0B0B0) else Color.White.copy(alpha = 0.72f),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
     )
@@ -274,7 +275,7 @@ private fun OrderPill(text: String, first: Boolean) {
     ) {
         Text(
             t.case(text),
-            style = body(14.sp, FontWeight.ExtraBold),
+            style = bodyStyle(14.sp, FontWeight.ExtraBold),
             color = if (first) t.onAccent else Color.White,
             maxLines = 1,
         )
@@ -316,7 +317,7 @@ private fun PriorityRow(
             Column(Modifier.weight(1f).padding(start = 6.dp, end = 8.dp)) {
                 Text(
                     t.case(title),
-                    style = body(16.sp, FontWeight.ExtraBold),
+                    style = bodyStyle(16.sp, FontWeight.ExtraBold),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -329,7 +330,7 @@ private fun PriorityRow(
                     }
                     Text(
                         t.case(line),
-                        style = body(13.sp, FontWeight.Medium),
+                        style = bodyStyle(13.sp, FontWeight.Medium),
                         color = muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -385,13 +386,3 @@ private fun signed(value: Int): String = when {
     value < 0 -> "−${-value}"
     else -> "0"
 }
-
-private fun tileFill(t: TsuzukiTokens, shape: androidx.compose.ui.graphics.Shape): Modifier = Modifier
-    .background(t.tile)
-    .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s
-
-@Composable
-private fun body(size: TextUnit, weight: FontWeight) =
-    MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)
