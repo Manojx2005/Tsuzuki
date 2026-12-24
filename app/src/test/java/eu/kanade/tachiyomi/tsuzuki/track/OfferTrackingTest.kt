@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.tsuzuki.track
 
 import eu.kanade.domain.track.service.TrackPreferences
+import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
-import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -30,9 +30,9 @@ class OfferTrackingTest {
 
     @Test
     fun `books ask for the services of their own kind and not for ones that link themselves`() = runTest {
-        val aniList = mockk<Tracker> { every { id } returns 2 }
-        val novelUpdates = mockk<Tracker> { every { id } returns 30 }
-        val komga = mockk<Tracker>(moreInterfaces = arrayOf(EnhancedTracker::class)) { every { id } returns 6 }
+        val aniList = mockk<BaseTracker> { every { id } returns 2 }
+        val novelUpdates = mockk<BaseTracker> { every { id } returns 30 }
+        val komga = mockk<BaseTracker>(moreInterfaces = arrayOf(EnhancedTracker::class)) { every { id } returns 6 }
         val preferences = TrackPreferences(InMemoryPreferenceStore())
         val trackers = mockk<TrackerManager>()
         val tracks = mockk<GetTracks>()

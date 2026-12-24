@@ -64,6 +64,7 @@ import tachiyomi.data.anime.AnimeRepositoryImpl
 import tachiyomi.data.anime.AnimeSourceRepositoryImpl
 import tachiyomi.data.anime.AnimeTrackRepositoryImpl
 import tachiyomi.data.anime.EpisodeRepositoryImpl
+import tachiyomi.data.manga.MangaRepositoryImpl
 import tachiyomi.domain.entries.anime.model.ANIME_USER_EDITS
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeUserEdits
@@ -76,6 +77,7 @@ import tachiyomi.domain.track.anime.model.AnimeTrack
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -545,6 +547,60 @@ class AnimeDatabaseTest {
     }
 
     @Test
+    fun episodeSyncWorksOutWhenTheNextEpisodeIsDue() = runBlocking {
+        withDatabase { _, db ->
+            val anime = AnimeRepositoryImpl(db)
+            val store = AnimeLibraryStore(
+                db,
+                anime,
+                AnimeCategoryRepositoryImpl(db),
+                EpisodeRepositoryImpl(db),
+                AnimeHistoryRepositoryImpl(db),
+            )
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            fun midnight(day: LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
+            val show = SAnime.create().apply {
+                url = "/weekly"
+                title = "Weekly"
+            }
+            // Weekly on today's weekday; the last one listed came out [weeksAgo] weeks ago.
+            fun released(weeksAgo: Int) = (6 downTo weeksAgo).map { weeks ->
+                SEpisode.create().apply {
+                    url = "e$weeks"
+                    name = url
+                    episode_number = (7 - weeks).toFloat()
+                    date_upload = today.minusWeeks(weeks.toLong()).atStartOfDay(zone).toInstant().toEpochMilli() + 1
+                }
+            }
+
+            val saved = store.syncEpisodes(8, show, released(weeksAgo = 1))
+            assertEquals(midnight(today), saved.nextUpdate)
+            assertEquals(7L, saved.calculateInterval)
+            assertEquals(midnight(today), anime.awaitById(saved.id)?.nextUpdate)
+
+            // Still due while nothing came, and a week later once it did.
+            assertEquals(midnight(today), store.syncEpisodes(8, show, released(weeksAgo = 1)).nextUpdate)
+            store.syncEpisodes(8, show, released(weeksAgo = 0))
+            assertEquals(midnight(today.plusWeeks(1)), anime.awaitById(saved.id)?.nextUpdate)
+        }
+    }
+
+    @Test
+    fun libraryUpdateReadsTheIntervalSetByHand() = runBlocking {
+        withDatabase { driver, db ->
+            driver.sql(
+                "INSERT INTO mangas(source, url, title, status, favorite, initialized, viewer, chapter_flags, " +
+                    "cover_last_modified, date_added, next_update, calculate_interval) " +
+                    "VALUES (1, '/book', 'Book', 1, 1, 1, 0, 0, 0, 0, 5, -3)",
+            )
+            val book = MangaRepositoryImpl(db).getLibraryMangaForUpdate().single().toManga()
+            assertEquals(-3, book.fetchInterval)
+            assertEquals(5L, book.nextUpdate)
+        }
+    }
+
+    @Test
     fun trackerProgressMarksWatchedAndNeverUnwatchesOrMovesThePosition() = runBlocking {
         withDatabase { _, db ->
             val episodes = EpisodeRepositoryImpl(db)
@@ -571,7 +627,14 @@ class AnimeDatabaseTest {
             episodes.updateProgress(stored().getValue("e2").id, seen = false, lastSecondSeen = 40, totalSeconds = 100)
             episodes.updateProgress(stored().getValue("e4").id, seen = false, lastSecondSeen = 7, totalSeconds = 100)
             store.setEpisodesSeen(setOf(stored().getValue("e5").id), true)
-            val track = AnimeTrack(animeId = id, syncId = 2, remoteId = 1, title = "Show", lastEpisodeSeen = 3.0)
+            val track = AnimeTrack(
+                animeId = id,
+                syncId = 2,
+                remoteId = 1,
+                title = "Show",
+                remoteUrl = "",
+                lastEpisodeSeen = 3.0,
+            )
 
             store.markWatchedOnTracker(track)
 

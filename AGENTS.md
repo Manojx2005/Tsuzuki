@@ -242,3 +242,8 @@ done
 - **P3.1a tracking offered on add (2026-12-25):** `domain/track/service/TrackPreferences.kt` (`trackOnAddingToLibrary`),
   `SettingsTrackingScreen.kt` (its switch, for books and anime), `MangaViewModel.kt` (`offerTracking()`). Rule in
   `tsuzuki/track/OfferTracking.kt`.
+- **P3.2 smarter updates (2026-12-25, Mihon `292381662`, `ba4481525`, `b8070cdc9`):** domain
+  `manga/interactor/{FetchInterval,ReleaseSchedule,ReleasePattern}.kt` (ours use millisecond dates; `episodeFetchInterval`
+  is the entry point for anime), `library/model/LibraryMangaForUpdate.kt`, data `mangas.sq` (`libraryForUpdate`),
+  `MangaMapper.kt`, `MangaRepositoryImpl.kt`, `SyncChaptersWithSource.kt`, `UpdateManga.kt`, `LibraryUpdateJob.kt`,
+  `data/backup/models/BackupManga.kt` (field 113), `create/creators/MangaBackupCreator.kt`, `restore/restorers/MangaRestorer.kt`.

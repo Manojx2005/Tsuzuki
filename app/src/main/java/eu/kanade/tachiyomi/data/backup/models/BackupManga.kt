@@ -46,6 +46,7 @@ class BackupManga(
     @ProtoNumber(110) var notes: String = "",
     @ProtoNumber(111) var initialized: Boolean = false,
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
+    @ProtoNumber(113) var nextUpdate: Long = 0,
     // Fork fields use a reserved 8000+ ProtoNumber block so they never collide with new upstream fields.
     @ProtoNumber(8000) var isNovel: Boolean = false,
     @ProtoNumber(8001) var alternativeTitles: List<String> = emptyList(),
@@ -74,6 +75,7 @@ class BackupManga(
             initialized = this@BackupManga.initialized,
             isNovel = this@BackupManga.isNovel,
             memo = MemoColumnAdapter.decode(this@BackupManga.memo),
+            nextUpdate = this@BackupManga.nextUpdate,
         )
     }
 }
