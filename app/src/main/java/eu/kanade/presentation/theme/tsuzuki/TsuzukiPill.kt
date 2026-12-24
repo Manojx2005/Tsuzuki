@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.DropdownMenu
@@ -50,6 +55,7 @@ fun TsuzukiPill(
     modifier: Modifier = Modifier,
     count: Int? = null,
     role: Role = Role.Tab,
+    minHeight: Dp = 48.dp,
 ) {
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(percent = 50)
@@ -61,7 +67,7 @@ fun TsuzukiPill(
             // label none (empty pills in anime global search, owner 2026-11-23). Bound it to its natural width;
             // a narrower parent still caps it, so the label keeps its ellipsis.
             .width(IntrinsicSize.Max)
-            .heightIn(min = 48.dp)
+            .heightIn(min = minHeight)
             .clip(shape)
             .then(
                 if (selected) {
@@ -144,6 +150,40 @@ fun TsuzukiPillRow(
                     }
                 }
             }
+        }
+    }
+}
+
+/** [TsuzukiPillRow] on one short line that slides sideways, for screens where a wrapping row takes too much height. */
+@Composable
+fun TsuzukiPillStrip(
+    labels: List<String>,
+    selected: Int,
+    onClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    counts: List<Int?> = emptyList(),
+) {
+    val state = rememberLazyListState(selected.coerceAtLeast(0))
+    LaunchedEffect(selected) {
+        val visible = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == selected }
+        val whole = visible != null && visible.offset >= state.layoutInfo.viewportStartOffset &&
+            visible.offset + visible.size <= state.layoutInfo.viewportEndOffset
+        if (!whole && selected >= 0) state.animateScrollToItem(selected)
+    }
+    LazyRow(
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        state = state,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        itemsIndexed(labels) { index, label ->
+            TsuzukiPill(
+                text = label,
+                selected = index == selected,
+                onClick = { onClick(index) },
+                count = counts.getOrNull(index),
+                minHeight = 40.dp,
+            )
         }
     }
 }

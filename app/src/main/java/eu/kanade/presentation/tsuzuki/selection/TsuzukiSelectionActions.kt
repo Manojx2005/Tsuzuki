@@ -227,7 +227,7 @@ internal fun TsuzukiLibrarySelectionBar(
         SelectionAction(stringResource(MR.strings.migrate), Icons.Outlined.SwapCalls, onMigrateClicked),
         SelectionAction(stringResource(MR.strings.action_delete), Icons.Outlined.Delete, onDeleteClicked),
         onUpdateClicked?.let {
-            SelectionAction(stringResource(MR.strings.action_update_library), Icons.Outlined.MoreVert, it)
+            SelectionAction(stringResource(TDMR.strings.update_selected_title), Icons.Outlined.MoreVert, it)
         },
         onCopyLinksClicked?.let {
             SelectionAction(stringResource(TDMR.strings.action_copy_links), Icons.Outlined.MoreVert, it)

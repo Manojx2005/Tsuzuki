@@ -127,7 +127,7 @@ fun MangaToolbar(
                     if (onClickDownload != null) {
                         add(
                             AppBar.Action(
-                                title = stringResource(MR.strings.manga_download),
+                                title = stringResource(MR.strings.action_save),
                                 icon = Icons.Outlined.Download,
                                 onClick = { downloadExpanded = !downloadExpanded },
                             ),
@@ -228,7 +228,7 @@ fun MangaToolbar(
                     if (onClickFindDuplicates != null) {
                         add(
                             AppBar.OverflowAction(
-                                title = "Find Duplicates",
+                                title = stringResource(MR.strings.duplicate_find_duplicates),
                                 onClick = onClickFindDuplicates,
                                 icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.duplicates,
                             ),

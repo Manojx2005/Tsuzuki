@@ -24,13 +24,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -74,14 +71,14 @@ import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.DownloadsBadge
 import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.LibrarySelectionToolbar
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
@@ -91,6 +88,11 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackEnabled
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.library.LibraryCategories
+import eu.kanade.presentation.tsuzuki.library.LibrarySearchOptionsButton
+import eu.kanade.presentation.tsuzuki.library.TsuzukiLibraryTitle
+import eu.kanade.presentation.tsuzuki.library.libraryTitleText
+import eu.kanade.presentation.tsuzuki.library.swipeCategories
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.updates.AnimeAiringStrip
@@ -123,8 +125,6 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.BadgeGroup
-import tachiyomi.presentation.core.components.Pill
-import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -245,17 +245,13 @@ internal data object AnimeLibraryTab : Tab {
                 actionModel.snackbar.showSnackbar(context.contextStringResource(message))
             }
         }
-        // The book library's tab settings. With the tabs hidden the title names the shelf and the overflow switches it.
-        val categoryTabs by libraryPrefs.categoryTabs.collectAsState()
-        val showCount by libraryPrefs.categoryNumberOfItems.collectAsState()
-        val hiddenShelves = !categoryTabs && shelves.size > 1
-        var choosingShelf by remember { mutableStateOf(false) }
+        val shelfNames = shelves.map { it.displayName() }
+        val shelfCounts = remember(shelves, library) {
+            shelves.map { shelf -> library.count { shelf.id in it.shelfIds } }
+        }
         val showShelf: (Long) -> Unit = {
             selection.clear()
             selectedShelf = it
-        }
-        if (choosingShelf) {
-            AnimeShelfMenu(shelves, shelfId, onSelect = showShelf, onDismiss = { choosingShelf = false })
         }
         val tokens = TsuzukiTheme.tokens
         val compact = LocalConfiguration.current.screenWidthDp < 600
@@ -281,13 +277,16 @@ internal data object AnimeLibraryTab : Tab {
                     searchQuery = query,
                     onChangeSearchQuery = { query = it },
                     titleContent = {
-                        val shelf = shelves.getOrNull(activeShelf)?.takeIf { hiddenShelves }
-                        AnimeLibraryTitle(
-                            title = shelf?.displayName() ?: stringResource(MR.strings.label_library),
-                            count = when {
-                                !showCount -> null
-                                shelf != null -> library.count { shelf.id in it.shelfIds }
-                                else -> library.size
+                        TsuzukiLibraryTitle(
+                            title = libraryTitleText(
+                                stringResource(MR.strings.label_library),
+                                shelfNames,
+                                activeShelf,
+                                onlyDefault = shelves.singleOrNull()?.isSystem ?: false,
+                            ),
+                            count = shelfCounts.getOrNull(activeShelf),
+                            categories = LibraryCategories(shelfNames, shelfCounts, activeShelf) {
+                                showShelf(shelves[it].id)
                             },
                         )
                     },
@@ -299,23 +298,26 @@ internal data object AnimeLibraryTab : Tab {
                                 tint = if (options.hasFilters) tokens.accent else LocalContentColor.current,
                             )
                         }
+                        if (query != null) {
+                            LibrarySearchOptionsButton(anime = true)
+                            return@SearchToolbar
+                        }
                         // AP8: the book library toolbar's overflow: update, open a random title.
                         AppBarActions(
-                            listOfNotNull(
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.tsz_anime_shelves),
-                                    onClick = { choosingShelf = true },
-                                ).takeIf { hiddenShelves },
+                            listOf(
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_update_library),
                                     onClick = { startUpdate(null) },
+                                    icon = TsuzukiMenuIcons.update,
                                 ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_update_category),
                                     onClick = { startUpdate(shelfId) },
+                                    icon = TsuzukiMenuIcons.update,
                                 ),
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_open_random_manga),
+                                    icon = TsuzukiMenuIcons.random,
                                     onClick = {
                                         val random = filtered.randomOrNull()
                                         if (random != null) {
@@ -345,13 +347,13 @@ internal data object AnimeLibraryTab : Tab {
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 AnimeLibraryMedia(onMediaChange = selection::clear)
-                if (shelves.size > 1 && (categoryTabs || search.isNotEmpty())) {
-                    TsuzukiPillRow(
-                        labels = shelves.map { shelf ->
-                            "${shelf.displayName()} ${library.count { shelf.id in it.shelfIds }}"
-                        },
+                // The search field covers the title, so the categories get a line while searching.
+                if (shelves.size > 1 && search.isNotEmpty()) {
+                    TsuzukiPillStrip(
+                        labels = shelfNames,
                         selected = activeShelf,
                         onClick = { showShelf(shelves[it].id) },
+                        counts = shelfCounts,
                     )
                 }
                 if (filtered.isEmpty() && loadedLibrary != null) {
@@ -381,7 +383,8 @@ internal data object AnimeLibraryTab : Tab {
                 ) {
                     LazyVerticalGrid(
                         // The whole page can be pulled, also when the shelf is short or empty.
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize()
+                            .swipeCategories(activeShelf, shelves.size) { showShelf(shelves[it].id) },
                         columns = when {
                             options.display == AnimeLibraryDisplay.LIST -> GridCells.Fixed(1)
                             columnCount > 0 -> GridCells.Fixed(columnCount)
@@ -446,7 +449,7 @@ private fun AnimeLibraryMedia(onMediaChange: () -> Unit) {
         add(stringResource(MR.strings.tsz_anime_media))
     }
     val slideFrom = remember { eu.kanade.presentation.tsuzuki.library.LibraryMediaSlide.take() }
-    TsuzukiSegments(labels, selected = labels.lastIndex, slideFrom = slideFrom, onClick = { selected ->
+    TsuzukiSegments(labels, selected = labels.lastIndex, slideFrom = slideFrom, compact = true, onClick = { selected ->
         if (selected != labels.lastIndex) {
             eu.kanade.presentation.tsuzuki.library.LibraryMediaSlide.leave(labels.lastIndex)
             onMediaChange()
@@ -754,49 +757,6 @@ internal fun AnimeLibraryListRow(
         }
         if (onContinue != null) AnimeContinueButton(onContinue)
     }
-}
-
-/** The book library toolbar's title: with "Show number of items", the count follows it. */
-@Composable
-private fun AnimeLibraryTitle(title: String, count: Int?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        AppBarTitle(title, Modifier.weight(1f, false))
-        if (count != null) {
-            Pill(
-                text = "$count",
-                color = TsuzukiTheme.tokens.dotOn.copy(alpha = 0.12f),
-                contentColor = TsuzukiTheme.tokens.dotOn,
-                fontSize = 14.sp,
-            )
-        }
-    }
-}
-
-/** Switches shelf while "Show category tabs" is off. */
-@Composable
-private fun AnimeShelfMenu(
-    shelves: List<AnimeCategory>,
-    selected: Long,
-    onSelect: (Long) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(MR.strings.tsz_anime_shelves)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                shelves.forEach { shelf ->
-                    RadioItem(label = shelf.displayName(), selected = shelf.id == selected) {
-                        onSelect(shelf.id)
-                        onDismiss()
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
-        },
-    )
 }
 
 @Composable

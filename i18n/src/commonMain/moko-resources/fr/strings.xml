@@ -985,8 +985,6 @@
     <string name="tsz_theme_dot_sub">Monochrome, une touche de rouge</string>
     <string name="tsz_settings">Paramètres</string>
     <string name="tsz_library_all">Tout</string>
-    <string name="tsz_library_novel_count">%1$d romans</string>
-    <string name="tsz_library_manga_count">%1$d mangas</string>
     <string name="tsz_chapter_filter_saved">Enregistrés</string>
     <string name="tsz_chapter_filter_any">Tous</string>
     <string name="tsz_chapter_filter_only">Uniquement</string>
@@ -1784,4 +1782,6 @@
     <string name="tsz_source_health_outage">%1$s est en panne</string>
     <string name="tsz_source_health_migrate">Migrer (%1$d)</string>
     <string name="tsz_source_health_passive">D’après les requêtes déjà effectuées par cet appareil.</string>
+    <string name="tsz_action_reload_library">Recharger la bibliothèque</string>
+    <string name="duplicate_find_duplicates">Rechercher les doublons</string>
 </resources>

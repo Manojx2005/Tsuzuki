@@ -11,4 +11,5 @@
     <string name="tsz_anime_bookmark_short">Merken</string>
     <string name="tsz_anime_unbookmark_short">Nicht merken</string>
     <string name="tsz_anime_mark_unwatched_short">Ungesehen</string>
+    <string name="tsz_anime_delete_downloads_question">Heruntergeladene Folgen löschen?</string>
 </resources>

@@ -1,11 +1,13 @@
 package eu.kanade.presentation.tsuzuki.anime
 
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material.icons.outlined.SwapCalls
 import androidx.compose.material3.AlertDialog
@@ -19,7 +21,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.base.BasePreferences
@@ -30,6 +34,8 @@ import eu.kanade.presentation.tsuzuki.selection.SelectionAction
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectionBar
 import eu.kanade.presentation.tsuzuki.selection.awaitTsuzukiUndo
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
@@ -39,19 +45,25 @@ import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
+import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeMigrationActivity
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeShelfPicker
 import eu.kanade.tachiyomi.ui.library.LibraryViewModel
+import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -137,8 +149,8 @@ internal fun animeDownloadsToDelete(entries: List<AnimeDownloadEntry>, animeIds:
     entries.filter { it.animeId in animeIds && it.status == AnimeDownloadStatus.Saved }.map { it.episodeId }
 
 /**
- * AP-PHONE-F1: what Remove does once the dialog is confirmed, as the book Library's dialog. Downloads go at once (as
- * in the book dialog); leaving the library offers Undo, which puts the entries back in the library only.
+ * Remove and More › Delete. Downloads go at once (as in the book dialog); leaving the library offers Undo, which puts
+ * the entries back in the library only.
  */
 internal suspend fun removeLibrarySelection(
     removeFromLibrary: Boolean,
@@ -152,9 +164,22 @@ internal suspend fun removeLibrarySelection(
     if (removeFromLibrary && awaitUndo()) setFavorites(true)
 }
 
+/** Sends the furthest newly watched episode of each show to its trackers; nothing in incognito. */
+private suspend fun syncTrackers(context: Context, watched: List<Episode>) {
+    if (Injekt.get<BasePreferences>().incognitoMode.get()) return
+    watched.filter { it.episodeNumber.isFinite() }.groupBy(Episode::animeId).values.forEach { episodes ->
+        episodes.maxByOrNull(Episode::episodeNumber)?.let { AnimeTrackProgressJob.enqueue(context, it) }
+    }
+}
+
+/** The show's page on its site; null when it has none (a local folder, or a source that is not installed). */
+internal fun animeLink(anime: Anime, source: AnimeSource?): String? = runCatching {
+    val url = (source as? AnimeHttpSource)?.getAnimeUrl(anime.toSourceAnime()) ?: anime.url
+    url.toHttpUrlOrNull()?.toString()
+}.getOrNull()
+
 internal class AnimeLibraryActions {
     var picker by mutableStateOf<ShelfSelection?>(null)
-    var deleteConfirmation: (() -> Unit)? by mutableStateOf(null)
     var removeConfirmation by mutableStateOf<RemoveSelection?>(null)
 
     data class RemoveSelection(
@@ -176,23 +201,6 @@ internal fun AnimeLibraryActionDialogs(actions: AnimeLibraryActions) {
             actions.picker = null
             picker.onSave(it)
         }
-    }
-    actions.deleteConfirmation?.let { delete ->
-        AlertDialog(
-            onDismissRequest = { actions.deleteConfirmation = null },
-            title = { Text(stringResource(MR.strings.delete_downloaded)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    actions.deleteConfirmation = null
-                    delete()
-                }) { Text(stringResource(MR.strings.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { actions.deleteConfirmation = null }) {
-                    Text(stringResource(MR.strings.action_cancel))
-                }
-            },
-        )
     }
     actions.removeConfirmation?.let { remove ->
         AnimeRemoveLibraryDialog(
@@ -295,10 +303,30 @@ internal fun AnimeLibraryActionBar(
                 revertAnime = { library.restoreEpisodeProgress(before) },
                 setBooks = books?.let { { value: Boolean -> it.model.applyReadSelection(it.entries, value) } },
             )
-            if (seen && !Injekt.get<BasePreferences>().incognitoMode.get()) {
-                changed.filter { it.episodeNumber.isFinite() }.groupBy(Episode::animeId).values.forEach { episodes ->
-                    episodes.maxByOrNull(Episode::episodeNumber)?.let { AnimeTrackProgressJob.enqueue(application, it) }
-                }
+            if (seen) syncTrackers(application, changed)
+        }
+    }
+
+    fun markUntilLastWatched() {
+        clear()
+        launchAction {
+            val pending = application.getString(R.string.tsz_anime_mark_until_last_watched)
+            if (snackbar.awaitTsuzukiUndo(application, pending)) return@launchAction
+            selected.forEach { syncTrackers(application, library.markUntilLastWatched(it.id)) }
+        }
+    }
+
+    fun copyLinks() {
+        val bookLinks = books?.model?.getSelectedMangaUrls().orEmpty()
+        clear()
+        launchAction {
+            val sources = Injekt.get<AnimeSourceManager>().ensureLoaded().associate { it.source.id to it.source }
+            val links = withContext(Dispatchers.IO) {
+                selected.mapNotNull { animeLink(it, sources[it.source]) }
+            } + bookLinks
+            if (links.isNotEmpty()) {
+                val label = application.contextStringResource(TDMR.strings.action_copy_links)
+                context.copyToClipboard(label, links.joinToString("\n"))
             }
         }
     }
@@ -328,6 +356,27 @@ internal fun AnimeLibraryActionBar(
     fun deleteSavedDownloads() {
         books?.model?.removeMangas(books.entries, deleteFromLibrary = false, deleteChapters = true)
         animeDownloadsToDelete(downloads.state.value.entries, ids).forEach(downloads::remove)
+    }
+
+    fun remove(removeFromLibrary: Boolean, deleteDownloads: Boolean) {
+        clear()
+        launchAction {
+            val setBooks: (suspend (Boolean) -> Boolean)? = books?.let {
+                { favorite -> it.model.setLibraryFavorites(it.entries, favorite) }
+            }
+            removeLibrarySelection(
+                removeFromLibrary = removeFromLibrary,
+                deleteDownloads = deleteDownloads,
+                setFavorites = { favorite ->
+                    changeLibraryFavorites(favorite, setBooks) { library.setLibraryFavorites(ids, it) }
+                },
+                deleteSavedDownloads = { deleteSavedDownloads() },
+                awaitUndo = {
+                    val message = application.contextStringResource(MR.strings.manga_removed_library)
+                    snackbar.awaitTsuzukiUndo(application, message)
+                },
+            )
+        }
     }
 
     val primary = listOfNotNull(
@@ -397,59 +446,35 @@ internal fun AnimeLibraryActionBar(
         } else {
             null
         },
-        SelectionAction(stringResource(MR.strings.action_remove), Icons.Outlined.Delete, onClick = {
-            // AP-PHONE-F1: ask first, as the book Library does. Cancel keeps the selection.
+        // As in the book Library: at once, with Undo (board Q9Undo). Deleting downloads is under More › Delete.
+        SelectionAction(
+            stringResource(MR.strings.action_remove),
+            Icons.Outlined.Delete,
+            { remove(removeFromLibrary = true, deleteDownloads = false) },
+        ),
+    )
+    // The book selection's order. Shelves and sources are kept per kind, so a mixed selection has no Shelf or Migrate.
+    val additional = listOfNotNull(
+        SelectionAction(
+            androidStringResource(R.string.tsz_anime_mark_until_last_watched),
+            ImageVector.vectorResource(R.drawable.ic_done_prev_24dp),
+            { markUntilLastWatched() },
+        ).takeIf { books == null },
+        SelectionAction(androidStringResource(unmarkLabel), Icons.Outlined.RemoveDone, { mark(false) }),
+        SelectionAction(stringResource(MR.strings.migrate), Icons.Outlined.SwapCalls, onClick = {
+            clear()
+            context.startActivity(AnimeMigrationActivity.fromSelection(context, ids))
+        }).takeIf { books == null },
+        SelectionAction(stringResource(MR.strings.action_delete), Icons.Outlined.Delete, onClick = {
+            // Cancel keeps the selection.
             val downloadsLabel = when {
                 books == null -> R.string.tsz_anime_downloaded_episodes
                 books.downloadable -> R.string.tsz_library_downloaded_chapters_episodes
                 else -> null
             }
-            actions.removeConfirmation = AnimeLibraryActions.RemoveSelection(downloadsLabel) { remove, delete ->
-                clear()
-                launchAction {
-                    val setBooks: (suspend (Boolean) -> Boolean)? = if (books == null) {
-                        null
-                    } else {
-                        { favorite ->
-                            books.model.setLibraryFavorites(books.entries, favorite)
-                        }
-                    }
-                    removeLibrarySelection(
-                        removeFromLibrary = remove,
-                        deleteDownloads = delete,
-                        setFavorites = { favorite ->
-                            changeLibraryFavorites(favorite, setBooks) { library.setLibraryFavorites(ids, it) }
-                        },
-                        deleteSavedDownloads = { deleteSavedDownloads() },
-                        awaitUndo = {
-                            val message = application.contextStringResource(MR.strings.manga_removed_library)
-                            snackbar.awaitTsuzukiUndo(application, message)
-                        },
-                    )
-                }
-            }
+            actions.removeConfirmation = AnimeLibraryActions.RemoveSelection(downloadsLabel, ::remove)
         }),
-    )
-    val additional = listOfNotNull(
-        SelectionAction(androidStringResource(unmarkLabel), Icons.Outlined.RemoveDone, { mark(false) }),
-        if (books?.downloadable != false) {
-            SelectionAction(stringResource(MR.strings.delete_downloaded), Icons.Outlined.Delete, onClick = {
-                actions.deleteConfirmation = {
-                    clear()
-                    deleteSavedDownloads()
-                }
-            })
-        } else {
-            null
-        },
-        if (books == null) {
-            SelectionAction(stringResource(MR.strings.migrate), Icons.Outlined.SwapCalls, onClick = {
-                clear()
-                context.startActivity(AnimeMigrationActivity.fromSelection(context, ids))
-            })
-        } else {
-            null
-        },
+        SelectionAction(stringResource(TDMR.strings.action_copy_links), Icons.Outlined.MoreVert, { copyLinks() }),
     )
     TsuzukiSelectionBar(primary, additionalActions = additional)
 }

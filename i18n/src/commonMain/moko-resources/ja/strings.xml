@@ -984,8 +984,6 @@
     <string name="tsz_theme_dot_sub">モノクロに赤ひとつ</string>
     <string name="tsz_settings">設定</string>
     <string name="tsz_library_all">すべて</string>
-    <string name="tsz_library_novel_count">小説 %1$d冊</string>
-    <string name="tsz_library_manga_count">マンガ %1$d冊</string>
 
     <!-- Tsuzuki chapter filter sheet -->
     <string name="tsz_chapter_filter_saved">保存済み</string>
@@ -2007,4 +2005,5 @@
     <string name="tsz_source_health_outage">%1$s で障害が発生しています</string>
     <string name="tsz_source_health_migrate">移行（%1$d）</string>
     <string name="tsz_source_health_passive">この端末が既に行った通信をもとに表示しています。</string>
+    <string name="tsz_action_reload_library">ライブラリを再読み込み</string>
 </resources>

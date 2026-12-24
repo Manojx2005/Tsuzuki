@@ -49,13 +49,21 @@ fun TsuzukiSegments(
     modifier: Modifier = Modifier.padding(horizontal = 16.dp),
     /** Where the highlight starts when this control replaces another one (Library books ↔ anime). */
     slideFrom: Float? = null,
+    /** 44 dp instead of 56 (board "AnimeLibrary"); each segment still takes the whole height as its touch area. */
+    compact: Boolean = false,
 ) {
     if (LocalDensity.current.fontScale >= 1.5f) {
-        TsuzukiPillRow(labels, selected, onClick, modifier)
+        if (compact) {
+            TsuzukiPillStrip(labels, selected, onClick)
+        } else {
+            TsuzukiPillRow(labels, selected, onClick, modifier)
+        }
         return
     }
     val tokens = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(22.dp)
+    val minHeight = if (compact) 44.dp else 48.dp
+    val inset = if (compact) 4.dp else 0.dp
     // Continuous motion stays in the layer; label contrast changes only at segment midpoints.
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     val spec = tsuzukiTween<Float>(TsuzukiMotion.TOGGLE_MS)
@@ -69,16 +77,17 @@ fun TsuzukiSegments(
         modifier = modifier.fillMaxWidth().clip(shape)
             .background(tokens.tile)
             .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-            .padding(4.dp),
+            .padding(horizontal = 4.dp, vertical = if (compact) 0.dp else 4.dp),
     ) {
         val segmentWidth = maxWidth / labels.size.coerceAtLeast(1)
         var rowHeightPx by remember { mutableIntStateOf(0) }
-        val rowHeight = with(LocalDensity.current) { rowHeightPx.toDp().coerceAtLeast(48.dp) }
+        val rowHeight = with(LocalDensity.current) { rowHeightPx.toDp().coerceAtLeast(minHeight) }
         Box(
             Modifier
                 .graphicsLayer { translationX = direction * segmentWidth.toPx() * position.value }
                 .width(segmentWidth)
                 .height(rowHeight)
+                .padding(vertical = inset)
                 .clip(RoundedCornerShape(18.dp))
                 .background(tokens.dotOn),
         )
@@ -89,7 +98,7 @@ fun TsuzukiSegments(
             labels.forEachIndexed { index, label ->
                 val active = selected == index
                 Box(
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(18.dp))
+                    modifier = Modifier.weight(1f).heightIn(min = minHeight).clip(RoundedCornerShape(18.dp))
                         .selectable(selected = active, role = Role.Tab, onClick = { onClick(index) })
                         .padding(horizontal = 4.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,

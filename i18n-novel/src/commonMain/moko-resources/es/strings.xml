@@ -23,4 +23,7 @@
     <string name="pref_translation_reasoning_effort">Esfuerzo de razonamiento</string>
     <string name="pref_translation_thinking_level">Nivel de razonamiento</string>
     <string name="pref_translation_models_failed">No se pudieron cargar los modelos. Revisa la clave, la dirección y la conexión</string>
+    <string name="epub_import_title">Importar EPUB</string>
+    <string name="update_selected_title">Actualizar selección</string>
+    <string name="action_copy_links">Copiar enlaces</string>
 </resources>

@@ -190,7 +190,4 @@ private fun DisplayPage(preferences: AnimeLibraryOptionPreferences) {
         stringResource(R.string.tsz_anime_lib_continue_button),
         libraryPreferences.showContinueReadingButton,
     )
-    HeadingItem(MR.strings.tabs_header)
-    CheckboxItem(mokoString(MR.strings.action_display_show_tabs), libraryPreferences.categoryTabs)
-    CheckboxItem(mokoString(MR.strings.action_display_show_number_of_items), libraryPreferences.categoryNumberOfItems)
 }

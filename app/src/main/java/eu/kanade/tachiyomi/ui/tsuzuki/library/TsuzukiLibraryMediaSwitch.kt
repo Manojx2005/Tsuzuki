@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -51,9 +51,9 @@ fun TsuzukiLibraryMediaSwitch(isManga: Boolean) {
                 }
             }
             if (TsuzukiAnime.enabled) {
-                TsuzukiSegments(labels, selected, onSelect)
+                TsuzukiSegments(labels, selected, onSelect, compact = true)
             } else {
-                TsuzukiPillRow(labels, selected, onSelect)
+                TsuzukiPillStrip(labels, selected, onSelect)
             }
         }
         if (!isManga) eu.kanade.presentation.tsuzuki.library.TsuzukiLibraryQueryPills()

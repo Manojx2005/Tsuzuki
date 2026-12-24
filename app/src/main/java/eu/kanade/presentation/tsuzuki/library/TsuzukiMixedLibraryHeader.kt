@@ -1,19 +1,12 @@
 package eu.kanade.presentation.tsuzuki.library
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
@@ -26,9 +19,6 @@ import uy.kohesive.injekt.api.get
 /** Uses the existing novel filter so searches, categories, selection and DB paging agree. */
 @Composable
 fun TsuzukiMixedLibraryHeader(
-    novelCount: Int,
-    mangaCount: Int,
-    showCounts: Boolean,
     onFilterChanged: () -> Unit,
     onOpenAnime: (() -> Unit)? = null,
 ) {
@@ -36,23 +26,7 @@ fun TsuzukiMixedLibraryHeader(
     val filter by preferences.filterNovel().collectAsState()
     val filters = listOf(TriState.DISABLED, TriState.ENABLED_IS, TriState.ENABLED_NOT)
     val hideMangaUi by remember { Injekt.get<BasePreferences>().hideMangaUi }.collectAsState()
-    val countSummary: @Composable () -> Unit = {
-        if (showCounts && novelCount + mangaCount > 0) {
-            val counts = listOfNotNull(
-                stringResource(MR.strings.tsz_library_novel_count, novelCount).takeIf { novelCount > 0 },
-                stringResource(MR.strings.tsz_library_manga_count, mangaCount).takeIf { mangaCount > 0 },
-            ).joinToString(" · ")
-            Text(
-                text = tsuzukiMenuLabel(counts),
-                modifier = Modifier.padding(horizontal = 16.dp).padding(top = if (onOpenAnime != null) 10.dp else 0.dp),
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
     Column {
-        if (onOpenAnime == null) countSummary()
         if (!hideMangaUi || onOpenAnime != null) {
             val labels = buildList {
                 add(stringResource(MR.strings.tsz_library_all))
@@ -74,12 +48,11 @@ fun TsuzukiMixedLibraryHeader(
                 }
             }
             if (onOpenAnime != null) {
-                TsuzukiSegments(labels, selected, onSelect, slideFrom = slideFrom)
+                TsuzukiSegments(labels, selected, onSelect, slideFrom = slideFrom, compact = true)
             } else {
-                TsuzukiPillRow(labels, selected, onSelect)
+                TsuzukiPillStrip(labels, selected, onSelect)
             }
         }
-        if (onOpenAnime != null) countSummary()
         TsuzukiLibraryQueryPills(onApplied = onFilterChanged)
     }
 }

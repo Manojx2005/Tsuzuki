@@ -11,4 +11,5 @@
     <string name="tsz_anime_bookmark_short">Marcador</string>
     <string name="tsz_anime_unbookmark_short">Desmarcar</string>
     <string name="tsz_anime_mark_unwatched_short">Não visto</string>
+    <string name="tsz_anime_delete_downloads_question">Excluir os episódios baixados?</string>
 </resources>

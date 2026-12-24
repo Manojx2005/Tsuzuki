@@ -23,4 +23,7 @@
     <string name="pref_translation_reasoning_effort">Effort de réflexion</string>
     <string name="pref_translation_thinking_level">Niveau de réflexion</string>
     <string name="pref_translation_models_failed">Impossible de charger les modèles. Vérifiez la clé, l’adresse et la connexion</string>
+    <string name="epub_import_title">Importer un EPUB</string>
+    <string name="update_selected_title">Mettre à jour la sélection</string>
+    <string name="action_copy_links">Copier les liens</string>
 </resources>

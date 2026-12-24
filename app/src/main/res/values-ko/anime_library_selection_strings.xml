@@ -11,4 +11,5 @@
     <string name="tsz_anime_bookmark_short">북마크</string>
     <string name="tsz_anime_unbookmark_short">북마크 해제</string>
     <string name="tsz_anime_mark_unwatched_short">미시청으로</string>
+    <string name="tsz_anime_delete_downloads_question">다운로드한 에피소드를 삭제할까요?</string>
 </resources>

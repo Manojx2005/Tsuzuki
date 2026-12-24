@@ -103,6 +103,7 @@ fun TsuzukiLibraryQueryPills(onApplied: () -> Unit = {}) {
                     env.apply(query)
                 },
                 role = Role.Button,
+                minHeight = 40.dp,
             )
         }
         item(key = "clear") {
@@ -114,6 +115,7 @@ fun TsuzukiLibraryQueryPills(onApplied: () -> Unit = {}) {
                     env.clear()
                 },
                 role = Role.Button,
+                minHeight = 40.dp,
             )
         }
     }

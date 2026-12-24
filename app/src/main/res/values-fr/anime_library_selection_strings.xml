@@ -11,4 +11,5 @@
     <string name="tsz_anime_bookmark_short">Signet</string>
     <string name="tsz_anime_unbookmark_short">Sans signet</string>
     <string name="tsz_anime_mark_unwatched_short">Non vu</string>
+    <string name="tsz_anime_delete_downloads_question">Supprimer les épisodes téléchargés ?</string>
 </resources>

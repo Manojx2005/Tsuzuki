@@ -244,29 +244,6 @@ private fun ColumnScope.FilterPage(
             }
         }
     }
-
-    // Search options section
-    HeadingItem(stringResource(MR.strings.tsz_libsettings_search_options))
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_chapter_names),
-        pref = viewModel.libraryPreferences.searchChapterNames,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_descriptions),
-        pref = viewModel.libraryPreferences.searchChapterContent,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_alt_titles),
-        pref = viewModel.libraryPreferences.searchAlternativeTitles,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_url),
-        pref = viewModel.libraryPreferences.searchByUrl,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_use_regex),
-        pref = viewModel.libraryPreferences.useRegexSearch,
-    )
 }
 
 @Composable
@@ -418,6 +395,8 @@ private fun ColumnScope.DisplayPage(
         pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 
+    // The Tsuzuki Library names its categories in the title, with their counts (owner 2026-12-25).
+    if (eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()) return
     HeadingItem(MR.strings.tabs_header)
     CheckboxItem(
         label = stringResource(MR.strings.action_display_show_tabs),
