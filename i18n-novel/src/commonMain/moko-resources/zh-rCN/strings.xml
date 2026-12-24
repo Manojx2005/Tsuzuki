@@ -11,8 +11,8 @@
     <string name="label_novels">小说</string>
     <string name="label_translations">翻译</string>
     <string name="label_novel_migration">迁移小说</string>
-    <string name="label_manga_extensions">漫画扩展</string>
-    <string name="label_novel_extensions">小说扩展</string>
+    <string name="label_manga_extensions">漫画插件</string>
+    <string name="label_novel_extensions">小说插件</string>
     <string name="action_delete_range">删除范围</string>
     <string name="action_remove_from_db">从数据库中移除</string>
     <string name="category_content_type">内容类型</string>
@@ -21,7 +21,7 @@
     <string name="category_content_type_novel">仅小说</string>
     <string name="action_order_by_progress">按进度</string>
     <string name="action_order_by_total_chapters">按总章节数</string>
-    <string name="action_order_by_extension">按扩展</string>
+    <string name="action_order_by_extension">按插件</string>
     <string name="action_edit_alt_titles">编辑别名</string>
     <string name="action_pin_groups">来源分组</string>
     <string name="action_add_pin_group">添加来源分组</string>
@@ -207,7 +207,7 @@
     <string name="pref_novel_update_staggersummary">更新书架时每 5 本小说等待 3–8 分钟</string>
     <string name="pref_novel_low_delay_warning">\n⚠ 延迟过低可能导致来源限流或封禁你的 IP。建议至少 3 秒。</string>
     <string name="pref_novel_parallel_updates">小说并行更新</string>
-    <string name="pref_novel_parallel_updates_summary">同时更新的不同扩展数量（同一扩展内不并行）</string>
+    <string name="pref_novel_parallel_updates_summary">同时更新的不同插件数量（同一插件内不并行）</string>
     <string name="pref_novel_mass_import_category">批量导入</string>
     <string name="pref_novel_concurrent_imports">并行批量导入</string>
     <string name="pref_novel_concurrent_imports_summary">同时导入的不同来源数量（同一来源的间隔由延迟设置决定）</string>
@@ -515,7 +515,7 @@
     <string name="no_downloaded_chapters">未找到已下载的章节</string>
     <string name="translation_nothing_queued">所选章节已在队列中</string>
     <string name="translation_disabled">翻译已关闭。请在翻译设置中开启</string>
-    <string name="custom_source_use_repos_hint">对于现成的小说网站主题（Madara、LightNovelWP 等），请改为从仓库安装扩展。</string>
+    <string name="custom_source_use_repos_hint">对于现成的小说网站主题（Madara、LightNovelWP 等），请改为从仓库安装插件。</string>
     <string name="custom_source_created">自定义来源创建成功！</string>
     <string name="custom_source_error_format">错误：%s</string>
     <string name="custom_source_edit_title">编辑来源</string>
@@ -532,11 +532,11 @@
     <string name="custom_source_post_search_desc">如果网站使用 POST 请求进行搜索，请启用</string>
     <string name="custom_source_novel_source">小说来源</string>
     <string name="custom_source_novel_source_desc">小说/文字来源请启用，漫画/韩漫/条漫来源请关闭</string>
-    <string name="custom_source_manga_requires_base">漫画来源必须基于已安装的扩展。请选择一个基础来源。</string>
-    <string name="custom_source_base_on_extension">基于扩展</string>
-    <string name="custom_source_base_on_extension_desc">创建一个自定义来源，使用已安装的扩展，但名称/网址不同</string>
-    <string name="custom_source_pick_extension_hint">选择一个已安装的小说扩展作为自定义来源的基础。名称和基础网址可以更改。</string>
-    <string name="custom_source_no_extensions">未安装小说扩展。请先从扩展标签页安装。</string>
+    <string name="custom_source_manga_requires_base">漫画来源必须基于已安装的插件。请选择一个基础来源。</string>
+    <string name="custom_source_base_on_extension">基于插件</string>
+    <string name="custom_source_base_on_extension_desc">创建一个自定义来源，使用已安装的插件，但名称/网址不同</string>
+    <string name="custom_source_pick_extension_hint">选择一个已安装的小说插件作为自定义来源的基础。名称和基础网址可以更改。</string>
+    <string name="custom_source_no_extensions">未安装小说插件。请先从插件标签页安装。</string>
     <string name="custom_source_url_patterns">网址规则</string>
     <string name="custom_source_url_placeholders">使用 {baseUrl}、{page}、{query} 作为占位符</string>
     <string name="custom_source_popular_url">热门网址 *</string>
@@ -693,8 +693,8 @@
     <string name="custom_sources_language_format">语言：%1$s</string>
     <string name="custom_sources_test">测试</string>
     <string name="custom_sources_export">导出</string>
-    <string name="pref_novel_extension_repos">小说扩展仓库</string>
-    <string name="pref_novel_extension_repos_summary">管理 JS 插件和小说扩展仓库</string>
+    <string name="pref_novel_extension_repos">小说插件仓库</string>
+    <string name="pref_novel_extension_repos_summary">管理 JS 插件仓库和小说插件仓库</string>
     <string name="custom_sources_use_webview_selector">使用 WebView 元素选择器</string>
     <string name="custom_sources_use_webview_selector_summary">引导式设置，可视化选择元素</string>
     <string name="custom_sources_open_webview_wizard">打开 WebView 设置</string>
@@ -714,7 +714,7 @@
     <string name="skip_update_no_restriction">不限制</string>
     <string name="skip_update_days">跳过最近 %d 天内更新过的作品</string>
     <string name="novel_ext_repos_js_header">JS 插件仓库</string>
-    <string name="novel_ext_repos_kt_header">Kotlin 扩展仓库</string>
+    <string name="novel_ext_repos_kt_header">Kotlin 插件仓库</string>
     <string name="channel_library_clear">书架清理</string>
     <string name="library_clear_clearing_covers">正在清除封面</string>
     <string name="library_clear_clearing_descriptions">正在清除简介</string>
@@ -786,7 +786,7 @@
     <string name="novel_error_copy_details">复制错误详情</string>
     <string name="novel_error_technical_details">技术详情</string>
     <string name="novel_error_copied">已复制</string>
-    <string name="novel_error_empty_chapter">章节为空：来源未返回文字。请尝试刷新，或检查来源/扩展。</string>
+    <string name="novel_error_empty_chapter">章节为空：来源未返回文字。请尝试刷新，或检查来源/插件。</string>
     <string name="novel_error_cat_network_host">网络错误：找不到主机</string>
     <string name="novel_error_cat_network_timeout">网络错误：连接超时</string>
     <string name="novel_error_cat_network_refused">网络错误：连接被拒绝</string>

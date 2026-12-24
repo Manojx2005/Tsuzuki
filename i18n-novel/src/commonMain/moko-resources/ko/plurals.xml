@@ -10,9 +10,9 @@
         <item quantity="other">챕터 %d개를 읽지 못했습니다</item>
     </plurals>
     <plurals name="translate_chapters_confirm">
-        <item quantity="other">회차 %d개를 번역할까요?</item>
+        <item quantity="other">챕터 %d개를 번역할까요?</item>
     </plurals>
     <plurals name="translation_queued">
-        <item quantity="other">회차 %d개를 번역 대기열에 추가했습니다</item>
+        <item quantity="other">챕터 %d개를 번역 대기열에 추가했습니다</item>
     </plurals>
 </resources>
