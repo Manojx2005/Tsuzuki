@@ -111,7 +111,7 @@ gone, `C:/Users/Manoj/AppData/Local/Temp/claude/s/757180639035/scratchpad/aniyom
 **Rules for all four cards:** defaults must keep today's behaviour unless a card says otherwise; new strings in all 8
 languages; no new animations (owner 2026-12-24: transitions are simple); torrents, casting and Lua buttons stay out.
 
-#### AG1 Compile, test and repair the anime gaps — `ready`
+#### AG1 Compile, test and repair the anime gaps — `review` (2026-12-24, main checkout, `tsuzuki/anime-gaps`)
 
 1. `:app:compileDebugKotlin`, fix every error with the smallest change. Likely spots: files the agents were editing when
    stopped (`AnimeDetailsScreen.kt`, `AnimeCatalogueItems.kt`, `AnimeEpisodeOptions.kt`, `AnimeDownloads.kt`).
@@ -122,6 +122,8 @@ languages; no new animations (owner 2026-12-24: transitions are simple); torrent
 3. Restore into a database with other shelf ids: the shelf rules must follow the shelf by name.
 
 Done when: compile and tests pass, committed on `tsuzuki/anime-gaps`, counts in Result.
+
+Result: Debug Kotlin compiled on JDK 21. Unit tests: app 1,701, domain 106, core/common 26, zero failures, errors or skips. `AnimeDatabaseTest` verifies all shelf preference sets and the default shelf against a real SQLite database with an ID collision, matching the destination shelf by name. Baseline snapshot: `549b4845d`.
 
 #### AG2 Review and finish the player — `ready` after AG1
 

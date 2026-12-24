@@ -14,6 +14,9 @@ import eu.kanade.tachiyomi.data.backup.BackupProtoReader
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupPreference
+import eu.kanade.tachiyomi.data.backup.models.IntPreferenceValue
+import eu.kanade.tachiyomi.data.backup.models.StringSetPreferenceValue
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupCategory
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupEntry
@@ -24,6 +27,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSource
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupStore
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSummary
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupTrack
+import eu.kanade.tachiyomi.tsuzuki.anime.backup.withLocalAnimeShelves
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -41,6 +45,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.data.AlternativeTitlesColumnAdapter
 import tachiyomi.data.Chapters
@@ -75,6 +80,27 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 class AnimeDatabaseTest {
+    @Test
+    fun animeShelfPreferencesRestoreByNameWhenDatabaseIdsDiffer() = runBlocking {
+        withDatabase { _, db ->
+            val categories = AnimeCategoryRepositoryImpl(db)
+            val unrelatedId = categories.insert("Unrelated", 0)
+            val localId = categories.insert("Keep episodes", 0)
+            val backupShelves = listOf(AnimeBackupCategory("KEEP EPISODES", id = unrelatedId))
+            val preferences = InMemoryPreferenceStore()
+            val rules = AnimeShelfRulePreferences(preferences)
+            val settings =
+                rules.shelfSets.map { BackupPreference(it.key(), StringSetPreferenceValue(setOf("$unrelatedId"))) } +
+                    BackupPreference(rules.defaultShelf.key(), IntPreferenceValue(unrelatedId.toInt()))
+
+            val ids = AnimeBackupStore(db).restoreCategories(backupShelves, create = false)
+            val restored = settings.withLocalAnimeShelves(ids, preferences).associate { it.key to it.value }
+
+            rules.shelfSets.forEach { assertEquals(StringSetPreferenceValue(setOf("$localId")), restored[it.key()]) }
+            assertEquals(IntPreferenceValue(localId.toInt()), restored[rules.defaultShelf.key()])
+        }
+    }
+
     @Test
     fun animeBackupRoundTripsAlongsideExistingBookFields() = runBlocking {
         val fixture = ByteArrayOutputStream()
