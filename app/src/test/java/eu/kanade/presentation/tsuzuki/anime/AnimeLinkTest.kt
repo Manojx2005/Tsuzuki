@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.entries.anime.model.Anime
 
 class AnimeLinkTest {
-    private val show = Anime.create().copy(url = "/anime/one", title = "One")
+    private val show = Anime(source = 1, url = "/anime/one", title = "One")
 
     @Test
     fun `an online source gives its page`() {

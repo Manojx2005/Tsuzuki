@@ -1,0 +1,47 @@
+# The same action, in the same place
+
+One table for novels, manga and anime (card P2.6, 2026-12-25). When you add an action to one kind, add it here and to
+the others, or write down why not. No layout was changed for this card: only names, order, icons and what a tap does.
+
+"Books" means novels and manga; they share their screens.
+
+## Details
+
+| Action | Books | Anime | Same? |
+|---|---|---|---|
+| Add to library | Heart tile | Heart tile | Yes |
+| Remove | Heart tile asks first, then offers to delete downloads | The same | Fixed: anime removed at once and kept the downloads without a word |
+| Change shelf | Long press on the heart, or ⋮ › Edit categories | The same | Fixed: no long press, and the menu said "Anime shelves" |
+| Continue | Resume tile under the action row | Resume tile under the action row | Yes |
+| Track | Tracking tile | Tracking tile | Yes |
+| Save | Icon in the top bar | Tile in the action row | **Kept.** Each follows its approved board (`Details`, `AnimeDetails`). The name is now "Save" for both |
+| Web page | WebView tile, long press copies the link | The same | Fixed: no long press, and a second entry in ⋮ |
+| Filter | Icon, coloured while a filter is on | The same | Fixed: anime never coloured it |
+| ⋮ order | Refresh, Edit categories, Migrate, Edit, Find duplicates, Share, (translate, search, EPUB, word count, notebook), Notes, (scroll) | Refresh, Edit categories, Migrate, Related shows, Edit, Share, Notes | Fixed: anime had its own order, names and no icons. Entries in brackets only make sense for text or pages |
+| Select chapters or episodes | Long press, shared bottom bar | The same bar | Yes |
+
+## Library
+
+| Action | Books | Anime | Same? |
+|---|---|---|---|
+| Search options | Icon beside the search field, only while searching | The same, with the three options its search follows (other titles, URL, regular expressions) | Fixed (P2.5): they were in the filter sheet of books, which anime did not show |
+| ⋮ | Update library, Update category, Reload library, Open random entry, mass import, Import EPUB, Find duplicates, saved filters | Update library, Update category, Open random entry | Fixed: books had no Update category, anime no icons. The rest is for files and books only |
+| Pull down | Updates the open category | The same | Yes |
+| Selection bar | Shelf, Mark read, Save, Remove, More | Shelf, Mark watched, Save, Remove, More | Yes |
+| Remove | At once, with Undo (board `Q9Undo`: no question) | The same, also for books and anime together | Fixed: anime and mixed selections asked first. This replaces AP-PHONE-F1 (2026-11-24) |
+| Delete downloads | More › Delete, with two choices | The same | Fixed: was "Delete downloaded" |
+| More order | Mark until last read, Mark as unread, Migrate, Delete, Update selected, Copy links, (translate, EPUB) | Mark until last watched, Mark as unwatched, Migrate, Delete, Copy links | Fixed: order, plus the two missing entries. "Update selected" was called "Update library" |
+| Books and anime selected together | – | No Shelf, Migrate or Mark until last | **Kept.** Shelves and sources are separate for each kind |
+
+## Kept on purpose
+
+- **Mark as unread** asks first for books and offers Undo for anime. Undo for books would lose the earlier page
+  positions, so asking is safer.
+- **Words:** chapters are read, episodes are watched.
+
+## Known gaps
+
+- Anime has no "Update selected": its update job can only take a whole shelf.
+- "Similar Novels" in the book menu never shows. Its list is only loaded after a tap on that same entry.
+- Most entries that only novels have (Search chapters, Word count, …) are translated only
+  into Japanese. In German, Spanish, French, Korean, Portuguese and Chinese they show in English.

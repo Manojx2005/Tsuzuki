@@ -227,3 +227,7 @@ done
   `ui/browse/BrowseTab.kt`; the pills and the folded buttons are in `presentation/tsuzuki/browse/TsuzukiBrowseHeader.kt`.
   **The owner rejected a new Browse and Home on 2026-12-24: keep the older layouts.**
 - **P2.4b source-health adapters:** `NetworkHelper.kt` installs the passive recorder and `CloudflareInterceptor.kt` exposes its existing typed challenge result. `HttpSource.kt`, `AnimeHttpSource.kt`, `SourcePagingSource.kt`, `SearchViewModel.kt`, `UpdateMangaFromRemote.kt`, `SmartSourceSearchEngine.kt`, `MassImport.kt`, `DeeplinkResolver.kt`, `MassImportJob.kt`, and `JSLibraryProvider.kt` / `PluginRuntime.kt` / `JsSource.kt` carry in-process source tags. `AppModule.kt` wires the shared store. Legacy `SourcesScreen.kt`, `SourcesTab.kt`, and `NovelSourcesTab.kt` link to the restored screen or display its status marks. The database table is added by `40.sqm`.
+- **P2.5 / P2.6 search options and matching menus (2026-12-25):** `LibraryToolbar.kt` (search options button while searching,
+  `onClickUpdateCategory` slot), `LibrarySettingsDialog.kt` (search block removed), `LibraryTab.kt`, `NovelsTab.kt` (one line
+  each), `MangaToolbar.kt`, `MangaBottomActionMenu.kt` (labels). **`docs/design/ACTIONS.md` lists where each action is for
+  books and anime: update it when you add or move one.**
