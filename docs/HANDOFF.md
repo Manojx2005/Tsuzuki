@@ -131,6 +131,22 @@ Tsuzuki's own files; do not touch files named under "Claude works on" below.
 **Claude works on** (Codex: keep out): the Library, chapter and episode lists, the novel reader and read-aloud, the anime player
 and `AnimeDetailsScreen.kt`, Browse and its filters, trackers and update jobs, all `strings.xml`, `docs/`.
 
+### Codex queue, second part (Claude is out of usage until 06:40 on 2026-12-25)
+
+Same rules as above, with these changes: branch from **`main`** as it is now (it holds tonight's work), new behaviour is allowed
+where a card describes it, and the files a card needs are free to edit. New texts go in all 8 languages. No database change.
+Write tests for the logic, run `:app:compileDebugKotlin` and the card's tests, and commit on the card branch. Claude reviews,
+tests on the S22 and merges.
+
+| Card | Status | What |
+|---|---|---|
+| **R1** (`tsuzuki/r1-links`), P3.5 | `ready` | **Links between novel chapters.** Take the idea of Tsundoku `3d4ad134b` (`NovelChapterLinks`): a link in a chapter whose address is another chapter of the same book opens it in the reader; in an EPUB match the file name inside the same `.epub#`, then the place in it. Load through `loadAdjacent(chapter, enteredViaPrevious = true)` so chapters in between are not marked read. **Back** returns to the place the first link was followed from: a small tested class keeps it, progress is not saved while only looking something up, and the place is dropped after two screens of reading on or on moving to another chapter. Register Back in `ReaderActivity.onCreate` before the Compose content, so open panels still close first; the toolbar arrow skips it. Text view: links do nothing today while text can be selected (the default); follow them in `onSingleTapConfirmed`. Links to other sites keep today's behaviour. **Names:** a chapter without a title shows its number (`26b6ca2e2`, text `display_mode_chapter`), for display only, never for download paths; leave out the part that changes a database view |
+| **R2** (`tsuzuki/r2-speech`), P3.4 | `ready` | **Reading aloud and pictures.** Keep the picture character U+FFFC in the text and the chunks; swap in a spoken notice ("Picture") only in the string given to the voice, English for Kokoro and otherwise the voice's language. Use the same function in `KokoroPrepareJob`, and stop `ChapterSpeechText` from turning that character into a space, or saved audio no longer matches. A picture that did not load is never read out. "Read from here" starts at the sentence that was chosen: Kokoro at the whole sentence that holds the line, a phone voice also inside a chunk |
+| **R3** (`tsuzuki/r3-keys`), P3.9 | `ready` | **Volume keys scroll distance** in the novel reader: one row in the existing reader settings; 0 is "Default" and keeps today's distance in each view, other values are a share of the screen; paged mode still turns one page. Reference: Tsundoku `39ca6ff5b` |
+| **T1** (`tsuzuki/t1-texts`) | `ready` | **Missing texts in `i18n/`.** About 190 texts that code uses are missing in each of de, es, fr, ko, pt-rBR and zh-rCN (duplicate finder, translation settings, EPUB compression, database tools, source page loading). Translate them, add them at the end of each file, keep every placeholder and escape, valid XML, LF. Korean: chapter 챕터, extension 확장 앱. Chinese: extension 插件. Portuguese: "novel/novels" (12 old texts still say "romance(s)"). Skip texts that no code uses |
+
+**Not for Codex:** `tsuzuki/n-track` and `tsuzuki/n-chapters` (database versions 41 and 42), merging, pushing, devices.
+
 ## Owner 2026-12-25: Library categories live in the title
 
 The owner found that the category pills took too much of the screen and chose "In the title" from the options shown. Rules:

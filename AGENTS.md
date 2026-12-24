@@ -252,3 +252,10 @@ done
 - **Novel reader (2026-12-25):** P1.5b failed pictures: `ui/reader/viewer/text/textview/{NovelImageGetter,NovelTextRenderer,NovelViewer,ChapterTextBlock}.kt`,
   `webview/{NovelWebViewStyler,NovelWebViewDocumentBuilder,NovelWebViewViewer,NovelWebViewImageCache}.kt`. The box is drawn in
   `tsuzuki/reader/FailedPicture.kt` and `assets/novel-reader/failed-pictures.js`; saved edits go through its `chapterHtml()`.
+- **Small flaws, old branches, accessibility (night of 2026-12-25):** `LibraryPager.kt`, both `MangaScreen.kt`, `DuplicateMangaDialog.kt`,
+  `MangaToolbar.kt`, `MangaInfoHeader.kt`, `ui/.../BrowseSourceScreen.kt`, `NovelsTab.kt`, `LibraryViewModel.kt`, `SearchableSettings.kt`,
+  `InfoWidget.kt`, `BasePreferenceWidget.kt`, `NovelReaderAppBars.kt`, `data/track/mangabaka/MangaBakaApi.kt`, `MainActivity.kt`,
+  `ReaderActivity.kt`, `ReaderViewModel.kt`, `NovelViewer.kt`, `NovelWebViewViewer.kt`. Spoken names: `CategoryFloatingActionButton.kt`,
+  `MigrateMangaScreen.kt`, `MigrateSourceSearchScreen.kt`, `MigrationConfigScreen.kt`, `DownloadQueueScreen.kt`, `UpdatesUiItem.kt`.
+  **An extended floating button only reads out its icon, never its text: always give the icon a `contentDescription`.**
+  For a one-word label that must fit at large text sizes, use `oneWordMinSize()` with `OneLineAutoSize` or `WholeWordAutoSize`.
