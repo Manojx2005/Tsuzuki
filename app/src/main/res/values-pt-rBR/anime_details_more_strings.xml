@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="tsz_anime_more_save_next">
+        <item quantity="one">Próximo episódio</item>
+        <item quantity="other">Próximos %1$d episódios</item>
+    </plurals>
     <plurals name="tsz_anime_more_missing">
         <item quantity="one">Falta %1$d episódio</item>
         <item quantity="many">Faltam %1$d episódios</item>

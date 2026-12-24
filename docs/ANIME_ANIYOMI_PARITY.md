@@ -4,8 +4,23 @@ Written by Claude on 2026-11-12 from a side-by-side read of Aniyomi and the newe
 (`tsuzuki/a6.3`, plus the uncommitted A6.4 work in `.worktrees/a6.4`). The cards are in `docs/HANDOFF.md`
 ("Batch AY"); this file is the detail each card points to. Read §1–§3 once, then only your card's section.
 
-Nothing here has been built or device-tested. Every "Tsuzuki does X" line was read from the code, with the file
-named, so check it still holds before you change it.
+The original November findings came from reading the named files. The December results below record later build
+and device verification.
+
+## December 24 anime gaps (AG1–AG4)
+
+- Player controls now cover audio and picture adjustments, decoder selection, alternate and imported tracks,
+  chapters, gestures, orientation, sleep timer, watched threshold, and `mpv.conf`. A video frame can also replace a
+  show's cover. The arm64 build embeds the mpv statistics script.
+- Episode actions offer a selected server and quality, internal and external playback, link sharing, and downloads.
+  Details counts actual source gaps per season and supports default episode display settings. Browse saves filter
+  presets, and Upcoming shows anime dates with optional reminders. Automatic deletion protects bookmarked episodes
+  by default.
+- Library updates and downloads use anime shelf rules. Restore matches those shelves by name before applying the
+  rules. Shikimori and Bangumi use the app's existing sign-in. Their real-account check remains with the owner.
+- Debug Kotlin and 1,833 unit tests passed across app, domain and core/common, including SQLite regressions for
+  shelf ID collisions, the watched threshold, hidden release groups, and applying episode settings to all shows.
+  Device evidence and any remaining checks are recorded in [AG4](HANDOFF.md#codex-finish-the-anime-gaps-owner-2026-12-24--start-here).
 
 ## 1. The reference
 

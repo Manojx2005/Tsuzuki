@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="tsz_anime_more_save_next">
+        <item quantity="other">次の%1$d話</item>
+    </plurals>
     <plurals name="tsz_anime_more_missing">
         <item quantity="other">%1$d話が不足しています</item>
     </plurals>

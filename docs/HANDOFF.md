@@ -154,7 +154,7 @@ Result: Screenshot frames can become local anime covers via the cover viewer and
 
 Result: Both normal and duplicate-confirmation adds use the default shelf flow. Details and catalogue database actions run on IO. Applying defaults to the library is transactional and preserves flags it does not own and excluded release groups. Missing counts use source episode numbers for the current season, including hidden releases. Play here passes the selected video to the internal player with the normal stream fallback. Upcoming recalculates after a source refresh even if the episode count is unchanged. The header already reads the source background in the existing faded backdrop, with a cover fallback. Scoped format and 1,833 unit tests passed across app, domain and core/common. AG2 implementation: `d77443972`.
 
-#### AG4 Device pass and notes — `ready` after AG3
+#### AG4 Device pass and notes — `claude-working` (2026-12-24 15:45, main checkout, `tsuzuki/anime-gaps`; owner: "you can take over the codex branches too". Codex's last change was 12:53)
 
 S22 (`RZCWA139X1X`) and the tablet when connected, never `R5GL23ZYE1V`. Release build:
 `scripts/perf/build-qa-release.sh RZCWA139X1X`. If it is interrupted, remove its `.claudeqa` line from
@@ -1825,7 +1825,7 @@ tablet and the S22** (owner 2026-11-12: anime-lane implementers may use adb; PAR
 script with what you saw at each step in Result. The review lane re-runs it on the merged branch. Aniyomi is
 Apache-2.0: adapting its code is allowed with the header line from §1.
 
-**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free (Claude 2026-11-29; tablet and S22 have the merged main debug build with the anime fix; S22 debug app at onboarding)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
+**Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: Claude AG4 (2026-12-24, S22 only; taken over from Codex on the owner's word)` **Still open from the stopped Codex RECAP-F review (2026-11-15 22:49):** its last tablet run failed ("Later paged position incorrectly fell back to the previous chapter", `.worktrees/review-recap-f/app/build/review-evidence/recap-f/tablet-paged-final-instrumentation.txt`); `animescratch` is **unrestored with `animescratch.test` installed on both devices**, and its review fixes are uncommitted in `.worktrees/review-recap-f`. Claude did not touch them; `tablet-before.tar` / `s22-before.tar` and `restore-scratch.py` are there. Owner decides: resume that review, or restore.
 
 **Lane 1 prompt (anime):** `Read AGENTS.md, docs/HANDOFF.md and docs/ANIME_ANIYOMI_PARITY.md. You are the anime lane: finish A6.4 if it is still yours, then take the next ready card in the Batch AY order.`
 

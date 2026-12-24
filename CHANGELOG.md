@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Anime: Download new anime episodes (Settings › Downloads, off by default) saves episodes as soon as a library
   update or opening the anime finds them. Episodes you have watched and hidden release groups are left out.
+- Anime player: adjust audio delay, volume boost, picture settings and gestures. Add audio or subtitle files, use
+  a second subtitle, jump between chapters, set a sleep timer, or use the current frame as the show's cover.
+- Anime details: see missing episodes, choose a server and quality, save a batch of episodes, and set your default
+  episode filters and sort order. Browse can save anime filter presets. Upcoming includes anime and episode reminders.
+- Anime library: continue watching from each display mode, choose shelves for updates and downloads, and back up
+  those shelf rules. Tracking adds Shikimori and Bangumi.
 - Network: optional HTTP ping, off by default, for connections that drop when idle.
 
 ### Changed
@@ -28,6 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Novel sources: a chapter list that failed part way is no longer saved as complete; one slow request no longer
   blocks the whole source; lists stop at the real last page; opening a source's settings no longer freezes the app.
 - Anime downloads longer than two minutes were cut off.
+- Anime keeps bookmarked downloads after watching unless you allow their deletion. Adding a show goes straight
+  to the default shelf when there are no custom shelves.
 - Reader: a next chapter that failed to load could be marked read with the previous chapter's progress.
 - A find-and-replace rule that never finishes is now stopped.
 - Book page: stray commas and gaps in author names are removed.

@@ -140,7 +140,7 @@ private fun AnimeSaveOption.label(): String = when (this) {
     AnimeSaveOption.NEXT_5,
     AnimeSaveOption.NEXT_10,
     AnimeSaveOption.NEXT_25,
-    -> stringResource(MR.strings.tsz_download_next, amount ?: 0)
+    -> checkNotNull(amount).let { pluralStringResource(R.plurals.tsz_anime_more_save_next, it, it) }
     AnimeSaveOption.UNWATCHED -> androidStringResource(R.string.tsz_anime_unwatched)
     AnimeSaveOption.BOOKMARKED -> stringResource(MR.strings.download_bookmarked)
     AnimeSaveOption.ALL -> stringResource(MR.strings.tsz_download_all)
