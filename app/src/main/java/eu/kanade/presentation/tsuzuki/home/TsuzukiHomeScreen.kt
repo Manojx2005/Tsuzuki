@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -140,17 +141,52 @@ fun TsuzukiHomeScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().statusBarsPadding()) {
             val side = if (maxWidth < 600.dp) 16.dp else 28.dp
-            MediaSwitch(
-                watching = showAnimeWatch(watching, animeEnabled),
-                onChange = { watch ->
-                    when (homeMediaSelection(watch, animeEnabled)) {
-                        HomeMediaSelection.READ -> watching = false
-                        HomeMediaSelection.WATCH -> watching = true
-                        HomeMediaSelection.ENABLE_ANIME -> showAnimeOptIn = true
+            // Phones: the switch, the date and search share one row (owner 2026-12-24: less space at the top).
+            val phoneBooks = maxWidth < 600.dp && !showAnimeWatch(watching, animeEnabled) && !state.loading &&
+                !state.isEmpty
+            Row(
+                Modifier.fillMaxWidth().padding(start = side, end = side, top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MediaSwitch(
+                    watching = showAnimeWatch(watching, animeEnabled),
+                    onChange = { watch ->
+                        when (homeMediaSelection(watch, animeEnabled)) {
+                            HomeMediaSelection.READ -> watching = false
+                            HomeMediaSelection.WATCH -> watching = true
+                            HomeMediaSelection.ENABLE_ANIME -> showAnimeOptIn = true
+                        }
+                    },
+                )
+                if (phoneBooks) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        listOf(today(), stringResource(MR.strings.tsz_books_count, state.libraryCount)).forEach {
+                            Text(
+                                t.case(it),
+                                style = labelStyle(t),
+                                color = muted(t),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = TextAutoSize.StepBased(
+                                    minFontSize = 8.sp,
+                                    maxFontSize = labelStyle(t).fontSize,
+                                    stepSize = 0.5.sp,
+                                ),
+                            )
+                        }
                     }
-                },
-                modifier = Modifier.padding(start = side, end = side, top = 10.dp),
-            )
+                    IconCircle(onClick = actions.onSearch) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            contentDescription = stringResource(MR.strings.tsz_search),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
         }
         BoxWithConstraints(
             Modifier
@@ -253,30 +289,9 @@ private fun PhoneHome(state: HomeState, actions: HomeActions, bottomPad: Dp) {
             .statusBarsPadding()
             .padding(bottom = bottomPad),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                t.case(todayKicker(state.libraryCount)),
-                style = labelStyle(t),
-                color = muted(t),
-                modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
-            )
-            IconCircle(onClick = actions.onSearch) {
-                Icon(
-                    Icons.Outlined.Search,
-                    contentDescription = stringResource(MR.strings.tsz_search),
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-
         val activeIndex = stackIndex.coerceIn(0, stack.lastIndex)
         val stacked = LocalDensity.current.fontScale >= 1.5f
-        val heroModifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+        val heroModifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)
         val cover: @Composable () -> Unit = {
             Box(Modifier.height(236.dp)) {
                 TsuzukiCoverStack(stack, activeIndex) { stackIndex = it }
@@ -1165,9 +1180,8 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 }
 
 @Composable
-private fun todayKicker(books: Int): String {
+private fun today(): String {
     val locale = LocalConfiguration.current.locales[0]
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
-    return SimpleDateFormat(pattern, locale).format(Date()) + " · " +
-        stringResource(MR.strings.tsz_books_count, books)
+    return SimpleDateFormat(pattern, locale).format(Date())
 }

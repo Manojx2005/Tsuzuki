@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_health_explainer">每个来源对应一个标记。每行显示最近 7 天阅读、搜索和更新时测得的状态。</string>
+    <string name="tsz_health_person_title">网站需要验证你是真人</string>
+    <string name="tsz_health_person_help">请在网站上完成验证，然后返回此处。</string>
+    <string name="tsz_health_open_website">打开网站</string>
+    <string name="tsz_health_try_again">重试</string>
+    <string name="tsz_health_page_missing">找不到页面</string>
+    <string name="tsz_health_no_answer">无响应</string>
+    <plurals name="tsz_health_book_count">
+        <item quantity="other">%d 本书</item>
+    </plurals>
+    <plurals name="tsz_health_anime_count">
+        <item quantity="other">%d 部动画</item>
+    </plurals>
+    <plurals name="tsz_health_move_books">
+        <item quantity="other">迁移 %d 本书</item>
+    </plurals>
+    <plurals name="tsz_health_move_anime">
+        <item quantity="other">迁移 %d 部动画</item>
+    </plurals>
+</resources>

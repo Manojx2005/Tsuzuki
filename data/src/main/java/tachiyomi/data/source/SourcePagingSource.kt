@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +75,7 @@ abstract class BaseSourcePagingSource(
 
             val startTime = System.currentTimeMillis()
             val mangasPage = withIOContext {
-                requestNextPage(page.toInt())
+                source.withSourceHealth(listing = true) { requestNextPage(page.toInt()) }
                     // Past the first page an empty page is the end of the list, not an error.
                     .takeIf { it.mangas.isNotEmpty() || page > 1 }
                     ?: throw NoResultsException()
@@ -101,6 +103,8 @@ abstract class BaseSourcePagingSource(
                     null
                 },
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadResult.Error(e)
         }

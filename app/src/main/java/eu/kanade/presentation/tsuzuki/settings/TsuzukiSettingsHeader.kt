@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,71 +29,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.ThemeMode
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiThemeReveal
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/**
- * Top of Settings in the Tsuzuki themes (board "Settings"): a search tile and the Colour / Dot
- * theme cards. The cards' mini previews use each theme's own colours on purpose: they show the
- * theme you would get, not the current one.
- */
-@Composable
-fun TsuzukiSettingsHeader(
-    appTheme: AppTheme,
-    onSearch: () -> Unit,
-    onPickTheme: (AppTheme) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        val searchShape = RoundedCornerShape(25.dp)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-                .clip(searchShape)
-                .background(t.tile)
-                .then(t.tileBorder?.let { Modifier.border(1.dp, it, searchShape) } ?: Modifier)
-                .clickable(role = Role.Button, onClick = onSearch)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp))
-            Text(up(stringResource(MR.strings.tsz_search_settings)), color = muted, fontSize = 14.sp)
-        }
-
-        val tileShape = RoundedCornerShape(24.dp)
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(tileShape)
-                .background(t.tile)
-                .then(t.tileBorder?.let { Modifier.border(1.dp, it, tileShape) } ?: Modifier)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(MR.strings.tsz_theme).uppercase(),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 1.sp,
-                color = muted,
-            )
-            TsuzukiThemeCards(appTheme, onPickTheme)
-        }
-    }
-}
-
-/** The Colour / Dot cards (Settings and SettingsAppearance boards); picking one plays the circular reveal. */
+/** The Colour / Dot cards (Appearance and first run), each drawn in its own colours; picking one plays the circular reveal. */
 @Composable
 fun TsuzukiThemeCards(appTheme: AppTheme, onPickTheme: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -120,7 +58,7 @@ fun TsuzukiThemeCards(appTheme: AppTheme, onPickTheme: (AppTheme) -> Unit, modif
 }
 
 /**
- * Appearance offers the same two themes as onboarding and the Settings header. Both are dark-only designs, so the
+ * Appearance offers the same two themes as onboarding. Both are dark-only designs, so the
  * System / Light / Dark choice is not shown ([effectiveThemeMode] always applies dark); the parameters stay for the
  * upstream call site.
  */

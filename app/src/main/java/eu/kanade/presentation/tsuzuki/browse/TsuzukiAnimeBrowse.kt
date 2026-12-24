@@ -115,7 +115,12 @@ internal fun animeSourcesTab(
     globalSearch: (() -> cafe.adriel.voyager.core.screen.Screen)? = null,
 ): TabContent {
     val navigator = LocalNavigator.currentOrThrow
-    return animeSourcesTabContent(sources, query, globalSearch?.let { screen -> { navigator.push(screen()) } })
+    return animeSourcesTabContent(
+        sources,
+        query,
+        onGlobalSearch = globalSearch?.let { screen -> { navigator.push(screen()) } },
+        onSourceHealth = { navigator.push(TsuzukiSourceHealthScreen()) },
+    )
 }
 
 @Composable
@@ -123,6 +128,7 @@ private fun animeSourcesTabContent(
     sources: List<RegisteredAnimeSource>,
     query: String?,
     onGlobalSearch: (() -> Unit)?,
+    onSourceHealth: (() -> Unit)? = null,
 ) = TabContent(
     MR.strings.label_sources,
     searchEnabled = true,
@@ -137,6 +143,7 @@ private fun animeSourcesTabContent(
                 },
             )
         },
+        onSourceHealth?.let { sourceHealthAction(it) },
     ),
 ) { padding, _ ->
     val context = LocalContext.current
@@ -236,13 +243,19 @@ private fun animeSourcesTabContent(
                         }
                     }
                     Column {
-                        Text(
-                            text = tsuzukiMenuLabel(source.name),
-                            color = tokens.dotOn,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SourceHealthDot(source.id, anime = true)
+                            Text(
+                                text = tsuzukiMenuLabel(source.name),
+                                color = tokens.dotOn,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         if (source.lang.isNotBlank()) {
                             Text(
                                 tsuzukiMenuLabel(LocaleHelper.getSourceDisplayName(source.lang, context)),

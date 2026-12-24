@@ -34,7 +34,7 @@ internal object TtsSettingsScreen : SearchableSettings {
     override val supportsReset = true
 
     @Composable
-    override fun getTitleRes() = MR.strings.tsz_tts_settings
+    override fun getTitleRes() = MR.strings.tsz_reader_listen
 
     // Settings search must not bind a speech engine or play audio while indexing preferences.
     @Composable

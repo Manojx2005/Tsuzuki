@@ -1,6 +1,7 @@
 # Easier screens (Phase 2, December 2026)
 
-**Status: drawn 2026-12-24, waiting for the owner's approval. Do not build from these until this line says approved.**
+**Status: Settings, More and Source health are built. Home, Browse, the source page, Manage sources and first run were
+withdrawn by the owner on 2026-12-24 after trying them: the older layouts stay. Don't build those boards.**
 The owner didn't like the first Browse and source pages ("I dont like the browse and source page") and noted that "source
 health feature is not built yet". Of the second set they said: "Did you think about scalability while maming this and also all of
 these take to much of unwanted screen space". This third set answers both; `png/BeforeAfter.png` shows the change.

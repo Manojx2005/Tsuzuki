@@ -5,4 +5,9 @@
     <string name="tsz_anime_download_complete">剧集下载已完成</string>
     <string name="tsz_anime_download_counts">已保存 %1$d 集 · 失败 %2$d 集</string>
     <string name="tsz_anime_download_wifi_only">仅通过 Wi-Fi 下载动画</string>
+    <string name="tsz_set_anime_wifi">仅通过 Wi-Fi</string>
+    <string name="tsz_set_anime_new">下载新剧集</string>
+    <string name="tsz_set_anime_ahead">观看时下载</string>
+    <string name="tsz_set_anime_delete">看完后删除</string>
+    <string name="tsz_set_anime_delete_bookmarked">允许删除已收藏剧集</string>
 </resources>

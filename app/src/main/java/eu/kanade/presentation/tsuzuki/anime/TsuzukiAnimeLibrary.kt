@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -480,9 +481,11 @@ internal fun TsuzukiAnimeWatch(bottomPad: Dp, onBrowse: () -> Unit) {
         val wide = maxWidth >= 600.dp
         val side = if (wide) 28.dp else 16.dp
         LazyColumn(
-            contentPadding = PaddingValues(start = side, end = side, top = 12.dp, bottom = bottomPad),
+            contentPadding = PaddingValues(start = side, end = side, bottom = bottomPad),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // The resume card loads after the library. The list stays at this item, so the card is not left above it.
+            item(key = "top") { Spacer(Modifier.fillMaxWidth()) }
             next?.let { resume ->
                 item(key = "continue_watching") {
                     AnimeWatchHero(resume, wide) { openAnime(context, resume.anime.id, resume.episode.id) }

@@ -34,6 +34,7 @@ import eu.kanade.tachiyomi.source.custom.CustomSourceManager
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
+import eu.kanade.tachiyomi.util.system.activeNetworkState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.plus
@@ -144,7 +145,19 @@ class AppModule(val app: Application) : InjektModule {
         addSingletonFactory { CoverCache(app) }
         addSingletonFactory { LibrarySettingsCache(app) }
 
-        addSingletonFactory { NetworkHelper(app, get(), get()) }
+        addSingletonFactory { eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthStore(get()) }
+        addSingletonFactory {
+            NetworkHelper(
+                app,
+                get(),
+                get(),
+                eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthInterceptor(
+                    get(),
+                    get(),
+                    isOnline = { app.activeNetworkState().isOnline },
+                ),
+            )
+        }
         addSingletonFactory {
             AnimeLibraryStore(get(), get(), get(), get(), get(), prunePreviewFrames = { animeId, retained ->
                 get<eu.kanade.tachiyomi.tsuzuki.anime.preview.AnimeFrameStore>().prune(animeId, retained)

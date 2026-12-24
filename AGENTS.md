@@ -216,3 +216,11 @@ done
   `source/SourceExtensions.kt`, both `MangaScreen.kt`, `MangaViewModel.kt`, `SettingsTranslationScreen.kt`,
   `mihon/core/migration/migrations/{Migrations,HuggingFaceEngineIdMigration}.kt`, `TranslatedChapterRepositoryImpl.kt`,
   domain `translation/model/TranslationEngine.kt` and `translation/service/TranslationPreferences.kt`.
+
+- **P2.1 Settings adapters (2026-12-24):** `SettingsMainScreen.kt`, `SettingsSearchScreen.kt`, `SettingsDownloadScreen.kt`,
+  `SettingsNovelDownloadScreen.kt`, `PreferenceItem.kt`, `BasePreferenceWidget.kt`, `ui/setting/SettingsScreen.kt` (one Reader
+  and one Downloads page; logic in `presentation/tsuzuki/settings/`).
+- **P2.4 smaller Browse top (2026-12-24):** `presentation/components/TabbedScreen.kt` (`titleContent` slot) and
+  `ui/browse/BrowseTab.kt`; the pills and the folded buttons are in `presentation/tsuzuki/browse/TsuzukiBrowseHeader.kt`.
+  **The owner rejected a new Browse and Home on 2026-12-24: keep the older layouts.**
+- **P2.4b source-health adapters:** `NetworkHelper.kt` installs the passive recorder and `CloudflareInterceptor.kt` exposes its existing typed challenge result. `HttpSource.kt`, `AnimeHttpSource.kt`, `SourcePagingSource.kt`, `SearchViewModel.kt`, `UpdateMangaFromRemote.kt`, `SmartSourceSearchEngine.kt`, `MassImport.kt`, `DeeplinkResolver.kt`, `MassImportJob.kt`, and `JSLibraryProvider.kt` / `PluginRuntime.kt` / `JsSource.kt` carry in-process source tags. `AppModule.kt` wires the shared store. Legacy `SourcesScreen.kt`, `SourcesTab.kt`, and `NovelSourcesTab.kt` link to the restored screen or display its status marks. The database table is added by `40.sqm`.

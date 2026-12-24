@@ -23,7 +23,8 @@ import eu.kanade.presentation.components.TabbedScreen
 import eu.kanade.presentation.tsuzuki.browse.BrowseMedia
 import eu.kanade.presentation.tsuzuki.browse.BrowsePage
 import eu.kanade.presentation.tsuzuki.browse.BrowseSection
-import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseHeader
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseMediaPills
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseSections
 import eu.kanade.presentation.tsuzuki.browse.animeExtensionsTab
 import eu.kanade.presentation.tsuzuki.browse.animeMigrateSourceTab
 import eu.kanade.presentation.tsuzuki.browse.animeSourcesTab
@@ -149,21 +150,31 @@ data object BrowseTab : Tab {
             titleRes = MR.strings.browse,
             tabs = tabs,
             state = state,
-            tabsHeader = if (themed) {
-                { currentPage, onSelectPage ->
-                    TsuzukiBrowseHeader(
+            titleContent = if (themed) {
+                {
+                    TsuzukiBrowseMediaPills(
                         hasManga = allPages.any { it.media == BrowseMedia.MANGA },
-                        active = pages[currentPage.coerceIn(pages.indices)],
-                        extensionBadge = tabs.getOrNull(pages.pageIndex(activeMedia, BrowseSection.EXTENSIONS))
-                            ?.badgeNumber,
+                        active = pages[state.targetPage.coerceIn(pages.indices)],
                         onSelectMedia = {
                             val section = pages.getOrNull(state.currentPage)?.section ?: BrowseSection.SOURCES
                             val next = browsePagesFor(allPages, it).pageIndex(it, section).coerceAtLeast(0)
                             state.requestScrollToPage(next)
                             media = it
                         },
-                        onSelectSection = { onSelectPage(pages.pageIndex(activeMedia, it)) },
                         hasAnime = animeEnabled,
+                        hasAnimeLibrary = hasAnimeLibrary,
+                    )
+                }
+            } else {
+                null
+            },
+            tabsHeader = if (themed) {
+                { currentPage, onSelectPage ->
+                    TsuzukiBrowseSections(
+                        active = pages[currentPage.coerceIn(pages.indices)],
+                        extensionBadge = tabs.getOrNull(pages.pageIndex(activeMedia, BrowseSection.EXTENSIONS))
+                            ?.badgeNumber,
+                        onSelectSection = { onSelectPage(pages.pageIndex(activeMedia, it)) },
                         hasAnimeLibrary = hasAnimeLibrary,
                         hasAnimeRepos = hasAnimeRepos,
                     )

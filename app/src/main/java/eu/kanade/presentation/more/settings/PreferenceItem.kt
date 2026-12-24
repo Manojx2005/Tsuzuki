@@ -83,6 +83,10 @@ internal fun PreferenceItem(
                 )
             }
             is Preference.PreferenceItem.SliderPreference -> {
+                if (eu.kanade.presentation.tsuzuki.settings.LocalCompactPreferences.current) {
+                    eu.kanade.presentation.tsuzuki.settings.TsuzukiSliderPreferenceRow(item)
+                    return@StatusWrapper
+                }
                 BaseSliderItem(
                     value = item.value,
                     valueRange = item.valueRange,
@@ -106,6 +110,7 @@ internal fun PreferenceItem(
                 val value by item.preference.collectAsState()
                 val useSegments = eu.kanade.presentation.tsuzuki.settings.isReaderSegmentedPreference(item.preference)
                 if ((item.tsuzukiPills || item.tsuzukiWrapPills || useSegments) &&
+                    !eu.kanade.presentation.tsuzuki.settings.LocalCompactPreferences.current &&
                     eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()
                 ) {
                     eu.kanade.presentation.tsuzuki.settings.TsuzukiPillPreference(

@@ -43,6 +43,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiCoverFilter
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -143,7 +144,8 @@ private suspend fun searchAnimeSource(entry: RegisteredAnimeSource, query: Strin
     val started = System.nanoTime()
     return try {
         val titles = withContext(Dispatchers.IO) {
-            source.getSearchAnime(1, query, source.getFilterList()).animes.distinctBy(SAnime::url)
+            source.withSourceHealth(listing = true) { source.getSearchAnime(1, query, source.getFilterList()) }
+                .animes.distinctBy(SAnime::url)
         }
         AnimeSearchSourceResult(entry, titles, GlobalSearchStats.elapsedMillis(started, System.nanoTime()))
     } catch (e: CancellationException) {

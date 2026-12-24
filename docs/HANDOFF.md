@@ -66,7 +66,46 @@ Not in 0.1.1: anime (all of it stays behind its switch, unmerged), R13 dictionar
 
 Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary that satisfies the literal NT1 native-string rule. The owner reports the tablet connected by USB and the S22 available over wireless debugging. Independent review may use both; this app implementer still does not run device QA. This is permission to investigate, not a waiver of NT1, lexicon licensing or the owner listening go/no-go.
 
-## Next plan, Phase 1 (Claude, 2026-12-24) — start here
+## Phase 2, easier screens: Codex queue (2026-12-24) — start here
+
+The owner approved the boards ("Yes, with Browse B") and on 2026-12-24 asked that Codex carries on with the building.
+Work **only** in the worktree `.worktrees/p2` on the branch `tsuzuki/p2.1`, one card after the other, one commit per
+card on that same branch (owner as author, no trailers). Do not touch `main`, do not push, do not use adb: Claude checks
+each card on the S22, reviews it and merges it.
+
+Boards: `docs/design/boards/easier-2026-12/README.md` (rules, exact sizes, what each button does) and `png/`. Read the
+README and look at the PNGs of a card before writing its code. Dot first, then Colour. The PNGs show made-up books and
+numbers: ship real data only. Large libraries, long names, 1.5x text, tablets and foldables must work. No big empty areas.
+Transitions stay simple fades (150 ms screens, 100 ms tabs).
+
+| Card | State | What |
+|---|---|---|
+| P2.2 More | `done` | `b07292271`. Claude self-review (Codex was finished), S22 in Dot and Colour, Japanese |
+| P2.1 Settings, Reader, Downloads | `done` | `be5e68556`. Claude self-review. S22: main list in both themes, Reader (Novels, Manga) and Downloads in Dot. Not looked at: slider, page colour and reset dialogs, a search result opening its tab, tablet panes |
+| P2.1a Shorter anime download names | `done` | `555ead360`, reviewed by Claude |
+| P2.3 First run | `withdrawn` | Goes with the new Home and Browse. Kept on `tsuzuki/browse-b-parked` |
+| P2.7 Home | `replaced` | **Owner 2026-12-24: old Home back, only its top made smaller.** The switch, the date and search now share one row on phones. Watch also opened scrolled past its resume card; fixed |
+| P2.4 Browse | `replaced` | **Owner 2026-12-24: "I hate the new browse can you revert it back to the old layout and make minimum changes to make it take less space through the top lists."** Old Browse and source page are back. Novels / Manga / Anime sit in the title bar where "Browse" stood; on phones the buttons that no longer fit are in its menu |
+| P2.4b Source health | `done` | Reviewed by Claude, S22 in both themes. Opened from the menu of Browse › Sources (novels, manga, anime); a mark beside each used source. A missing page (404/410) or "too many requests" (429) no longer counts against a source, except a missing list page. "Try again" pressed on a site that stayed down; not yet seen on one that recovers |
+
+For every card: write tests for the logic, run `:app:compileDebugKotlin`, the tests of the packages you touched and
+`spotlessApply` (keep only its changes in files you edited), add new upstream files to the list in `AGENTS.md`, put new
+strings in all 8 locales, then fill in **Result** below and set the card to `review`. Go on with the next card without
+waiting. If something is unclear, set `blocked` and write the question here.
+
+**Results**
+
+- **P2.1a.** Shortened five Anime Downloads labels in eight locales using the existing preference widgets. The Wi-Fi row and bookmark deletion still change the same setting, and search uses the shorter titles. Scoped Spotless and 27 settings tests passed, including a switch binding and search regression. S22 and wider layout checks are for review.
+
+- **P2.3.** Home and Browse guide users from adding a list to choosing sources. The picker shows live installable sources and language counts using the existing store and installer flows. Anime keeps the existing trust flow, and Home links to backup restore and EPUB import. Added 21 resource keys in all eight locales. Scoped Spotless, Kotlin compilation and 48 Browse/Home tests passed. Device checks cover each add-list route and the layout in both themes.
+
+- **P2.7.** Split the Home layouts and tiles and verified the split with 13 existing Home tests before changing the screen. The same commit adds the small-library layout, single-cover detail opening, Resume beside the cover, positive-only stats, and real upcoming chapters sized to the available space. The shelf opens at the full-row threshold and portrait Home has bottom padding. Scoped Spotless, Kotlin compilation and 16 Home tests passed. The All chapters action is localized in all eight locales. Device layout review is pending.
+
+- **P2.4.** BrowseB opens the last selected source with a capped source strip, a cached catalogue and a Downloaded only request guard. All sources has a fast-scrolling directory and a sideways preview pane. SourcePage uses search and an overflow above Popular, Latest and Filters. Manage sources links to installs, lists, updates, migration, and available source settings. Source health follows in P2.4b. Added 14 strings across all eight locales. Scoped Spotless, Kotlin compilation and 48 Browse, search, extension and anime catalogue tests passed. Device and live-source review is pending.
+
+- **P2.4b.** Restored the recording changes from `89e1ac9ac` and the decode warning from `9cfc67ed7`. Browse and Manage sources show passive health, with seven-day history, status filters and recovery actions. A source goes down after two consecutive online failures within 24 hours and recovers on success. Book and anime measurements use separate keys in one shared map. Migration 40 adds the saved history. Added 11 localized resource entries in all eight locales. Scoped Spotless, Kotlin compilation and 488 regression tests passed, including the frozen 0.2.6 upgrade, mixed-media attribution and offline failure handling. Live-source and device review are pending.
+
+## Next plan, Phase 1 (Claude, 2026-12-24)
 
 The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that order"). Claude does the cards itself
 ("you can take over the codex branches too"), so **every review below is a self-review by Claude**.
@@ -139,6 +178,13 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
 conflicts and adds something new to look at, so it needs a drawing in Dot and Colour and the owner's approval first.
 Later Tsundoku reader commits not taken yet: `17e4bd6a1`, `50956d8ed`, `7416ecf85`, `3d4ad134b` (links to the novel's
 own chapters open in the reader), `4312d1317`.
+
+## Owner 2026-12-24 (later): old Browse and Home stay
+
+This overrides the approval below for Home, Browse, the source page, Manage sources and first run. **Do not rebuild those
+boards.** Settings, More and Source health stay as built. The withdrawn screens are saved on the branch
+`tsuzuki/browse-b-parked` (Codex's version is in the history of `tsuzuki/p2.1`). Checked on the S22 in Dot and Colour, in
+Japanese, English and German; 1,998 unit tests passed. The tablet was not connected.
 
 ## Phase 2 drawings (Claude, 2026-12-24) — approved by the owner 2026-12-24, with Browse B
 

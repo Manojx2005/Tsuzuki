@@ -65,7 +65,6 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
-import eu.kanade.presentation.more.settings.screen.SettingsDownloadScreen
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiModalBottomSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
@@ -73,6 +72,8 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.settings.SettingsMedia
+import eu.kanade.presentation.tsuzuki.settings.TsuzukiDownloadSettingsScreen
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -92,6 +93,7 @@ fun tsuzukiDownloadSheet(
 ): (@Composable (onDismissRequest: () -> Unit) -> Unit)? {
     if (TsuzukiTheme.tokens.style == TsuzukiStyle.NONE || onDownload == null) return null
     val navigator = LocalNavigator.currentOrThrow
+    val tab = if (state.manga.isNovel) SettingsMedia.NOVELS else SettingsMedia.MANGA
     return { dismiss ->
         val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
         val skipFiltered by readerPreferences.skipFiltered.collectAsState()
@@ -105,7 +107,7 @@ fun tsuzukiDownloadSheet(
             total = state.chapters.size,
             unread = state.chapters.count { !it.chapter.read },
             onDismissRequest = dismiss,
-            onOpenSettings = { navigator.push(SettingsDownloadScreen) },
+            onOpenSettings = { navigator.push(TsuzukiDownloadSettingsScreen(tab)) },
             onSave = { onDownload(it, ChapterDownloadAction.START) },
         )
     }

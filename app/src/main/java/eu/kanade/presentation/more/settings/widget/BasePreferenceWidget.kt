@@ -62,7 +62,7 @@ internal fun BasePreferenceWidget(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = PrefsVerticalPadding),
+                .padding(vertical = eu.kanade.presentation.tsuzuki.settings.preferenceRowPadding()),
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
@@ -71,7 +71,7 @@ internal fun BasePreferenceWidget(
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
                     style = MaterialTheme.typography.titleLarge,
-                    fontSize = TitleFontSize,
+                    fontSize = eu.kanade.presentation.tsuzuki.settings.preferenceTitleSize(),
                     fontWeight = eu.kanade.presentation.tsuzuki.settings.tsuzukiPreferenceTitleWeight(),
                 )
             }

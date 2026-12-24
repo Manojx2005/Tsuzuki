@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,8 +15,6 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Storage
@@ -44,16 +43,10 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.more.settings.PreferenceItem
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiTopBarFade
-import eu.kanade.presentation.tsuzuki.settings.SettingsAnimeScreen
-import eu.kanade.presentation.tsuzuki.settings.animeBetaPreference
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
-import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
-import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimePlayerSettingsScreen
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -88,29 +81,23 @@ object SettingsMainScreen : Screen() {
 
     @Composable
     fun Content(twoPane: Boolean) {
+        if (eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()) {
+            eu.kanade.presentation.tsuzuki.settings.TsuzukiSettingsMainList(twoPane)
+            return
+        }
         val navigator = LocalNavigator.currentOrThrow
         val backPress = LocalBackPress.currentOrThrow
         val basePreferences = remember { Injekt.get<BasePreferences>() }
         val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
         val containerColor = if (twoPane) getPalerSurface() else MaterialTheme.colorScheme.surface
         val topBarState = rememberTopAppBarState()
-        // Tsuzuki (AY-INT): the anime gate is snapshot state, so its rows appear as soon as anime is switched on.
-        val animeEnabled = TsuzukiAnime.enabled
-        val visibleItems = remember(hideMangaUi, animeEnabled) {
-            items.filterNot { (hideMangaUi && it.isMangaOnly) || (it.isAnimeOnly && !animeEnabled) }
+        val visibleItems = remember(hideMangaUi) {
+            items.filterNot { hideMangaUi && it.isMangaOnly }
         }
 
         Scaffold(
             topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarState),
-            topBar = topBar@{ scrollBehavior ->
-                if (eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()) {
-                    eu.kanade.presentation.tsuzuki.settings.TsuzukiSettingsTitle(
-                        title = stringResource(MR.strings.label_settings),
-                        onBack = if (twoPane) null else backPress::invoke,
-                        modifier = Modifier.tsuzukiTopBarFade(containerColor),
-                    )
-                    return@topBar
-                }
+            topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(MR.strings.label_settings),
                     navigateUp = backPress::invoke,
@@ -148,101 +135,38 @@ object SettingsMainScreen : Screen() {
                     null
                 }
 
-                val tsuzuki = !twoPane &&
-                    eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
-                    eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
                 LazyColumn(
                     state = state,
                     contentPadding = contentPadding,
                 ) {
-                    // Tsuzuki themes: search + theme cards, then every section in one tile (board "Settings").
-                    if (tsuzuki) {
-                        item(key = "tsuzuki_settings_header") {
-                            val uiPreferences = remember { Injekt.get<eu.kanade.domain.ui.UiPreferences>() }
-                            val context = androidx.compose.ui.platform.LocalContext.current
-                            val appTheme by uiPreferences.appTheme.collectAsState()
-                            eu.kanade.presentation.tsuzuki.settings.TsuzukiSettingsHeader(
-                                appTheme = appTheme,
-                                onSearch = { navigator.navigate(SettingsSearchScreen(), twoPane) },
-                                onPickTheme = {
-                                    if (it != appTheme) {
-                                        uiPreferences.appTheme.set(it)
-                                        // Same as the Appearance picker: rebuild the activity in the new theme.
-                                        (context as? android.app.Activity)?.let { a ->
-                                            androidx.core.app.ActivityCompat.recreate(a)
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
                     itemsIndexed(
                         items = visibleItems,
                         key = { _, item -> item.hashCode() },
                     ) { index, item ->
                         val selected = indexSelected == index
-                        val animeSetting = if (item.screen == SettingsAnimeScreen) animeBetaPreference() else null
-                        if (eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()) {
-                            val checked = animeSetting?.preference?.collectAsState()?.value
-                            eu.kanade.presentation.tsuzuki.settings.TsuzukiSettingsSectionRow(
-                                title = animeSetting?.title ?: stringResource(item.titleRes),
-                                subtitle = animeSetting?.subtitle ?: item.formatSubtitle(),
-                                icon = item.icon,
-                                twoPane = twoPane,
-                                selected = selected,
-                                onClick = {
-                                    if (animeSetting != null && checked != null) {
-                                        animeSetting.preference.set(!checked)
-                                    } else {
-                                        navigator.navigate(item.screen, twoPane)
-                                    }
-                                },
-                                modifier = if (twoPane) {
-                                    Modifier
-                                } else {
-                                    eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile(
-                                        first = index == 0,
-                                        last = index == visibleItems.lastIndex,
-                                    )
-                                },
-                                checked = checked,
-                            )
-                            return@itemsIndexed
-                        }
-                        if (animeSetting != null) {
-                            PreferenceItem(animeSetting, highlightKey = null)
-                            return@itemsIndexed
-                        }
-                        var modifier: Modifier = if (tsuzuki) {
-                            eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile(
-                                first = index == 0,
-                                last = index == visibleItems.lastIndex,
-                            )
-                        } else {
-                            Modifier
-                        }
+                        var modifier: Modifier = Modifier
                         var contentColor = LocalContentColor.current
-                        val tsuzukiPane = eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
-                            eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
                         if (twoPane) {
                             modifier = Modifier
                                 .padding(horizontal = 8.dp)
                                 .clip(RoundedCornerShape(24.dp))
-                                .then(eu.kanade.presentation.tsuzuki.settings.settingsPaneSelection(selected))
-                            if (selected && !tsuzukiPane) {
+                                .then(
+                                    if (selected) {
+                                        Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                            if (selected) {
                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         }
                         CompositionLocalProvider(LocalContentColor provides contentColor) {
                             TextPreferenceWidget(
                                 modifier = modifier,
-                                title = eu.kanade.presentation.tsuzuki.settings.tsuzukiCase(
-                                    stringResource(item.titleRes),
-                                ),
-                                subtitle = eu.kanade.presentation.tsuzuki.settings.tsuzukiCase(item.formatSubtitle()),
+                                title = stringResource(item.titleRes),
+                                subtitle = item.formatSubtitle(),
                                 icon = item.icon,
-                                iconTint = eu.kanade.presentation.tsuzuki.settings.tsuzukiSectionIconTint()
-                                    ?: MaterialTheme.colorScheme.primary,
                                 onPreferenceClick = { navigator.navigate(item.screen, twoPane) },
                             )
                         }
@@ -263,10 +187,9 @@ object SettingsMainScreen : Screen() {
         val icon: ImageVector,
         val screen: VoyagerScreen,
         val isMangaOnly: Boolean = false,
-        val isAnimeOnly: Boolean = false,
     )
 
-    private val items = listOfNotNull(
+    private val items = listOf(
         Item(
             titleRes = MR.strings.pref_category_appearance,
             subtitleRes = MR.strings.pref_appearance_summary,
@@ -291,18 +214,6 @@ object SettingsMainScreen : Screen() {
             subtitleRes = TDMR.strings.pref_novel_reader_summary,
             icon = Icons.AutoMirrored.Outlined.ChromeReaderMode,
             screen = SettingsNovelReaderScreen,
-        ),
-        Item(
-            titleRes = MR.strings.tsz_anime_player_settings,
-            icon = Icons.Outlined.PlayCircle,
-            screen = AnimePlayerSettingsScreen,
-            isAnimeOnly = true,
-        ),
-        Item(
-            titleRes = MR.strings.tsz_tts_settings,
-            subtitleRes = MR.strings.tsz_tts_settings_summary,
-            icon = Icons.Outlined.RecordVoiceOver,
-            screen = eu.kanade.presentation.tsuzuki.settings.TtsSettingsScreen,
         ),
         Item(
             titleRes = MR.strings.pref_category_downloads,
@@ -334,15 +245,6 @@ object SettingsMainScreen : Screen() {
             icon = Icons.Outlined.Explore,
             screen = SettingsBrowseScreen,
         ),
-        if (TsuzukiAnime.supported) {
-            Item(
-                titleRes = MR.strings.tsz_anime_media,
-                icon = Icons.Outlined.PlayCircle,
-                screen = SettingsAnimeScreen,
-            )
-        } else {
-            null
-        },
         Item(
             titleRes = MR.strings.label_data_storage,
             subtitleRes = MR.strings.pref_backup_summary,

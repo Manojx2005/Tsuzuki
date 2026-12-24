@@ -1,0 +1,14 @@
+CREATE TABLE source_health (
+    source_id INTEGER NOT NULL,
+    is_anime INTEGER NOT NULL CHECK(is_anime IN (0, 1)),
+    record TEXT NOT NULL,
+    PRIMARY KEY(source_id, is_anime)
+);
+
+getAll:
+SELECT * FROM source_health;
+
+upsert:
+INSERT INTO source_health(source_id, is_anime, record)
+VALUES (?, ?, ?)
+ON CONFLICT(source_id, is_anime) DO UPDATE SET record = excluded.record;

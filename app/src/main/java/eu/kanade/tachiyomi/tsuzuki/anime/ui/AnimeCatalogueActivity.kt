@@ -83,6 +83,7 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
@@ -574,10 +575,12 @@ private class AnimeCataloguePagingSource(
         return try {
             val result = withContext(Dispatchers.IO) {
                 callAnimeSource {
-                    when (mode) {
-                        AnimeCatalogueMode.POPULAR -> source.getPopularAnime(page)
-                        AnimeCatalogueMode.LATEST -> source.getLatestUpdates(page)
-                        AnimeCatalogueMode.SEARCH -> source.getSearchAnime(page, query, filters)
+                    source.withSourceHealth(listing = true) {
+                        when (mode) {
+                            AnimeCatalogueMode.POPULAR -> source.getPopularAnime(page)
+                            AnimeCatalogueMode.LATEST -> source.getLatestUpdates(page)
+                            AnimeCatalogueMode.SEARCH -> source.getSearchAnime(page, query, filters)
+                        }
                     }
                 }
             }

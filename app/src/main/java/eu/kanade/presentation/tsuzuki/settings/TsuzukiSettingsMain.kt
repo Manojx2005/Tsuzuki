@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -32,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,30 +61,34 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * The settings title in the Tsuzuki themes (boards 07-system "Settings", 11-tablet "TabletSettings"): the display
- * face, large, with a round back button on phones. On tablets the rail sits beside it, so there's no back button.
+ * The title of a settings page (board easier-2026-12 "Settings"): one 48 dp row with a round back button, the name in
+ * the display face as large as the row allows, and at most one action. Beside the tablet rail there is no back button.
  */
 @Composable
-fun TsuzukiSettingsTitle(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun TsuzukiSettingsTitle(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    note: (@Composable () -> Unit)? = null,
+    end: (@Composable () -> Unit)? = null,
+) {
     val t = TsuzukiTheme.tokens
     Row(
         modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = if (onBack != null) 20.dp else 16.dp, bottom = 12.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+            .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (onBack != null) {
             Box(
                 Modifier
-                    .padding(end = 10.dp)
-                    .minimumInteractiveComponentSize()
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .then(
-                        t.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) }
-                            ?: Modifier.border(1.dp, Color.White.copy(alpha = 0.06f), CircleShape),
-                    )
+                    .background(t.tile)
+                    .then(t.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
                     .clickable(role = Role.Button, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
@@ -93,37 +99,41 @@ fun TsuzukiSettingsTitle(title: String, onBack: (() -> Unit)?, modifier: Modifie
                 )
             }
         }
-        Text(
-            if (t.isDot) title.uppercase() else title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, lineHeight = 48.sp),
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+            Text(
+                if (t.isDot) title.uppercase() else title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.displaySmall.copy(lineHeight = 40.sp),
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp),
+                overflow = TextOverflow.Ellipsis,
+            )
+            note?.invoke()
+        }
+        end?.invoke()
     }
 }
 
 /**
- * One settings section. Phone (board "Settings"): icon, bold title, one-line summary and a chevron, inside the shared
- * section tile ([modifier]). Tablet list (board "TabletSettings"): icon and bold title only; the open section is
- * outlined in the accent.
+ * One settings page in the list: its icon and name, then a switch, a [value] or a chevron. On tablets ([twoPane]) the
+ * open page is outlined in the accent.
  */
 @Composable
 fun TsuzukiSettingsSectionRow(
     title: String,
-    subtitle: String?,
     icon: ImageVector,
     twoPane: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     checked: Boolean? = null,
+    value: (@Composable () -> Unit)? = null,
 ) {
     val t = TsuzukiTheme.tokens
-    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val press = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(18.dp)
     val interaction = if (checked == null) {
         Modifier.clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
     } else {
@@ -136,48 +146,41 @@ fun TsuzukiSettingsSectionRow(
             .then(
                 if (twoPane) {
                     Modifier
-                        .padding(horizontal = 12.dp, vertical = 2.dp)
+                        .padding(horizontal = 12.dp)
                         .clip(shape)
                         .then(
-                            if (selected) Modifier.background(t.tile).border(2.dp, t.accent, shape) else Modifier,
+                            if (selected) Modifier.background(t.tile).border(1.5.dp, t.accent, shape) else Modifier,
                         )
                 } else {
                     Modifier
                 },
             )
             .then(interaction)
+            .semantics { this.selected = selected }
             .fillMaxWidth()
-            .heightIn(min = if (twoPane) 52.dp else 64.dp)
-            .padding(horizontal = if (twoPane) 18.dp else 20.dp, vertical = 10.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(22.dp))
-        Column(Modifier.weight(1f).padding(start = 18.dp, end = 8.dp)) {
-            Text(
-                if (t.isDot) title.uppercase() else title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if ((!twoPane || checked != null) && !subtitle.isNullOrBlank()) {
-                Text(
-                    if (t.isDot) subtitle.uppercase() else subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = muted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Text(
+            if (t.isDot) title.uppercase() else title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        value?.invoke()
         if (checked != null) {
             Switch(checked = checked, onCheckedChange = null)
         } else if (!twoPane) {
             Icon(
                 Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
-                tint = muted,
-                modifier = Modifier.size(22.dp),
+                tint = t.mutedText,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

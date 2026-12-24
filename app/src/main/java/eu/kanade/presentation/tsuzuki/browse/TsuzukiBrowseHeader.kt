@@ -1,16 +1,19 @@
 package eu.kanade.presentation.tsuzuki.browse
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -69,18 +72,15 @@ internal fun browsePagesFor(all: List<BrowsePage>, media: BrowseMedia): List<Bro
 internal val browseHeaderSections: List<BrowseSection> = BrowseSection.entries
 
 /**
- * Browse header in the Tsuzuki themes: the media pills choose Novels or Manga (swiping never crosses media), and
- * the segments choose Sources / Extensions / Migrate within that media.
+ * Novels, Manga and Anime, in the title bar where "Browse" stood (owner 2026-12-24: less space at the top).
+ * Swiping never crosses media.
  */
 @Composable
-internal fun TsuzukiBrowseHeader(
+internal fun TsuzukiBrowseMediaPills(
     hasManga: Boolean,
     active: BrowsePage,
-    extensionBadge: Int?,
     onSelectMedia: (BrowseMedia) -> Unit,
-    onSelectSection: (BrowseSection) -> Unit,
     hasAnime: Boolean = false,
-    hasAnimeRepos: Boolean = false,
     hasAnimeLibrary: Boolean = false,
 ) {
     val mediaOptions = buildList {
@@ -90,48 +90,69 @@ internal fun TsuzukiBrowseHeader(
             add(BrowseMedia.ANIME to stringResource(MR.strings.tsz_anime_media))
         }
     }
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for ((media, label) in mediaOptions) {
+            val isSelected = active.media == media
+            TsuzukiPill(
+                text = label,
+                selected = isSelected,
+                modifier = Modifier.semantics { selected = isSelected },
+                onClick = { if (!isSelected) onSelectMedia(media) },
+                role = Role.Tab,
+            )
+        }
+    }
+}
+
+/** Sources / Extensions / Migrate within the chosen media. */
+@Composable
+internal fun TsuzukiBrowseSections(
+    active: BrowsePage,
+    extensionBadge: Int?,
+    onSelectSection: (BrowseSection) -> Unit,
+    hasAnimeRepos: Boolean = false,
+    hasAnimeLibrary: Boolean = false,
+) {
     val sections = if (active.media == BrowseMedia.ANIME) {
         browseHeaderSections.filter { animeBrowseSectionAvailable(it, hasAnimeRepos, hasAnimeLibrary) }
     } else {
         browseHeaderSections
     }
     val extensions = stringResource(MR.strings.label_extensions)
-    val extensionLabel = if (extensionBadge != null &&
-        extensionBadge > 0
-    ) {
-        "$extensions · $extensionBadge"
-    } else {
-        extensions
-    }
+    val extensionLabel = extensionBadge?.takeIf { it > 0 }?.let { "$extensions · $it" } ?: extensions
     val sourcesLabel = stringResource(MR.strings.label_sources)
     val migrationLabel = stringResource(MR.strings.label_migration)
-
-    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.padding(horizontal = 16.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            for ((media, label) in mediaOptions) {
-                val isSelected = active.media == media
-                TsuzukiPill(
-                    text = label,
-                    selected = isSelected,
-                    modifier = Modifier.semantics { selected = isSelected },
-                    onClick = { if (!isSelected) onSelectMedia(media) },
-                    role = Role.Tab,
-                )
+    TsuzukiSegments(
+        labels = sections.map {
+            when (it) {
+                BrowseSection.SOURCES -> sourcesLabel
+                BrowseSection.EXTENSIONS -> extensionLabel
+                BrowseSection.MIGRATION -> migrationLabel
             }
-        }
-        TsuzukiSegments(
-            labels = sections.map {
-                when (it) {
-                    BrowseSection.SOURCES -> sourcesLabel
-                    BrowseSection.EXTENSIONS -> extensionLabel
-                    BrowseSection.MIGRATION -> migrationLabel
-                }
-            },
-            selected = sections.indexOf(active.section),
-            onClick = { segment -> onSelectSection(sections[segment]) },
-        )
+        },
+        selected = sections.indexOf(active.section),
+        onClick = { segment -> onSelectSection(sections[segment]) },
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+    )
+}
+
+/** Beside the pills a phone has room for two buttons, so the rest of [actions] move into the menu. */
+@Composable
+internal fun compactBrowseActions(
+    actions: List<AppBar.AppBarAction>,
+    searchEnabled: Boolean,
+): List<AppBar.AppBarAction> =
+    if (LocalConfiguration.current.screenWidthDp >= 600) actions else foldActions(actions, if (searchEnabled) 0 else 1)
+
+internal fun foldActions(actions: List<AppBar.AppBarAction>, icons: Int): List<AppBar.AppBarAction> {
+    val buttons = actions.filterIsInstance<AppBar.Action>()
+    // A menu holding a single entry saves nothing.
+    if (actions.size <= icons + 1 && buttons.size == actions.size) return actions
+    val folded = buttons.drop(icons).map {
+        AppBar.OverflowAction(title = it.title, onClick = it.onClick, icon = it.icon)
     }
+    return buttons.take(icons) + folded + actions.filterIsInstance<AppBar.OverflowAction>()
 }

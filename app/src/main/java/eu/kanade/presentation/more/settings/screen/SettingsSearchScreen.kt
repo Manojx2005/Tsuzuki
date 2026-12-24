@@ -273,6 +273,7 @@ private fun SearchResult(
 @NonRestartableComposable
 private fun getIndex(hideMangaUi: Boolean) = settingScreens
     .filterNot { hideMangaUi && it in mangaOnlySettingScreens }
+    .filterNot { it in arrangedSettingScreens && eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle() }
     .map { screen ->
         SettingsData(
             title = stringResource(screen.getTitleRes()),
@@ -290,7 +291,9 @@ private fun getIndex(hideMangaUi: Boolean) = settingScreens
     } else {
         null
     },
-)
+) + eu.kanade.presentation.tsuzuki.settings.settingsHubSearchPages().map { (title, route, contents) ->
+    SettingsData(title, route, contents)
+}
 
 private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
     return if (node == null) {
@@ -324,6 +327,14 @@ private val settingScreens = listOf(
 
 private val mangaOnlySettingScreens = setOf(
     SettingsReaderScreen,
+)
+
+/** Tsuzuki shows these as one Reader and one Downloads page, which bring their own search entries. */
+private val arrangedSettingScreens = setOf(
+    SettingsReaderScreen,
+    SettingsNovelReaderScreen,
+    SettingsDownloadScreen,
+    SettingsNovelDownloadScreen,
 )
 
 private data class SettingsData(

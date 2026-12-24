@@ -9,6 +9,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -238,7 +239,7 @@ abstract class SearchViewModel(
     private suspend fun searchSource(source: Source, query: String, request: Long) {
         try {
             val page = withContext(coroutineDispatcher) {
-                source.getSearchManga(1, query, source.getFilterList())
+                source.withSourceHealth(listing = true) { source.getSearchManga(1, query, source.getFilterList()) }
             }
 
             val titles = page.mangas

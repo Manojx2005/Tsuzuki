@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_health_explainer">Un repère par source. Les lignes montrent les 7 derniers jours de lecture, de recherche et de mise à jour.</string>
+    <string name="tsz_health_person_title">Le site veut vérifier que vous êtes une personne</string>
+    <string name="tsz_health_person_help">Terminez la vérification sur le site, puis revenez ici.</string>
+    <string name="tsz_health_open_website">Ouvrir le site</string>
+    <string name="tsz_health_try_again">Réessayer</string>
+    <string name="tsz_health_page_missing">Page introuvable</string>
+    <string name="tsz_health_no_answer">Aucune réponse</string>
+    <plurals name="tsz_health_book_count">
+        <item quantity="one">%d livre</item>
+        <item quantity="other">%d livres</item>
+    </plurals>
+    <plurals name="tsz_health_anime_count">
+        <item quantity="one">%d série</item>
+        <item quantity="other">%d séries</item>
+    </plurals>
+    <plurals name="tsz_health_move_books">
+        <item quantity="one">Déplacer %d livre</item>
+        <item quantity="other">Déplacer %d livres</item>
+    </plurals>
+    <plurals name="tsz_health_move_anime">
+        <item quantity="one">Déplacer %d série</item>
+        <item quantity="other">Déplacer %d séries</item>
+    </plurals>
+</resources>

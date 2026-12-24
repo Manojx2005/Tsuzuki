@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_health_explainer">Eine Markierung pro Quelle. Die Zeilen zeigen die letzten 7 Tage beim Lesen, Suchen und Aktualisieren.</string>
+    <string name="tsz_health_person_title">Die Website prüft, ob du ein Mensch bist</string>
+    <string name="tsz_health_person_help">Schließe die Prüfung auf der Website ab und komm dann zurück.</string>
+    <string name="tsz_health_open_website">Website öffnen</string>
+    <string name="tsz_health_try_again">Erneut versuchen</string>
+    <string name="tsz_health_page_missing">Seite nicht gefunden</string>
+    <string name="tsz_health_no_answer">Keine Antwort</string>
+    <plurals name="tsz_health_book_count">
+        <item quantity="one">%d Buch</item>
+        <item quantity="other">%d Bücher</item>
+    </plurals>
+    <plurals name="tsz_health_anime_count">
+        <item quantity="one">%d Serie</item>
+        <item quantity="other">%d Serien</item>
+    </plurals>
+    <plurals name="tsz_health_move_books">
+        <item quantity="one">%d Buch verschieben</item>
+        <item quantity="other">%d Bücher verschieben</item>
+    </plurals>
+    <plurals name="tsz_health_move_anime">
+        <item quantity="one">%d Serie verschieben</item>
+        <item quantity="other">%d Serien verschieben</item>
+    </plurals>
+</resources>

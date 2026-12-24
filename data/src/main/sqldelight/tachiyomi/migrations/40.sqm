@@ -1,0 +1,6 @@
+CREATE TABLE source_health (
+    source_id INTEGER NOT NULL,
+    is_anime INTEGER NOT NULL CHECK(is_anime IN (0, 1)),
+    record TEXT NOT NULL,
+    PRIMARY KEY(source_id, is_anime)
+);

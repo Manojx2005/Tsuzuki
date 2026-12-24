@@ -333,9 +333,12 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                     valueString = if (prefs.skipSourceIfFailedXTimes().collectAsState().value ==
                         0
                     ) {
-                        "Disabled"
+                        stringResource(MR.strings.off)
                     } else {
-                        "After ${prefs.skipSourceIfFailedXTimes().collectAsState().value} errors"
+                        stringResource(
+                            MR.strings.tsz_ovr_errors,
+                            prefs.skipSourceIfFailedXTimes().collectAsState().value,
+                        )
                     },
                     onValueChanged = { prefs.skipSourceIfFailedXTimes().set(it) },
                 ),
@@ -352,16 +355,15 @@ object SettingsNovelDownloadScreen : SearchableSettings {
             prefs.getAllSourceOverrides()
         }
         return Preference.PreferenceGroup(
-            title = "Per-Extension Overrides",
+            title = stringResource(MR.strings.tsz_ovr_title),
             preferenceItems = listOf(
                 Preference.PreferenceItem.TextPreference(
-                    title = "Manage source overrides",
-                    subtitle = "${overrides.size} override(s) configured",
+                    title = stringResource(MR.strings.tsz_ovr_manage),
+                    subtitle = stringResource(MR.strings.tsz_ovr_count, overrides.size),
                     onClick = onManageClick,
                 ),
                 Preference.PreferenceItem.InfoPreference(
-                    title = "Override throttle delays for specific extensions. " +
-                        "Overrides take priority over global settings.",
+                    title = stringResource(MR.strings.tsz_ovr_info),
                 ),
             ),
         )
@@ -410,7 +412,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text("Per-Extension Overrides") },
+            title = { Text(stringResource(MR.strings.tsz_ovr_title)) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -418,7 +420,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                 ) {
                     if (rows.isEmpty()) {
                         Text(
-                            "No overrides configured. Tap + to add one.",
+                            stringResource(MR.strings.tsz_ovr_none),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 16.dp),
@@ -433,28 +435,41 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                             items(rows, key = { it.override.sourceId }) { row ->
                                 val override = row.override
                                 val source = sourceManager.get(override.sourceId)
-                                val sourceName = source?.nameWithTypeTag() ?: "Unknown (#${override.sourceId})"
+                                val sourceName = source?.nameWithTypeTag()
+                                    ?: stringResource(MR.strings.tsz_ovr_unknown, override.sourceId.toString())
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            if (row.isSaved) sourceName else "$sourceName (1.6, not overridden)",
+                                            if (row.isSaved) {
+                                                sourceName
+                                            } else {
+                                                stringResource(MR.strings.tsz_ovr_builtin, sourceName)
+                                            },
                                             style = MaterialTheme.typography.bodyMedium,
                                         )
                                         val details = if (row.isSaved) {
                                             buildList {
-                                                override.permits?.let { add("Permits: $it") }
-                                                override.delayMillis?.let { add("Delay: ${it}ms") }
-                                                override.jitterMillis?.let { add("Jitter: 0-${it}ms") }
+                                                override.permits?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_requests, it))
+                                                }
+                                                override.delayMillis?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_wait, it))
+                                                }
+                                                override.jitterMillis?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_random, it))
+                                                }
                                             }.joinToString(", ")
                                         } else {
                                             val rateLimited = source as? RateLimited
                                             buildList {
-                                                rateLimited?.recommendedPermits?.let { add("Declared permits: $it") }
+                                                rateLimited?.recommendedPermits?.let {
+                                                    add(stringResource(MR.strings.tsz_ovr_requests, it))
+                                                }
                                                 rateLimited?.recommendedDelayMillis?.let {
-                                                    add("Declared delay: ${it}ms")
+                                                    add(stringResource(MR.strings.tsz_ovr_wait, it))
                                                 }
                                             }.joinToString(", ")
                                         }
@@ -496,7 +511,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                     onDismissRequest()
                     onAddNew()
                 }) {
-                    Text("Add Override")
+                    Text(stringResource(MR.strings.tsz_ovr_add))
                 }
             },
             dismissButton = {
@@ -531,7 +546,11 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         val selectedSource = novelSources.find { it.id == selectedSourceId }
         val selectedSourceName = selectedSource?.nameWithTypeTag()
-            ?: if (selectedSourceId != 0L) "Source #$selectedSourceId" else "Select source..."
+            ?: if (selectedSourceId != 0L) {
+                stringResource(MR.strings.tsz_ovr_unknown, selectedSourceId.toString())
+            } else {
+                stringResource(MR.strings.tsz_ovr_pick)
+            }
         // An extension can declare its own floor via RateLimited; the user can't configure
         // less delay than that, no matter what they drag the slider to.
         val declaredMinimum = (selectedSource as? RateLimited)?.minimumDelayMillis?.toInt() ?: 0
@@ -540,7 +559,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(if (existing != null) "Edit Override" else "Add Override") },
+            title = { Text(stringResource(if (existing != null) MR.strings.tsz_ovr_edit else MR.strings.tsz_ovr_add)) },
             text = {
                 Column(
                     modifier = Modifier
@@ -549,7 +568,6 @@ object SettingsNovelDownloadScreen : SearchableSettings {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Source picker
-                    Text("Extension", style = MaterialTheme.typography.labelMedium)
                     Box {
                         OutlinedButton(
                             onClick = { sourceExpanded = true },
@@ -580,14 +598,14 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
                     if (declaredMinimum > 0) {
                         Text(
-                            "Extension declared minimum: ${declaredMinimum}ms",
+                            stringResource(MR.strings.tsz_ovr_minimum, declaredMinimum),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (recommendedPermits != null) {
                         Text(
-                            "Extension recommends: $recommendedPermits requests before delay",
+                            stringResource(MR.strings.tsz_ovr_recommended, recommendedPermits),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -597,7 +615,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
                     // Requests before delay
                     Text(
-                        "Requests before delay: $permits",
+                        stringResource(MR.strings.tsz_ovr_requests, permits),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Slider(
@@ -609,7 +627,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
                     // Base delay
                     Text(
-                        "Request delay: ${effectiveDelay}ms",
+                        stringResource(MR.strings.tsz_ovr_wait, effectiveDelay),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Slider(
@@ -621,7 +639,7 @@ object SettingsNovelDownloadScreen : SearchableSettings {
 
                     // Random jitter
                     Text(
-                        "Random jitter: 0-${jitterMillis}ms",
+                        stringResource(MR.strings.tsz_ovr_random, jitterMillis),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Slider(
