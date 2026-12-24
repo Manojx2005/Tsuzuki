@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Network: optional HTTP ping, off by default, for connections that drop when idle.
 - Translation: choose the model for OpenAI, DeepSeek, Gemini, NVIDIA NIM and Ollama from the list the server offers,
   and set how much the model thinks. Local novels can be translated straight away.
+- Browse: mark a filter preset as a favourite and it becomes a button on the source's page. Long filter lists have a
+  search field.
+- Tracking: adding a book or show offers to track it (Settings › Tracking, on by default). Episodes your tracker
+  already has as watched are marked watched in the app.
+- Anime player: a small picture shows above the seek bar while you drag, when the source offers one.
+- Book page: chapters without a translator group can be hidden, like any other group.
+- Manga reader: Ctrl and the mouse wheel zoom the page.
 
 ### Changed
 - Screens and tabs now change with one short fade. The sliding, scaling and flying-cover animations are gone.
@@ -30,6 +37,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Home and book pages: a long title shrinks instead of breaking in the middle of a word.
 - Library: badges, cover corners and anime progress dots now match across books and anime.
 - Read aloud: the bar uses more of a phone's width, so the chapter name fits.
+- Browse and Home: the top takes less space. The Library's categories are now in its title instead of a bar.
+- Library updates guess the next chapter from weekly and monthly patterns.
+- Extensions: refreshing updates only the list you are looking at.
+- Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
 - Back: a second Back during a screen change is no longer lost, and a crash from going back while a screen was
@@ -42,6 +53,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Shikimori: signing in works again.
 - Novel reader: a chapter that failed to load can be tried again or edited, and a lost connection is named as the
   cause. Pictures that load late now appear, and pictures from other sites load more often.
+- Novel reader: a picture that can't be loaded shows a line with Try again instead of an empty gap. Pictures stay inside
+  the text, and the paragraph after one is no longer centred.
 - Novel reader: paged mode no longer cuts lines or shows part of the next page. Footnote links jump inside the
   chapter, and web links open in the browser.
 - Translation: OpenAI and DeepSeek now get the model name they need. A translation that stops carries on where it left
