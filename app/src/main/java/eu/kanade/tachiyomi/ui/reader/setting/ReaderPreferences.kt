@@ -254,6 +254,9 @@ class ReaderPreferences(
     // Resolve the stored half-step Int to the speed level the viewers scroll at (1.0..10.0).
     fun novelAutoScrollLevel(): Float = novelAutoScrollSpeed.get().coerceIn(2, 20) / 2f
     val novelVolumeKeysScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_volume_keys_scroll", false)
+
+    // 0 keeps each viewer's own distance, 1..10 are tenths of the screen (tsuzuki/reader/VolumeKeyScroll.kt).
+    val novelVolumeKeysScrollAmount: Preference<Int> = preferenceStore.getInt("pref_novel_volume_keys_scroll_amount", 0)
     val novelTapToScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_tap_to_scroll", false)
     val novelTextSelectable: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_text_selectable", true)
 

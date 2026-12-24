@@ -1046,6 +1046,7 @@
     <string name="tsz_rs_menu">菜单</string>
     <string name="tsz_rs_next">下一步</string>
     <string name="tsz_rs_volume_keys">用音量键滚动</string>
+    <string name="tsz_rs_volume_keys_distance">音量键滚动距离</string>
     <string name="tsz_rs_swipe_chapter">滑动切换章节</string>
     <string name="tsz_rs_all_settings">全部设置</string>
     <string name="tsz_rs_page_book">书本</string>

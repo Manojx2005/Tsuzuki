@@ -271,3 +271,7 @@ done
 - **P3.9 Ctrl + wheel zoom in the manga reader (2026-12-25):** `ui/reader/viewer/ReaderPageImageView.kt` (`zoomBy`),
   `viewer/pager/PagerViewer.kt`, `viewer/webtoon/{WebtoonViewer,WebtoonRecyclerView}.kt` (`zoomAt`). Logic in
   `tsuzuki/reader/MangaWheelZoom.kt`; the wheel without Ctrl does what it did.
+- **R3 how far the volume keys scroll in the novel reader (2026-12-25, Tsundoku `39ca6ff5b`, same key and values):**
+  `ReaderPreferences.kt` (`novelVolumeKeysScrollAmount`), `NovelViewer.kt`, `NovelWebViewViewer.kt`, `NovelPage.kt`,
+  `SettingsNovelReaderScreen.kt` (one call each). Logic in `tsuzuki/reader/VolumeKeyScroll.kt`, the row in
+  `presentation/tsuzuki/novel/VolumeKeyScrollSetting.kt`.

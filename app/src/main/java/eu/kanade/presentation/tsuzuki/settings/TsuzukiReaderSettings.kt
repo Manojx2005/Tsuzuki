@@ -84,6 +84,7 @@ private fun novelReaderPage(): SettingsHubPage {
                     SettingsPick(stringResource(TDMR.strings.pref_novel_paged_swipe), content),
                     SettingsPick(stringResource(TDMR.strings.pref_novel_paged_drag_commit), content),
                     SettingsPick(stringResource(TDMR.strings.pref_novel_volume_keys_scroll), navigation),
+                    SettingsPick(stringResource(MR.strings.tsz_rs_volume_keys_distance), navigation),
                     SettingsPick(stringResource(TDMR.strings.pref_novel_tap_to_scroll), navigation),
                     SettingsPick(stringResource(TDMR.strings.pref_novel_keep_screen_on), display),
                 ),
