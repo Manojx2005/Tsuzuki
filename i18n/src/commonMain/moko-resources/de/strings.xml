@@ -343,7 +343,7 @@
     <string name="in_library">In der Bibliothek</string>
     <string name="add_to_library">Zur Bibliothek hinzufügen</string>
     <string name="information_webview_required">WebView ist für das Funktionieren der App erforderlich</string>
-    <string name="licenses">Open-Source-Lizenzen</string>
+    <string name="licenses">Lizenzen</string>
     <string name="website">Webseite</string>
     <string name="label_downloaded_only">Nur Heruntergeladenes</string>
     <string name="recent_manga_time">Kap. %1$s - %2$s</string>

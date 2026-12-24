@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="chapter_search_matches">
+        <item quantity="one">%d résultat</item>
+        <item quantity="many">%d résultats</item>
+        <item quantity="other">%d résultats</item>
+    </plurals>
+    <plurals name="chapter_search_matched_chapters">
+        <item quantity="one">dans %d chapitre</item>
+        <item quantity="many">dans %d chapitres</item>
+        <item quantity="other">dans %d chapitres</item>
+    </plurals>
+    <plurals name="chapter_search_failed_chapters">
+        <item quantity="one">%d chapitre n’a pas pu être lu</item>
+        <item quantity="many">%d chapitres n’ont pas pu être lus</item>
+        <item quantity="other">%d chapitres n’ont pas pu être lus</item>
+    </plurals>
     <plurals name="translate_chapters_confirm">
         <item quantity="one">Traduire %d chapitre ?</item>
         <item quantity="many">Traduire %d chapitres ?</item>
