@@ -9,4 +9,6 @@
     <string name="error_cant_edit_error_page">Eine Fehlerseite kann nicht bearbeitet werden</string>
     <string name="error_cant_edit_while_loading">Das Kapitel lädt noch und kann nicht bearbeitet werden</string>
     <string name="error_cant_edit_no_chapter">In diesem Kapitel gibt es nichts zu bearbeiten</string>
+    <string name="translation_nothing_queued">Die ausgewählten Kapitel sind bereits eingereiht</string>
+    <string name="translation_disabled">Übersetzung ist aus. Schalte sie in den Übersetzungseinstellungen ein</string>
 </resources>

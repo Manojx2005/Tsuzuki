@@ -9,4 +9,6 @@
     <string name="error_cant_edit_error_page">오류 페이지는 편집할 수 없습니다</string>
     <string name="error_cant_edit_while_loading">회차를 불러오는 중에는 편집할 수 없습니다</string>
     <string name="error_cant_edit_no_chapter">이 회차에는 편집할 내용이 없습니다</string>
+    <string name="translation_nothing_queued">선택한 회차는 이미 대기열에 있습니다</string>
+    <string name="translation_disabled">번역이 꺼져 있습니다. 번역 설정에서 켜 주세요</string>
 </resources>

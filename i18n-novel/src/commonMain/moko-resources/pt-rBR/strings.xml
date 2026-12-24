@@ -9,4 +9,6 @@
     <string name="error_cant_edit_error_page">Não é possível editar uma página de erro</string>
     <string name="error_cant_edit_while_loading">Não é possível editar enquanto o capítulo carrega</string>
     <string name="error_cant_edit_no_chapter">Não há nada para editar neste capítulo</string>
+    <string name="translation_nothing_queued">Os capítulos selecionados já estão na fila</string>
+    <string name="translation_disabled">A tradução está desativada. Ative-a nas configurações de tradução</string>
 </resources>

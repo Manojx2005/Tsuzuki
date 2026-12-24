@@ -565,7 +565,6 @@
     <string name="not_set">未設定</string>
     <string name="no_limit">制限なし</string>
     <string name="no_downloaded_chapters">ダウンロード済みのチャプターが見つかりません</string>
-    <string name="translation_queued">%d 件のチャプターを翻訳キューに追加しました</string>
     <string name="custom_source_use_repos_hint">Madara や LightNovelWP など、既成の小説ソース用テーマを使うには、リポジトリから拡張機能をインストールしてください。</string>
     <string name="custom_source_created">カスタムソースを作成しました</string>
     <string name="custom_source_error_format">エラー: %s</string>
@@ -958,4 +957,6 @@
     <string name="error_cant_edit_error_page">エラー画面は編集できません</string>
     <string name="error_cant_edit_while_loading">章の読み込み中は編集できません</string>
     <string name="error_cant_edit_no_chapter">この章には編集できる内容がありません</string>
+    <string name="translation_nothing_queued">選択したチャプターはすでにキューに入っています</string>
+    <string name="translation_disabled">翻訳はオフです。翻訳設定でオンにしてください</string>
 </resources>

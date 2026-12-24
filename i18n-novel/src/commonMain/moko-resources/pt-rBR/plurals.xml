@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="translate_chapters_confirm">
+        <item quantity="one">Traduzir %d capítulo?</item>
+        <item quantity="many">Traduzir %d capítulos?</item>
+        <item quantity="other">Traduzir %d capítulos?</item>
+    </plurals>
+    <plurals name="translation_queued">
+        <item quantity="one">%d capítulo na fila para tradução</item>
+        <item quantity="many">%d capítulos na fila para tradução</item>
+        <item quantity="other">%d capítulos na fila para tradução</item>
+    </plurals>
+</resources>
