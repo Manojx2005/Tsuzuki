@@ -1300,7 +1300,6 @@
     <string name="tsz_greeting_morning">This morning</string>
     <string name="tsz_greeting_afternoon">This afternoon</string>
     <string name="tsz_greeting_night">Tonight</string>
-    <string name="tsz_books_count">%1$d books</string>
     <string name="tsz_continue">Continue</string>
     <string name="tsz_start_reading">Start reading</string>
     <string name="tsz_resume">Resume</string>

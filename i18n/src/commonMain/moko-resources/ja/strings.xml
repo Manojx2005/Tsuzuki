@@ -935,7 +935,6 @@
     <string name="tsz_greeting_morning">今朝</string>
     <string name="tsz_greeting_afternoon">今日の午後</string>
     <string name="tsz_greeting_night">今夜</string>
-    <string name="tsz_books_count">%1$d 冊</string>
     <string name="tsz_continue">続きから</string>
     <string name="tsz_start_reading">読み始める</string>
     <string name="tsz_resume">再開</string>

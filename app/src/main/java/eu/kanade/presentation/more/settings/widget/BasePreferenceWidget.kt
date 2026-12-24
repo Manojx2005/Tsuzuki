@@ -72,6 +72,7 @@ internal fun BasePreferenceWidget(
                     maxLines = 2,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = eu.kanade.presentation.tsuzuki.settings.preferenceTitleSize(),
+                    lineHeight = eu.kanade.presentation.tsuzuki.settings.PreferenceTitleLineHeight,
                     fontWeight = eu.kanade.presentation.tsuzuki.settings.tsuzukiPreferenceTitleWeight(),
                 )
             }

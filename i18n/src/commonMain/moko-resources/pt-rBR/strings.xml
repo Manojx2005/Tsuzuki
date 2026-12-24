@@ -940,7 +940,6 @@
     <string name="tsz_greeting_morning">Esta manhã</string>
     <string name="tsz_greeting_afternoon">Esta tarde</string>
     <string name="tsz_greeting_night">Esta noite</string>
-    <string name="tsz_books_count">%1$d livros</string>
     <string name="tsz_continue">Continuar</string>
     <string name="tsz_start_reading">Começar a ler</string>
     <string name="tsz_resume">Retomar</string>

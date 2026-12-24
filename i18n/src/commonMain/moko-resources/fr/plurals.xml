@@ -123,4 +123,8 @@
         <item quantity="one">Impossible de marquer les chapitres de %1$d livre</item>
         <item quantity="other">Impossible de marquer les chapitres de %1$d livres</item>
     </plurals>
+    <plurals name="tsz_books_count">
+        <item quantity="one">%1$d livre</item>
+        <item quantity="other">%1$d livres</item>
+    </plurals>
 </resources>

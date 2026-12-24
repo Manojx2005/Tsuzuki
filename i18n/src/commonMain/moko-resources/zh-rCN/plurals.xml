@@ -75,4 +75,7 @@
     <plurals name="tsz_mark_until_last_read_failed">
         <item quantity="other">%1$d 本书的章节未能标记为已读</item>
     </plurals>
+    <plurals name="tsz_books_count">
+        <item quantity="other">%1$d 本书</item>
+    </plurals>
 </resources>

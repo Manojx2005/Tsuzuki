@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
@@ -83,6 +84,9 @@ internal fun preferenceRowPadding() = if (LocalCompactPreferences.current) 4.dp 
 @Composable
 internal fun preferenceTitleSize() = if (LocalCompactPreferences.current) 14.sp else TitleFontSize
 
+/** titleLarge is meant for bigger letters: its own line height leaves a gap inside a title on two lines. */
+internal val PreferenceTitleLineHeight = 1.35.em
+
 @Composable
 internal fun TsuzukiValuePreferenceRow(title: String, value: String, icon: ImageVector?, onClick: () -> Unit) {
     Row(
@@ -111,6 +115,7 @@ private fun TitleAndValue(title: String, value: String, modifier: Modifier) {
                 text = tsuzukiCase(title) ?: title,
                 style = MaterialTheme.typography.titleLarge,
                 fontSize = preferenceTitleSize(),
+                lineHeight = PreferenceTitleLineHeight,
                 fontWeight = FontWeight.Bold,
             )
             PreferenceValueText(value, Modifier, textAlign = TextAlign.Start, maxLines = Int.MAX_VALUE)

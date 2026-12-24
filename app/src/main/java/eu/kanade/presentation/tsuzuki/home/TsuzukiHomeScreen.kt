@@ -84,6 +84,7 @@ import eu.kanade.tachiyomi.ui.tsuzuki.home.ChapterStatus
 import eu.kanade.tachiyomi.ui.tsuzuki.home.HomeBook
 import eu.kanade.tachiyomi.ui.tsuzuki.home.HomeState
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -161,7 +162,7 @@ fun TsuzukiHomeScreen(
                 )
                 if (phoneBooks) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        listOf(today(), stringResource(MR.strings.tsz_books_count, state.libraryCount)).forEach {
+                        listOf(today(), booksCount(state.libraryCount)).forEach {
                             Text(
                                 t.case(it),
                                 style = labelStyle(t),
@@ -728,6 +729,9 @@ private fun EmptyHome(actions: HomeActions, compact: Boolean, bottomPad: Dp) {
 // ---------------------------------------------------------------- pieces
 
 @Composable
+private fun booksCount(count: Int) = pluralStringResource(MR.plurals.tsz_books_count, count, count)
+
+@Composable
 private fun Header(state: HomeState, titleSize: TextUnit = 60.sp) {
     val t = TsuzukiTheme.tokens
     Row(
@@ -737,7 +741,7 @@ private fun Header(state: HomeState, titleSize: TextUnit = 60.sp) {
     ) {
         Text(t.case(greeting()), style = displayStyle(titleSize), color = Color.White)
         Text(
-            t.case(stringResource(MR.strings.tsz_books_count, state.libraryCount)),
+            t.case(booksCount(state.libraryCount)),
             style = bodyStyle(13.sp, FontWeight.SemiBold),
             color = muted(t),
             modifier = Modifier.padding(bottom = 8.dp),
