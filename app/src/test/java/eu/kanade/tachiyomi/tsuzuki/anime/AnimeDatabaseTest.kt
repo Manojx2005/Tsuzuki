@@ -545,6 +545,48 @@ class AnimeDatabaseTest {
     }
 
     @Test
+    fun trackerProgressMarksWatchedAndNeverUnwatchesOrMovesThePosition() = runBlocking {
+        withDatabase { _, db ->
+            val episodes = EpisodeRepositoryImpl(db)
+            val store = AnimeLibraryStore(
+                db,
+                AnimeRepositoryImpl(db),
+                AnimeCategoryRepositoryImpl(db),
+                episodes,
+                AnimeHistoryRepositoryImpl(db),
+            )
+            val show = SAnime.create().apply {
+                url = "/show"
+                title = "Show"
+            }
+            val list = (1..5).map { number ->
+                SEpisode.create().apply {
+                    url = "e$number"
+                    name = url
+                    episode_number = number.toFloat()
+                }
+            }
+            val id = store.syncEpisodes(8, show, list).id
+            suspend fun stored() = episodes.awaitByAnimeId(id).associateBy(Episode::url)
+            episodes.updateProgress(stored().getValue("e2").id, seen = false, lastSecondSeen = 40, totalSeconds = 100)
+            episodes.updateProgress(stored().getValue("e4").id, seen = false, lastSecondSeen = 7, totalSeconds = 100)
+            store.setEpisodesSeen(setOf(stored().getValue("e5").id), true)
+            val track = AnimeTrack(animeId = id, syncId = 2, remoteId = 1, title = "Show", lastEpisodeSeen = 3.0)
+
+            store.markWatchedOnTracker(track)
+
+            assertEquals(setOf("e1", "e2", "e3", "e5"), stored().values.filter { it.seen }.map { it.url }.toSet())
+            assertEquals(40L, stored().getValue("e2").lastSecondSeen)
+            assertEquals(7L, stored().getValue("e4").lastSecondSeen)
+
+            // The service going back, or knowing nothing, takes nothing away here.
+            store.markWatchedOnTracker(track.copy(lastEpisodeSeen = 0.0))
+            assertEquals(4, stored().values.count { it.seen })
+            assertEquals(40L, stored().getValue("e2").lastSecondSeen)
+        }
+    }
+
+    @Test
     fun episodeSyncUpdatesSourceFieldsAndKeepsLocalStateAndOfflineEpisodes() = runBlocking {
         withDatabase { _, db ->
             val anime = AnimeRepositoryImpl(db)
