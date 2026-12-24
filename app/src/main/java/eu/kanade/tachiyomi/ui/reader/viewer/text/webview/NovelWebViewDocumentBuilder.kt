@@ -27,6 +27,7 @@ internal object NovelWebViewDocumentBuilder {
         val tsundokuScript: String,
         val infiniteScrollEnabled: Boolean,
         val blockMedia: Boolean,
+        val failedPicturesScript: String = "",
     )
 
     fun assemble(input: DocumentInput): String {
@@ -218,6 +219,7 @@ internal object NovelWebViewDocumentBuilder {
                     $mediaBlockCss
                 </style>
                 <style id="tsundoku-custom-style">$escapedInitialStyle</style>
+                <script>${if (input.blockMedia) "" else input.failedPicturesScript}</script>
                 <script>${input.tsundokuScript}</script>
                 <script>$themeExposureScript</script>
             </head>

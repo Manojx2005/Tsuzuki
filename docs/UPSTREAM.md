@@ -429,6 +429,6 @@ Independent check (Codex, 2026-11-22): both locale tasks generated parseable XML
 | Tsundoku `513e6c6e9` | Its loader half is in `HttpPageLoader.loadPage`; our `NovelPageLoader` has no restart to fix. |
 | Tsundoku `1db4804fa` | Applied (P1.5): lazy images; its cleaner replaces our `NovelActiveContent.kt`. |
 | Tsundoku `98af045a4`, `c0668e425`, `ddea65de2`, `de1b6cbbf`, `39d29365c`, `48d33de17` | Applied (P1.5), fitted to our themed error screen. |
-| Tsundoku `556e7e938` | Open as card P1.5b: new UI, needs a drawing. |
+| Tsundoku `556e7e938` | Idea built our way (P1.5b) from the board `pictures-2026-12`: `assets/novel-reader/failed-pictures.js` and `tsuzuki/reader/FailedPicture.kt`. |
 | Tsundoku `df4c5bf57`, `0a1ba2e2f` | Applied (P1.7); our batched chapter list and undo delete kept. |
 | Tsundoku `dcf726f29` | Applied (P1.7) with our hidden keys, our own failure message, and a move of saved engine id 5. |

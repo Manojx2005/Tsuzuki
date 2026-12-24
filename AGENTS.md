@@ -249,3 +249,6 @@ done
 - **P3.1a tracking offered on add (2026-12-25):** `domain/track/service/TrackPreferences.kt` (`trackOnAddingToLibrary`),
   `SettingsTrackingScreen.kt` (its switch, for books and anime), `MangaViewModel.kt` (`offerTracking()`). Rule in
   `tsuzuki/track/OfferTracking.kt`.
+- **Novel reader (2026-12-25):** P1.5b failed pictures: `ui/reader/viewer/text/textview/{NovelImageGetter,NovelTextRenderer,NovelViewer,ChapterTextBlock}.kt`,
+  `webview/{NovelWebViewStyler,NovelWebViewDocumentBuilder,NovelWebViewViewer,NovelWebViewImageCache}.kt`. The box is drawn in
+  `tsuzuki/reader/FailedPicture.kt` and `assets/novel-reader/failed-pictures.js`; saved edits go through its `chapterHtml()`.

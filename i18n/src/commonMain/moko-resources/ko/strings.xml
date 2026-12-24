@@ -1275,6 +1275,8 @@
     <string name="tsz_reader_page_position">%1$s 페이지</string>
     <string name="tsz_reader_up_next">다음 읽을 장</string>
     <string name="tsz_reader_chapter_position">%1$s장</string>
+    <string name="tsz_reader_picture_failed">이미지를 불러오지 못함</string>
+    <string name="tsz_reader_picture_try_again">다시 시도</string>
     <string name="tsz_reader_chapter_end">장 끝</string>
     <!-- Q3 -->
     <string name="tsz_download_from">시작 장</string>

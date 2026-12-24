@@ -7,6 +7,7 @@ import android.text.SpannableStringBuilder
 import android.util.Base64
 import android.widget.TextView
 import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.ViewCompat
 import coil3.asDrawable
 import coil3.imageLoader
 import coil3.network.NetworkHeaders
@@ -14,9 +15,12 @@ import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.reader.FailedPictureDrawable
+import eu.kanade.tachiyomi.tsuzuki.reader.FailedPictureLook
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustration
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +36,8 @@ internal class NovelImageGetter(
     private val activity: ReaderActivity,
     private val scope: CoroutineScope,
     contentWidthPx: Int,
+    private val pageLoader: PageLoader?,
+    private val look: () -> FailedPictureLook,
     private val resolveView: (Drawable) -> TextView?,
 ) : Html.ImageGetter {
 
@@ -43,8 +49,8 @@ internal class NovelImageGetter(
     // Chunk views that received an image; recomputed in one batch once all loads finish.
     private val dirtyViews = java.util.concurrent.ConcurrentHashMap.newKeySet<TextView>()
 
-    private data class PendingLoad(val source: String, val wrapper: NovelIllustration)
-    private val pendingLoads = mutableListOf<PendingLoad>()
+    private class Picture(val source: String?, val wrapper: NovelIllustration)
+    private val pendingLoads = mutableListOf<Picture>()
 
     private val outstandingLoads = java.util.concurrent.atomic.AtomicInteger(0)
 
@@ -57,75 +63,107 @@ internal class NovelImageGetter(
         wrapper.image = placeholder
         wrapper.setBounds(0, 0, capturedContentWidth, placeholderHeight)
 
-        if (source.isNullOrBlank()) return wrapper
-
-        if (source.startsWith("data:")) {
-            decodeBase64InlineImage(source, wrapper)
-            return wrapper
-        }
-
-        if (source.startsWith("tsundoku-novel-image://") ||
-            source.startsWith("http://") || source.startsWith("https://") ||
-            source.startsWith("//")
-        ) {
-            pendingLoads.add(PendingLoad(source, wrapper))
-        } else {
-            logcat(LogPriority.DEBUG) { "Skipping non-URL image source: $source" }
+        val picture = Picture(source, wrapper)
+        when {
+            source != null && source.startsWith("data:") -> showPicture(decodeBase64InlineImage(source), picture)
+            source != null && LOADABLE_PREFIXES.any(source::startsWith) -> pendingLoads.add(picture)
+            else -> {
+                logcat(LogPriority.DEBUG) { "Skipping non-URL image source: $source" }
+                showPicture(null, picture)
+            }
         }
         return wrapper
     }
 
     // must run on Main
     fun startLoading() {
-        val loader = activity.viewModel.state.value.viewerChapters?.currChapter?.pageLoader
         outstandingLoads.set(pendingLoads.size)
-        for ((source, wrapper) in pendingLoads) {
-            when {
-                source.startsWith("tsundoku-novel-image://") -> loadFromPageLoader(source, wrapper, loader)
-                source.startsWith("http://") || source.startsWith("https://") -> loadFromNetwork(source, wrapper)
-                source.startsWith("//") -> loadFromNetwork("https:$source", wrapper)
-            }
-        }
+        pendingLoads.forEach { load(it) }
         pendingLoads.clear()
     }
 
-    private fun decodeBase64InlineImage(source: String, wrapper: NovelIllustration) {
-        try {
-            val commaIndex = source.indexOf(',')
-            if (commaIndex <= 0) return
-            val base64Data = source.substring(commaIndex + 1)
-            val bytes = Base64.decode(base64Data, Base64.DEFAULT)
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
-            val drawable = bitmap.toDrawable(activity.resources)
-            fitToWidth(drawable, wrapper)
-        } catch (e: Exception) {
-            logcat(LogPriority.DEBUG) { "Failed to decode base64 image: ${e.message}" }
-        }
-    }
-
-    private fun loadFromPageLoader(source: String, wrapper: NovelIllustration, loader: PageLoader?) {
-        scope.launch(Dispatchers.IO) {
+    private fun load(picture: Picture, wait: Long = 0L) {
+        scope.launch {
             try {
-                val imagePath = android.net.Uri.decode(source.removePrefix("tsundoku-novel-image://"))
-                val stream = loader?.getPageDataStream(imagePath) ?: return@launch
-                val bytes = stream.use { it.readBytes() }
-                val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
-                val decodeOpts = BitmapFactory.Options().apply {
-                    inSampleSize = sampleSizeForWidth(boundsOpts.outWidth)
+                delay(wait)
+                val drawable = try {
+                    loadDrawable(picture.source.orEmpty())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logcat(LogPriority.DEBUG) { "Failed to load image in novel reader: ${e.message}" }
+                    null
                 }
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
-                    ?: return@launch
-                val drawable = bitmap.toDrawable(activity.resources)
-                withContext(Dispatchers.Main) {
-                    fitToWidthAndInvalidate(drawable, wrapper)
+                showPicture(drawable, picture)
+                resolveView(picture.wrapper)?.let {
+                    it.invalidate()
+                    // Recompute is batched in onLoadFinished once outstanding loads reach zero.
+                    dirtyViews.add(it)
+                    updateRetryAction(it, picture)
                 }
-            } catch (e: Exception) {
-                logcat(LogPriority.DEBUG) { "Failed to load custom novel image: ${e.message}" }
             } finally {
                 withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { onLoadFinished() }
             }
         }
+    }
+
+    // must run on Main
+    private fun retry(picture: Picture) {
+        val failure = picture.wrapper.failure?.takeUnless { it.isRetrying } ?: return
+        failure.isRetrying = true
+        resolveView(picture.wrapper)?.invalidate()
+        outstandingLoads.incrementAndGet()
+        // Long enough to see that the tap did something when the answer is immediate.
+        load(picture, RETRY_FEEDBACK_MS)
+    }
+
+    private suspend fun loadDrawable(source: String): Drawable? = when {
+        source.startsWith("tsundoku-novel-image://") -> loadFromPageLoader(source)
+        source.startsWith("http://") || source.startsWith("https://") -> loadFromNetwork(source)
+        source.startsWith("//") -> loadFromNetwork("https:$source")
+        else -> null
+    }
+
+    /** Null, or a picture without a size, shows the box that offers to try again. */
+    private fun showPicture(drawable: Drawable?, picture: Picture) {
+        val wrapper = picture.wrapper
+        val loaded = drawable?.takeIf { it.intrinsicWidth > 0 && it.intrinsicHeight > 0 }
+        wrapper.image = loaded ?: FailedPictureDrawable(activity, look) { retry(picture) }
+        wrapper.fitToWidth(wrapper.bounds.width().coerceAtLeast(1))
+    }
+
+    // A picture is one character of the text, so screen readers get the retry as an action of its text block.
+    private fun updateRetryAction(view: TextView, picture: Picture) {
+        val failure = picture.wrapper.failure
+        val action = retryActions.remove(picture)
+        if (action != null) ViewCompat.removeAccessibilityAction(view, action)
+        if (failure != null) {
+            retryActions[picture] = ViewCompat.addAccessibilityAction(view, failure.retryLabel) { _, _ ->
+                retry(picture)
+                true
+            }
+        }
+    }
+
+    private val retryActions = mutableMapOf<Picture, Int>()
+
+    private fun decodeBase64InlineImage(source: String): Drawable? = try {
+        val bytes = Base64.decode(source.substringAfter(',', ""), Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.toDrawable(activity.resources)
+    } catch (e: Exception) {
+        logcat(LogPriority.DEBUG) { "Failed to decode base64 image: ${e.message}" }
+        null
+    }
+
+    private suspend fun loadFromPageLoader(source: String): Drawable? = withContext(Dispatchers.IO) {
+        val imagePath = android.net.Uri.decode(source.removePrefix("tsundoku-novel-image://"))
+        val bytes = pageLoader?.getPageDataStream(imagePath)?.use { it.readBytes() } ?: return@withContext null
+        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
+        val decodeOpts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeForWidth(boundsOpts.outWidth)
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)?.toDrawable(activity.resources)
     }
 
     private val refererUrl: String? by lazy {
@@ -136,27 +174,17 @@ internal class NovelImageGetter(
         }
     }
 
-    private fun loadFromNetwork(imageUrl: String, wrapper: NovelIllustration) {
-        scope.launch {
-            try {
-                val headers = NetworkHeaders.Builder().apply {
-                    set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
-                    refererUrl?.let { set("Referer", it) }
-                }.build()
-                val request = ImageRequest.Builder(activity)
-                    .data(imageUrl)
-                    .httpHeaders(headers)
-                    .size(CoilSize(CoilDimension.Pixels(capturedContentWidth), CoilDimension.Undefined))
-                    .build()
-                val result = activity.imageLoader.execute(request)
-                val drawable = result.image?.asDrawable(activity.resources) ?: return@launch
-                fitToWidthAndInvalidate(drawable, wrapper)
-            } catch (e: Exception) {
-                logcat(LogPriority.DEBUG) { "Failed to load image in novel reader: $imageUrl - ${e.message}" }
-            } finally {
-                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) { onLoadFinished() }
-            }
-        }
+    private suspend fun loadFromNetwork(imageUrl: String): Drawable? {
+        val headers = NetworkHeaders.Builder().apply {
+            set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
+            refererUrl?.let { set("Referer", it) }
+        }.build()
+        val request = ImageRequest.Builder(activity)
+            .data(imageUrl)
+            .httpHeaders(headers)
+            .size(CoilSize(CoilDimension.Pixels(capturedContentWidth), CoilDimension.Undefined))
+            .build()
+        return activity.imageLoader.execute(request).image?.asDrawable(activity.resources)
     }
 
     private fun onLoadFinished() {
@@ -165,20 +193,6 @@ internal class NovelImageGetter(
             dirtyViews.clear()
             views.forEach { scheduleRecompute(it) }
         }
-    }
-
-    private fun fitToWidth(drawable: Drawable, wrapper: NovelIllustration) {
-        if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) return
-        wrapper.image = drawable
-        wrapper.fitToWidth(wrapper.bounds.width().coerceAtLeast(1))
-    }
-
-    private fun fitToWidthAndInvalidate(drawable: Drawable, wrapper: NovelIllustration) {
-        fitToWidth(drawable, wrapper)
-        val textView = resolveView(wrapper) ?: return
-        textView.invalidate()
-        // Recompute is batched in onLoadFinished once outstanding loads reach zero.
-        dirtyViews.add(textView)
     }
 
     private fun scheduleRecompute(textView: TextView) {
@@ -203,5 +217,7 @@ internal class NovelImageGetter(
 
     companion object {
         private const val RECOMPUTE_DEBOUNCE_MS = 50L
+        private const val RETRY_FEEDBACK_MS = 300L
+        private val LOADABLE_PREFIXES = listOf("tsundoku-novel-image://", "http://", "https://", "//")
     }
 }

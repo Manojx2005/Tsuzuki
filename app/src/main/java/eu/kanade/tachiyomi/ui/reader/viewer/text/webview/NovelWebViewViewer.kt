@@ -1794,6 +1794,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             tsundokuScript = buildTsundokuScript() + "\n" + activity.webNovelRecapScript(chapterId),
             infiniteScrollEnabled = preferences.novelInfiniteScroll.get(),
             blockMedia = preferences.novelBlockMedia.get(),
+            failedPicturesScript = styler.failedPicturesScript(),
         )
         val pageLoader = currentPage?.chapter?.pageLoader
         val html = withContext(Dispatchers.Default) {
@@ -2396,7 +2397,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                         var contents = [];
                         var nodes = document.querySelectorAll('${CHAPTER_TAG_NAME}');
                         for (var i = 0; i < nodes.length; i++) {
-                            var html = nodes[i].innerHTML;
+                            var html = window.__tszPictures ?
+                                window.__tszPictures.chapterHtml(nodes[i]) : nodes[i].innerHTML;
                             var chapterId = nodes[i].getAttribute('${CHAPTER_ID_ATTR}');
                             contents.push({id: chapterId, content: html});
                         }
@@ -2439,6 +2441,12 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         @JavascriptInterface
         fun onFragmentLinkTapped() {
             fragmentLinkTappedAt = android.os.SystemClock.uptimeMillis()
+        }
+
+        @JavascriptInterface
+        fun onPictureRetry(url: String) {
+            onFragmentLinkTapped()
+            imageCache.forget(url)
         }
 
         @JavascriptInterface

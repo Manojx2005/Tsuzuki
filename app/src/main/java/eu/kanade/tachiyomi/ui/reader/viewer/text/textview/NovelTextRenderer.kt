@@ -10,8 +10,12 @@ import android.widget.TextView
 import androidx.core.text.PrecomputedTextCompat
 import androidx.core.widget.TextViewCompat
 import eu.kanade.tachiyomi.data.translation.TranslationHtmlUtils
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelImageSpan
+import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
 import eu.kanade.tachiyomi.tsuzuki.reader.removeBlankLines
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ProcessedContent
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +33,7 @@ internal class NovelTextRenderer(
     fun render(
         block: ChapterTextBlock,
         processed: ProcessedContent,
+        pageLoader: PageLoader?,
         onTextSet: () -> Unit,
     ) {
         val rawHtmlMode = preferences.novelShowRawHtml.get()
@@ -60,7 +65,8 @@ internal class NovelTextRenderer(
                     ?.let { it.width - it.paddingLeft - it.paddingRight }
                     ?.takeIf { it > 0 }
                     ?: activity.resources.displayMetrics.widthPixels
-                NovelImageGetter(activity, scope, widthPx, block::chunkViewFor)
+                val look = { failedPictureLook(activity, preferences) }
+                NovelImageGetter(activity, scope, widthPx, pageLoader, look, block::chunkViewFor)
             } else {
                 null
             }
@@ -72,7 +78,9 @@ internal class NovelTextRenderer(
                     val cleanHtmlContent = normalizeHtmlForRendering(processedContent)
                     Html.fromHtml(cleanHtmlContent, Html.FROM_HTML_MODE_LEGACY, imageGetter, null)
                 }
-                SpannableStringBuilder(spanned).let { if (rawHtmlMode || paragraphSpacing <= 0f) it else it.removeBlankLines() }
+                SpannableStringBuilder(spanned).also(::useNovelImageSpans).let {
+                    if (rawHtmlMode || paragraphSpacing <= 0f) it else it.removeBlankLines()
+                }
             }
 
             val spacingPx = (paragraphSpacing * fontSize * density).toInt()
@@ -224,7 +232,10 @@ internal class NovelTextRenderer(
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
                 }
-                if (indentPx > 0 && paragraphEnd <= spannable.length) {
+                // A picture takes the whole width, so an indent would push its end off the page.
+                if (indentPx > 0 && paragraphEnd <= spannable.length &&
+                    !startsWithPicture(spannable, paragraphStart, paragraphEnd)
+                ) {
                     spannable.setSpan(
                         ParagraphIndentSpan(indentPx),
                         paragraphStart,
@@ -238,7 +249,20 @@ internal class NovelTextRenderer(
         }
     }
 
+    private fun useNovelImageSpans(text: SpannableStringBuilder) {
+        text.getSpans(0, text.length, ImageSpan::class.java).forEach { span ->
+            val start = text.getSpanStart(span)
+            val end = text.getSpanEnd(span)
+            val flags = text.getSpanFlags(span)
+            text.removeSpan(span)
+            text.setSpan(NovelImageSpan(span.drawable, span.source.orEmpty()), start, end, flags)
+        }
+    }
+
     companion object {
+        internal fun startsWithPicture(text: CharSequence, start: Int, end: Int): Boolean =
+            (start until end).firstOrNull { !text[it].isWhitespace() }?.let { text[it] == PICTURE_CHAR } == true
+
         private const val CHUNK_TARGET_CHARS = 6_000
 
         // <source> is void; Html.fromHtml corrupts the rest of the document without one.

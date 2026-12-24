@@ -1640,6 +1640,8 @@
     <string name="tsz_reader_page_position">Page %1$s</string>
     <string name="tsz_reader_up_next">Up next</string>
     <string name="tsz_reader_chapter_position">Chapter %1$s</string>
+    <string name="tsz_reader_picture_failed">Picture didn’t load</string>
+    <string name="tsz_reader_picture_try_again">Try again</string>
     <string name="tsz_reader_chapter_end">End of chapter</string>
     <!-- Q3 -->
     <string name="tsz_download_from">From chapter</string>
