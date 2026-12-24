@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -98,6 +99,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
 import eu.kanade.presentation.tsuzuki.details.tidyPeopleNames
@@ -910,13 +912,15 @@ internal fun RowScope.MangaActionButton(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.height(4.dp))
+            val fontSize = if (themed) 11.sp else 12.sp
             Text(
                 text = tsuzukiMenuLabel(title),
                 color = color,
-                fontSize = if (themed) 11.sp else 12.sp,
-                lineHeight = 13.sp,
+                fontSize = fontSize,
+                lineHeight = 1.18.em,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
+                autoSize = if (themed) WholeWordAutoSize(min = oneWordMinSize(fontSize), max = fontSize) else null,
                 overflow = if (themed) TextOverflow.Ellipsis else TextOverflow.Clip,
             )
         }

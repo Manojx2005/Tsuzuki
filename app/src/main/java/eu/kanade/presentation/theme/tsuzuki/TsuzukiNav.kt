@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.R
@@ -198,7 +200,7 @@ private fun NavBarItem(
             // A label without spaces (e.g. ライブラリ) can only wrap inside the word, so shrink it to fit instead.
             maxLines = if (singleWord) 1 else maxLines,
             autoSize = if (singleWord) {
-                OneLineAutoSize(min = labelStyle.fontSize * NAV_LABEL_MIN_SCALE, max = labelStyle.fontSize)
+                OneLineAutoSize(min = oneWordMinSize(labelStyle.fontSize), max = labelStyle.fontSize)
             } else {
                 null
             },
@@ -415,8 +417,19 @@ private fun NavBadge(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Smallest size a one-word nav label may shrink to, as a share of the normal label size. */
-internal const val NAV_LABEL_MIN_SCALE = 0.75f
+/** Smallest size a one-word label may shrink to, as a share of its size at the standard text size. */
+private const val ONE_WORD_MIN_SCALE = 0.75f
+
+/**
+ * How far a one-word label of [size] may shrink: with large text on, down to the same size on screen as with standard
+ * text, so it fits instead of being cut off.
+ */
+internal fun oneWordMinSize(size: TextUnit, fontScale: Float): TextUnit =
+    size * (ONE_WORD_MIN_SCALE / fontScale.coerceAtLeast(1f))
+
+@Composable
+@ReadOnlyComposable
+internal fun oneWordMinSize(size: TextUnit): TextUnit = oneWordMinSize(size, LocalDensity.current.fontScale)
 
 /** True when [label] has no spaces, so wrapping it would break inside the word (common for Japanese labels). */
 internal fun navLabelIsSingleWord(label: String): Boolean = label.isNotBlank() && label.none { it.isWhitespace() }

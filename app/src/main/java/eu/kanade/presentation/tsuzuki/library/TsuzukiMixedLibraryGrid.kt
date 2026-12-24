@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.items
@@ -123,7 +124,7 @@ internal fun TsuzukiMixedLibraryGrid(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(4.dp)
-                            .height(20.dp)
+                            .heightIn(min = 20.dp)
                             .clip(RoundedCornerShape(5.dp))
                             .background(if (manga.isNovel) tokens.accent else tokens.background.copy(alpha = 0.9f))
                             .then(

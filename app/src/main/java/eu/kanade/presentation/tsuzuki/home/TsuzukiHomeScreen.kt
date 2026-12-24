@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -122,7 +123,13 @@ fun TsuzukiHomeScreen(
                 )
                 if (phoneBooks) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        listOf(today(), booksCount(state.libraryCount)).forEach {
+                        // Large text leaves no room for them beside the switch.
+                        val lines = if (LocalDensity.current.fontScale >= 1.5f) {
+                            emptyList()
+                        } else {
+                            listOf(today(), booksCount(state.libraryCount))
+                        }
+                        lines.forEach {
                             Text(
                                 t.case(it),
                                 style = labelStyle(t),

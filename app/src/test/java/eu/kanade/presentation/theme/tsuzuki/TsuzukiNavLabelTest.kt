@@ -1,5 +1,6 @@
 package eu.kanade.presentation.theme.tsuzuki
 
+import androidx.compose.ui.unit.sp
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -21,5 +22,12 @@ class TsuzukiNavLabelTest {
     fun `blank labels are not treated as single words`() {
         navLabelIsSingleWord("") shouldBe false
         navLabelIsSingleWord(" ") shouldBe false
+    }
+
+    @Test
+    fun `with large text a label may shrink to its smallest standard size`() {
+        oneWordMinSize(12.sp, fontScale = 1f) shouldBe 9.sp
+        oneWordMinSize(12.sp, fontScale = 2f) shouldBe 4.5.sp
+        oneWordMinSize(12.sp, fontScale = 0.85f) shouldBe 9.sp
     }
 }
