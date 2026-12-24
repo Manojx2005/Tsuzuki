@@ -1,9 +1,9 @@
 package eu.kanade.tachiyomi.data.track.kavita
 
 import eu.kanade.tachiyomi.BuildConfig
-import java.io.IOException
 import okhttp3.Interceptor
 import okhttp3.Response
+import java.io.IOException
 
 class KavitaInterceptor(private val kavita: Kavita) : Interceptor {
 
