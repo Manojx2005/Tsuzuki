@@ -50,6 +50,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
 import eu.kanade.presentation.tsuzuki.components.errorHeading
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.download.DownloadHeaderItem
@@ -256,7 +257,7 @@ private fun MangaQueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = tsuzukiCase(download.chapterName).orEmpty(),
+                text = tsuzukiCase(chapterTitleOrNumber(download.chapterName, download.chapterNumber)).orEmpty(),
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

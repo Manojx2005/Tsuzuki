@@ -1279,6 +1279,7 @@
     <string name="tsz_reader_chapter_position">第%1$s章</string>
     <string name="tsz_reader_picture_failed">图片未能加载</string>
     <string name="tsz_reader_picture_try_again">重试</string>
+    <string name="tsz_tts_picture">图片</string>
     <string name="tsz_reader_chapter_end">本章结束</string>
     <!-- Q3 -->
     <string name="tsz_download_from">起始章节</string>

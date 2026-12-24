@@ -4,20 +4,30 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.tsuzuki.tts.FakeNeuralPlayer
 import eu.kanade.tachiyomi.tsuzuki.tts.ListeningSession
 import eu.kanade.tachiyomi.tsuzuki.tts.NeuralTtsProtocol
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsChunker
+import eu.kanade.tachiyomi.tsuzuki.tts.pictureWord
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import io.mockk.verify
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
 import java.util.Locale
+
+private const val PICTURE_TEXT = "One here.\n\uFFFC\nTwo here."
+private const val PICTURE_WORDS = "eu.kanade.tachiyomi.tsuzuki.tts.SpokenPictureKt"
+private const val LOCALIZE = "tachiyomi.core.common.i18n.LocalizeKt"
 
 class TtsControllerNeuralTest {
     private class Harness(scope: TestScope) {
@@ -58,7 +68,9 @@ class TtsControllerNeuralTest {
                 true
             }
         }
+        var failedPictures = emptySet<Int>()
         val callbacks = mockk<TtsController.Callbacks>(relaxed = true) {
+            every { failedPictures(any()) } answers { failedPictures }
             every { runOnUiThread(any()) } answers { firstArg<() -> Unit>().invoke() }
             every { onHighlightChunk(any(), any(), any(), any()) } answers {
                 events += "highlight ${firstArg<Int>()}"
@@ -188,6 +200,90 @@ class TtsControllerNeuralTest {
         assertTrue(newPlan.chunks.size > 3)
         assertEquals("tail two.", newPlan.chunks[TtsChunker.remapIndex(oldPlan, 2, newPlan)])
         assertEquals(0, TtsChunker.remapIndex(oldPlan, 0, newPlan))
+    }
+
+    private fun TestScope.withPictures(test: (Harness) -> Unit) {
+        mockkStatic(PICTURE_WORDS, LOCALIZE)
+        try {
+            every { any<Context>().pictureWord(any()) } answers {
+                if (secondArg<Locale>().language == "en") "Picture" else "?"
+            }
+            every { any<Context>().stringResource(any<StringResource>()) } returns "Bild"
+            test(Harness(this))
+        } finally {
+            unmockkStatic(PICTURE_WORDS, LOCALIZE)
+        }
+    }
+
+    @Test
+    fun `the voices are given a word for a picture and the chunks keep it`() = runTest {
+        withPictures { h ->
+            h.controller.speak(PICTURE_TEXT, chapterId = 9L)
+            assertEquals(listOf("One here.", "Picture", "Two here."), h.player.chunks)
+            assertEquals(listOf("One here.", "\uFFFC", "Two here."), h.controller.ttsChunks)
+            assertEquals(listOf("One here.", "Bild", "Two here."), h.controller.listenParagraphs)
+
+            h.neuralOn = false
+            h.controller.speak(PICTURE_TEXT, chapterId = 9L)
+            assertEquals(listOf("One here.", "Picture", "Two here."), h.spoken.map { it.first })
+        }
+    }
+
+    @Test
+    fun `a picture that did not load is not in the queue`() = runTest {
+        withPictures { h ->
+            h.failedPictures = setOf(PICTURE_TEXT.indexOf('\uFFFC'))
+            h.controller.speak(PICTURE_TEXT, chapterId = 9L)
+            assertEquals(listOf("One here.", "Two here."), h.player.chunks)
+        }
+    }
+
+    @Test
+    fun `a picture that fails while listening is skipped when its turn comes`() = runTest {
+        withPictures { h ->
+            h.neuralOn = false
+            h.controller.speak(PICTURE_TEXT, chapterId = 9L)
+            h.failedPictures = setOf(PICTURE_TEXT.indexOf('\uFFFC'))
+            h.spoken.toList().let { queued ->
+                h.phoneSpeaks(queued[0].third)
+                h.spoken.clear()
+                h.listener.onStart(queued[1].third)
+            }
+            assertEquals(listOf("Two here."), h.spoken.map { it.first })
+            assertEquals(listOf("One here.", "Two here."), h.controller.ttsChunks)
+            assertTrue("highlight 1" !in h.events)
+        }
+    }
+
+    @Test
+    fun `a failed picture at the end still ends the chapter`() = runTest {
+        withPictures { h ->
+            h.neuralOn = false
+            h.controller.speak("One here.\n\uFFFC", chapterId = 9L)
+            h.failedPictures = setOf(10)
+            h.listener.onStart(h.spoken[1].third)
+            assertTrue("stats end 1" in h.events)
+            verify { h.callbacks.onClearHighlights() }
+        }
+    }
+
+    @Test
+    fun `read from here starts at the sentence on screen with either voice`() = runTest {
+        val h = Harness(this)
+        val text = "First line of the book.\nThe road was long. The rain came down. Night fell."
+        fun fromHere() {
+            h.controller.ttsViewportParagraphIndex = 1
+            h.controller.ttsViewportOffset = "The road was long. The rain ".length
+            h.controller.hasViewportStartOverride = true
+            h.controller.speak(text, chapterId = 9L)
+        }
+        fromHere()
+        assertEquals("The rain came down.", h.player.chunks[h.player.starts.single()])
+
+        h.neuralOn = false
+        fromHere()
+        assertEquals(listOf("The rain came down. Night fell."), h.spoken.map { it.first })
+        assertEquals(1 to 2, h.controller.apply { ttsCurrentChunkIndex = 2 }.getParagraphProgress())
     }
 
     @Test

@@ -37,6 +37,9 @@ internal class ChapterTextBlock(
     /** Concatenation of all chunk texts; the text TTS and offset mapping operate on. */
     var fullText: String? = null
 
+    /** Named places (`id`, `<a name>`) and their offsets in [fullText]. */
+    var anchors: Map<String, Int> = emptyMap()
+
     private var paragraphBoundsCacheText: String? = null
     private var paragraphBoundsCache: List<Pair<Int, Int>> = emptyList()
 

@@ -9,5 +9,6 @@ private val formatter = DecimalFormat(
 )
 
 fun formatChapterNumber(chapterNumber: Double): String {
-    return formatter.format(chapterNumber)
+    // Not thread-safe, and the downloader formats too.
+    return synchronized(formatter) { formatter.format(chapterNumber) }
 }

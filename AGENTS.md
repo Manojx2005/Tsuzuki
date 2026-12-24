@@ -275,3 +275,15 @@ done
   `ReaderPreferences.kt` (`novelVolumeKeysScrollAmount`), `NovelViewer.kt`, `NovelWebViewViewer.kt`, `NovelPage.kt`,
   `SettingsNovelReaderScreen.kt` (one call each). Logic in `tsuzuki/reader/VolumeKeyScroll.kt`, the row in
   `presentation/tsuzuki/novel/VolumeKeyScrollSetting.kt`.
+- **R1 links between chapters (2026-12-25, Tsundoku `3d4ad134b`, `26b6ca2e2`):** `ui/reader/{ReaderActivity,ReaderViewModel}.kt`,
+  `ui/reader/model/ViewerChapters.kt` (`landing`), `textview/{NovelViewer,NovelTextRenderer,ChapterTextBlock,LinkOnlyMovementMethod}.kt`,
+  `webview/{NovelWebViewViewer,NovelWebViewStyler}.kt`, `assets/novel-reader/fragment-links.js`. Logic in
+  `tsuzuki/reader/{NovelChapterLinks,NovelLookUp,NovelAnchors,NovelTextPlaces}.kt`, `presentation/tsuzuki/reader/TsuzukiNovelLinks.kt`
+  and `assets/novel-reader/novel-links.js`. **While `novelLookUp` is active no reading progress is saved.** Names of chapters
+  without a title (`presentation/tsuzuki/novel/ChapterTitleOrNumber.kt`, for showing only, never to find a download):
+  `ChapterSearchScreen.kt`, `MangaScreen.kt`, `ChapterTransition.kt`, `ChapterNumberFormatter.kt`, `DownloadNotifier.kt`,
+  `DownloadHolder.kt`, `DownloadQueueScreen.kt`, `DownloadQueueViewModel.kt`.
+- **R2 pictures and "Read from here" when listening (2026-12-25, Tsundoku `3d4ad134b`):** `ui/reader/viewer/text/shared/{TtsController,TtsTextUtils}.kt`,
+  `textview/NovelViewer.kt`, `webview/NovelWebViewViewer.kt`. Logic in `tsuzuki/tts/{TtsChunker,SpokenPicture}.kt`. **A picture stays
+  U+FFFC in the text and the chunks; the word for it goes only into the string handed to the voice**, through `kokoroText` both when
+  listening and in `KokoroPrepareJob`, as saved audio is found by the exact text.

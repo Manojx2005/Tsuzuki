@@ -123,6 +123,13 @@ class TtsTextUtilsTest {
     }
 
     @Test
+    fun `step -1 passes over a paragraph that has no chunks`() {
+        assertEquals(1, step(-1, 2, listOf("p0a", "p0b", "p2"), listOf(0, 1, 3)))
+        assertEquals(0, step(-1, 0, listOf("p1", "p2"), listOf(1, 2)))
+        assertEquals(0, step(-1, 1, listOf("p1", "p2"), listOf(1, 2)))
+    }
+
+    @Test
     fun `step +2 skips two paragraphs`() {
         assertEquals(2, step(2, 0, threeParaChunks, threeParaIndexes))
     }

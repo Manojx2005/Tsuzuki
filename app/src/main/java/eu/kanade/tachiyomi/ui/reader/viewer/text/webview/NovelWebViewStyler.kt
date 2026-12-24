@@ -364,6 +364,17 @@ internal class NovelWebViewStyler(
             ),
         )
         evaluateJs(js)
+        evaluateJs(
+            NovelWebViewJsAssets.loadWith(
+                activity,
+                "novel-links.js",
+                mapOf(
+                    "TSUNDOKU_OBJECT_NAME" to TSUNDOKU_OBJECT_NAME,
+                    "CHAPTER_TAG_NAME" to CHAPTER_TAG_NAME,
+                    "CHAPTER_ID_ATTR" to CHAPTER_ID_ATTR,
+                ),
+            ),
+        )
     }
 
     fun injectPagedReader() {

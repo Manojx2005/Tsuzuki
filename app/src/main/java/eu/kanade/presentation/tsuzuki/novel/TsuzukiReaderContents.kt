@@ -287,7 +287,8 @@ private fun ChapterRow(entry: TsuzukiTocEntry, current: Boolean, onClick: () -> 
             maxLines = 1,
         )
         Text(
-            entry.chapter.name.let { if (tokens.isDot) it.uppercase() else it },
+            chapterTitleOrNumber(entry.chapter.name, entry.chapter.chapterNumber)
+                .let { if (tokens.isDot) it.uppercase() else it },
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 13.sp,

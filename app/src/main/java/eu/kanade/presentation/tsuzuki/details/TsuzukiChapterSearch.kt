@@ -60,6 +60,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReadingTypography
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.tachiyomi.ui.manga.search.ChapterSearchOptions
@@ -349,7 +350,9 @@ private fun ChapterSearchResultTile(result: ChapterSearchResult, onClick: () -> 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = tsuzukiCase(result.chapter.name).orEmpty(),
+                    text = tsuzukiCase(
+                        chapterTitleOrNumber(result.chapter.name, result.chapter.chapterNumber),
+                    ).orEmpty(),
                     color = tokens.dotOn,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,

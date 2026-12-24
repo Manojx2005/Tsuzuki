@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.ui.download
 
+import android.content.Context
 import android.view.MenuItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -67,14 +69,14 @@ data class NovelDownloadItem(
     val hasError: Boolean get() = erroredDownloads.isNotEmpty()
 
     /** Per-chapter failure reason (first line of the stored error). */
-    val errorDetails: List<Pair<String, String>> get() = erroredDownloads.map { dl ->
+    fun errorDetails(context: Context): List<Pair<String, String>> = erroredDownloads.map { dl ->
         val reason = dl.error?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "Unknown error"
-        dl.chapterName to reason
+        context.chapterTitleOrNumber(dl.chapterName, dl.chapterNumber) to reason
     }
 
     /** Full multi-line error report for copying. */
-    val fullErrorReport: String get() = erroredDownloads.joinToString("\n\n") { dl ->
-        "${dl.chapterName}\n${dl.error ?: "Unknown error"}"
+    fun fullErrorReport(context: Context): String = erroredDownloads.joinToString("\n\n") { dl ->
+        "${context.chapterTitleOrNumber(dl.chapterName, dl.chapterNumber)}\n${dl.error ?: "Unknown error"}"
     }
 
     // Tsuzuki: translated status (was English literals).

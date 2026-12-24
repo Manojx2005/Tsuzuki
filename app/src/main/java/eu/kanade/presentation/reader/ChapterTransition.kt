@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -102,7 +103,7 @@ private fun TransitionText(
         if (topChapter != null) {
             ChapterText(
                 header = topLabel,
-                name = topChapter.name,
+                name = chapterTitleOrNumber(topChapter.name, topChapter.chapterNumber),
                 scanlator = topChapter.scanlator,
                 downloaded = topChapterDownloaded,
             )
@@ -127,7 +128,7 @@ private fun TransitionText(
 
             ChapterText(
                 header = bottomLabel,
-                name = bottomChapter.name,
+                name = chapterTitleOrNumber(bottomChapter.name, bottomChapter.chapterNumber),
                 scanlator = bottomChapter.scanlator,
                 downloaded = bottomChapterDownloaded,
             )

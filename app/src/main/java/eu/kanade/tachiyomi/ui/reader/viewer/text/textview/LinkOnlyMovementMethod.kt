@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.text.textview
 import android.text.Spannable
 import android.text.method.MovementMethod
 import android.text.style.ClickableSpan
+import android.text.style.URLSpan
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.widget.TextView
@@ -26,7 +27,8 @@ internal object LinkOnlyMovementMethod : MovementMethod {
         val y = (event.y.toInt() - widget.totalPaddingTop + widget.scrollY)
         val line = layout.getLineForVertical(y)
         val off = layout.getOffsetForHorizontal(line, x.toFloat())
-        val links = buffer.getSpans(off, off, ClickableSpan::class.java)
+        // Tsuzuki: NovelViewer follows web addresses once the tap is confirmed, as they may lead to a chapter.
+        val links = buffer.getSpans(off, off, ClickableSpan::class.java).filter { it !is URLSpan }
         if (links.isNotEmpty()) {
             if (action == MotionEvent.ACTION_UP) links[0].onClick(widget)
             return true
