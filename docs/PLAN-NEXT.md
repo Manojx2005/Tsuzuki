@@ -118,7 +118,7 @@ These are on approved boards but not built. Each needs its own small plan.
 | Idea | Why it would help | Size |
 |---|---|---|
 | **Source health** | Shows when a site is down and offers to move the affected titles. I would do this first, since you reported sources failing | Medium |
-| **Merge sources** | One title, several sites; gaps filled from another site | Large, changes the database |
+| **Merge sources** | One title, several sites; gaps filled from another site. Plan and drawings of 2026-12-25: `PLAN-MERGE-SOURCES.md`; waits for the owner | Large, changes the database |
 | **Sync between devices** | Phone and tablet stay together. You decided against it for now on 2026-11-07 | Large |
 
 ## Phase C — better code
