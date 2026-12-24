@@ -208,3 +208,11 @@ done
   `tsuzuki/StartOrToast.kt` (`startActivityOrToast`, `launchOrToast`; use these for any new link or picker).
   P1.3: `ui/reader/loader/{HttpPageLoader,PageLoader}.kt`, `source-api/.../online/HttpSource.kt` (`getImage`),
   `data/download/Downloader.kt`. P1.4: `core/common/.../network/NetworkPreferences.kt`.
+  P1.5: `ui/reader/viewer/text/shared/HtmlUtils.kt`, `textview/NovelViewer.kt`,
+  `webview/{NovelWebViewViewer,NovelWebViewStyler,NovelWebViewChapterMeta,NovelWebViewImageCache}.kt`, new from Tsundoku
+  `webview/{NovelWebViewHosts,NovelWebViewRemoteImageClient}.kt`, `ui/reader/{ReaderActivity,ReaderViewModel}.kt`,
+  `ui/reader/model/ReaderChapter.kt`, `SettingsAdvancedScreen.kt`, `assets/novel-reader/{fragment-links,paged-reader}.js`.
+  P1.7: `data/translation/` (service, cache policy, HTML helpers, engines, new `engine/ModelLists.kt`),
+  `source/SourceExtensions.kt`, both `MangaScreen.kt`, `MangaViewModel.kt`, `SettingsTranslationScreen.kt`,
+  `mihon/core/migration/migrations/{Migrations,HuggingFaceEngineIdMigration}.kt`, `TranslatedChapterRepositoryImpl.kt`,
+  domain `translation/model/TranslationEngine.kt` and `translation/service/TranslationPreferences.kt`.

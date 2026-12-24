@@ -54,6 +54,9 @@ Nothing else starts in the main folder before P0.2, because the branch holds wor
 
 ## Phase 1 — fix what is broken, make updates safe
 
+**State 2026-12-24:** P1.1 to P1.7 are done by Claude (results in `HANDOFF.md`). From P1.5, the message for a failed
+image is now its own card, P1.5b, and needs a drawing first. P1.8 is next.
+
 | Card | What you will notice | How | Risk | Who | Done when |
 |---|---|---|---|---|---|
 | **P1.1** Shikimori sign-in | Signing in works again, for books and anime | Mihon `f7f294511`: Shikimori stopped sending `created_at`, which our `SMOAuth.kt` still requires. Keep `@EncodeDefault`, otherwise the saved time is lost and the login never seems to expire | Low | Codex | Test with an answer that has no `created_at`; owner signs in |

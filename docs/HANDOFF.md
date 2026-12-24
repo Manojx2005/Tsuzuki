@@ -77,8 +77,9 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
 | P1.6 Trackers, search, no app to open a link | `done` | `f1c10d047` |
 | P1.4 Browser details | `done` | `8bc5df4ab` |
 | P1.3 Online manga pages | `done` | `d0b1d9322` and the three P1.3 commits after it |
-| P1.5 Novel reader | `claude-working` | order below |
-| P1.7 Translation | `ready` | `df4c5bf57`, then `0a1ba2e2f`, then `dcf726f29` |
+| P1.5 Novel reader | `done` | `969034154` to `0707ec7cd` (8 commits) |
+| P1.5b Failed image box | `needs drawing` | Tsundoku `556e7e938`, see below |
+| P1.7 Translation | `done` | `4ffa697f8`, `5a03aabb7`, `41b2491e9`, `c7e4abf2c` |
 | P1.8 Speed check, C3, C4, C7 | `ready` | |
 
 **Results**
@@ -100,11 +101,41 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
   chapter; its site opened in the app's browser. No screen changed its look, so Colour was not repeated.
   Evidence: `app/build/review-evidence/p1/`.
 - **Not checked:** real Shikimori and Bangumi accounts (owner, P0.3); two sites that fail today (owner names them);
-  the tablet; a really slow connection (the tests stall a page instead).
+  the tablet.
 
-**P1.5 order** (one commit each, `git show … | git apply -3`, never cherry-pick): `1db4804fa` (its cleaner replaces
-`NovelActiveContent.kt`; point the existing tests at it first) → `98af045a4` → `c0668e425` → `39d29365c` (not in the
-plan, but the image fixes need it) → `48d33de17` → `556e7e938`. If the last three turn out large, merge the first three.
+- **P1.5.** Lazy pictures appear, a failed chapter can be retried or edited, paged mode no longer cuts lines or shows
+  the next column, saved pictures are written whole, footnote links jump inside the chapter and web links open in the
+  browser, chapter pictures load through the app's own connection and are kept. Tsundoku's cleaner
+  (`HtmlUtils.sanitizeForRender`) replaced our `NovelActiveContent.kt`; its tests now cover the new one.
+  Two faults of our own, found on the S22 and fixed: Retry was hidden behind the listening bar, and a lost connection
+  was described as a changed site layout.
+- **P1.7.** A translation that stops carries on where it left off, local novels can be translated at once, translating
+  every downloaded chapter asks first and says how many, and the app says when translation is off. OpenAI and DeepSeek
+  now get the model name they need; models can be picked from the server's list. A failed list shows our own message,
+  because the server's reply can repeat part of the key.
+- **Engine id 5** was shared by HuggingFace and SYSTRAN, and the app always ran HuggingFace. SYSTRAN keeps 5,
+  HuggingFace is 12. `HuggingFaceEngineIdMigration` (version 33) moves a reader who has no SYSTRAN key. **The next
+  release must be versionCode 33 or higher, or it won't run.** Restoring an older backup with id 5 selects SYSTRAN.
+- **Tests after P1.5 and P1.7:** app 1,801, domain 106, core/common 30, 0 failures.
+- **Phone check, P1.5:** S22, debug build, Dot, no crashes: Retry in both readers, pictures from two other hosts, an
+  in-page link, a web link and Back. Evidence: `app/build/review-evidence/p1.5/`.
+- **Phone check on a release build (S22, `claudeqa`, no crashes):** a stand-in translation server on the PC answered as
+  Ollama and as an OpenAI-style service. The model list, the picker, the failure message and the engine test work, and
+  the chosen model name arrives. The settings were seen in Dot and Colour. A novel opened; with the connection cut, the
+  next chapter showed Retry after 30 seconds, and Retry loaded it once the connection was back.
+- **Phone check, translating chapters (S22, debug build, Dot):** the app asked before queueing 10 chapters. The server
+  was made to fail after the first 50 paragraphs of chapter 1 and the app was closed; after reopening it went on from
+  paragraph 51 and saved all 176. A local novel translated straight away and offers no "delete download".
+  Evidence for both: `app/build/review-evidence/p1.7/`.
+- **Seen on the way, not changed:** opening a chapter whose source isn't installed waits 5 seconds, then closes the
+  reader with a short message. With a filter on and no books, the Library is empty without saying why (Phase 2).
+- **Not checked, P1.5/P1.7:** a real translation service (needs a key), paged mode, editing after a failure and a book
+  with real footnotes on a device, the tablet.
+
+**P1.5b, failed image box.** `556e7e938` shows a message in place of a picture that failed. It changes 32 files, has 11
+conflicts and adds something new to look at, so it needs a drawing in Dot and Colour and the owner's approval first.
+Later Tsundoku reader commits not taken yet: `17e4bd6a1`, `50956d8ed`, `7416ecf85`, `3d4ad134b` (links to the novel's
+own chapters open in the reader), `4312d1317`.
 
 ## Remaining cards finished (Claude, 2026-11-28, owner: "Do all of them" / "Design the ones not designed yet with claude design")
 
