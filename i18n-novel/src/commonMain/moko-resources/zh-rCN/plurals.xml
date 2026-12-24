@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="chapter_search_matches">
+        <item quantity="other">%d 处匹配</item>
+    </plurals>
+    <plurals name="chapter_search_matched_chapters">
+        <item quantity="other">（共 %d 章）</item>
+    </plurals>
+    <plurals name="chapter_search_failed_chapters">
+        <item quantity="other">%d 章无法读取</item>
+    </plurals>
     <plurals name="translate_chapters_confirm">
         <item quantity="other">要翻译 %d 章吗？</item>
     </plurals>

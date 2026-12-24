@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="chapter_search_matches">
+        <item quantity="other">%d개 일치</item>
+    </plurals>
+    <plurals name="chapter_search_matched_chapters">
+        <item quantity="other">(챕터 %d개)</item>
+    </plurals>
+    <plurals name="chapter_search_failed_chapters">
+        <item quantity="other">챕터 %d개를 읽지 못했습니다</item>
+    </plurals>
     <plurals name="translate_chapters_confirm">
         <item quantity="other">회차 %d개를 번역할까요?</item>
     </plurals>
