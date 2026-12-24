@@ -91,6 +91,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackEnabled
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.library.LibrarySearchOptionsButton
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.updates.AnimeAiringStrip
@@ -298,6 +299,10 @@ internal data object AnimeLibraryTab : Tab {
                                 stringResource(MR.strings.action_filter),
                                 tint = if (options.hasFilters) tokens.accent else LocalContentColor.current,
                             )
+                        }
+                        if (query != null) {
+                            LibrarySearchOptionsButton(anime = true)
+                            return@SearchToolbar
                         }
                         // AP8: the book library toolbar's overflow: update, open a random title.
                         AppBarActions(

@@ -244,29 +244,6 @@ private fun ColumnScope.FilterPage(
             }
         }
     }
-
-    // Search options section
-    HeadingItem(stringResource(MR.strings.tsz_libsettings_search_options))
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_chapter_names),
-        pref = viewModel.libraryPreferences.searchChapterNames,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_descriptions),
-        pref = viewModel.libraryPreferences.searchChapterContent,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_alt_titles),
-        pref = viewModel.libraryPreferences.searchAlternativeTitles,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_search_url),
-        pref = viewModel.libraryPreferences.searchByUrl,
-    )
-    CheckboxItem(
-        label = stringResource(MR.strings.tsz_libsettings_use_regex),
-        pref = viewModel.libraryPreferences.useRegexSearch,
-    )
 }
 
 @Composable

@@ -272,7 +272,13 @@ private fun LibraryRegularToolbar(
                 )
             }
 
-            AppBarActions(actions.toList())
+            // P2.5: while searching, the search options take the place of the Library-wide menu.
+            if (searchQuery != null) {
+                AppBarActions(actions.filterIsInstance<AppBar.Action>())
+                eu.kanade.presentation.tsuzuki.library.LibrarySearchOptionsButton()
+            } else {
+                AppBarActions(actions.toList())
+            }
         },
         scrollBehavior = scrollBehavior,
     )
