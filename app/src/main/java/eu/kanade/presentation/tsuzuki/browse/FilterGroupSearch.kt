@@ -1,6 +1,11 @@
 package eu.kanade.presentation.tsuzuki.browse
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -11,12 +16,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
@@ -26,6 +36,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 /** A group with more filters than this gets a search field; fewer are quicker to look through. */
 internal const val FILTER_GROUP_SEARCH_ABOVE = 15
+
+/** More than any screen shows, which makes the list put the search field at its top. */
+private val SEARCH_RESULTS_ROOM = 2000.dp
 
 /**
  * The rows of a filter group, with a search field over a long one. The text only decides which rows show: it is kept
@@ -53,13 +66,25 @@ internal fun <T> SearchableFilterGroup(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterGroupSearchField(query: String, onChange: (String) -> Unit) {
     val tokens = TsuzukiTheme.tokens
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = WindowInsets.isImeVisible
+    val view = remember { BringIntoViewRequester() }
+    val room = with(LocalDensity.current) { SEARCH_RESULTS_ROOM.toPx() }
+    // Asks for the rows under it too, so it goes to the top and the keyboard doesn't cover what it finds.
+    LaunchedEffect(focused, keyboard, query) {
+        if (focused && keyboard) view.bringIntoView(Rect(0f, 0f, 1f, room))
+    }
     OutlinedTextField(
         value = query,
         onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(view)
+            .onFocusChanged { focused = it.isFocused },
         textStyle = MaterialTheme.typography.bodyMedium,
         placeholder = { Text(tsuzukiMenuLabel(stringResource(MR.strings.action_search))) },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
