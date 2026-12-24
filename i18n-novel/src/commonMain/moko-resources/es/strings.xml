@@ -11,4 +11,16 @@
     <string name="error_cant_edit_no_chapter">No hay nada que editar en este capítulo</string>
     <string name="translation_nothing_queued">Los capítulos seleccionados ya están en cola</string>
     <string name="translation_disabled">La traducción está desactivada. Actívala en los ajustes de traducción</string>
+    <string name="pref_translation_model">Modelo</string>
+    <string name="pref_translation_load_models">Cargar modelos disponibles</string>
+    <string name="pref_translation_load_models_summary">Obtener la lista de modelos del servidor</string>
+    <string name="pref_translation_loading_models">Cargando modelos…</string>
+    <string name="pref_translation_no_models">El servidor no devolvió ningún modelo</string>
+    <string name="pref_translation_choose_model">Elegir un modelo</string>
+    <string name="pref_translation_models_found">%d modelos disponibles</string>
+    <string name="pref_translation_thinking">Modo de razonamiento</string>
+    <string name="pref_translation_thinking_summary">Más lento y más caro; rara vez mejora las traducciones</string>
+    <string name="pref_translation_reasoning_effort">Esfuerzo de razonamiento</string>
+    <string name="pref_translation_thinking_level">Nivel de razonamiento</string>
+    <string name="pref_translation_models_failed">No se pudieron cargar los modelos. Revisa la clave, la dirección y la conexión</string>
 </resources>

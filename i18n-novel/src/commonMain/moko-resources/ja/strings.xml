@@ -959,4 +959,16 @@
     <string name="error_cant_edit_no_chapter">この章には編集できる内容がありません</string>
     <string name="translation_nothing_queued">選択したチャプターはすでにキューに入っています</string>
     <string name="translation_disabled">翻訳はオフです。翻訳設定でオンにしてください</string>
+    <string name="pref_translation_model">モデル</string>
+    <string name="pref_translation_load_models">使えるモデルを読み込む</string>
+    <string name="pref_translation_load_models_summary">サーバーからモデルの一覧を取得します</string>
+    <string name="pref_translation_loading_models">モデルを読み込み中…</string>
+    <string name="pref_translation_no_models">サーバーに使えるモデルがありませんでした</string>
+    <string name="pref_translation_choose_model">モデルを選ぶ</string>
+    <string name="pref_translation_models_found">%d 個のモデルが使えます</string>
+    <string name="pref_translation_thinking">思考モード</string>
+    <string name="pref_translation_thinking_summary">遅く、費用も増えます。翻訳がよくなることはあまりありません</string>
+    <string name="pref_translation_reasoning_effort">思考の深さ</string>
+    <string name="pref_translation_thinking_level">思考レベル</string>
+    <string name="pref_translation_models_failed">モデルを読み込めませんでした。キー、アドレス、接続を確認してください</string>
 </resources>

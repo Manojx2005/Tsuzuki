@@ -11,4 +11,16 @@
     <string name="error_cant_edit_no_chapter">In diesem Kapitel gibt es nichts zu bearbeiten</string>
     <string name="translation_nothing_queued">Die ausgewählten Kapitel sind bereits eingereiht</string>
     <string name="translation_disabled">Übersetzung ist aus. Schalte sie in den Übersetzungseinstellungen ein</string>
+    <string name="pref_translation_model">Modell</string>
+    <string name="pref_translation_load_models">Verfügbare Modelle laden</string>
+    <string name="pref_translation_load_models_summary">Modellliste vom Server abrufen</string>
+    <string name="pref_translation_loading_models">Modelle werden geladen…</string>
+    <string name="pref_translation_no_models">Der Server hat keine Modelle gemeldet</string>
+    <string name="pref_translation_choose_model">Modell auswählen</string>
+    <string name="pref_translation_models_found">%d Modelle verfügbar</string>
+    <string name="pref_translation_thinking">Denkmodus</string>
+    <string name="pref_translation_thinking_summary">Langsamer und teurer, verbessert Übersetzungen selten</string>
+    <string name="pref_translation_reasoning_effort">Denkaufwand</string>
+    <string name="pref_translation_thinking_level">Denkstufe</string>
+    <string name="pref_translation_models_failed">Modelle konnten nicht geladen werden. Prüfe Schlüssel, Adresse und Verbindung</string>
 </resources>
