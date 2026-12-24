@@ -140,6 +140,23 @@ conflicts and adds something new to look at, so it needs a drawing in Dot and Co
 Later Tsundoku reader commits not taken yet: `17e4bd6a1`, `50956d8ed`, `7416ecf85`, `3d4ad134b` (links to the novel's
 own chapters open in the reader), `4312d1317`.
 
+## Phase 2 drawings (Claude, 2026-12-24) — approved by the owner 2026-12-24, with Browse B
+
+`docs/design/boards/easier-2026-12/README.md`: Settings, More, first run and Home (P2.1, P2.2, P2.3, P2.7) in Dot and
+Colour, for phones, an open foldable, tablets and a phone on its side ("Consider other tablet and phone formats too").
+**Owner 2026-12-24: "Yes, with Browse B"** (Settings, More, first run, Home, Browse and Source health). `BrowseB` is the landing
+page; `BrowseAMany` is only the page behind "All". Claude builds them. Found while drawing:
+`TabletPortraitHome` gets no bottom padding for the pill, so its last row can sit under the pill on an upright foldable
+or a sideways phone; it goes with P2.7.
+
+Owner on the first drawings: "I dont like the browse and source page" and "Also source health feature is not built yet".
+Browse, the source page, Manage sources and Source health are redrawn (P2.4) with two versions of Browse to choose from.
+Then, on the second set: "Did you think about scalability while maming this and also all of these take to much of unwanted
+screen space". All boards were redrawn smaller and Browse, Manage sources, Add sources and Source health with 48 to 214
+sources. The rules are at the top of `docs/design/boards/easier-2026-12/README.md`; approved with the screens.
+Last: "Considee the style too". The compact screens had become plain rows, so the look of the first boards is back (tiles, large Doto and
+serif titles, dot strips, dark red problem tile, one filled tile); see "Style" in that README.
+
 ## Remaining cards finished (Claude, 2026-11-28, owner: "Do all of them" / "Design the ones not designed yet with claude design")
 
 - **Card cleanup:** 34 stale headings marked superseded/done with the reason (shipped in 0.2.x, branch fully in `main`, or replaced).
@@ -3614,7 +3631,7 @@ and reader show chapter/book time left when local word counts and three valid re
   qualifying visual sessions including a cold entry, a mix of visual and TTS, a seek, incognito, and a
   missing chapter becoming available after download. Verify the Resume tile and reader use real progress.
 
-#### R12 Source health (T3) — **`done`** (cleanup 2026-11-28: tsuzuki/r12 fully in main; was: `blocked` (note 2026-11-19: this card's branch commits are already in `main`; check whether the block still applies) (20)
+#### R12 Source health (T3) — **not in the app** (corrected 2026-12-24: merged, then reverted by `89e1ac9ac`; how to bring it back is in `docs/design/boards/easier-2026-12/README.md`; earlier note said `done`; was: `blocked` (note 2026-11-19: this card's branch commits are already in `main`; check whether the block still applies) (20)
 Board `SourceHealth`. Per installed source: last successful request time, average response time, last error
 (HTTP code / Cloudflare / timeout), measured passively from real Browse/Updates traffic via an OkHttp interceptor
 hook in `tsuzuki/` (no extra pings; optional manual "Check now" that does one Popular request). Store in a small
