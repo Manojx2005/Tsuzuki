@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_browse_search_hint">Buscar títulos o fuentes</string>
+    <string name="tsz_browse_search_pinned">Buscar en %d fuentes fijadas</string>
+    <string name="tsz_browse_search_all">Buscar en las %d fuentes</string>
+    <string name="tsz_browse_more">Cargar más</string>
+    <string name="tsz_browse_manage">Gestionar fuentes</string>
+    <string name="tsz_browse_all">Todas (%d)</string>
+    <string name="tsz_browse_your_sources">Tus fuentes</string>
+    <string name="tsz_browse_add">Añadir fuentes</string>
+    <string name="tsz_browse_languages">Idiomas</string>
+    <string name="tsz_browse_move">Mover libros</string>
+    <string name="tsz_browse_custom">Fuentes personalizadas</string>
+    <string name="tsz_browse_update_all">Actualizar todo (%d)</string>
+    <string name="tsz_browse_select">Seleccionar libros</string>
+    <string name="tsz_browse_translate">Traducir títulos</string>
+</resources>

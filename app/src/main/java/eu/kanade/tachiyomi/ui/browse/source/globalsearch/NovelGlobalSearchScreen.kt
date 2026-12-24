@@ -21,6 +21,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 class NovelGlobalSearchScreen(
     val searchQuery: String = "",
     private val extensionFilter: String? = null,
+    private val pinnedOnly: Boolean? = null,
 ) : Screen() {
 
     @Composable
@@ -37,6 +38,7 @@ class NovelGlobalSearchScreen(
             extras = tsuzukiScreenExtras {
                 set(NovelGlobalSearchViewModel.INITIAL_QUERY_KEY, searchQuery)
                 set(NovelGlobalSearchViewModel.INITIAL_EXTENSION_FILTER_KEY, extensionFilter)
+                set(NovelGlobalSearchViewModel.INITIAL_PINNED_ONLY_KEY, pinnedOnly)
             },
         )
         val state by viewModel.state.collectAsState()

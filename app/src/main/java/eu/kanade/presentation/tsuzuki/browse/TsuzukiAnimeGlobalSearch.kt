@@ -106,19 +106,22 @@ internal class AnimeGlobalSearch {
         revision++
     }
 
+    data class InitialSearch(val query: String, val pinnedOnly: Boolean)
+
     companion object {
-        @Volatile private var animeFirst: String? = null
+
+        @Volatile private var animeFirst: InitialSearch? = null
 
         /**
          * The next global search opens on the Anime pill (Browse › Anime toolbar, AP10) and, from anime details
          * (title, author or genre tap), searches [query] there at once.
          */
-        fun openAnimeFirst(query: String = "") {
-            animeFirst = query
+        fun openAnimeFirst(query: String = "", pinnedOnly: Boolean = false) {
+            animeFirst = InitialSearch(query, pinnedOnly)
         }
 
         /** The query the next global search should run on the Anime pill, or null when none was requested. */
-        internal fun consumeAnimeFirst(): String? = animeFirst.also { animeFirst = null }
+        internal fun consumeAnimeFirst(): InitialSearch? = animeFirst.also { animeFirst = null }
     }
 
     suspend fun search(sources: List<RegisteredAnimeSource>, submitted: String) = coroutineScope {
@@ -163,7 +166,12 @@ internal fun rememberAnimeGlobalSearch(allowed: Boolean): AnimeGlobalSearch? {
     val available by rememberAnimeBrowseSources()
     val (_, pins) = rememberAnimeSourcePins()
     val model = remember {
-        AnimeGlobalSearch().also { model -> AnimeGlobalSearch.consumeAnimeFirst()?.let { model.select(true, it) } }
+        AnimeGlobalSearch().also { model ->
+            AnimeGlobalSearch.consumeAnimeFirst()?.let { initial ->
+                model.pinnedOnly = initial.pinnedOnly
+                model.select(true, initial.query)
+            }
+        }
     }
     val selected = model.selected
     val submitted = model.query

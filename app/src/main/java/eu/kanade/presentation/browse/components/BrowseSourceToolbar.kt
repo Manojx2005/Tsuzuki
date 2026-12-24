@@ -59,6 +59,7 @@ fun BrowseSourceToolbar(
     currentPage: Int = 1,
     onPageJump: ((Int) -> Unit)? = null,
     onPageRangeLoad: ((startPage: Int, endPage: Int) -> Unit)? = null,
+    more: List<AppBar.OverflowAction> = emptyList(),
 ) {
     // Avoid capturing unstable source in actions lambda
     val title = source?.name
@@ -91,17 +92,28 @@ fun BrowseSourceToolbar(
 
             AppBarActions(
                 actions = buildList {
-                    add(
-                        AppBar.Action(
-                            title = stringResource(MR.strings.action_display_mode),
-                            icon = if (displayMode == LibraryDisplayMode.List) {
-                                Icons.AutoMirrored.Filled.ViewList
-                            } else {
-                                Icons.Filled.ViewModule
-                            },
-                            onClick = { selectingDisplayMode = true },
-                        ),
-                    )
+                    addAll(more)
+                    val showMode = { selectingDisplayMode = true }
+                    if (more.isNotEmpty()) {
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_display_mode),
+                                onClick = showMode,
+                            ),
+                        )
+                    } else {
+                        add(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_display_mode),
+                                icon = if (displayMode == LibraryDisplayMode.List) {
+                                    Icons.AutoMirrored.Filled.ViewList
+                                } else {
+                                    Icons.Filled.ViewModule
+                                },
+                                onClick = { selectingDisplayMode = true },
+                            ),
+                        )
+                    }
                     if (isLocalSource) {
                         add(
                             AppBar.OverflowAction(

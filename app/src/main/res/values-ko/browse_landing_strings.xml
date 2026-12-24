@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_browse_search_hint">제목 또는 소스 검색</string>
+    <string name="tsz_browse_search_pinned">고정된 소스 %d개 검색</string>
+    <string name="tsz_browse_search_all">전체 소스 %d개 검색</string>
+    <string name="tsz_browse_more">더 불러오기</string>
+    <string name="tsz_browse_manage">소스 관리</string>
+    <string name="tsz_browse_all">전체 %d개</string>
+    <string name="tsz_browse_your_sources">내 소스</string>
+    <string name="tsz_browse_add">소스 추가</string>
+    <string name="tsz_browse_languages">언어</string>
+    <string name="tsz_browse_move">책 이동</string>
+    <string name="tsz_browse_custom">사용자 지정 소스</string>
+    <string name="tsz_browse_update_all">모두 업데이트 (%d)</string>
+    <string name="tsz_browse_select">책 선택</string>
+    <string name="tsz_browse_translate">제목 번역</string>
+</resources>

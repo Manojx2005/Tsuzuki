@@ -218,3 +218,5 @@ done
   domain `translation/model/TranslationEngine.kt` and `translation/service/TranslationPreferences.kt`.
 
 - **P2.3 first-run adapters:** `BrowseTab.kt` dispatches to the shared first-run Browse screen; `ExtensionStoresScreen.kt` and `NovelExtensionReposScreen.kt` can open their existing add-list dialogs directly; `GetExtensionsByType.kt` and the book and novel `ExtensionsViewModel` classes expose all languages to the scoped Add sources picker.
+
+- **P2.4 Browse adapters:** `BrowseTab.kt` opens the approved Browse landing and routes extension notifications to Manage sources. `BrowseSourceScreen.kt` and `BrowseSourceToolbar.kt` wire the compact source controls and existing actions. The two Global Search screens and view models, plus `SearchViewModel.kt`, accept a starting pinned/all filter.

@@ -99,6 +99,7 @@ internal fun animeExtensionsTab(
     repos: List<AnimeExtensionRepo>,
     query: String?,
     sourceSetup: Boolean = false,
+    manageOnly: Boolean = false,
 ): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     var reload by remember { mutableIntStateOf(0) }
@@ -179,7 +180,11 @@ internal fun animeExtensionsTab(
             else -> initialSourceLanguage(deviceLanguage, setupCounts.keys)
         }
         val filteredLanguage = if (sourceSetup) setupLanguage else language?.takeIf { it in languages }
-        val catalogueRows = if (sourceSetup) setupRows else rows
+        val catalogueRows = when {
+            sourceSetup -> setupRows
+            manageOnly -> rows.filter { it.action != AnimeStoreAction.INSTALL }
+            else -> rows
+        }
         val shown = remember(catalogueRows, filteredLanguage, query) {
             filterAnimeStoreRows(catalogueRows, filteredLanguage, query)
         }

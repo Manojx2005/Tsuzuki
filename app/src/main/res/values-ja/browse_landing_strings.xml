@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_browse_search_hint">タイトルやソースを検索</string>
+    <string name="tsz_browse_search_pinned">ピン留めした%d件のソースを検索</string>
+    <string name="tsz_browse_search_all">全%d件のソースを検索</string>
+    <string name="tsz_browse_more">さらに読み込む</string>
+    <string name="tsz_browse_manage">ソースを管理</string>
+    <string name="tsz_browse_all">すべて（%d）</string>
+    <string name="tsz_browse_your_sources">マイソース</string>
+    <string name="tsz_browse_add">ソースを追加</string>
+    <string name="tsz_browse_languages">言語</string>
+    <string name="tsz_browse_move">本を移動</string>
+    <string name="tsz_browse_custom">カスタムソース</string>
+    <string name="tsz_browse_update_all">すべて更新（%d）</string>
+    <string name="tsz_browse_select">本を選択</string>
+    <string name="tsz_browse_translate">タイトルを翻訳</string>
+</resources>

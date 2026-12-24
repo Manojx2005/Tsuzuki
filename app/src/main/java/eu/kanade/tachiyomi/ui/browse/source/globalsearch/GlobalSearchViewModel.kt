@@ -12,9 +12,11 @@ class GlobalSearchViewModel(
     initialQuery: String,
     initialExtensionFilter: String?,
     savedState: SavedStateHandle? = null,
+    initialPinnedOnly: Boolean? = null,
 ) : SearchViewModel(State(searchQuery = initialQuery), savedState = savedState) {
 
     companion object {
+        val INITIAL_PINNED_ONLY_KEY = CreationExtras.Key<Boolean?>()
         val INITIAL_QUERY_KEY = CreationExtras.Key<String>()
         val INITIAL_EXTENSION_FILTER_KEY = CreationExtras.Key<String?>()
 
@@ -24,6 +26,7 @@ class GlobalSearchViewModel(
                     initialQuery = get(INITIAL_QUERY_KEY)!!,
                     initialExtensionFilter = get(INITIAL_EXTENSION_FILTER_KEY),
                     savedState = createSavedStateHandle(),
+                    initialPinnedOnly = get(INITIAL_PINNED_ONLY_KEY),
                 )
             }
         }
@@ -31,7 +34,7 @@ class GlobalSearchViewModel(
 
     init {
         extensionFilter = initialExtensionFilter
-        restoreSearch(initialQuery)
+        restoreSearch(initialQuery, initialPinnedOnly)
     }
 
     override fun getEnabledSources(): List<Source> {

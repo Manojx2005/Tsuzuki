@@ -15,15 +15,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
+import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.TabbedScreen
+import eu.kanade.presentation.tsuzuki.browse.BrowseLanding
 import eu.kanade.presentation.tsuzuki.browse.BrowseMedia
 import eu.kanade.presentation.tsuzuki.browse.BrowsePage
 import eu.kanade.presentation.tsuzuki.browse.BrowseSection
 import eu.kanade.presentation.tsuzuki.browse.FirstRunBrowseLanding
+import eu.kanade.presentation.tsuzuki.browse.ManageSourcesScreen
 import eu.kanade.presentation.tsuzuki.browse.SourceSetupStage
 import eu.kanade.presentation.tsuzuki.browse.TsuzukiBrowseHeader
 import eu.kanade.presentation.tsuzuki.browse.animeExtensionsTab
@@ -94,6 +98,7 @@ data object BrowseTab : Tab {
         val basePreferences = remember { Injekt.get<BasePreferences>() }
         val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
         val themed = isTsuzukiStyle()
+        val navigator = LocalNavigator.currentOrThrow
 
         // Hoisted for extensions tab's search bar
         val extensionsViewModel = viewModel<ExtensionsViewModel>()
@@ -149,12 +154,11 @@ data object BrowseTab : Tab {
         val animeExtensionsTabIndex = pages.indexOf(BrowsePage.ANIME_EXTENSIONS)
         val animeSourcesTabIndex = pages.indexOf(BrowsePage.ANIME_SOURCES)
 
-        LaunchedEffect(hideMangaUi) {
+        LaunchedEffect(hideMangaUi, themed, allPages, navigator) {
             switchToExtensionTabChannel.receiveAsFlow().collectLatest {
                 val target = if (hideMangaUi) BrowseMedia.NOVELS else BrowseMedia.MANGA
                 if (themed) {
-                    media = target
-                    state.scrollToPage(browsePagesFor(allPages, target).pageIndex(target, BrowseSection.EXTENSIONS))
+                    navigator.push(ManageSourcesScreen(target, allPages.map(BrowsePage::media).distinct()))
                 } else {
                     state.scrollToPage(pages.pageIndex(target, BrowseSection.EXTENSIONS))
                 }
@@ -174,6 +178,24 @@ data object BrowseTab : Tab {
                 allMedia = allPages.map(BrowsePage::media).distinct(),
                 stage = setup.stage,
                 showLocalAnime = animeSources.any { it.source.id == LocalAnimeSource.LOCAL_ANIME_SOURCE_ID },
+                onMedia = {
+                    media = it
+                    state.requestScrollToPage(0)
+                },
+            )
+            return
+        }
+
+        if (themed && pages.getOrNull(state.currentPage)?.section == BrowseSection.SOURCES) {
+            BrowseLanding(
+                media = activeMedia,
+                allMedia = allPages.map(BrowsePage::media).distinct(),
+                animeSources = animeSources,
+                updates = when (activeMedia) {
+                    BrowseMedia.NOVELS -> novelExtensionsState.updates
+                    BrowseMedia.MANGA -> extensionsState.updates
+                    BrowseMedia.ANIME -> 0
+                },
                 onMedia = {
                     media = it
                     state.requestScrollToPage(0)

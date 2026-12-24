@@ -125,12 +125,16 @@ abstract class SearchViewModel(
             .filter { it in enabledSources }
     }
 
-    protected fun restoreSearch(initialQuery: String) {
+    protected fun restoreSearch(initialQuery: String, initialPinnedOnly: Boolean? = null) {
         val filter = when (savedState?.get<String>("source_filter")) {
             "all" -> SourceFilter.All
             "pinned" -> SourceFilter.PinnedOnly
             "group" -> savedState.get<String>("source_group")?.let { SourceFilter.Group(it) } ?: SourceFilter.PinnedOnly
-            else -> if (extensionFilter != null) SourceFilter.All else state.value.sourceFilter
+            else -> when (initialPinnedOnly) {
+                true -> SourceFilter.PinnedOnly
+                false -> SourceFilter.All
+                null -> if (extensionFilter != null) SourceFilter.All else state.value.sourceFilter
+            }
         }
         val draft = if (savedState?.contains("draft_query") == true) {
             savedState.get<String>("draft_query")

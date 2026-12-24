@@ -15,7 +15,7 @@ class AnimeCatalogueParityTest {
         AnimeGlobalSearch.consumeAnimeFirst()
         assertEquals(null, AnimeGlobalSearch.consumeAnimeFirst())
         AnimeGlobalSearch.openAnimeFirst()
-        assertEquals("", AnimeGlobalSearch.consumeAnimeFirst())
+        assertEquals(AnimeGlobalSearch.InitialSearch("", false), AnimeGlobalSearch.consumeAnimeFirst())
         assertEquals(null, AnimeGlobalSearch.consumeAnimeFirst())
     }
 

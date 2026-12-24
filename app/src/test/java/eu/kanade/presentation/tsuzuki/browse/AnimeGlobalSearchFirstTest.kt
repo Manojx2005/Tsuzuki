@@ -7,16 +7,23 @@ import org.junit.jupiter.api.Test
 class AnimeGlobalSearchFirstTest {
 
     @Test
+    fun `opens a submitted query using only pinned anime sources`() {
+        AnimeGlobalSearch.openAnimeFirst("Lantern", pinnedOnly = true)
+        assertEquals(AnimeGlobalSearch.InitialSearch("Lantern", true), AnimeGlobalSearch.consumeAnimeFirst())
+        assertNull(AnimeGlobalSearch.consumeAnimeFirst())
+    }
+
+    @Test
     fun `a request from anime details carries its query once`() {
         AnimeGlobalSearch.openAnimeFirst("One Piece")
-        assertEquals("One Piece", AnimeGlobalSearch.consumeAnimeFirst())
+        assertEquals(AnimeGlobalSearch.InitialSearch("One Piece", false), AnimeGlobalSearch.consumeAnimeFirst())
         assertNull(AnimeGlobalSearch.consumeAnimeFirst())
     }
 
     @Test
     fun `the Browse toolbar request opens the Anime pill with no query`() {
         AnimeGlobalSearch.openAnimeFirst()
-        assertEquals("", AnimeGlobalSearch.consumeAnimeFirst())
+        assertEquals(AnimeGlobalSearch.InitialSearch("", false), AnimeGlobalSearch.consumeAnimeFirst())
     }
 
     @Test
