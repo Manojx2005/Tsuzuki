@@ -35,11 +35,11 @@ internal fun animeDownloadNewPreference(): Preference.PreferenceItem.SwitchPrefe
 }
 
 @Composable
-internal fun animeDownloadWifiPreference(): Preference? {
+internal fun animeDownloadWifiPreference(titleOverride: String? = null): Preference.PreferenceItem.CustomPreference? {
     if (!TsuzukiAnime.enabled) return null
     val downloads = remember { Injekt.get<AnimeDownloads>() }
     val queue by downloads.state.collectAsState()
-    val title = stringResource(R.string.tsz_anime_download_wifi_only)
+    val title = titleOverride ?: stringResource(R.string.tsz_anime_download_wifi_only)
     return Preference.PreferenceItem.CustomPreference(title) {
         SwitchPreferenceWidget(
             title = title,

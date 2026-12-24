@@ -5,4 +5,9 @@
     <string name="tsz_anime_download_complete">Descargas de episodios completadas</string>
     <string name="tsz_anime_download_counts">%1$d guardados · %2$d fallidos</string>
     <string name="tsz_anime_download_wifi_only">Descargar anime solo por Wi-Fi</string>
+    <string name="tsz_set_anime_wifi">Solo con Wi-Fi</string>
+    <string name="tsz_set_anime_new">Descargar episodios nuevos</string>
+    <string name="tsz_set_anime_ahead">Descargar al ver</string>
+    <string name="tsz_set_anime_delete">Borrar después de ver</string>
+    <string name="tsz_set_anime_delete_bookmarked">Permitir borrar marcados</string>
 </resources>

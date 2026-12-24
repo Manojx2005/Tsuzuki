@@ -11,6 +11,7 @@ import eu.kanade.presentation.tsuzuki.anime.animeDeleteBookmarkedPreference
 import eu.kanade.presentation.tsuzuki.anime.animeDeleteExcludedShelvesPreference
 import eu.kanade.presentation.tsuzuki.anime.animeDownloadNewShelvesPreference
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -18,6 +19,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 /** Settings › Downloads: novels, manga and anime on one page. */
 internal class TsuzukiDownloadSettingsScreen(private val tab: SettingsMedia = SettingsMedia.NOVELS) : Screen() {
@@ -107,7 +109,11 @@ private fun novelDownloadPage(): SettingsHubPage {
         ),
         looseTitle = stringResource(MR.strings.pref_category_downloads),
     )
-    return SettingsHubPage(settings, stringResource(MR.strings.tsz_set_hint_novel_downloads), SettingsNovelDownloadScreen)
+    return SettingsHubPage(
+        settings,
+        stringResource(MR.strings.tsz_set_hint_novel_downloads),
+        SettingsNovelDownloadScreen,
+    )
 }
 
 @Composable
@@ -135,12 +141,12 @@ private fun mangaDownloadPage(): SettingsHubPage {
 private fun animeDownloadPage(): SettingsHubPage {
     val title = stringResource(MR.strings.tsz_anime_media)
     val items = listOfNotNull(
-        animeDownloadWifiPreference() as? SettingsItem,
-        animeDownloadNewPreference(),
+        animeDownloadWifiPreference(androidStringResource(R.string.tsz_set_anime_wifi)),
+        animeDownloadNewPreference()?.renamed(androidStringResource(R.string.tsz_set_anime_new)),
         animeDownloadNewShelvesPreference(),
-        animeDownloadAheadPreference(),
-        animeDeleteAfterWatchedPreference(),
-        animeDeleteBookmarkedPreference(),
+        animeDownloadAheadPreference()?.renamed(androidStringResource(R.string.tsz_set_anime_ahead)),
+        animeDeleteAfterWatchedPreference()?.renamed(androidStringResource(R.string.tsz_set_anime_delete)),
+        animeDeleteBookmarkedPreference()?.renamed(androidStringResource(R.string.tsz_set_anime_delete_bookmarked)),
         animeDeleteExcludedShelvesPreference(),
     )
     return SettingsHubPage(

@@ -82,7 +82,7 @@ Transitions stay simple fades (150 ms screens, 100 ms tabs).
 |---|---|---|
 | P2.2 More | `review` | `b07292271`. Seen on the S22 in Dot, Japanese. Colour not checked |
 | P2.1 Settings, Reader, Downloads | `review` | `be5e68556`. Compiles, 26 settings tests pass, main list and both pages seen on the S22 in Dot. Not checked: slider, page colour and reset dialogs, search result opening the right tab, Colour, tablet panes |
-| P2.1a Shorter anime download names | `ready` | On the Anime tab of `TsuzukiDownloadSettings.kt` five names wrap to two lines because each repeats "anime". Use the board's short names through `renamed()` with new strings in all 8 languages |
+| P2.1a Shorter anime download names | `review` | On the Anime tab of `TsuzukiDownloadSettings.kt` five names wrap to two lines because each repeats "anime". Use the board's short names through `renamed()` with new strings in all 8 languages |
 | P2.3 First run | `ready` | Boards FirstRun, AddSources. Headline, filled "Add a source list" tile, Restore a backup, Open a file, then "Now pick your sources". The app suggests no source lists |
 | P2.7 Home | `ready` | First split `TsuzukiHomeScreen.kt` (1,173 lines) with no change in behaviour, as its own commit, with tests for the Home state (C2, C4). Then the Home boards. Nothing says zero. `TabletPortraitHome` gets no bottom padding today: fix that too |
 | P2.4 Browse | `ready` | **BrowseB is the landing page.** BrowseAMany is only the page behind "All N". BrowseA as a landing page was rejected. Also SourcePage and ManageSources. Ask only the shown source for books, keep its last answer, send no request while "Downloaded only" is on |
@@ -94,6 +94,8 @@ strings in all 8 locales, then fill in **Result** below and set the card to `rev
 waiting. If something is unclear, set `blocked` and write the question here.
 
 **Results**
+
+- **P2.1a.** Shortened five Anime Downloads labels in eight locales using the existing preference widgets. The Wi-Fi row and bookmark deletion still change the same setting, and search uses the shorter titles. Scoped Spotless and 27 settings tests passed, including a switch binding and search regression. S22 and wider layout checks are for review.
 
 ## Next plan, Phase 1 (Claude, 2026-12-24)
 

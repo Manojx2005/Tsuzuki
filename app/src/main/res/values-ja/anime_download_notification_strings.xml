@@ -5,4 +5,9 @@
     <string name="tsz_anime_download_complete">エピソードのダウンロードが完了しました</string>
     <string name="tsz_anime_download_counts">保存済み %1$d 件 · 失敗 %2$d 件</string>
     <string name="tsz_anime_download_wifi_only">Wi-Fi 接続時のみアニメをダウンロード</string>
+    <string name="tsz_set_anime_wifi">Wi-Fi 接続時のみ</string>
+    <string name="tsz_set_anime_new">新着話をダウンロード</string>
+    <string name="tsz_set_anime_ahead">視聴中にダウンロード</string>
+    <string name="tsz_set_anime_delete">視聴後に削除</string>
+    <string name="tsz_set_anime_delete_bookmarked">ブックマーク済みも削除</string>
 </resources>

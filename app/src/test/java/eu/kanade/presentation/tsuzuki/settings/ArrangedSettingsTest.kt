@@ -5,6 +5,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
 
 class ArrangedSettingsTest {
 
@@ -26,11 +27,19 @@ class ArrangedSettingsTest {
     fun `no option is lost and none is shown twice`() {
         val arranged = arrangeSettings(
             reader,
-            listOf(SettingsSection("Pages", listOf(SettingsPick("Reading mode"), SettingsPick("Tap zones", "Long strip")))),
+            listOf(
+                SettingsSection("Pages", listOf(SettingsPick("Reading mode"), SettingsPick("Tap zones", "Long strip"))),
+            ),
             looseTitle = "Reader",
         )
         titles(arranged) shouldContainExactlyInAnyOrder listOf(
-            "Reading mode", "Tap zones", "Crop borders", "Zoom start", "Tap zones", "Crop borders", "Side padding",
+            "Reading mode",
+            "Tap zones",
+            "Crop borders",
+            "Zoom start",
+            "Tap zones",
+            "Crop borders",
+            "Side padding",
         )
     }
 
@@ -44,7 +53,8 @@ class ArrangedSettingsTest {
         arranged.advanced.map { it.title } shouldContainExactly listOf("Reader", "Paged", "Long strip")
         arranged.advanced[1].preferenceItems.map { it.title } shouldContainExactly
             listOf("Tap zones", "Crop borders", "Zoom start")
-        arranged.advanced[2].preferenceItems.map { it.title } shouldContainExactly listOf("Crop borders", "Side padding")
+        arranged.advanced[2].preferenceItems.map { it.title } shouldContainExactly
+            listOf("Crop borders", "Side padding")
     }
 
     @Test
@@ -71,6 +81,24 @@ class ArrangedSettingsTest {
             looseTitle = "Downloads",
         )
         settingsRows(arranged, expanded = false).indexOfTitle("Delete after reading") shouldBe 1
+    }
+
+    @Test
+    fun `shortening an anime switch keeps its setting and search target`() {
+        val preference = InMemoryPreferenceStore().getBoolean("anime-delete", false)
+        val original = Preference.PreferenceItem.SwitchPreference(
+            preference = preference,
+            title = "Delete anime episodes after watching",
+        )
+
+        val renamed = original.renamed("Delete after watching") as Preference.PreferenceItem.SwitchPreference
+        val settings = ArrangedSettings(
+            common = listOf(Preference.PreferenceGroup("Anime", preferenceItems = listOf(renamed))),
+            advanced = emptyList(),
+        )
+
+        renamed.preference shouldBe preference
+        settingsRows(settings, expanded = false).indexOfTitle("Delete after watching") shouldBe 1
     }
 
     @Test
