@@ -39,6 +39,7 @@ class ExtensionsViewModel(
     basePreferences: BasePreferences = Injekt.get(),
     private val extensionManager: ExtensionManager = Injekt.get(),
     private val getExtensions: GetExtensionsByType = Injekt.get(),
+    includeAllLanguages: Boolean = false,
 ) : StateViewModel<ExtensionScreenState>(ExtensionScreenState()) {
 
     private val currentDownloads = MutableStateFlow<Map<String, InstallStep>>(hashMapOf())
@@ -58,7 +59,7 @@ class ExtensionsViewModel(
                     .debounce(0.25.seconds)
                     .map { searchQueryPredicate(it ?: "") },
                 currentDownloads,
-                getExtensions.subscribe(),
+                getExtensions.subscribe(includeAllLanguages),
             ) { predicate, downloads, (_updates, _installed, _available, _untrusted, _failed) ->
                 val updates = _updates.filter {
                     !it.isNovel

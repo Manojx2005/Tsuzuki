@@ -13,7 +13,7 @@ class GetExtensionsByType(
     private val extensionManager: ExtensionManager,
 ) {
 
-    fun subscribe(): Flow<Extensions> {
+    fun subscribe(includeAllLanguages: Boolean = false): Flow<Extensions> {
         return combine(
             preferences.enabledLanguages.changes(),
             extensionManager.installedExtensionsFlow,
@@ -44,7 +44,7 @@ class GetExtensionsByType(
                         ContentWarningPolicy.isListed(extension.contentWarning, enabledContentWarnings)
                 }
                 .flatMap { ext ->
-                    ext.sources.filter { it.lang in enabledLanguages }
+                    ext.sources.filter { includeAllLanguages || it.lang in enabledLanguages }
                         .map {
                             ext.copy(
                                 name = it.name,

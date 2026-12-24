@@ -216,3 +216,5 @@ done
   `source/SourceExtensions.kt`, both `MangaScreen.kt`, `MangaViewModel.kt`, `SettingsTranslationScreen.kt`,
   `mihon/core/migration/migrations/{Migrations,HuggingFaceEngineIdMigration}.kt`, `TranslatedChapterRepositoryImpl.kt`,
   domain `translation/model/TranslationEngine.kt` and `translation/service/TranslationPreferences.kt`.
+
+- **P2.3 first-run adapters:** `BrowseTab.kt` dispatches to the shared first-run Browse screen; `ExtensionStoresScreen.kt` and `NovelExtensionReposScreen.kt` can open their existing add-list dialogs directly; `GetExtensionsByType.kt` and the book and novel `ExtensionsViewModel` classes expose all languages to the scoped Add sources picker.

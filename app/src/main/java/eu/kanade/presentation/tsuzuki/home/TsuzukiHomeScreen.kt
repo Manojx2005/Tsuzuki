@@ -30,9 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -164,7 +161,7 @@ fun TsuzukiHomeScreen(
                     TsuzukiAnimeWatch(bottomPad, actions.onBrowse)
                 }
                 state.loading -> Unit
-                state.isEmpty -> EmptyHome(actions, compact = maxWidth < 600.dp, bottomPad = bottomPad)
+                state.isEmpty -> eu.kanade.presentation.tsuzuki.browse.FirstRunHome(actions, bottomPad)
                 maxWidth < 600.dp -> PhoneHome(state, actions, bottomPad)
                 maxWidth < 1000.dp -> TabletPortraitHome(state, actions)
                 else -> TabletLandscapeHome(state, actions)
@@ -620,100 +617,6 @@ private fun DetailsPane(book: HomeBook, actions: HomeActions) {
     }
 }
 
-@Composable
-private fun EmptyHome(actions: HomeActions, compact: Boolean, bottomPad: Dp) {
-    val t = TsuzukiTheme.tokens
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .padding(
-                start = if (compact) 12.dp else 28.dp,
-                end = if (compact) 12.dp else 28.dp,
-                top = 24.dp,
-                bottom = bottomPad,
-            ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(t.case(stringResource(MR.strings.tsz_welcome)), style = labelStyle(t), color = muted(t))
-            Text(
-                t.case(stringResource(MR.strings.tsz_empty_title)),
-                style = displayStyle(if (compact) 52.sp else 64.sp),
-                color = Color.White,
-            )
-            Text(
-                t.case(stringResource(MR.strings.tsz_empty_body)),
-                style = bodyStyle(14.sp, FontWeight.Medium).copy(lineHeight = 21.sp),
-                color = muted(t),
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        // Primary action: accent tile.
-        val browsePress = androidx.compose.runtime.remember {
-            androidx.compose.foundation.interaction.MutableInteractionSource()
-        }
-        Row(
-            Modifier
-                .tsuzukiPress(browsePress)
-                .fillMaxWidth()
-                .height(120.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(t.accent)
-                .clickable(
-                    interactionSource = browsePress,
-                    indication = androidx.compose.material3.ripple(),
-                    role = Role.Button,
-                    onClick = actions.onBrowse,
-                )
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Explore,
-                    contentDescription = null,
-                    tint = t.onAccent,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    t.case(stringResource(MR.strings.tsz_browse_sources)),
-                    style = bodyStyle(18.sp, FontWeight.ExtraBold),
-                    color = t.onAccent,
-                )
-                Text(
-                    t.case(stringResource(MR.strings.tsz_browse_sources_sub)),
-                    style = bodyStyle(13.sp, FontWeight.SemiBold),
-                    color = t.onAccent.copy(alpha = 0.8f),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionTile(
-                Icons.Outlined.FileUpload,
-                stringResource(MR.strings.tsz_import_backup),
-                stringResource(MR.strings.tsz_import_backup_sub),
-                Modifier.weight(1f),
-                actions.onImportBackup,
-            )
-            ActionTile(
-                Icons.Outlined.FolderOpen,
-                stringResource(MR.strings.tsz_open_epub),
-                stringResource(MR.strings.tsz_open_epub_sub),
-                Modifier.weight(1f),
-                actions.onOpenEpub,
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------- pieces
 
 @Composable
@@ -898,36 +801,6 @@ private fun StatTile(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ActionTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    sub: String,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val t = TsuzukiTheme.tokens
-    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(
-        Modifier.tsuzukiPress(press).then(modifier)
-            .heightIn(min = 132.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .then(tileFill(t, hero = false))
-            .clickable(
-                interactionSource = press,
-                indication = androidx.compose.material3.ripple(),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(16.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.weight(1f))
-        Text(t.case(title), style = bodyStyle(15.sp, FontWeight.ExtraBold), color = Color.White)
-        Text(t.case(sub), style = bodyStyle(12.sp, FontWeight.Medium), color = muted(t))
     }
 }
 

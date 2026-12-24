@@ -28,10 +28,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +58,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 
 class NovelExtensionReposScreen(
     private val url: String? = null,
+    private val startAdding: Boolean = false,
 ) : Screen() {
 
     @Composable
@@ -63,6 +66,15 @@ class NovelExtensionReposScreen(
         val navigator = LocalNavigator.currentOrThrow
         val screenModel = viewModel<NovelExtensionReposViewModel>()
         val state by screenModel.state.collectAsState()
+
+        var prompt by rememberSaveable { mutableStateOf(startAdding) }
+        val ready = state is NovelRepoScreenState.Success
+        LaunchedEffect(ready, prompt) {
+            if (ready && prompt) {
+                prompt = false
+                screenModel.showDialog(NovelRepoDialog.CreateJs)
+            }
+        }
 
         RepoLinkConfirmDialog(url) { screenModel.createJsRepo(it, it) }
 

@@ -44,10 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -57,6 +59,7 @@ import coil3.compose.AsyncImage
 import eu.kanade.presentation.browse.ExtensionTrustDialog
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
@@ -92,7 +95,11 @@ import androidx.compose.ui.res.stringResource as androidStringResource
  * the "Aniyomi: " prefix every repo puts on them. [query] comes from the Browse search field.
  */
 @Composable
-internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?): TabContent {
+internal fun animeExtensionsTab(
+    repos: List<AnimeExtensionRepo>,
+    query: String?,
+    sourceSetup: Boolean = false,
+): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     var reload by remember { mutableIntStateOf(0) }
     return TabContent(
@@ -161,8 +168,21 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
             }
         }
         val languages = remember(rows) { animeExtensionLanguages(rows) }
-        if (language != null && language !in languages) language = null
-        val shown = remember(rows, language, query) { filterAnimeStoreRows(rows, language, query) }
+        val setupRows = remember(rows) {
+            rows.filter { it.action == AnimeStoreAction.INSTALL || it.action == AnimeStoreAction.TRUST }
+        }
+        val setupCounts = remember(setupRows) { setupRows.mapNotNull { it.language() }.groupingBy { it }.eachCount() }
+        val deviceLanguage = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]?.language.orEmpty()
+        val setupLanguage = when {
+            language == "" -> null
+            language in setupCounts -> language
+            else -> initialSourceLanguage(deviceLanguage, setupCounts.keys)
+        }
+        val filteredLanguage = if (sourceSetup) setupLanguage else language?.takeIf { it in languages }
+        val catalogueRows = if (sourceSetup) setupRows else rows
+        val shown = remember(catalogueRows, filteredLanguage, query) {
+            filterAnimeStoreRows(catalogueRows, filteredLanguage, query)
+        }
         val updates = shown.filter { it.action == AnimeStoreAction.UPDATE }
         val installedRows = shown.filter {
             it.action == AnimeStoreAction.INSTALLED || it.action == AnimeStoreAction.TRUST ||
@@ -231,11 +251,26 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                     )
                 }
             }
-            if (languages.size > 1) {
+            if (sourceSetup && setupCounts.isNotEmpty()) {
+                item(key = "languages") {
+                    val keys = setupCounts.keys.sortedWith(compareBy<String> { it != deviceLanguage }.thenBy { it }) +
+                        listOf<String?>(null)
+                    TsuzukiPillRow(
+                        labels = keys.map { key ->
+                            key?.let { LocaleHelper.getSourceDisplayName(it, activityContext) }
+                                ?: stringResource(MR.strings.all)
+                        },
+                        counts = keys.map { key -> key?.let(setupCounts::get) ?: setupRows.size },
+                        selected = keys.indexOf(filteredLanguage),
+                        onClick = { language = keys[it].orEmpty() },
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+            } else if (!sourceSetup && languages.size > 1) {
                 item(key = "languages") {
                     TsuzukiExtensionLanguagePills(
                         languages = languages,
-                        selected = language,
+                        selected = filteredLanguage,
                         onSelect = { language = it },
                         labelFor = { LocaleHelper.getSourceDisplayName(it, activityContext) },
                         modifier = Modifier.padding(vertical = 8.dp),
