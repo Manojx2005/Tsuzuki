@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -72,6 +73,7 @@ import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
+import eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthStatus
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
@@ -86,6 +88,7 @@ import tachiyomi.source.local.isLocal
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.LocalDate
 import androidx.compose.ui.res.stringResource as androidString
 
 @Composable
@@ -152,6 +155,8 @@ internal fun BrowseLanding(
     val last by lastByMedia.changes().collectAsState(lastByMedia.get())
     val legacy by legacyLast.changes().collectAsState(legacyLast.get())
     val sources = rememberBrowseCatalogues(media, animeSources)
+    val health = rememberSourceHealthRecords()
+    val today = LocalDate.now().toEpochDay()
     val remote = sources.filterNot { it.local }
     val requested = last.takeIf { it >= 0 } ?: legacy
     val selected = remote.firstOrNull { it.id == requested } ?: remote.firstOrNull { it.pinned } ?: remote.firstOrNull()
@@ -256,7 +261,12 @@ internal fun BrowseLanding(
                         navigator.push(AllBrowseSourcesScreen(media))
                     })
                     chips.forEach { source ->
-                        SourceChip(source.name, selected?.id == source.id, onLongClick = { options = source }) {
+                        SourceChip(
+                            source.name,
+                            selected?.id == source.id,
+                            onLongClick = { options = source },
+                            status = health[source.healthKey()]?.status(today),
+                        ) {
                             if (source.id == selected?.id) openSource(source) else lastByMedia.set(source.id)
                         }
                     }
@@ -289,15 +299,27 @@ internal fun BrowseLanding(
                     }
                 }
             }
-            CataloguePreviewGrid(
-                preview = preview,
-                downloadedOnly = downloadedOnly,
-                onOpen = {
-                    if (media == BrowseMedia.ANIME) openAnime(it.id) else navigator.push(MangaScreen(it.id))
-                },
-                onRetry = { request(next = preview?.page != null, retry = true) },
-                onNext = { request(next = true, retry = false) },
-            )
+            val selectedHealth = selected?.let { health[it.healthKey()] }
+            if (selected != null && selectedHealth?.status(today) == SourceHealthStatus.DOWN) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    SourceUnavailableCard(selected, selectedHealth, !downloadedOnly && preview?.loading != true) {
+                        request(next = false, retry = true)
+                    }
+                    TextButton(onClick = { navigator.push(SourceDownScreen(media, selected.id)) }) {
+                        Text(tsuzukiMenuLabel(stringResource(MR.strings.tsz_source_health_history)))
+                    }
+                }
+            } else {
+                CataloguePreviewGrid(
+                    preview = preview,
+                    downloadedOnly = downloadedOnly,
+                    onOpen = {
+                        if (media == BrowseMedia.ANIME) openAnime(it.id) else navigator.push(MangaScreen(it.id))
+                    },
+                    onRetry = { request(next = preview?.page != null, retry = true) },
+                    onNext = { request(next = true, retry = false) },
+                )
+            }
         }
     }
     options?.let { SourceActions(it) { options = null } }
@@ -379,7 +401,13 @@ internal fun CataloguePreviewGrid(
 }
 
 @Composable
-private fun SourceChip(label: String, selected: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun SourceChip(
+    label: String,
+    selected: Boolean,
+    onLongClick: (() -> Unit)? = null,
+    status: SourceHealthStatus? = null,
+    onClick: () -> Unit,
+) {
     val tokens = TsuzukiTheme.tokens
     Box(
         Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
@@ -388,11 +416,16 @@ private fun SourceChip(label: String, selected: Boolean, onLongClick: (() -> Uni
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            tsuzukiMenuLabel(label),
-            color = if (selected) tokens.onAccent else tokens.dotOn,
-            style = MaterialTheme.typography.labelLarge,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!selected && (status == SourceHealthStatus.DOWN || status == SourceHealthStatus.SLOW)) {
+                HealthMark(status)
+            }
+            Text(
+                tsuzukiMenuLabel(label),
+                color = if (selected) tokens.onAccent else tokens.dotOn,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

@@ -1401,6 +1401,7 @@ class AnimeDatabaseTest {
             val episode = episodes.insertAll(listOf(Episode(id, "/1", "Episode", seen = true))).single()
             history.upsert(episode, Date(1), 750)
             val before = driver.tableRows("anime_history")
+            driver.sql("DROP TABLE source_health")
             driver.sql("DROP TABLE anime_watch_days")
 
             Database.Schema.migrate(driver, 39, Database.Schema.version).await()
@@ -1502,8 +1503,9 @@ class AnimeDatabaseTest {
     private suspend fun withPreAnimeDatabase(block: suspend (JdbcSqliteDriver) -> Unit) {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             Database.Schema.create(driver).await()
-            // No historical schema snapshot exists. Migration 36 is additive, so removing its
-            // tables (and their attached indexes and triggers) reconstructs the prior schema.
+            // This pre-anime fixture starts from a fresh install. Remove tables introduced by
+            // migration 36 and later before applying the upgrade path.
+            driver.sql("DROP TABLE source_health")
             driver.sql("DROP TABLE anime_watch_days")
             ANIME_TABLES.forEach { driver.sql("DROP TABLE $it") }
             driver.sql("PRAGMA user_version = $PRE_ANIME_VERSION")

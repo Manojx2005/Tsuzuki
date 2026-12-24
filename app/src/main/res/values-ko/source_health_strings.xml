@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_health_explainer">소스마다 기호를 하나씩 표시합니다. 각 행에는 읽기, 검색, 업데이트 중에 측정한 최근 7일이 표시됩니다.</string>
+    <string name="tsz_health_person_title">사이트에서 사람인지 확인하려고 합니다</string>
+    <string name="tsz_health_person_help">웹사이트에서 확인을 마친 다음 돌아오세요.</string>
+    <string name="tsz_health_open_website">웹사이트 열기</string>
+    <string name="tsz_health_try_again">다시 시도</string>
+    <string name="tsz_health_page_missing">페이지를 찾을 수 없음</string>
+    <string name="tsz_health_no_answer">응답 없음</string>
+    <plurals name="tsz_health_book_count">
+        <item quantity="other">책 %d권</item>
+    </plurals>
+    <plurals name="tsz_health_anime_count">
+        <item quantity="other">애니 %d편</item>
+    </plurals>
+    <plurals name="tsz_health_move_books">
+        <item quantity="other">책 %d권 이동</item>
+    </plurals>
+    <plurals name="tsz_health_move_anime">
+        <item quantity="other">애니 %d편 이동</item>
+    </plurals>
+</resources>

@@ -20,6 +20,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import rx.Observable
+import tachiyomi.core.common.tsuzuki.forSourceHealth
 import tachiyomi.core.common.util.lang.awaitSingle
 import uy.kohesive.injekt.injectLazy
 import java.net.URI
@@ -128,7 +129,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getPopularAnime"),
     )
     override fun fetchPopularAnime(page: Int): Observable<AnimesPage> {
-        return client.newCall(popularAnimeRequest(page))
+        return client.newCall(popularAnimeRequest(page).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 popularAnimeParse(response)
@@ -171,7 +172,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getSearchAnime"),
     )
     override fun fetchSearchAnime(page: Int, query: String, filters: AnimeFilterList): Observable<AnimesPage> {
-        return client.newCall(searchAnimeRequest(page, query, filters))
+        return client.newCall(searchAnimeRequest(page, query, filters).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 searchAnimeParse(response)
@@ -217,7 +218,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getLatestUpdates"),
     )
     override fun fetchLatestUpdates(page: Int): Observable<AnimesPage> {
-        return client.newCall(latestUpdatesRequest(page))
+        return client.newCall(latestUpdatesRequest(page).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 latestUpdatesParse(response)
@@ -254,7 +255,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the combined suspend API instead", replaceWith = ReplaceWith("getAnimeEpisodeUpdate"))
     override fun fetchAnimeDetails(anime: SAnime): Observable<SAnime> {
-        return client.newCall(animeDetailsRequest(anime))
+        return client.newCall(animeDetailsRequest(anime).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 animeDetailsParse(response).apply { initialized = true }
@@ -301,7 +302,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the non-RxJava API instead", replaceWith = ReplaceWith("getEpisodeList"))
     override fun fetchEpisodeList(anime: SAnime): Observable<List<SEpisode>> {
-        return client.newCall(episodeListRequest(anime))
+        return client.newCall(episodeListRequest(anime).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 episodeListParse(response)
@@ -358,7 +359,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
         ReplaceWith("getAnimeSeasonUpdate"),
     )
     override suspend fun getSeasonList(anime: SAnime): List<SAnime> {
-        return client.newCall(seasonListRequest(anime))
+        return client.newCall(seasonListRequest(anime).forSourceHealth(id, anime = true))
             .awaitSuccess()
             .let { response ->
                 seasonListParse(response)
@@ -404,7 +405,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      */
     @Suppress("DEPRECATION")
     override suspend fun getHosterList(episode: SEpisode): List<Hoster> {
-        return client.newCall(hosterListRequest(episode))
+        return client.newCall(hosterListRequest(episode).forSourceHealth(id, anime = true))
             .awaitSuccess()
             .let { response ->
                 hosterListParse(response)
@@ -449,7 +450,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      */
     @Suppress("DEPRECATION")
     override suspend fun getVideoList(hoster: Hoster): List<Video> {
-        return client.newCall(videoListRequest(hoster))
+        return client.newCall(videoListRequest(hoster).forSourceHealth(id, anime = true))
             .awaitSuccess()
             .let { response ->
                 videoListParse(response, hoster)
@@ -531,7 +532,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
      * @return the image bitmap
      */
     open suspend fun getImageTile(url: String): Bitmap? {
-        return client.newCall(GET(url, headers)).execute().body.byteStream().use {
+        return client.newCall(GET(url, headers).forSourceHealth(id, anime = true)).execute().body.byteStream().use {
             BitmapFactory.decodeStream(it)
         }
     }
@@ -551,7 +552,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use the suspend API instead", replaceWith = ReplaceWith("getVideoList"))
     override fun fetchVideoList(episode: SEpisode): Observable<List<Video>> {
-        return client.newCall(videoListRequest(episode))
+        return client.newCall(videoListRequest(episode).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { response ->
                 videoListParse(response)
@@ -625,7 +626,7 @@ abstract class AnimeHttpSource : AnimeCatalogueSource {
     @Suppress("DEPRECATION")
     @Deprecated("Use resolveVideo for lazy loading instead", replaceWith = ReplaceWith("resolveVideo"))
     open fun fetchVideoUrl(video: Video): Observable<String> {
-        return client.newCall(videoUrlRequest(video))
+        return client.newCall(videoUrlRequest(video).forSourceHealth(id, anime = true))
             .asObservableSuccess()
             .map { videoUrlParse(it) }
     }

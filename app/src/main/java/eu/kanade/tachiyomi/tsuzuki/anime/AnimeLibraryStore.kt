@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SAnimeEpisodeUpdate
 import eu.kanade.tachiyomi.animesource.model.SAnimeSeasonUpdate
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -562,10 +563,12 @@ private suspend fun RegisteredAnimeSource.fetchEpisodeUpdate(
     fetchEpisodes: Boolean = true,
 ): SAnimeEpisodeUpdate = callAnimeSource {
     val update = if (libVersion >= 17) {
-        source.getAnimeEpisodeUpdate(show, episodes, fetchDetails = fetchDetails, fetchEpisodes = fetchEpisodes)
+        source.withSourceHealth {
+            source.getAnimeEpisodeUpdate(show, episodes, fetchDetails = fetchDetails, fetchEpisodes = fetchEpisodes)
+        }
     } else {
         SAnimeEpisodeUpdate(
-            if (fetchDetails) source.getAnimeDetails(show) else show,
+            if (fetchDetails) source.withSourceHealth { source.getAnimeDetails(show) } else show,
             if (fetchEpisodes) AnimeStreamResolver.episodes(source, libVersion, show) else episodes,
         )
     }
@@ -579,10 +582,16 @@ private suspend fun RegisteredAnimeSource.fetchSeasonUpdate(
     fetchDetails: Boolean,
 ): SAnimeSeasonUpdate = callAnimeSource {
     if (libVersion < 17) {
-        val detailed = if (fetchDetails) show.withDetails(source.getAnimeDetails(show), copyMemo = false) else show
+        val detailed = if (fetchDetails) {
+            show.withDetails(source.withSourceHealth { source.getAnimeDetails(show) }, copyMemo = false)
+        } else {
+            show
+        }
         return@callAnimeSource SAnimeSeasonUpdate(detailed, source.getSeasonList(detailed))
     }
-    val update = source.getAnimeSeasonUpdate(show, seasons, fetchDetails = fetchDetails, fetchSeasons = true)
+    val update = source.withSourceHealth {
+        source.getAnimeSeasonUpdate(show, seasons, fetchDetails = fetchDetails, fetchSeasons = true)
+    }
     SAnimeSeasonUpdate(if (fetchDetails) show.withDetails(update.anime, copyMemo = true) else show, update.seasons)
 }
 

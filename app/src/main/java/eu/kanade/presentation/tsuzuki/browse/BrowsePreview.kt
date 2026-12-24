@@ -5,6 +5,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -115,7 +116,9 @@ internal class BrowsePreviewViewModel : ViewModel() {
                 val anime = source.anime
                 when {
                     book != null -> {
-                        val result = if (key.latest) book.getLatestUpdates(page) else book.getPopularManga(page)
+                        val result = book.withSourceHealth {
+                            if (key.latest) book.getLatestUpdates(page) else book.getPopularManga(page)
+                        }
                         val mangas = Injekt.get<NetworkToLocalManga>()(
                             result.mangas.distinctBy { it.url }.map { it.toDomainManga(book.id, book.isNovelSource()) },
                         )
@@ -125,7 +128,9 @@ internal class BrowsePreviewViewModel : ViewModel() {
                         )
                     }
                     anime != null -> {
-                        val result = if (key.latest) anime.getLatestUpdates(page) else anime.getPopularAnime(page)
+                        val result = anime.withSourceHealth {
+                            if (key.latest) anime.getLatestUpdates(page) else anime.getPopularAnime(page)
+                        }
                         val library = Injekt.get<AnimeLibraryStore>()
                         val items = result.animes.distinctBy { it.url }.map { item ->
                             val existing = library.getAnime(anime.id, item.url)

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tsz_health_explainer">One mark per source. Rows show the last 7 days, measured while you read, search and update.</string>
+    <string name="tsz_health_person_title">The site wants to check that you’re a person</string>
+    <string name="tsz_health_person_help">Finish the check on the website, then come back.</string>
+    <string name="tsz_health_open_website">Open website</string>
+    <string name="tsz_health_try_again">Try again</string>
+    <string name="tsz_health_page_missing">Page not found</string>
+    <string name="tsz_health_no_answer">No answer</string>
+    <plurals name="tsz_health_book_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+    <plurals name="tsz_health_anime_count">
+        <item quantity="one">%d show</item>
+        <item quantity="other">%d shows</item>
+    </plurals>
+    <plurals name="tsz_health_move_books">
+        <item quantity="one">Move %d book</item>
+        <item quantity="other">Move %d books</item>
+    </plurals>
+    <plurals name="tsz_health_move_anime">
+        <item quantity="one">Move %d show</item>
+        <item quantity="other">Move %d shows</item>
+    </plurals>
+</resources>

@@ -57,6 +57,7 @@ import eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.extension.model.Extension
+import eu.kanade.tachiyomi.tsuzuki.sourcehealth.SourceHealthStatus
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionScreenState
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionsViewModel
 import eu.kanade.tachiyomi.ui.browse.extension.NovelExtensionReposScreen
@@ -76,6 +77,7 @@ import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.LocalDate
 import androidx.compose.ui.res.stringResource as androidString
 
 internal data class AllBrowseSourcesScreen(private val media: BrowseMedia) : Screen() {
@@ -105,6 +107,7 @@ internal data class AllBrowseSourcesScreen(private val media: BrowseMedia) : Scr
         }
         Column(Modifier.fillMaxSize().tsuzukiBackground(tokens).statusBarsPadding().padding(horizontal = 12.dp)) {
             BrowsePageHeader(androidString(R.string.tsz_browse_your_sources), onBack = { navigator.pop() })
+            BrowseHealthSummary(sources) { navigator.push(TsuzukiSourceHealthScreen(media)) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val split = maxWidth >= 1000.dp
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -158,6 +161,8 @@ internal fun CatalogueSourceList(
     onOpen: (BrowseCatalogue) -> Unit,
     onOptions: (BrowseCatalogue) -> Unit,
 ) {
+    val health = rememberSourceHealthRecords()
+    val today = LocalDate.now().toEpochDay()
     val featured = remember(sources) { sources.filter { it.pinned || it.local }.sortedBy { !it.local } }
     val ordered = remember(sources) {
         sources.filterNot { it.local || it.pinned }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
@@ -171,7 +176,12 @@ internal fun CatalogueSourceList(
             contentPadding = PaddingValues(vertical = 4.dp),
         ) {
             items(featured, key = { "featured-${it.id}" }) { source ->
-                BrowseDirectoryRow(source.name, onClick = { onOpen(source) }, onLongClick = { onOptions(source) })
+                BrowseDirectoryRow(
+                    source.name,
+                    onClick = { onOpen(source) },
+                    onLongClick = { onOptions(source) },
+                    health = health[source.healthKey()]?.status(today),
+                )
             }
             if (ordered.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -179,14 +189,24 @@ internal fun CatalogueSourceList(
                 }
             }
             items(ordered, key = { it.id }) { source ->
-                BrowseDirectoryRow(source.name, onClick = { onOpen(source) }, onLongClick = { onOptions(source) })
+                BrowseDirectoryRow(
+                    source.name,
+                    onClick = { onOpen(source) },
+                    onLongClick = { onOptions(source) },
+                    health = health[source.healthKey()]?.status(today),
+                )
             }
         }
     }
 }
 
 @Composable
-internal fun BrowseDirectoryRow(name: String, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+internal fun BrowseDirectoryRow(
+    name: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    health: SourceHealthStatus? = null,
+) {
     val tokens = TsuzukiTheme.tokens
     Row(
         Modifier.fillMaxWidth().then(tsuzukiGroupedTile(first = true, last = true)).heightIn(min = 48.dp)
@@ -198,11 +218,15 @@ internal fun BrowseDirectoryRow(name: String, onClick: () -> Unit, onLongClick: 
         Text(tsuzukiMenuLabel(name.take(1)), color = tokens.mutedText, style = MaterialTheme.typography.labelLarge)
         Text(
             tsuzukiMenuLabel(name),
+            modifier = Modifier.weight(1f),
             color = tokens.dotOn,
             style = MaterialTheme.typography.titleSmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
+        if (health == SourceHealthStatus.DOWN || health == SourceHealthStatus.SLOW) {
+            HealthMark(health)
+        }
     }
 }
 
@@ -315,6 +339,9 @@ internal data class ManageSourcesScreen(
                     { media = allMedia[it] },
                     Modifier.fillMaxWidth(),
                 )
+                val healthAnime = if (media == BrowseMedia.ANIME) rememberAnimeBrowseSources().value else emptyList()
+                val healthSources = rememberBrowseCatalogues(media, healthAnime)
+                BrowseHealthSummary(healthSources) { navigator.push(TsuzukiSourceHealthScreen(media)) }
                 query?.let {
                     OutlinedTextField(
                         it,
@@ -344,6 +371,20 @@ internal data class ManageSourcesScreen(
             }
         }
     }
+}
+
+@Composable
+private fun BrowseHealthSummary(sources: List<BrowseCatalogue>, onClick: () -> Unit) {
+    val health = rememberSourceHealthRecords()
+    val today = LocalDate.now().toEpochDay()
+    val down = sources.count { !it.local && health[it.healthKey()]?.status(today) == SourceHealthStatus.DOWN }
+    val title = stringResource(MR.strings.tsz_source_health)
+    val label = if (down > 0) {
+        "$title · $down ${SourceHealthStatus.DOWN.label()}"
+    } else {
+        title
+    }
+    BrowseDirectoryRow(label, onClick = onClick, health = SourceHealthStatus.DOWN.takeIf { down > 0 })
 }
 
 @Composable
