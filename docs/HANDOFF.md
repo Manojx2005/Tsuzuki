@@ -122,10 +122,13 @@ The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that
 - **Phone check on a release build (S22, `claudeqa`, no crashes):** a stand-in translation server on the PC answered as
   Ollama and as an OpenAI-style service. The model list, the picker, the failure message and the engine test work, and
   the chosen model name arrives. The settings were seen in Dot and Colour. A novel opened; with the connection cut, the
-  next chapter showed Retry after 30 seconds, and Retry loaded it once the connection was back.
+  next chapter showed Retry after 30 seconds, and Retry loaded it once the connection was back. It said
+  "taking too long" there, because the app was waiting on a connection it already had. Started offline, it says within
+  2 seconds that the source can't be reached.
 - **Phone check, translating chapters (S22, debug build, Dot):** the app asked before queueing 10 chapters. The server
   was made to fail after the first 50 paragraphs of chapter 1 and the app was closed; after reopening it went on from
-  paragraph 51 and saved all 176. A local novel translated straight away and offers no "delete download".
+  paragraph 51 and saved all 176 in order. Paragraphs 101 and 151 lacked the test tag only because the stand-in put it
+  on the prompt's label line. A local novel translated straight away and offers no "delete download".
   Evidence for both: `app/build/review-evidence/p1.7/`.
 - **Seen on the way, not changed:** opening a chapter whose source isn't installed waits 5 seconds, then closes the
   reader with a short message. With a filter on and no books, the Library is empty without saying why (Phase 2).
