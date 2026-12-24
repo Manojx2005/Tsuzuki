@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import logcat.LogPriority
@@ -114,20 +115,20 @@ private suspend fun measureStorage(context: Context, update: ((StorageBreakdown)
         val dbDir = context.getDatabasePath("tachiyomi.db").parentFile
         val db = dbDir?.listFiles { f -> f.name.startsWith("tachiyomi.db") }?.sumOf { it.length() } ?: 0L
         update { it.copy(database = db) }
-    }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: database size failed" } }
+    }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: database size failed" } }
     runCatching {
         val covers = dirSize(context.getExternalFilesDir("covers") ?: File(context.filesDir, "covers"))
         update { it.copy(covers = covers) }
-    }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: cover size failed" } }
+    }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: cover size failed" } }
     runCatching {
         val cache = dirSize(File(context.cacheDir, "chapter_disk_cache"))
         update { it.copy(cache = cache) }
-    }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: cache size failed" } }
+    }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: cache size failed" } }
     runCatching {
         val (novels, manga) = Injekt.get<MangaRepository>().getFavoritesCountByType()
         val chapters = Injekt.get<ChapterRepository>().getFavoriteChaptersCount()
         update { it.copy(novels = novels, manga = manga, chapters = chapters) }
-    }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: library counts failed" } }
+    }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: library counts failed" } }
     // AP-19: anime library counts and saved-episode bytes (anime saves outside the book downloads folder; the queue
     // records each saved episode's size).
     var animeBytes = 0L
@@ -135,12 +136,12 @@ private suspend fun measureStorage(context: Context, update: ((StorageBreakdown)
         runCatching {
             val library = Injekt.get<AnimeLibraryStore>().getLibrary()
             update { it.copy(anime = library.size.toLong(), episodes = library.sumOf { show -> show.totalCount }) }
-        }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: anime counts failed" } }
+        }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: anime counts failed" } }
         runCatching {
             animeBytes = Injekt.get<AnimeDownloads>().readyQueue().entries
                 .filter { it.status == AnimeDownloadStatus.Saved }
                 .sumOf { it.bytes }
-        }.onFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: anime download size failed" } }
+        }.onRecoverableFailure { StorageLog.logcat(LogPriority.WARN, it) { "Storage: anime download size failed" } }
     }
     // Last, because it can be slow on a SAF folder.
     runCatching {
@@ -158,7 +159,7 @@ private suspend fun measureStorage(context: Context, update: ((StorageBreakdown)
             )
         }
         update { it.copy(downloads = measured.bytes + animeBytes, downloadsPartial = measured.partial) }
-    }.onFailure {
+    }.onRecoverableFailure {
         StorageLog.logcat(LogPriority.WARN, it) { "Storage: downloads size failed" }
         update { it.copy(downloads = animeBytes) }
     }
