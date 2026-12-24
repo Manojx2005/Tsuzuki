@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.data.track.shikimori.dto
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.time.Clock
 
 @Serializable
 data class SMOAuth(
@@ -9,8 +11,10 @@ data class SMOAuth(
     val accessToken: String,
     @SerialName("token_type")
     val tokenType: String,
+    // No longer in the answer, but saved with the login so it can expire
+    @EncodeDefault
     @SerialName("created_at")
-    val createdAt: Long,
+    val createdAt: Long = Clock.System.now().epochSeconds,
     @SerialName("expires_in")
     val expiresIn: Long,
     @SerialName("refresh_token")
