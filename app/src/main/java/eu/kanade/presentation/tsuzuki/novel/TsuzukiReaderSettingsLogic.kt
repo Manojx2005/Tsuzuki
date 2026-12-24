@@ -109,5 +109,6 @@ internal fun ReaderPreferences.resetNovelSettings() {
         novelVerticalScrollbar,
         novelVerticalScrollbarPosition,
         novelVolumeKeysScroll,
+        novelVolumeKeysScrollAmount,
     ).forEach { it.delete() }
 }

@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelCssColor
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
+import eu.kanade.tachiyomi.tsuzuki.reader.volumeKeyShare
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -2222,14 +2223,14 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             }
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
                 if (volumeKeysActive) {
-                    if (!isUp) pageScrollBy(1, 0.3)
+                    if (!isUp) pageScrollBy(1, volumeKeyFraction())
                     return true
                 }
                 return false
             }
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 if (volumeKeysActive) {
-                    if (!isUp) pageScrollBy(-1, 0.3)
+                    if (!isUp) pageScrollBy(-1, volumeKeyFraction())
                     return true
                 }
                 return false
@@ -3224,6 +3225,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         val sign = if (direction < 0) "-" else ""
         evaluateJavascriptSafe("window.scrollBy(0, $sign(window.innerHeight * $fraction));")
     }
+
+    private fun volumeKeyFraction(): Double =
+        volumeKeyShare(preferences.novelVolumeKeysScrollAmount.get(), isPagedModeActive()) ?: 0.3
 
     /** True when this viewer's page-turn calls (tap zones, volume keys, bottom-bar arrows) should
      * turn a page instead of scrolling/changing chapter. Used by ReaderActivity to route the

@@ -195,6 +195,12 @@ private fun ControlsTab(preferences: ReaderPreferences) {
         SwitchRow(stringResource(MR.strings.tsz_rs_volume_keys), volumeKeys) {
             preferences.novelVolumeKeysScroll.set(it)
         }
+        VolumeKeyScrollSlider(
+            preferences,
+            modifier = Modifier,
+            titleStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            pillColor = tokens.tile,
+        )
         // In WebView paged mode the swipe already turns pages, as in the stock sheet.
         if (!(renderingMode == "webview" && paged)) {
             SwitchRow(stringResource(MR.strings.tsz_rs_swipe_chapter), swipe) {

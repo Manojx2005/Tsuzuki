@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.tsuzuki.novel.VolumeKeyScrollSlider
 import eu.kanade.tachiyomi.data.font.FontManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
@@ -434,6 +435,7 @@ internal fun ColumnScope.NovelControlsTab(
         label = stringResource(TDMR.strings.pref_novel_volume_keys_scroll),
         pref = viewModel.preferences.novelVolumeKeysScroll,
     )
+    VolumeKeyScrollSlider(viewModel.preferences)
 
     // Tap-zone navigation settings for novel viewer
     val navigationModeNovel by viewModel.preferences.navigationModeNovel.collectAsState()

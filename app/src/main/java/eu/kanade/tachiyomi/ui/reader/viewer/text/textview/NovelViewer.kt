@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
+import eu.kanade.tachiyomi.tsuzuki.reader.scrollByVolumeKey
 import eu.kanade.tachiyomi.tsuzuki.reader.settleNovelEdgeEffects
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -2341,14 +2342,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             }
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
                 if (preferences.novelVolumeKeysScroll.get() && !activity.viewModel.state.value.menuVisible) {
-                    if (!isUp) scrollView.pageScroll(View.FOCUS_DOWN)
+                    if (!isUp) scrollView.scrollByVolumeKey(preferences.novelVolumeKeysScrollAmount.get(), true)
                     return true
                 }
                 return false
             }
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 if (preferences.novelVolumeKeysScroll.get() && !activity.viewModel.state.value.menuVisible) {
-                    if (!isUp) scrollView.pageScroll(View.FOCUS_UP)
+                    if (!isUp) scrollView.scrollByVolumeKey(preferences.novelVolumeKeysScrollAmount.get(), false)
                     return true
                 }
                 return false

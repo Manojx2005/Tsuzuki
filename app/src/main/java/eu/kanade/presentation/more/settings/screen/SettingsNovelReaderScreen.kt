@@ -7,6 +7,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.tsuzuki.novel.volumeKeyScrollPreference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -26,6 +27,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
             readerPref.novelFontSize,
             readerPref.novelLineHeight,
             readerPref.novelAutoScrollSpeed,
+            readerPref.novelVolumeKeysScrollAmount,
             readerPref.novelParagraphIndent,
             readerPref.novelParagraphSpacing,
             readerPref.novelMarginLeft,
@@ -257,6 +259,7 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.novelVolumeKeysScroll,
                     title = stringResource(TDMR.strings.pref_novel_volume_keys_scroll),
                 ),
+                volumeKeyScrollPreference(readerPreferences),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelTapToScroll,
                     title = stringResource(TDMR.strings.pref_novel_tap_to_scroll),
