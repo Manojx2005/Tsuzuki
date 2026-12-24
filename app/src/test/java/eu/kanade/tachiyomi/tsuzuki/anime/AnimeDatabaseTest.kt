@@ -564,6 +564,7 @@ class AnimeDatabaseTest {
                 url = "/weekly"
                 title = "Weekly"
             }
+
             // Weekly on today's weekday; the last one listed came out [weeksAgo] weeks ago.
             fun released(weeksAgo: Int) = (6 downTo weeksAgo).map { weeks ->
                 SEpisode.create().apply {
