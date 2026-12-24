@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
@@ -60,8 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.presentation.theme.tsuzuki.NAV_LABEL_MIN_SCALE
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -265,7 +265,7 @@ private fun MoreTileButton(
             maxLines = 1,
             softWrap = false,
             // Long one-word labels (e.g. ダウンロードキュー) shrink before they are cut off.
-            autoSize = TextAutoSize.StepBased(minFontSize = labelSize * NAV_LABEL_MIN_SCALE, maxFontSize = labelSize),
+            autoSize = OneLineAutoSize(min = labelSize * NAV_LABEL_MIN_SCALE, max = labelSize),
             overflow = TextOverflow.Ellipsis,
             modifier = textModifier,
         )
@@ -335,5 +335,3 @@ private fun TileSwitch(checked: Boolean) {
         Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White))
     }
 }
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s

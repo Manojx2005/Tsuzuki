@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
@@ -379,5 +380,3 @@ private fun NameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (Strin
         },
     )
 }
-
-private fun eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s

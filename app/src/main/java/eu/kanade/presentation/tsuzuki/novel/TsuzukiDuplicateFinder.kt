@@ -81,7 +81,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -994,5 +994,3 @@ private fun BarButton(text: String, accent: Boolean, onClick: () -> Unit) {
         )
     }
 }
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s

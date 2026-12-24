@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,11 +45,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.bodyStyle
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
 import tachiyomi.i18n.MR
@@ -130,7 +130,7 @@ fun TsuzukiAppLanguageScreen(
                 )
                 Text(
                     t.case(stringResource(MR.strings.tsz_language_subtitle)),
-                    style = body(13.sp, FontWeight.Medium),
+                    style = bodyStyle(13.sp, FontWeight.Medium),
                     color = muted,
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                 )
@@ -154,7 +154,7 @@ fun TsuzukiAppLanguageScreen(
                     if (query.isEmpty()) {
                         Text(
                             t.case(stringResource(MR.strings.tsz_language_search, all.size)),
-                            style = body(14.sp, FontWeight.Medium),
+                            style = bodyStyle(14.sp, FontWeight.Medium),
                             color = muted,
                             maxLines = 1,
                         )
@@ -163,7 +163,7 @@ fun TsuzukiAppLanguageScreen(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
-                        textStyle = body(14.sp, FontWeight.Medium).copy(color = Color.White),
+                        textStyle = bodyStyle(14.sp, FontWeight.Medium).copy(color = Color.White),
                         cursorBrush = SolidColor(t.accent),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -187,7 +187,7 @@ fun TsuzukiAppLanguageScreen(
         item(key = "label") {
             Text(
                 stringResource(MR.strings.tsz_language_all).uppercase(),
-                style = body(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
+                style = bodyStyle(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
                 color = muted,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp),
             )
@@ -229,7 +229,7 @@ private fun LanguageRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     t.case(name),
-                    style = body(16.sp, FontWeight.Bold),
+                    style = bodyStyle(16.sp, FontWeight.Bold),
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -237,7 +237,7 @@ private fun LanguageRow(
                 if (!sub.isNullOrBlank()) {
                     Text(
                         t.case(sub),
-                        style = body(12.sp, FontWeight.Medium),
+                        style = bodyStyle(12.sp, FontWeight.Medium),
                         color = muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -261,13 +261,3 @@ private fun LanguageRow(
         if (!last) HorizontalDivider(color = Color.White.copy(alpha = if (t.isDot) 0.1f else 0.06f))
     }
 }
-
-private fun tileFill(t: TsuzukiTokens, shape: androidx.compose.ui.graphics.Shape): Modifier = Modifier
-    .background(t.tile)
-    .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s
-
-@Composable
-private fun body(size: TextUnit, weight: FontWeight) =
-    MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)

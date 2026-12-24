@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +56,8 @@ import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.material3.RichTextEditor
 import com.mohamedrejeb.richeditor.ui.material3.RichTextEditorDefaults.richTextEditorColors
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.tachiyomi.ui.manga.notes.MangaNotesScreen
 import kotlinx.coroutines.flow.debounce
@@ -219,9 +219,3 @@ private fun androidx.compose.foundation.layout.RowScope.Tool(icon: ImageVector, 
         )
     }
 }
-
-private fun tileFill(t: TsuzukiTokens, shape: androidx.compose.ui.graphics.Shape): Modifier = Modifier
-    .background(t.tile)
-    .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s

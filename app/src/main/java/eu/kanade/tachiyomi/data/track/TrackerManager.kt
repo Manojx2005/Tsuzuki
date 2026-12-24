@@ -14,6 +14,11 @@ import eu.kanade.tachiyomi.data.track.novelupdates.NovelUpdates
 import eu.kanade.tachiyomi.data.track.ranobedb.RanobeDb
 import eu.kanade.tachiyomi.data.track.shikimori.Shikimori
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
+import eu.kanade.tachiyomi.tsuzuki.track.sharedWhileUsed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
 class TrackerManager {
@@ -87,11 +92,15 @@ class TrackerManager {
 
     fun loggedInMangaTrackers() = trackers.filter { it.isLoggedIn && it !in novelOnlyTrackers }
 
-    fun loggedInTrackersFlow() = combine(trackers.map { it.isLoggedInFlow }) {
-        it.mapIndexedNotNull { index, isLoggedIn ->
-            if (isLoggedIn) trackers[index] else null
-        }
+    private val loggedInTrackers by lazy {
+        combine(trackers.map { it.isLoggedInFlow }) {
+            it.mapIndexedNotNull { index, isLoggedIn ->
+                if (isLoggedIn) trackers[index] else null
+            }
+        }.sharedWhileUsed(CoroutineScope(SupervisorJob() + Dispatchers.Default))
     }
+
+    fun loggedInTrackersFlow(): Flow<List<Tracker>> = loggedInTrackers
 
     fun get(id: Long) = trackers.find { it.id == id }
 

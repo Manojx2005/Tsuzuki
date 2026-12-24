@@ -20,7 +20,7 @@ It is a fork of Tsundoku (itself a Mihon fork). Read these before changing anyth
    - **Batch Q (2026-11-06) boards win over older boards where they overlap:** `docs/design/boards/fixes-2026-11/`
      (`README.md` maps each board to its card; PNGs in `png/`, Dot and Colour; bug screenshots in `evidence/`).
    - **Motion system (Batch SM, 2026-11-28): `docs/design/boards/motion-2026-11/README.md`** — every duration, curve and
-     transition value; owner-approved 2026-11-28, wins over older motion boards (HANDOFF "Batch SM", SM4).
+     transition value; owner-approved 2026-11-28, wins over older motion boards ("Batch SM", SM4, in `docs/archive/HANDOFF-2026-12-24.md`).
      **Owner 2026-12-24: transitions are simple.** Screens, reader and player fade in 150 ms, tabs in 100 ms; no shared
      covers, slides or custom Back animation. Sheets and controls still follow the board.
    - **Remaining cards (V8.2 empty states, A6.6, A6.7, A6.8, AY8): `docs/design/boards/remaining-2026-11/README.md`** — owner-approved 2026-11-28.
@@ -90,7 +90,7 @@ done
 - Native libraries are 16 KB-aligned since quickjs-kt 1.0.15; re-check after dependency bumps (see the 16 KB task in the queue).
 - Who may use adb: Claude, and the Codex review lane (HANDOFF "Batch T", owner 2026-11-08) on the tablet and S22
   only. Anime-lane implementer threads (Batch AY and the A6 cards) also test their own cards on those two devices
-  (owner 2026-11-12), one thread at a time: claim the "Device lock" line in HANDOFF "Batch AY" first. Other
+  (owner 2026-11-12), one thread at a time: claim the "Device lock" line in HANDOFF first. Other
   implementer threads never use adb. Nobody installs on `R5GL23ZYE1V` without asking.
 - The owner may be using a device while you work. If the screen isn't what you expect, don't tap through system pickers or permission dialogs; ask instead.
 
@@ -125,7 +125,9 @@ done
   v2 protobuf index; the legacy `index.min.json` only lists an "Outdated App" stub).
 - **Reuse the Tsuzuki building blocks** before writing new UI: `TsuzukiPill` / `TsuzukiPillRow`,
   `TsuzukiSectionLabel` (`theme/tsuzuki/TsuzukiPill.kt`), `tsuzukiGroupedTile` (`presentation/tsuzuki/browse/`),
-  `TsuzukiTile`, `TsuzukiProgressBar`. Dialog tabs (`TabbedDialog`), screen tabs (`TabbedScreen`) and preference
+  `TsuzukiTile`, `TsuzukiProgressBar`, `case()` / `tileFill()` / `bodyStyle()` (`theme/tsuzuki/TsuzukiStyleHelpers.kt`)
+  and `OneLineAutoSize` for a one-line label that may shrink (not `TextAutoSize.StepBased`: five layouts per label).
+  Dialog tabs (`TabbedDialog`), screen tabs (`TabbedScreen`) and preference
   groups (`PreferenceScreen`) already switch to these in the Tsuzuki themes.
 - **Additional upstream file touched after the picks merge:** `data/download/Downloader.kt` (recover originals plus partial split images after process death; `de061e0ef`).
 - **Small upstream diffs:** don't wrap and re-indent upstream code. Add a slot parameter or a thin wrapper instead
@@ -157,7 +159,7 @@ done
 
 ## Progress, plan and history
 
-- Live state, Codex queue, owner decisions and log: **`docs/HANDOFF.md`** (the only handoff; don't create others).
+- Live state, Codex queue, owner decisions and log: **`docs/HANDOFF.md`** (the only handoff; don't create others). Older cards, results and log: `docs/archive/`.
 - Plan, roles, model tiers, parallelism rules and the anime plan: **`docs/WORKPLAN.md`**.
 - The old task queue and orders 1–14 (with per-order notes) are in git: `git show 8f7f12e3b:AGENTS.md`.
 
@@ -217,6 +219,7 @@ done
   `mihon/core/migration/migrations/{Migrations,HuggingFaceEngineIdMigration}.kt`, `TranslatedChapterRepositoryImpl.kt`,
   domain `translation/model/TranslationEngine.kt` and `translation/service/TranslationPreferences.kt`.
 
+- **P1.8 (2026-12-24):** `data/track/TrackerManager.kt` (`loggedInTrackersFlow()` is one shared flow, `tsuzuki/track/SharedWhileUsed.kt`).
 - **P2.1 Settings adapters (2026-12-24):** `SettingsMainScreen.kt`, `SettingsSearchScreen.kt`, `SettingsDownloadScreen.kt`,
   `SettingsNovelDownloadScreen.kt`, `PreferenceItem.kt`, `BasePreferenceWidget.kt`, `ui/setting/SettingsScreen.kt` (one Reader
   and one Downloads page; logic in `presentation/tsuzuki/settings/`).

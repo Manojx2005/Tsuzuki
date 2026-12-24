@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -199,10 +198,7 @@ private fun NavBarItem(
             // A label without spaces (e.g. ライブラリ) can only wrap inside the word, so shrink it to fit instead.
             maxLines = if (singleWord) 1 else maxLines,
             autoSize = if (singleWord) {
-                TextAutoSize.StepBased(
-                    minFontSize = labelStyle.fontSize * NAV_LABEL_MIN_SCALE,
-                    maxFontSize = labelStyle.fontSize,
-                )
+                OneLineAutoSize(min = labelStyle.fontSize * NAV_LABEL_MIN_SCALE, max = labelStyle.fontSize)
             } else {
                 null
             },

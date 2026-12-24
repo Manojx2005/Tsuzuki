@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.more
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +53,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.bodyStyle
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
@@ -174,7 +175,7 @@ fun TsuzukiAboutScreen(
         )
         Text(
             t.case(version),
-            style = body(14.sp, FontWeight.Medium),
+            style = bodyStyle(14.sp, FontWeight.Medium),
             color = muted,
             modifier = Modifier
                 .padding(start = 4.dp, top = 4.dp, bottom = 18.dp)
@@ -230,20 +231,20 @@ fun TsuzukiAboutScreen(
             ) {
                 Text(
                     stringResource(MR.strings.tsz_about_built_on).uppercase(),
-                    style = body(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
+                    style = bodyStyle(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
                     color = muted,
                 )
                 Credits.forEach { (name, licence) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             t.case(name),
-                            style = body(16.sp, FontWeight.ExtraBold),
+                            style = bodyStyle(16.sp, FontWeight.ExtraBold),
                             color = Color.White,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             licence,
-                            style = body(14.sp, FontWeight.Medium),
+                            style = bodyStyle(14.sp, FontWeight.Medium),
                             color = muted,
                             modifier = Modifier.padding(start = 12.dp),
                         )
@@ -253,7 +254,7 @@ fun TsuzukiAboutScreen(
 
             Text(
                 t.case(stringResource(MR.strings.privacy_policy)),
-                style = body(13.sp, FontWeight.Medium),
+                style = bodyStyle(13.sp, FontWeight.Medium),
                 color = muted,
                 modifier = Modifier
                     .padding(top = 8.dp)
@@ -296,24 +297,14 @@ private fun ActionTile(
         Spacer(Modifier.weight(1f))
         Text(
             t.case(label),
-            style = body(15.sp, FontWeight.ExtraBold),
+            style = bodyStyle(15.sp, FontWeight.ExtraBold),
             color = Color.White,
             // Two lines: Japanese labels such as オープンソースライセンス don't fit one line in the two-pane width.
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         sub?.let {
-            Text(t.case(it), style = body(11.sp, FontWeight.Medium), color = muted, maxLines = 1)
+            Text(t.case(it), style = bodyStyle(11.sp, FontWeight.Medium), color = muted, maxLines = 1)
         }
     }
 }
-
-private fun tileFill(t: TsuzukiTokens, shape: androidx.compose.ui.graphics.Shape): Modifier = Modifier
-    .background(t.tile)
-    .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s
-
-@Composable
-private fun body(size: androidx.compose.ui.unit.TextUnit, weight: FontWeight) =
-    MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)

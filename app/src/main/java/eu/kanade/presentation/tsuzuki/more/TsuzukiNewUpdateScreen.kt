@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.more
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,12 +36,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MarkdownRender
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.bodyStyle
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
@@ -132,7 +132,7 @@ fun TsuzukiNewUpdateScreen(
             )
             Text(
                 t.case(stringResource(MR.strings.tsz_update_versions, versionName, currentVersion)),
-                style = body(15.sp, FontWeight.Medium),
+                style = bodyStyle(15.sp, FontWeight.Medium),
                 color = muted,
                 modifier = Modifier.padding(top = 8.dp, bottom = 18.dp),
             )
@@ -146,7 +146,7 @@ fun TsuzukiNewUpdateScreen(
             ) {
                 Text(
                     stringResource(MR.strings.whats_new).uppercase(),
-                    style = body(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
+                    style = bodyStyle(11.sp, FontWeight.ExtraBold).copy(letterSpacing = 1.2.sp),
                     color = muted,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
@@ -177,7 +177,7 @@ fun TsuzukiNewUpdateScreen(
                 )
                 Text(
                     t.case(accept),
-                    style = body(16.sp, FontWeight.ExtraBold),
+                    style = bodyStyle(16.sp, FontWeight.ExtraBold),
                     color = t.onAccent,
                     modifier = Modifier.padding(start = 10.dp),
                 )
@@ -194,7 +194,7 @@ fun TsuzukiNewUpdateScreen(
             ) {
                 Text(
                     t.case(stringResource(MR.strings.action_not_now)),
-                    style = body(16.sp, FontWeight.ExtraBold),
+                    style = bodyStyle(16.sp, FontWeight.ExtraBold),
                     color = Color.White,
                 )
             }
@@ -204,7 +204,7 @@ fun TsuzukiNewUpdateScreen(
             ) {
                 Text(
                     t.case(stringResource(MR.strings.update_check_open)),
-                    style = body(13.sp, FontWeight.Medium),
+                    style = bodyStyle(13.sp, FontWeight.Medium),
                     color = muted,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = onOpenInBrowser)
@@ -212,7 +212,7 @@ fun TsuzukiNewUpdateScreen(
                 )
                 Text(
                     t.case(stringResource(MR.strings.update_check_skip)),
-                    style = body(13.sp, FontWeight.Medium),
+                    style = bodyStyle(13.sp, FontWeight.Medium),
                     color = muted,
                     modifier = Modifier
                         .clickable(role = Role.Button, onClick = onSkipUpdate)
@@ -222,13 +222,3 @@ fun TsuzukiNewUpdateScreen(
         }
     }
 }
-
-private fun tileFill(t: TsuzukiTokens, shape: androidx.compose.ui.graphics.Shape): Modifier = Modifier
-    .background(t.tile)
-    .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
-
-private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s
-
-@Composable
-private fun body(size: TextUnit, weight: FontWeight) =
-    MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)

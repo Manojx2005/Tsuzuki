@@ -54,8 +54,8 @@ Nothing else starts in the main folder before P0.2, because the branch holds wor
 
 ## Phase 1 — fix what is broken, make updates safe
 
-**State 2026-12-24:** P1.1 to P1.7 are done by Claude (results in `HANDOFF.md`). From P1.5, the message for a failed
-image is now its own card, P1.5b, and needs a drawing first. P1.8 is next.
+**State 2026-12-24:** P1.1 to P1.8 are done by Claude (results in `HANDOFF.md`). From P1.5, the message for a failed
+image is now its own card, P1.5b, and needs a drawing first. C3, C4 and C7 went with P1.8.
 
 | Card | What you will notice | How | Risk | Who | Done when |
 |---|---|---|---|---|---|
