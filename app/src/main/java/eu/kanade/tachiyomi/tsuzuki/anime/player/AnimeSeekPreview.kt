@@ -19,6 +19,9 @@ internal class AnimeSeekTiles(info: ThumbnailInfo) {
 
     val isEmpty: Boolean get() = tiles.isEmpty()
 
+    /** How many tiles were left out. */
+    val dropped: Int = info.tileInfo.size - tiles.size
+
     /** The picture showing at [seconds]: the last one that starts at or before it. */
     fun at(seconds: Double): TileInfo? {
         if (!seconds.isFinite()) return null

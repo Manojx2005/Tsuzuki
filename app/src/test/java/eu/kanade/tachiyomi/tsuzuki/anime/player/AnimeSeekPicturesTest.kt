@@ -42,7 +42,8 @@ class AnimeSeekPicturesTest {
             requests += it
             load(it)
         },
-        crop = { sheet, tile -> "$sheet@${tile.x}" },
+        // The last picture lies outside its sheet.
+        crop = { sheet, tile -> "$sheet@${tile.x}".takeIf { tile.timeMs < 70_000 } },
         sizeOf = { 10 },
         maxBytes = maxBytes,
     ).also { backgroundScope.launch { it.run() } }
@@ -117,6 +118,26 @@ class AnimeSeekPicturesTest {
             pictures.picture.value shouldBe ready("s1@0")
         }
         requests shouldBe listOf("s0", "s1", "s0")
+    }
+
+    @Test
+    fun `a picture outside its sheet leaves the time only, its neighbour still shows`() = runTest {
+        val pictures = pictures()
+        pictures.show(75.0)
+        advanceTimeBy(1_200)
+        pictures.picture.value shouldBe AnimeSeekPicture.None
+        pictures.show(65.0)
+        runCurrent()
+        pictures.picture.value shouldBe ready("s3@0")
+        requests shouldBe listOf("s3")
+    }
+
+    @Test
+    fun `a sheet the source doesn't give leaves the time only`() = runTest {
+        val pictures = pictures(load = { null })
+        pictures.show(1.0)
+        advanceTimeBy(200)
+        pictures.picture.value shouldBe AnimeSeekPicture.None
     }
 
     @Test

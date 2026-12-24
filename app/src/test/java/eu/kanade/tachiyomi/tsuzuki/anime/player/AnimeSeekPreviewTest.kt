@@ -44,6 +44,7 @@ class AnimeSeekPreviewTest {
             urls = listOf("a", " "),
         )
         tiles.isEmpty shouldBe false
+        tiles.dropped shouldBe 8
         tiles.at(100.0)?.timeMs shouldBe 0
         tiles(tile(0), urls = emptyList()).isEmpty shouldBe true
         tiles().isEmpty shouldBe true

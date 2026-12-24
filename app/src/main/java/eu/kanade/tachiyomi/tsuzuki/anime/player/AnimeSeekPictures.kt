@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -63,6 +63,7 @@ internal class AnimeSeekPictures<S : Any, P : Any>(
 
     suspend fun run() {
         val tiles = attempt("list") { find() } ?: return
+        if (tiles.dropped > 0) AnimeLog.w("seek preview: left out ${tiles.dropped} unusable picture(s)")
         if (tiles.isEmpty) return
         val wanted = position.map { it?.let(tiles::at) }.distinctUntilChanged()
         wanted.map { it?.let(tiles::url) }.distinctUntilChanged().collectLatest { url ->
@@ -71,9 +72,13 @@ internal class AnimeSeekPictures<S : Any, P : Any>(
                 mutablePicture.value = AnimeSeekPicture.None
                 return@collectLatest
             }
+            var warned = false
             wanted.collect { tile ->
                 if (tile == null || tiles.url(tile) != url) return@collect
-                val cropped = attempt("crop") { crop(sheet, tile) }
+                val cropped = attempt("crop", log = !warned) {
+                    crop(sheet, tile) ?: throw IOException("The picture lies outside its sheet")
+                }
+                if (cropped == null) warned = true
                 mutablePicture.value = cropped?.let { AnimeSeekPicture.Ready(it) } ?: AnimeSeekPicture.None
             }
         }
@@ -85,7 +90,7 @@ internal class AnimeSeekPictures<S : Any, P : Any>(
         mutablePicture.value = AnimeSeekPicture.Loading
         // A finger passing over many sheets asks for none of them.
         delay(SETTLE_MS)
-        val sheet = attempt("sheet") { load(url) }
+        val sheet = attempt("sheet") { load(url) ?: throw IOException("The source gave no picture") }
         if (sheet == null) {
             failures[url] = failed + 1
             return null
@@ -100,12 +105,12 @@ internal class AnimeSeekPictures<S : Any, P : Any>(
     }
 
     /** The preview is an extra: whatever an extension or its server does wrong ends here, in the log. */
-    private suspend fun <T> attempt(what: String, block: suspend () -> T?): T? = try {
+    private suspend fun <T> attempt(what: String, log: Boolean = true, block: suspend () -> T?): T? = try {
         block()
     } catch (e: Exception) {
         // Cancelled by the finger or the player, or only a time limit inside the extension?
         currentCoroutineContext().ensureActive()
-        AnimeLog.w("seek preview: no picture ($what)", e)
+        if (log) AnimeLog.w("seek preview: no picture ($what)", e)
         null
     } catch (e: OutOfMemoryError) {
         AnimeLog.w("seek preview: picture too large ($what)", e)
@@ -127,7 +132,7 @@ internal typealias AnimeSeekBitmaps = AnimeSeekPictures<AnimeSeekSheet, ImageBit
 /** The pictures [source] has for [video]. A source of an older extensions-lib simply has none. */
 internal fun animeSeekPictures(source: AnimeHttpSource, video: Video): AnimeSeekBitmaps = AnimeSeekPictures(
     find = {
-        val info = withTimeoutOrNull(FIND_TIMEOUT_MS) { callAnimeSource { source.getVideoThumbnails(video) } }
+        val info = withTimeout(FIND_TIMEOUT_MS) { callAnimeSource { source.getVideoThumbnails(video) } }
         info?.let(::AnimeSeekTiles)
     },
     load = { url ->
