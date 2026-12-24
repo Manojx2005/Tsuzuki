@@ -59,6 +59,17 @@ class AnimeOfflineTracksTest {
     }
 
     @Test
+    fun corruptSidecarStillPlaysTheSavedVideo() {
+        val video = File(folder, "video.mp4").apply { writeText("v") }
+        File(folder, AnimeOfflineTracks.SIDECAR).writeText("{ invalid")
+
+        val rebuilt = AnimeOfflineTracks.offlineVideo(video, folder)
+        assertEquals(video.absolutePath, rebuilt.videoUrl)
+        assertEquals(emptyList<Any>(), rebuilt.subtitleTracks)
+        assertEquals(emptyList<Any>(), rebuilt.audioTracks)
+    }
+
+    @Test
     fun anEpisodeSavedBeforeAy7PlaysAsBefore() {
         val video = File(folder, "video.mp4").apply { writeText("v") }
         val rebuilt = AnimeOfflineTracks.offlineVideo(video, folder)

@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.tsuzuki.anime.download
 import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
+import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -71,7 +73,9 @@ internal object AnimeOfflineTracks {
     }
 
     fun read(folder: File): AnimeOfflineSidecar? = File(folder, SIDECAR).takeIf { it.isFile }?.let { file ->
-        runCatching { json.decodeFromString(AnimeOfflineSidecar.serializer(), file.readText()) }.getOrNull()
+        runCatching { json.decodeFromString(AnimeOfflineSidecar.serializer(), file.readText()) }
+            .onRecoverableFailure { AnimeLog.w("Could not read saved episode tracks (${it.javaClass.simpleName})") }
+            .getOrNull()
     }
 
     /** The saved episode as a [Video]: tracks that still exist in [folder], and the source's mpv options. */

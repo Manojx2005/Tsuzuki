@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import tachiyomi.domain.source.anime.repository.AnimeSourceRepository
 import uy.kohesive.injekt.Injekt
@@ -26,6 +27,8 @@ internal fun animeSourcePreferencesForBackup(
     val ids = try {
         // The creator's source-settings step isn't suspending; this is one small database read on its IO thread.
         runBlocking { Injekt.get<AnimeSourceRepository>().awaitAll().map { it.id } }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         AnimeLog.w("Could not list anime sources for the backup", e)
         return emptyList()
