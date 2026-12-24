@@ -1390,6 +1390,8 @@
     <string name="tsz_dictionary_get_pack">Obter dicionário offline</string>
     <string name="tsz_dictionary_no_handler">Nenhum app pode executar esta ação.</string>
     <string name="tsz_dictionary_no_match">Nenhuma definição encontrada.</string>
+    <string name="tsz_dictionary_no_language">O app não tem um dicionário para este idioma.</string>
+    <string name="tsz_dictionary_borrowed">O app não tem um dicionário para este idioma. Estes significados vêm de outro: %1$s.</string>
     <string name="tsz_dictionary_pack_error">Não foi possível carregar ou atualizar este dicionário.</string>
     <string name="tsz_dictionary_pack_unavailable">Nenhum pacote foi publicado ainda.</string>
     <string name="tsz_dictionary_save">Adicionar ao caderno</string>

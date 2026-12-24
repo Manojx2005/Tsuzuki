@@ -1393,6 +1393,8 @@
     <string name="tsz_dictionary_get_pack">获取离线词典</string>
     <string name="tsz_dictionary_no_handler">没有应用可处理此操作。</string>
     <string name="tsz_dictionary_no_match">未找到释义。</string>
+    <string name="tsz_dictionary_no_language">应用中没有该语言的词典。</string>
+    <string name="tsz_dictionary_borrowed">应用中没有该语言的词典。以下释义来自其他词典：%1$s。</string>
     <string name="tsz_dictionary_pack_error">无法加载或更新此词典。</string>
     <string name="tsz_dictionary_pack_unavailable">词典包尚未发布。</string>
     <string name="tsz_dictionary_save">添加到笔记本</string>

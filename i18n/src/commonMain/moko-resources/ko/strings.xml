@@ -1392,6 +1392,8 @@
     <string name="tsz_dictionary_get_pack">오프라인 사전 받기</string>
     <string name="tsz_dictionary_no_handler">이 작업을 처리할 앱이 없습니다.</string>
     <string name="tsz_dictionary_no_match">정의를 찾을 수 없습니다.</string>
+    <string name="tsz_dictionary_no_language">앱에 이 언어의 사전이 없습니다.</string>
+    <string name="tsz_dictionary_borrowed">앱에 이 언어의 사전이 없습니다. 다른 사전(%1$s)의 뜻을 표시합니다.</string>
     <string name="tsz_dictionary_pack_error">이 사전을 불러오거나 업데이트할 수 없습니다.</string>
     <string name="tsz_dictionary_pack_unavailable">아직 공개된 팩이 없습니다.</string>
     <string name="tsz_dictionary_save">노트에 추가</string>

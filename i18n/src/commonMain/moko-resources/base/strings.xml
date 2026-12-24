@@ -1772,6 +1772,8 @@
     <string name="tsz_dictionary_get_pack">Get offline dictionary</string>
     <string name="tsz_dictionary_no_handler">No app can handle this action.</string>
     <string name="tsz_dictionary_no_match">No definition found.</string>
+    <string name="tsz_dictionary_no_language">There is no dictionary for this language in the app.</string>
+    <string name="tsz_dictionary_borrowed">There is no dictionary for this language in the app. These meanings come from another one: %1$s.</string>
     <string name="tsz_dictionary_pack_error">Could not load or update this dictionary.</string>
     <string name="tsz_dictionary_pack_unavailable">No pack has been published yet.</string>
     <string name="tsz_dictionary_save">Add to notebook</string>

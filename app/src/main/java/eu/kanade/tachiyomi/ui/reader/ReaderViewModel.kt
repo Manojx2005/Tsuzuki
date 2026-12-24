@@ -1135,8 +1135,19 @@ class ReaderViewModel @JvmOverloads constructor(
         updateChapter.awaitAll(duplicateUnreadChapters)
     }
 
+    private val novelScriptHints = eu.kanade.tachiyomi.tsuzuki.dictionary.ChapterScriptHints()
+
+    /** Language of the text on screen in [chapterId], for the dictionary: translation, script, then source. */
+    internal fun novelTextLanguage(chapterId: Long?): String? = if (state.value.isTranslating) {
+        translationPreferences.targetLanguage().get()
+    } else {
+        novelScriptHints.forChapter(chapterId) ?: getSource()?.lang
+    }
+
     internal fun cacheNovelEstimateWords(chapterId: Long?, content: String) {
-        if (chapterId == null || incognitoMode) return
+        if (chapterId == null) return
+        viewModelScope.launch(Dispatchers.Default) { novelScriptHints.record(chapterId, content) }
+        if (incognitoMode) return
         viewModelScope.launch(Dispatchers.Default) { novelEstimates.cacheWords(chapterId, content) }
         if (readerPreferences.novelChapterRecap.get()) {
             viewModelScope.launch(Dispatchers.IO) { novelRecap.cacheExcerpt(mangaId, chapterId, content) }

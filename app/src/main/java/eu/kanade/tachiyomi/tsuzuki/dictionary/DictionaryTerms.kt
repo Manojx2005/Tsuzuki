@@ -1,34 +1,109 @@
 package eu.kanade.tachiyomi.tsuzuki.dictionary
 
 import java.text.Normalizer
+import java.util.concurrent.ConcurrentHashMap
 
 internal enum class DictionaryLanguage(val code: String, val attribution: String, val licenseName: String) {
     English("en", "Princeton University WordNet", "WordNet License"),
     Japanese("ja", "EDRDG JMdict", "CC BY-SA 4.0"),
 }
 
-internal data class DictionaryTerm(val value: String, val language: DictionaryLanguage)
+/**
+ * @property language the dictionary to search, or null when none of them can hold a word in this script.
+ * @property textLanguage the language of the selected text, which may have no dictionary of its own.
+ */
+internal data class DictionaryTerm(
+    val value: String,
+    val language: DictionaryLanguage?,
+    val textLanguage: String? = language?.code,
+) {
+    /** The nearest dictionary is searched because the text's own language has none. */
+    val isBorrowed: Boolean get() = language != null && textLanguage != language.code
+}
 
-private val japaneseRun = Regex("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}々ー]+")
+private val cjkRun = Regex("[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}々〆ー]+")
+private val kanaLetter = Regex("[\\p{IsHiragana}\\p{IsKatakana}]")
+private val hangulRun = Regex("\\p{IsHangul}+")
 private val latinWord = Regex("[\\p{IsLatin}]+(?:[’'\\-][\\p{IsLatin}]+)*")
 private val englishPhrase = Regex("${latinWord.pattern}(?:\\s+${latinWord.pattern}){0,4}")
+private val otherWord = Regex("[\\p{Lu}\\p{Ll}\\p{Lo}][\\p{L}\\p{M}]*")
 private val spaces = Regex("\\s+")
 
-internal fun dictionaryTerm(selection: String): DictionaryTerm? {
+/** Languages in Latin script other than English that sources publish in. */
+private val latinLanguages = setOf(
+    "ca", "cs", "da", "de", "es", "fi", "fil", "fr", "hr", "hu", "id", "it",
+    "ms", "nl", "no", "pl", "pt", "ro", "sk", "sv", "tr", "vi",
+)
+
+/**
+ * Picks the dictionary from the first word in [selection]. The script decides where it can: kana is Japanese and hangul
+ * is Korean. Kanji alone and Latin letters fit several languages, so [bookLanguage] (a language tag) settles those;
+ * without one they are read as Japanese and English, the two languages with a dictionary.
+ */
+internal fun dictionaryTerm(selection: String, bookLanguage: String? = null): DictionaryTerm? {
     val text = Normalizer.normalize(selection.take(256), Normalizer.Form.NFKC)
-    val japanese = japaneseRun.find(text)
-    val english = englishPhrase.find(text)
+    val book = bookLanguage?.lowercase()?.split('-', '_')?.first()
+    val cjk = cjkRun.find(text)
+    val hangul = hangulRun.find(text)
+    val latin = englishPhrase.find(text)
+    val first = listOfNotNull(cjk, hangul, latin, otherWord.find(text)).minByOrNull { it.range.first } ?: return null
+    val value = first.value.take(64)
+    return when (first) {
+        cjk -> DictionaryTerm(
+            value,
+            DictionaryLanguage.Japanese,
+            book.takeIf { (it == "zh" || it == "ko") && !kanaLetter.containsMatchIn(value) } ?: "ja",
+        )
+        hangul -> DictionaryTerm(value, null, "ko")
+        latin -> DictionaryTerm(
+            first.value.lowercase().replace('’', '\'').replace(spaces, " ").take(64),
+            DictionaryLanguage.English,
+            book.takeIf { it in latinLanguages } ?: "en",
+        )
+        else -> DictionaryTerm(value, null, null)
+    }
+}
+
+/**
+ * The language of a chapter written in Japanese, Korean or Chinese script, else null. A few kana do not make a Chinese
+ * chapter Japanese, and a handful of kanji (a title, a name) is too little to call a chapter Chinese.
+ */
+internal fun chapterScriptLanguage(content: String): String? {
+    var kana = 0
+    var hangul = 0
+    var han = 0
+    for (char in content) {
+        when (char) {
+            '・' -> Unit // Also separates names in Chinese.
+            in '\u3041'..'\u30FF' -> kana++
+            in '\uAC00'..'\uD7A3' -> hangul++
+            in '\u3400'..'\u4DBF', in '\u4E00'..'\u9FFF' -> han++
+        }
+        if (kana + hangul + han >= SCRIPT_SAMPLE) break
+    }
+    val total = kana + hangul + han
     return when {
-        japanese != null && (english == null || japanese.range.first < english.range.first) ->
-            DictionaryTerm(japanese.value.take(64), DictionaryLanguage.Japanese)
-        english != null ->
-            DictionaryTerm(
-                english.value.lowercase().replace('’', '\'').replace(spaces, " ").take(64),
-                DictionaryLanguage.English,
-            )
+        kana > 0 && kana * 10 >= total -> "ja"
+        hangul > 0 && hangul * 2 >= total -> "ko"
+        han >= MIN_HAN -> "zh"
         else -> null
     }
 }
+
+/** [chapterScriptLanguage] per chapter: scroll mode shows several, and a neighbour must not decide for another. */
+internal class ChapterScriptHints {
+    private val hints = ConcurrentHashMap<Long, String>()
+
+    fun record(chapterId: Long, content: String) {
+        val hint = chapterScriptLanguage(content)
+        if (hint != null) hints[chapterId] = hint else hints.remove(chapterId)
+    }
+
+    fun forChapter(chapterId: Long?): String? = chapterId?.let(hints::get)
+}
+
+private const val SCRIPT_SAMPLE = 2000
+private const val MIN_HAN = 20
 
 private val englishEndings = listOf(
     "ies" to "y", "ches" to "ch", "shes" to "sh", "xes" to "x", "zes" to "z", "ses" to "s",

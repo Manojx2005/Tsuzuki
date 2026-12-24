@@ -1393,6 +1393,8 @@
     <string name="tsz_dictionary_get_pack">Offline-Wörterbuch laden</string>
     <string name="tsz_dictionary_no_handler">Keine App kann diese Aktion ausführen.</string>
     <string name="tsz_dictionary_no_match">Keine Definition gefunden.</string>
+    <string name="tsz_dictionary_no_language">Für diese Sprache gibt es in der App kein Wörterbuch.</string>
+    <string name="tsz_dictionary_borrowed">Für diese Sprache gibt es in der App kein Wörterbuch. Diese Bedeutungen stammen aus einem anderen: %1$s.</string>
     <string name="tsz_dictionary_pack_error">Dieses Wörterbuch konnte nicht geladen oder aktualisiert werden.</string>
     <string name="tsz_dictionary_pack_unavailable">Es wurde noch kein Paket veröffentlicht.</string>
     <string name="tsz_dictionary_save">Zum Notizbuch hinzufügen</string>

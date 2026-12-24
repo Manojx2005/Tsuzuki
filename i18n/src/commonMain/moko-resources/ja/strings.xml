@@ -1612,6 +1612,8 @@
     <string name="tsz_dictionary_get_pack">オフライン辞書を入手</string>
     <string name="tsz_dictionary_no_handler">この操作に対応するアプリがありません。</string>
     <string name="tsz_dictionary_no_match">定義が見つかりませんでした。</string>
+    <string name="tsz_dictionary_no_language">この言語の辞書はアプリにありません。</string>
+    <string name="tsz_dictionary_borrowed">この言語の辞書はアプリにありません。別の辞書（%1$s）の意味を表示しています。</string>
     <string name="tsz_dictionary_pack_error">辞書を読み込むか更新できませんでした。</string>
     <string name="tsz_dictionary_pack_unavailable">辞書パックはまだ公開されていません。</string>
     <string name="tsz_dictionary_save">ノートに追加</string>
