@@ -1849,7 +1849,7 @@
     <string name="duplicate_sort_name">Nombre</string>
     <string name="duplicate_sort_latest">Recientes</string>
     <string name="duplicate_sort_ch_desc">Cap.↓</string>
-    <string name="duplicate_sort_dl_desc">Desc.↓</string>
+    <string name="duplicate_sort_dl_desc">Bajados↓</string>
     <string name="duplicate_sort_read_desc">Leídos↓</string>
     <string name="duplicate_category_label">Categoría:</string>
     <string name="duplicate_category_clear">Limpiar</string>
@@ -1874,7 +1874,7 @@
     <string name="duplicate_select_group">Seleccionar grupo</string>
     <string name="duplicate_original">ORIGINAL</string>
     <string name="duplicate_n_chapters">%d cap.</string>
-    <string name="duplicate_n_downloads">%d desc.</string>
+    <string name="duplicate_n_downloads">%d bajados</string>
     <string name="duplicate_n_read">%d leídos</string>
     <string name="duplicate_categories_label">Categorías: %s</string>
     <string name="download_incomplete_error">Descarga incompleta: fallaron %1$d de %2$d páginas</string>
