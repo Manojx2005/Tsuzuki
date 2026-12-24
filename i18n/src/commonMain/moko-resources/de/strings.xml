@@ -1857,7 +1857,7 @@
     <string name="duplicate_type_label">Typ:</string>
     <string name="duplicate_type_all">Alle</string>
     <string name="duplicate_type_manga">Manga</string>
-    <string name="duplicate_type_novel">Novel</string>
+    <string name="duplicate_type_novel">Roman</string>
     <string name="duplicate_sort_label">Sortierung:</string>
     <string name="duplicate_sort_name">Name</string>
     <string name="duplicate_sort_latest">Neueste</string>
@@ -1892,7 +1892,7 @@
     <string name="duplicate_categories_label">Kategorien: %s</string>
     <string name="download_incomplete_error">Download unvollständig: %1$d von %2$d Seiten fehlgeschlagen</string>
     <string name="pref_translation_replace_title">Titel durch Übersetzung ersetzen</string>
-    <string name="pref_translation_replace_title_desc">Beim Übersetzen den Manga-/Novel-Titel durch die Übersetzung ersetzen. Der Originaltitel wird bei den alternativen Titeln gespeichert.</string>
+    <string name="pref_translation_replace_title_desc">Beim Übersetzen den Manga-/Roman-Titel durch die Übersetzung ersetzen. Der Originaltitel wird bei den alternativen Titeln gespeichert.</string>
     <string name="pref_translation_save_alt_titles">Übersetzte Titel als Alternativtitel speichern</string>
     <string name="pref_translation_save_alt_titles_desc">Übersetzte Titel zum Nachschlagen in alternative_titles ablegen</string>
     <string name="pref_translation_translate_tags">Tags übersetzen</string>
@@ -1949,7 +1949,7 @@
     <string name="pref_migrate_quotes_portable">Zitate in portablen Speicher umziehen</string>
     <string name="pref_migrate_quotes_portable_subtitle">ID-basierte Zitatdateien in die Struktur Quelle/Titel verschieben</string>
     <string name="pref_migrate_translations_portable">Übersetzungen in portablen Speicher umziehen</string>
-    <string name="pref_migrate_translations_portable_subtitle">ID-basierte Übersetzungsdateien in die Struktur Quelle/Novel/Sprache verschieben</string>
+    <string name="pref_migrate_translations_portable_subtitle">ID-basierte Übersetzungsdateien in die Struktur Quelle/Roman/Sprache verschieben</string>
     <string name="pref_portable_migration_done">%d Datei(en) umgezogen</string>
     <string name="pref_portable_migration_error">Umzug fehlgeschlagen</string>
     <string name="pref_clear_temp_files">Temporäre Dateien löschen</string>
@@ -1988,5 +1988,5 @@
     <string name="pref_source_confirm_back_after_pages_summary">Nachfragen, wenn du nach vielen geladenen Seiten zurückgehst</string>
     <string name="pref_library_layout">Bibliothekslayout</string>
     <string name="pref_combined_library">Gemeinsame Bibliothek</string>
-    <string name="pref_combined_library_summary">Novels und Manga in einem Tab „Bibliothek“ zusammenführen</string>
+    <string name="pref_combined_library_summary">Romane und Manga in einem Tab „Bibliothek“ zusammenführen</string>
 </resources>

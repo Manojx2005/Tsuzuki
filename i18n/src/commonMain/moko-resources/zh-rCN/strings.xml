@@ -1976,7 +1976,7 @@
     <string name="duplicate_source_type_kt_extensions">Kotlin 插件</string>
     <string name="duplicate_source_type_custom_extensions">自定义插件</string>
     <string name="duplicate_source_type_local_source">本地图源</string>
-    <string name="duplicate_no_sources_found">没有书架中含有作品的图源</string>
+    <string name="duplicate_no_sources_found">未找到在书架中有作品的图源</string>
     <string name="action_collapse">收起</string>
     <string name="action_expand">展开</string>
     <string name="pref_source_page_load_delay">页面加载延迟</string>
