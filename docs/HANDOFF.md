@@ -66,7 +66,36 @@ Not in 0.1.1: anime (all of it stays behind its switch, unmerged), R13 dictionar
 
 Owner 2026-11-14 (this chat): Resume ERR1, then investigate a neural TTS binary that satisfies the literal NT1 native-string rule. The owner reports the tablet connected by USB and the S22 available over wireless debugging. Independent review may use both; this app implementer still does not run device QA. This is permission to investigate, not a waiver of NT1, lexicon licensing or the owner listening go/no-go.
 
-## Next plan, Phase 1 (Claude, 2026-12-24) — start here
+## Phase 2, easier screens: Codex queue (2026-12-24) — start here
+
+The owner approved the boards ("Yes, with Browse B") and on 2026-12-24 asked that Codex carries on with the building.
+Work **only** in the worktree `.worktrees/p2` on the branch `tsuzuki/p2.1`, one card after the other, one commit per
+card on that same branch (owner as author, no trailers). Do not touch `main`, do not push, do not use adb: Claude checks
+each card on the S22, reviews it and merges it.
+
+Boards: `docs/design/boards/easier-2026-12/README.md` (rules, exact sizes, what each button does) and `png/`. Read the
+README and look at the PNGs of a card before writing its code. Dot first, then Colour. The PNGs show made-up books and
+numbers: ship real data only. Large libraries, long names, 1.5x text, tablets and foldables must work. No big empty areas.
+Transitions stay simple fades (150 ms screens, 100 ms tabs).
+
+| Card | State | What |
+|---|---|---|
+| P2.2 More | `review` | `b07292271`. Seen on the S22 in Dot, Japanese. Colour not checked |
+| P2.1 Settings, Reader, Downloads | `review` | `be5e68556`. Compiles, 26 settings tests pass, main list and both pages seen on the S22 in Dot. Not checked: slider, page colour and reset dialogs, search result opening the right tab, Colour, tablet panes |
+| P2.1a Shorter anime download names | `ready` | On the Anime tab of `TsuzukiDownloadSettings.kt` five names wrap to two lines because each repeats "anime". Use the board's short names through `renamed()` with new strings in all 8 languages |
+| P2.3 First run | `ready` | Boards FirstRun, AddSources. Headline, filled "Add a source list" tile, Restore a backup, Open a file, then "Now pick your sources". The app suggests no source lists |
+| P2.7 Home | `ready` | First split `TsuzukiHomeScreen.kt` (1,173 lines) with no change in behaviour, as its own commit, with tests for the Home state (C2, C4). Then the Home boards. Nothing says zero. `TabletPortraitHome` gets no bottom padding today: fix that too |
+| P2.4 Browse | `ready` | **BrowseB is the landing page.** BrowseAMany is only the page behind "All N". BrowseA as a landing page was rejected. Also SourcePage and ManageSources. Ask only the shown source for books, keep its last answer, send no request while "Downloaded only" is on |
+| P2.4b Source health | `ready` | The code was taken out of `main` by `89e1ac9ac`; the last fix is `9cfc67ed7` on `tsuzuki/r12-warn`. Merging that branch does not bring it back: revert `89e1ac9ac`, cherry-pick `9cfc67ed7`, then replace its screen with the SourceHealth and SourceDown boards. Fix: one failure must not mark a source down, failures while offline do not count, record anime sources (`AnimeHttpSource`), no background checks, one in-memory map for the state. Needs an existing or new migration only from number 40 up; never renumber 36-39 |
+
+For every card: write tests for the logic, run `:app:compileDebugKotlin`, the tests of the packages you touched and
+`spotlessApply` (keep only its changes in files you edited), add new upstream files to the list in `AGENTS.md`, put new
+strings in all 8 locales, then fill in **Result** below and set the card to `review`. Go on with the next card without
+waiting. If something is unclear, set `blocked` and write the question here.
+
+**Results**
+
+## Next plan, Phase 1 (Claude, 2026-12-24)
 
 The plan is `docs/PLAN-NEXT.md`, approved by the owner on 2026-12-24 ("Yes, that order"). Claude does the cards itself
 ("you can take over the codex branches too"), so **every review below is a self-review by Claude**.
