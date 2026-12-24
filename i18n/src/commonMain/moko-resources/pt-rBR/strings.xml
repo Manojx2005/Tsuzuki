@@ -1327,6 +1327,9 @@
     <string name="tsz_q9_pending_delete_downloads">Os downloads serão excluídos</string>
     <string name="tsz_q9_pending_history_remove">O histórico selecionado será removido</string>
     <string name="tsz_q9_selection_count">%d selecionados</string>
+    <string name="tsz_reset_screen_title">Redefinir configurações</string>
+    <string name="tsz_reset_screen_body">Redefinir todas as configurações desta tela para os valores padrão?</string>
+    <string name="tsz_action_select">Selecionar</string>
     <string name="tsz_q9_mark_read">Marcar lido</string>
     <string name="tsz_x3_test_passed">Teste concluído com sucesso</string>
     <string name="tsz_x3_test_failed">O teste falhou</string>

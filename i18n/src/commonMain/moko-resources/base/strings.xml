@@ -1694,6 +1694,9 @@
     <string name="tsz_q9_pending_delete_downloads">Downloads will be deleted</string>
     <string name="tsz_q9_pending_history_remove">Selected history will be removed</string>
     <string name="tsz_q9_selection_count">%d selected</string>
+    <string name="tsz_reset_screen_title">Reset settings</string>
+    <string name="tsz_reset_screen_body">Reset all settings on this screen to their default values?</string>
+    <string name="tsz_action_select">Select</string>
     <string name="tsz_q9_mark_read">Mark read</string>
     <string name="tsz_x3_test_passed">Test passed</string>
     <string name="tsz_x3_test_failed">Test failed</string>

@@ -1323,6 +1323,9 @@
     <string name="tsz_q9_pending_delete_downloads">Les téléchargements seront supprimés</string>
     <string name="tsz_q9_pending_history_remove">L’historique sélectionné sera supprimé</string>
     <string name="tsz_q9_selection_count">%d sélectionnés</string>
+    <string name="tsz_reset_screen_title">Réinitialiser les réglages</string>
+    <string name="tsz_reset_screen_body">Rétablir les valeurs par défaut de tous les réglages de cet écran ?</string>
+    <string name="tsz_action_select">Sélectionner</string>
     <string name="tsz_q9_mark_read">Marquer lu</string>
     <string name="tsz_x3_test_passed">Test réussi</string>
     <string name="tsz_x3_test_failed">Échec du test</string>

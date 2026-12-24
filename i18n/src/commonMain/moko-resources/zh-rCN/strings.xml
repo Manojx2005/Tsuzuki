@@ -1330,6 +1330,9 @@
     <string name="tsz_q9_pending_delete_downloads">将删除下载内容</string>
     <string name="tsz_q9_pending_history_remove">将删除选中的历史记录</string>
     <string name="tsz_q9_selection_count">已选 %d 项</string>
+    <string name="tsz_reset_screen_title">重置设置</string>
+    <string name="tsz_reset_screen_body">要将此页面的所有设置恢复为默认值吗？</string>
+    <string name="tsz_action_select">选择</string>
     <string name="tsz_q9_mark_read">标为已读</string>
     <string name="tsz_x3_test_passed">测试通过</string>
     <string name="tsz_x3_test_failed">测试失败</string>

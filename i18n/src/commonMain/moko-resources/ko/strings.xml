@@ -1329,6 +1329,9 @@
     <string name="tsz_q9_pending_delete_downloads">다운로드를 삭제합니다</string>
     <string name="tsz_q9_pending_history_remove">선택한 기록을 삭제합니다</string>
     <string name="tsz_q9_selection_count">%d개 선택됨</string>
+    <string name="tsz_reset_screen_title">설정 초기화</string>
+    <string name="tsz_reset_screen_body">이 화면의 모든 설정을 기본값으로 되돌릴까요?</string>
+    <string name="tsz_action_select">선택</string>
     <string name="tsz_q9_mark_read">읽음 표시</string>
     <string name="tsz_x3_test_passed">테스트 성공</string>
     <string name="tsz_x3_test_failed">테스트 실패</string>
