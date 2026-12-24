@@ -287,3 +287,7 @@ done
   `textview/NovelViewer.kt`, `webview/NovelWebViewViewer.kt`. Logic in `tsuzuki/tts/{TtsChunker,SpokenPicture}.kt`. **A picture stays
   U+FFFC in the text and the chunks; the word for it goes only into the string handed to the voice**, through `kokoroText` both when
   listening and in `KokoroPrepareJob`, as saved audio is found by the exact text.
+- **V1 review fixes and reader checks (2026-12-25):** `extension/ExtensionManager.kt`, `extension/api/ExtensionApi.kt`,
+  `data/.../repository/ExtensionStoreRepositoryImpl.kt`, `domain/.../repository/ExtensionStoreRepository.kt` (a store that fails to
+  load is reported, so its entries stay), `restore/restorers/MangaRestorer.kt` (counts after a restore), `presentation/util/Navigator.kt`
+  (Back after a theme change), `ui/reader/ReaderActivity.kt` (Play calls `startTtsFromViewport()`, never `startTts()`).

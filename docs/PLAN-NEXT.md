@@ -104,12 +104,12 @@ upgrade test pass, keep it. If not, throw it away and take the groups below one 
 | **P3.1** Tracking | Comick tracker; pull watched progress into the library; offer tracking when adding a show | Mihon `039138ce9`; Aniyomi | Built 2026-12-25, except Comick: it needs the owner's own registered client. The offer and the pull are not tested with a real account |
 | **P3.2** Smarter updates | Better guess of the next chapter date (weekly and monthly patterns); sources with most entries first | Mihon `292381662`, `ba4481525`, `b8070cdc9` | Built 2026-12-25, without a database change |
 | **P3.3** Find things in Browse | Favourite filter presets as chips; search inside long filter lists; update only the open tab's type | Tsundoku `0631e73ae`, `b05f4a72c`, `866c9e968` | Built 2026-12-25; presets and filter search checked on the S22 |
-| **P3.4** Reading aloud | Start from the line you touch or the first line you see; say when there is a picture | Tsundoku `792e701f4`, `50956d8ed` | Missing. Must fit our own voices |
-| **P3.5** Novel links and names | Links to other chapters open in the reader; links inside a chapter scroll; "Chapter 12" for chapters without a name | Tsundoku `3d4ad134b`, `de1b6cbbf`, `26b6ca2e2` | Missing or partial |
+| **P3.4** Reading aloud | Start from the line you touch or the first line you see; say when there is a picture | Tsundoku `792e701f4`, `50956d8ed` | Built 2026-12-25 and checked on the S22 with the Kokoro voice; Play also starts at the text on screen. The web view skips pictures without a word. Not checked: the phone's own voices |
+| **P3.5** Novel links and names | Links to other chapters open in the reader; links inside a chapter scroll; "Chapter 12" for chapters without a name | Tsundoku `3d4ad134b`, `de1b6cbbf`, `26b6ca2e2` | Built 2026-12-25 and checked on the S22 in all three reading modes. Updates still shows a chapter without a name as blank |
 | **P3.6** Chapter lists | Hide chapters without a translator group; small picture beside a chapter | Mihon `e973d060d`, `2cf5477dd` | Hiding is built. Picture: drawn, not built; needs one addition to the source interface, not P3.8 (`UPSTREAM.md`, 2026-12-25) |
 | **P3.7** Preview while seeking | A small picture above the seek bar, when the source offers it | Aniyomi #2343 | Built 2026-12-25; checked on the S22 in landscape only |
 | **P3.8** New extension format 1.7 | New manga extensions keep working | Mihon `f8d0357e2`, 103 files | **Wait.** Keiyoushi still says 1.6 and uses 1.7 members one by one where the app has them, so check its `AppSupport.kt` monthly, not only the version |
-| **P3.9** Keyboard and mouse | Ctrl + wheel zoom; choose how far volume keys scroll in novels | Mihon `9668cbaf6`; Tsundoku `39ca6ff5b` | Zoom is built for manga. Volume keys in novels: missing |
+| **P3.9** Keyboard and mouse | Ctrl + wheel zoom; choose how far volume keys scroll in novels | Mihon `9668cbaf6`; Tsundoku `39ca6ff5b` | Both built 2026-12-25. Volume keys checked on the S22; the zoom needs a mouse to check |
 
 ## Phase 4 — bigger ideas, only if you want them
 
@@ -128,7 +128,7 @@ large files from Mihon and Tsundoku stay as they are, because splitting them mak
 
 | Card | What | Why |
 |---|---|---|
-| **C1** | Split `AnimePlayerModel.kt` (about 1,450 lines) and `AnimePlayerContent.kt` (about 1,070) by job: playback, tracks, gestures, sleep timer | Most new anime work lands here |
+| **C1** | Split `AnimePlayerModel.kt` (about 1,450 lines) and `AnimePlayerContent.kt` (about 1,070) by job: playback, tracks, gestures, sleep timer | Most new anime work lands here. **Done 2026-12-25** (Codex) |
 | **C2** | Split `AnimeDetailsScreen.kt` (about 930) and `TsuzukiHomeScreen.kt` (about 1,170) into sections | Needed before P2.7 |
 | **C3** | One shared copy of small style helpers. `case()` alone is written again in 8 files | Theme changes in one place |
 | **C4** | Tests for Home, More and downloads screens, which have none | Phase 2 changes exactly these |

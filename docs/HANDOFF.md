@@ -36,9 +36,8 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 
 - Latest release: **0.2.6** (versionCode 32). The next one needs versionCode 33 or higher, because `main` has database
   migration 40.
-- `main` is ahead of GitHub and **not pushed**: the whole-app check, the anime gaps, Phase 1 (P1.1 to P1.8), and from
-  Phase 2 Settings, More, Source health, the smaller top on Browse and Home, the Library search options, matching menus
-  for books and anime, and Library categories in the title. No push or release until the owner asks.
+- `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except P3.0,
+  P3.6b, P3.8 and Comick. It is pushed to GitHub. **No release** until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
 
 **Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free`
@@ -47,7 +46,11 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 
 | What | State |
 |---|---|
-| Rest of the plan: P1.5b, P2.0, P2.8, then Phase 3 | `docs/PLAN-NEXT.md`; check every layout change against "Owner 2026-12-24 (later)" below |
+| Chapter pictures (P3.6b) | waits for the owner: may the source interface get a `thumbnail` field? |
+| Merging sources | waits for the owner's answers to `docs/PLAN-MERGE-SOURCES.md`; nothing is built |
+| Comick tracking (rest of P3.1) | waits for the owner's own registered client |
+| Trial merge of Tsundoku (P3.0), new extension format (P3.8) | not started; P3.8 waits for Keiyoushi |
+| Signed-in tracker checks: offer to track, taking over watched episodes | needs a real account |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
 | AllNovelFull, NovelFull, AllNovel (P1.4) | fixed on `main` since `549b4845d`; the owner's phone (0.2.6) needs a newer release |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
@@ -127,6 +130,21 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - **For the owner:** chapter pictures (P3.6b): no extension can supply them until the app's `SChapter` gets a `thumbnail` field; may
   the source interface get it? Comick tracking needs the owner's own registered client. `docs/PLAN-MERGE-SOURCES.md` has questions.
 
+**08:10 (Claude).** V1 and C1 (Codex) and R1, R2, R3, T1 (Claude's agents, self-reviewed) are done.
+
+- **V1** found two bugs, fixed with tests: a store that failed to load lost its extensions and update marks, and chapter counts were
+  wrong after a restore (`docs/REVIEW-2026-12-25.md`). **C1** only moved code.
+- **Links (R1)**, S22: text view, web view and page mode. Chapter 1 to a paragraph of chapter 4, on to chapter 3, Back: the same
+  pixels as before. Reading on for two screens makes the new chapter the current one. The database shows no progress and no history
+  entry for a chapter that was only looked up, only its reading time (history date 0 = "not in history").
+- **Read aloud (R2)**, S22, Kokoro: starts at the sentence on screen, skips a lost picture. **Play now starts at the text on
+  screen**; it used to start at the top of the chapter.
+- **Also fixed while testing:** Back after a theme change, "Top" in page mode, a cut "Translate" label, the listen bar shows the
+  paragraph number on phones, and the player's skip buttons make room for the seek preview.
+- Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up,
+  wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
+- **Known:** the web view doesn't say "Picture". Updates shows a chapter without a name as blank.
+
 **Old worktrees:** `sm3`, `ap5`, `str2`, `a4.3a`, `kokoro-release`, `ay9-fixture-qa`, `ap-16`, `ay9`, `trial-int2`, `trial-anime`, `rv-ap`
 are merged but hold uncommitted changes, so they stay until the owner decides.
 
@@ -153,8 +171,8 @@ too). Commit on the card branch, the owner as the only author. Do them in this o
 
 | Card | Status | What |
 |---|---|---|
-| **V1** (`tsuzuki/v1-review`) | `ready` | **Review tonight's work for real bugs:** `git diff 7381d9400..main` without `docs/` and texts. Look hardest at: data loss (backup fields, `41.sqm`, `excluded_scanlators` with an empty name, update times), crashes, wrong threads, work repeated in composition, the reader's picture code (`FailedPicture.kt`, `NovelIllustrations.kt`, `failed-pictures.js`), `ChapterGroups.kt`, `ReleaseSchedule.kt`, `ExtensionTypeRefresh.kt`, `FilterPreset` favourites. Write a failing test first where that is possible, then the smallest fix, one commit each. List what you checked and found clean in `docs/REVIEW-2026-12-25.md`. No style changes |
-| **C1** (`tsuzuki/c1-player`) | `ready` | **Split `AnimePlayerModel.kt` (1,501 lines) and `AnimePlayerContent.kt` (1,097)** into files by task in the same package, moving code only. No behaviour change, no changed names that settings or backups store, the same tests pass before and after. The player's screen must stay exactly as it is |
+| **V1** (`tsuzuki/v1-review`) | `done, reviewed, merged` | **Review tonight's work for real bugs:** `git diff 7381d9400..main` without `docs/` and texts. Look hardest at: data loss (backup fields, `41.sqm`, `excluded_scanlators` with an empty name, update times), crashes, wrong threads, work repeated in composition, the reader's picture code (`FailedPicture.kt`, `NovelIllustrations.kt`, `failed-pictures.js`), `ChapterGroups.kt`, `ReleaseSchedule.kt`, `ExtensionTypeRefresh.kt`, `FilterPreset` favourites. Write a failing test first where that is possible, then the smallest fix, one commit each. List what you checked and found clean in `docs/REVIEW-2026-12-25.md`. No style changes |
+| **C1** (`tsuzuki/c1-player`) | `done, reviewed, merged` | **Split `AnimePlayerModel.kt` (1,501 lines) and `AnimePlayerContent.kt` (1,097)** into files by task in the same package, moving code only. No behaviour change, no changed names that settings or backups store, the same tests pass before and after. The player's screen must stay exactly as it is |
 
 **Claude works on** (Codex: keep out): links and reading aloud, volume keys, all `strings.xml`, `docs/HANDOFF.md`, devices.
 
@@ -167,12 +185,12 @@ tests on the S22 and merges.
 
 | Card | Status | What |
 |---|---|---|
-| **R1** (`tsuzuki/r1-links`), P3.5 | `Claude, in progress` | **Links between novel chapters.** Take the idea of Tsundoku `3d4ad134b` (`NovelChapterLinks`): a link in a chapter whose address is another chapter of the same book opens it in the reader; in an EPUB match the file name inside the same `.epub#`, then the place in it. Load through `loadAdjacent(chapter, enteredViaPrevious = true)` so chapters in between are not marked read. **Back** returns to the place the first link was followed from: a small tested class keeps it, progress is not saved while only looking something up, and the place is dropped after two screens of reading on or on moving to another chapter. Register Back in `ReaderActivity.onCreate` before the Compose content, so open panels still close first; the toolbar arrow skips it. Text view: links do nothing today while text can be selected (the default); follow them in `onSingleTapConfirmed`. Links to other sites keep today's behaviour. **Names:** a chapter without a title shows its number (`26b6ca2e2`, text `display_mode_chapter`), for display only, never for download paths; leave out the part that changes a database view |
-| **R2** (`tsuzuki/r2-speech`), P3.4 | `Claude, in progress` | **Reading aloud and pictures.** Keep the picture character U+FFFC in the text and the chunks; swap in a spoken notice ("Picture") only in the string given to the voice, English for Kokoro and otherwise the voice's language. Use the same function in `KokoroPrepareJob`, and stop `ChapterSpeechText` from turning that character into a space, or saved audio no longer matches. A picture that did not load is never read out. "Read from here" starts at the sentence that was chosen: Kokoro at the whole sentence that holds the line, a phone voice also inside a chunk |
-| **R3** (`tsuzuki/r3-keys`), P3.9 | `Claude, in progress` | **Volume keys scroll distance** in the novel reader: one row in the existing reader settings; 0 is "Default" and keeps today's distance in each view, other values are a share of the screen; paged mode still turns one page. Reference: Tsundoku `39ca6ff5b` |
-| **T1** (`tsuzuki/t1-texts`) | `Claude, in progress` | **Missing texts in `i18n/`.** About 190 texts that code uses are missing in each of de, es, fr, ko, pt-rBR and zh-rCN (duplicate finder, translation settings, EPUB compression, database tools, source page loading). Translate them, add them at the end of each file, keep every placeholder and escape, valid XML, LF. Korean: chapter 챕터, extension 확장 앱. Chinese: extension 插件. Portuguese: "novel/novels" (12 old texts still say "romance(s)"). Skip texts that no code uses |
+| **R1** (`tsuzuki/r1-links`), P3.5 | `done, self-reviewed, merged` | **Links between novel chapters.** Take the idea of Tsundoku `3d4ad134b` (`NovelChapterLinks`): a link in a chapter whose address is another chapter of the same book opens it in the reader; in an EPUB match the file name inside the same `.epub#`, then the place in it. Load through `loadAdjacent(chapter, enteredViaPrevious = true)` so chapters in between are not marked read. **Back** returns to the place the first link was followed from: a small tested class keeps it, progress is not saved while only looking something up, and the place is dropped after two screens of reading on or on moving to another chapter. Register Back in `ReaderActivity.onCreate` before the Compose content, so open panels still close first; the toolbar arrow skips it. Text view: links do nothing today while text can be selected (the default); follow them in `onSingleTapConfirmed`. Links to other sites keep today's behaviour. **Names:** a chapter without a title shows its number (`26b6ca2e2`, text `display_mode_chapter`), for display only, never for download paths; leave out the part that changes a database view |
+| **R2** (`tsuzuki/r2-speech`), P3.4 | `done, self-reviewed, merged` | **Reading aloud and pictures.** Keep the picture character U+FFFC in the text and the chunks; swap in a spoken notice ("Picture") only in the string given to the voice, English for Kokoro and otherwise the voice's language. Use the same function in `KokoroPrepareJob`, and stop `ChapterSpeechText` from turning that character into a space, or saved audio no longer matches. A picture that did not load is never read out. "Read from here" starts at the sentence that was chosen: Kokoro at the whole sentence that holds the line, a phone voice also inside a chunk |
+| **R3** (`tsuzuki/r3-keys`), P3.9 | `done, self-reviewed, merged` | **Volume keys scroll distance** in the novel reader: one row in the existing reader settings; 0 is "Default" and keeps today's distance in each view, other values are a share of the screen; paged mode still turns one page. Reference: Tsundoku `39ca6ff5b` |
+| **T1** (`tsuzuki/t1-texts`) | `done, self-reviewed, merged` | **Missing texts in `i18n/`.** About 190 texts that code uses are missing in each of de, es, fr, ko, pt-rBR and zh-rCN (duplicate finder, translation settings, EPUB compression, database tools, source page loading). Translate them, add them at the end of each file, keep every placeholder and escape, valid XML, LF. Korean: chapter 챕터, extension 확장 앱. Chinese: extension 插件. Portuguese: "novel/novels" (12 old texts still say "romance(s)"). Skip texts that no code uses |
 
-**Not for Codex:** `tsuzuki/n-track` and `tsuzuki/n-chapters` (database versions 41 and 42), merging, pushing, devices.
+**Not for Codex:** merging, pushing, devices.
 
 ## Owner 2026-12-25: Library categories live in the title
 

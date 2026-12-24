@@ -29,6 +29,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Anime player: a small picture shows above the seek bar while you drag, when the source offers one.
 - Book page: chapters without a translator group can be hidden, like any other group.
 - Manga reader: Ctrl and the mouse wheel zoom the page.
+- Novel reader: a link to another chapter opens it in the reader, at the right paragraph. Back returns to exactly where
+  you were, and a chapter you only looked up keeps its own progress.
+- Read aloud: "Read from here" starts at the sentence you chose, also in Japanese and Chinese. With the text view, a
+  picture in the chapter is announced.
+- Novel reader: choose how far the volume keys scroll.
 
 ### Changed
 - Screens and tabs now change with one short fade. The sliding, scaling and flying-cover animations are gone.
@@ -39,6 +44,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Read aloud: the bar uses more of a phone's width, so the chapter name fits.
 - Browse and Home: the top takes less space. The Library's categories are now in its title instead of a bar.
 - Library updates guess the next chapter from weekly and monthly patterns.
+- Read aloud: Play starts at the text on screen instead of the start of the chapter, and on phones the bar shows which
+  paragraph is being read.
+- Chapters without a name show their number.
 - Extensions: refreshing updates only the list you are looking at.
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
@@ -61,6 +69,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   off, and translating all downloaded chapters asks first. SYSTRAN can now be used; choosing it used to run
   HuggingFace.
 - Manga reader: the page you open loads first. Jumping around a chapter no longer waits for the pages you left.
+- Novel reader: Top now works when turning pages, and a label in the bottom bar no longer loses its last letter.
+- Back works again right after changing the app theme.
+- Extensions: a store that could not be reached keeps its extensions in the list, and its update marks.
 - Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates
   wish list entry no longer counts as one chapter read.
 - Global search: two sources with the same name and language are both shown.
