@@ -3743,18 +3743,21 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     return false;
                 }
                 for (var i = 0; i < elements.length; i++) {
-                    if (onCurrentPage(elements[i])) return i;
+                    if (onCurrentPage(elements[i])) {
+                        return i + ':' + (window.__tszLinks ? window.__tszLinks.offsetOnScreen(elements[i]) : 0);
+                    }
                 }
-                return 0;
+                return '0:0';
             })();
             """.trimIndent(),
         ) { rawIndex ->
-            val firstVisibleParagraphIndex = rawIndex.trim('"').toIntOrNull() ?: 0
+            val place = rawIndex.trim('"').split(':').map { it.toIntOrNull() ?: 0 }
             evaluateJavascriptSafe(TTS_TEXT_EXTRACTION_JS) { result ->
                 val text = unescapeJsResult(result)
 
                 if (text.isNotBlank() && text != "null") {
-                    ttsController.ttsViewportParagraphIndex = firstVisibleParagraphIndex.coerceAtLeast(0)
+                    ttsController.ttsViewportParagraphIndex = place[0]
+                    ttsController.ttsViewportOffset = place.getOrElse(1) { 0 }
                     ttsController.hasViewportStartOverride = true
                     ttsController.speak(text, chapterIdx, chapterId)
                 } else {

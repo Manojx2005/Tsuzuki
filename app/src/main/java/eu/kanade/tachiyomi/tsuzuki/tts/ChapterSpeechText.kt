@@ -46,7 +46,7 @@ internal suspend fun chapterSpeechText(context: Context, manga: Manga, chapter: 
             val html = speechHtml(processed.text)
             val spanned = SpannableStringBuilder(Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY, null, null))
             val text = if (preferences.novelParagraphSpacing.get() <= 0f) spanned else spanned.removeBlankLines()
-            text.toString().replace('￼', ' ')
+            text.toString()
         }
     }
 }

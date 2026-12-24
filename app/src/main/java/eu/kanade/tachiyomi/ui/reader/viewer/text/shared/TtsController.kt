@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
 import eu.kanade.tachiyomi.tsuzuki.tts.ChunkPlan
 import eu.kanade.tachiyomi.tsuzuki.tts.ListeningSession
 import eu.kanade.tachiyomi.tsuzuki.tts.NeuralPlayer
@@ -13,6 +14,9 @@ import eu.kanade.tachiyomi.tsuzuki.tts.TTS_LANGUAGE_SAMPLE_LENGTH
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsChunker
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsSleepTimer
 import eu.kanade.tachiyomi.tsuzuki.tts.detectTtsLanguage
+import eu.kanade.tachiyomi.tsuzuki.tts.kokoroText
+import eu.kanade.tachiyomi.tsuzuki.tts.pictureWord
+import eu.kanade.tachiyomi.tsuzuki.tts.spokenText
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +26,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import logcat.logcat
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
@@ -49,6 +55,9 @@ class TtsController internal constructor(
         fun onLastChunkDone()
         fun runOnUiThread(action: () -> Unit)
         fun sourceLanguage(): String? = null
+
+        /** Offsets in the text of [chapterId] of the pictures that did not load; they are never read out. */
+        fun failedPictures(chapterId: Long?): Set<Int> = emptySet()
     }
 
     enum class StartRequest { NORMAL, VIEWPORT }
@@ -107,6 +116,9 @@ class TtsController internal constructor(
 
     @Volatile var ttsResumeChunkIndex: Int = 0
     var ttsViewportParagraphIndex: Int = 0
+
+    /** The first visible character, counted from the start of [ttsViewportParagraphIndex]. */
+    var ttsViewportOffset: Int = 0
     var hasViewportStartOverride: Boolean = false
     var pendingStartRequest: StartRequest? = null
 
@@ -143,6 +155,9 @@ class TtsController internal constructor(
                 val (queue, chunkIndex) = currentChunk(utteranceId) ?: return
                 listening.startChunk(queue, chunkIndex)
                 ttsCurrentChunkIndex = chunkIndex
+                if (ttsChunks.getOrNull(chunkIndex) == PICTURE_CHAR.toString()) {
+                    callbacks.runOnUiThread { if (playbackQueue == queue) skipFailedPicture(chunkIndex, utteranceId) }
+                }
                 if (preferences.novelTtsEnableHighlight.get()) {
                     val chunk = ttsChunks.getOrNull(chunkIndex) ?: return
                     val startOffset = ttsChunkStartOffsets.getOrElse(chunkIndex) { 0 }
@@ -253,18 +268,60 @@ class TtsController internal constructor(
 
         neural.beginChapter()
         chunkSourceText = text
-        applyChunkPlan(TtsChunker.plan(text, kokoroRequested(), phoneMaxLength()))
+        val plan = planChunks(text, kokoroRequested())
+        val (startPlan, startIndex) = if (hasViewportStartOverride) {
+            TtsChunker.startingAt(plan, TtsChunker.sentenceStart(text, viewportOffsetIn(text)))
+        } else {
+            plan to 0
+        }
+        applyChunkPlan(startPlan)
 
         ttsCurrentChunkIndex = 0
-        val startIndex = if (hasViewportStartOverride) {
-            ttsChunkParagraphIndexes.indexOfFirst { it >= ttsViewportParagraphIndex }
-                .takeIf { it >= 0 } ?: 0
-        } else {
-            0
-        }
         hasViewportStartOverride = false
+        if (ttsChunks.isEmpty()) {
+            chapterWithoutWords(chapterId)
+            return
+        }
 
         speakChunksFrom(startIndex.coerceIn(0, (ttsChunks.size - 1).coerceAtLeast(0)))
+    }
+
+    private fun viewportOffsetIn(text: String): Int {
+        val (start, end) = TtsTextUtils.newlineParagraphBounds(text).getOrNull(ttsViewportParagraphIndex) ?: return 0
+        return (start + ttsViewportOffset).coerceIn(start, end - 1)
+    }
+
+    private fun planChunks(text: String, forNeural: Boolean): ChunkPlan =
+        TtsChunker.plan(text, forNeural, phoneMaxLength(), callbacks.failedPictures(ttsPlaybackChapterId))
+
+    /** Nothing to say, such as only a picture that did not load: go on as after a last chunk. */
+    private fun chapterWithoutWords(chapterId: Long?) {
+        if (!isTtsAutoPlay || !preferences.novelTtsAutoNextChapter.get() || sleepTimer == TtsSleepTimer.ChapterEnd) {
+            stop()
+            return
+        }
+        scope.launch {
+            delay(LAST_CHUNK_DONE_DELAY_MS)
+            if (isTtsAutoPlay && ttsChunks.isEmpty() && ttsPlaybackChapterId == chapterId) callbacks.onLastChunkDone()
+        }
+    }
+
+    /** The picture at chunk [index] may have failed to load only after the chapter was cut into chunks. */
+    private fun skipFailedPicture(index: Int, utteranceId: String?) {
+        val text = chunkSourceText ?: return
+        val offset = ttsChunkStartOffsets.getOrNull(index) ?: return
+        if (offset !in callbacks.failedPictures(ttsPlaybackChapterId)) return
+        if (index == ttsChunks.lastIndex) {
+            // Done first: stopping the voice reports the chunk as interrupted, and the chapter would never end.
+            playbackListener?.onDone(utteranceId)
+            neural.stop()
+            tts?.stop()
+            return
+        }
+        val plan = planChunks(text, chunkPlan?.forNeural == true)
+        val next = plan.startOffsets.indexOfFirst { it > offset }
+        if (next >= 0) applyChunkPlan(plan)
+        startFromChunk(if (next >= 0) next else index + 1)
     }
 
     private fun phoneMaxLength(): Int = runCatching { TextToSpeech.getMaxSpeechInputLength() }.getOrDefault(0)
@@ -272,7 +329,9 @@ class TtsController internal constructor(
     private fun applyChunkPlan(plan: ChunkPlan) {
         chunkPlan = plan
         ttsChunks = plan.chunks
-        listenParagraphs = plan.paragraphs
+        listenParagraphs = plan.paragraphs.map { paragraph ->
+            spokenText(paragraph) { context.stringResource(MR.strings.tsz_tts_picture) }
+        }
         ttsChunkParagraphIndexes = plan.paragraphIndexes
         ttsChunkStartOffsets = plan.startOffsets
     }
@@ -287,7 +346,7 @@ class TtsController internal constructor(
         val current = chunkPlan ?: return index
         val wantNeural = kokoroRequested()
         if (current.forNeural == wantNeural) return index
-        val next = TtsChunker.plan(source, wantNeural, phoneMaxLength())
+        val next = planChunks(source, wantNeural)
         applyChunkPlan(next)
         val mapped = TtsChunker.remapIndex(current, index, next)
         ttsCurrentChunkIndex = mapped
@@ -334,7 +393,7 @@ class TtsController internal constructor(
         val english = (automaticLanguage ?: engine.voice?.locale)?.language == "en"
         val compatible = english && preferences.novelTtsPitch.get() == 1f && preferences.novelTtsSpeed.get() in 0.5f..2f
         if (requested && compatible &&
-            neural.start(queue, ttsChunks, startIndex, preferences.novelTtsSpeed.get())
+            neural.start(queue, kokoroText(ttsChunks), startIndex, preferences.novelTtsSpeed.get())
         ) {
             engine.stop()
             return
@@ -349,7 +408,10 @@ class TtsController internal constructor(
         for (index in from..through) {
             val chunk = ttsChunks.getOrNull(index) ?: break
             val mode = if (index == from) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            engine.speak(chunk, mode, null, "tts_utterance_${queue}_$index")
+            val spoken = spokenText(chunk) {
+                context.pictureWord(engine.voice?.locale ?: automaticLanguage ?: Locale.getDefault())
+            }
+            engine.speak(spoken, mode, null, "tts_utterance_${queue}_$index")
         }
     }
 

@@ -133,7 +133,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                         false
                     } else {
                         val chunks = TtsChunker.plan(text, forNeural = true, phoneMaxLength = 0).chunks
-                        client.render(chunks, speed, voice) { done, total ->
+                        client.render(kokoroText(chunks), speed, voice) { done, total ->
                             report(KokoroPrepareProgress(step, chapters.size, done, total, ids, labels))
                         }
                     }

@@ -26,6 +26,14 @@ internal fun ChapterTextBlock.lineTopOf(offset: Int): Int? {
     return view.top + view.totalPaddingTop + layout.getLineTop(line)
 }
 
+/** Offsets of the pictures that did not load. */
+internal fun ChapterTextBlock.failedPictures(): Set<Int> = chunkViews.flatMapIndexedTo(mutableSetOf()) { index, view ->
+    val text = view.text as? Spanned ?: return@flatMapIndexedTo emptyList()
+    text.getSpans(0, text.length, NovelImageSpan::class.java)
+        .filter { (it.drawable as? NovelIllustration)?.failure != null }
+        .map { chunkStarts.getOrElse(index) { 0 } + text.getSpanStart(it) }
+}
+
 /** The link at this point of the screen, with some room beside it: a footnote number is hard to hit. */
 internal fun novelLinkAt(views: List<TextView>, rawX: Float, rawY: Float): Pair<TextView, URLSpan>? {
     val location = IntArray(2)

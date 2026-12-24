@@ -279,3 +279,7 @@ done
   without a title (`presentation/tsuzuki/novel/ChapterTitleOrNumber.kt`, for showing only, never to find a download):
   `ChapterSearchScreen.kt`, `MangaScreen.kt`, `ChapterTransition.kt`, `ChapterNumberFormatter.kt`, `DownloadNotifier.kt`,
   `DownloadHolder.kt`, `DownloadQueueScreen.kt`, `DownloadQueueViewModel.kt`.
+- **R2 pictures and "Read from here" when listening (2026-12-25, Tsundoku `3d4ad134b`):** `ui/reader/viewer/text/shared/{TtsController,TtsTextUtils}.kt`,
+  `textview/NovelViewer.kt`, `webview/NovelWebViewViewer.kt`. Logic in `tsuzuki/tts/{TtsChunker,SpokenPicture}.kt`. **A picture stays
+  U+FFFC in the text and the chunks; the word for it goes only into the string handed to the voice**, through `kokoroText` both when
+  listening and in `KokoroPrepareJob`, as saved audio is found by the exact text.

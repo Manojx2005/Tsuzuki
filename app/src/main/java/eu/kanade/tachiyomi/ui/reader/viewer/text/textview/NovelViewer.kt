@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
+import eu.kanade.tachiyomi.tsuzuki.reader.failedPictures
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
@@ -875,6 +876,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
             override fun sourceLanguage(): String? = activity.viewModel.getSource()?.lang
 
+            override fun failedPictures(chapterId: Long?): Set<Int> =
+                loadedChapters.firstOrNull { it.chapter.chapter.id == chapterId }?.block?.failedPictures().orEmpty()
+
             override fun onPlaybackStarted() {
                 activity.discardNovelReadingSample()
                 activity.viewModel.onNovelMovedTo(screens = null)
@@ -1404,9 +1408,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             pendingTtsAutoStart = true
             return
         }
-        val firstVisibleParagraphIndex = findFirstVisibleParagraphIndex(text)
+        val (firstVisibleParagraphIndex, offset) = findFirstVisibleParagraph(text)
         logcat(LogPriority.DEBUG) { "TTS: Starting from viewport paragraph $firstVisibleParagraphIndex" }
         ttsController.ttsViewportParagraphIndex = firstVisibleParagraphIndex.coerceAtLeast(0)
+        ttsController.ttsViewportOffset = offset
         ttsController.hasViewportStartOverride = true
         ttsController.speak(
             text,
@@ -1416,19 +1421,19 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     /**
-     * Finds the index of the first paragraph visible in the current viewport.
+     * Finds the index of the first paragraph visible in the current viewport, and the first visible character in it.
      * Paragraph indexing MUST match speak()'s split (single \n, filter blank) so that
      * ttsViewportParagraphIndex aligns with ttsChunkParagraphIndexes.
      */
-    private fun findFirstVisibleParagraphIndex(text: String): Int {
+    private fun findFirstVisibleParagraph(text: String): Pair<Int, Int> {
         val viewportTop = scrollView.scrollY
         val viewportBottom = viewportTop + scrollView.height
 
         // Only the chapter being spoken: char offsets from another chapter's views would index
         // into the wrong paragraph list.
-        val loaded = loadedChapters.firstOrNull { it.isLoaded && it.block.fullText === text } ?: return 0
+        val loaded = loadedChapters.firstOrNull { it.isLoaded && it.block.fullText === text } ?: return 0 to 0
         val paragraphOffsets = loaded.block.paragraphBoundsByNewline().map { it.first }
-        if (paragraphOffsets.isEmpty()) return 0
+        if (paragraphOffsets.isEmpty()) return 0 to 0
 
         val containerTop = loaded.block.container.top
         for ((i, chunkView) in loaded.block.chunkViews.withIndex()) {
@@ -1436,19 +1441,19 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             val chunkBottom = chunkTop + chunkView.height
 
             if (chunkBottom > viewportTop && chunkTop < viewportBottom) {
-                val layout = chunkView.layout ?: return 0
+                val layout = chunkView.layout ?: return 0 to 0
                 if (layout.lineCount > 0) {
                     val chunkRelativeY = (viewportTop - chunkTop).coerceAtLeast(0)
                     val lineAtViewportTop = layout.getLineForVertical(chunkRelativeY.coerceAtMost(layout.height))
                     val chunkStart = loaded.block.chunkStarts.getOrNull(i) ?: 0
                     val charOffset = (chunkStart + layout.getLineStart(lineAtViewportTop)).coerceAtLeast(0)
                     val pIdx = paragraphOffsets.indexOfLast { it <= charOffset }
-                    return if (pIdx >= 0) pIdx else 0
+                    return if (pIdx >= 0) pIdx to charOffset - paragraphOffsets[pIdx] else 0 to 0
                 }
             }
         }
 
-        return 0
+        return 0 to 0
     }
 
     override fun destroy() {

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
+import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsTextUtils
 
 /** A chapter cut into speakable chunks, with where each chunk sits in the source text. */
@@ -26,54 +27,103 @@ internal object TtsChunker {
         return out
     }
 
-    /** Cut [text] for the neural worker, or for the phone engine whose limit is [phoneMaxLength]. */
-    fun plan(text: String, forNeural: Boolean, phoneMaxLength: Int): ChunkPlan {
+    /**
+     * Cut [text] for the neural worker, or for the phone engine whose limit is [phoneMaxLength]. Each picture is a
+     * chunk of its own, so the sentences around it stay the same whatever is said for it; [silentPictures] (offsets of
+     * the ones that did not load) get none.
+     */
+    fun plan(
+        text: String,
+        forNeural: Boolean,
+        phoneMaxLength: Int,
+        silentPictures: Set<Int> = emptySet(),
+    ): ChunkPlan {
         val maxLength = if (forNeural) NeuralTtsProtocol.CHUNK_LENGTH else phoneMaxLength.takeIf { it > 0 } ?: 4000
-        val paragraphs = TtsTextUtils.newlineParagraphBounds(text).map { (start, end) -> text.substring(start, end) }
+        val bounds = TtsTextUtils.newlineParagraphBounds(text)
+        // The phone voice takes a text of one paragraph as it is.
+        val source = if (bounds.size > 1 || (forNeural && bounds.isNotEmpty())) bounds else listOf(0 to text.length)
+        val chunks = mutableListOf<String>()
         val paragraphIndexes = mutableListOf<Int>()
-
-        val chunks = if (forNeural) {
-            // One sentence per chunk: a sentence Kokoro cannot say goes to the phone voice alone, not its paragraph.
-            val source = paragraphs.ifEmpty { listOf(text) }
-            source.flatMapIndexed { paragraphIndex, para ->
-                val c = sentences(para).flatMap {
-                    if (it.length <= maxLength) listOf(it) else TtsTextUtils.splitTextForTts(it, maxLength, false)
-                }
-                repeat(c.size) { paragraphIndexes.add(paragraphIndex) }
-                c
-            }
-        } else if (paragraphs.size > 1) {
-            paragraphs.flatMapIndexed { paragraphIndex, para ->
-                val c = if (para.length <= maxLength) {
-                    listOf(para)
-                } else {
-                    TtsTextUtils.splitTextForTts(para, maxLength, allowLongWords = !forNeural)
-                }
-                repeat(c.size) { paragraphIndexes.add(paragraphIndex) }
-                c
-            }
-        } else if (text.length <= maxLength) {
-            paragraphIndexes.add(0)
-            listOf(text)
-        } else {
-            val c = TtsTextUtils.splitTextForTts(text, maxLength, allowLongWords = !forNeural)
-            repeat(c.size) { paragraphIndexes.add(0) }
-            c
-        }
-
         // Char offset per chunk so Spannable-based highlight can locate the right occurrence.
         val offsets = mutableListOf<Int>()
-        var searchFrom = 0
-        for (chunk in chunks) {
-            val idx = text.indexOf(chunk, searchFrom)
-            if (idx >= 0) {
-                offsets.add(idx)
-                searchFrom = idx + chunk.length
-            } else {
-                offsets.add(searchFrom)
+        source.forEachIndexed { paragraphIndex, (start, end) ->
+            for ((pieceStart, pieceEnd) in piecesAroundPictures(text, start, end)) {
+                if (text[pieceStart] == PICTURE_CHAR && pieceStart in silentPictures) continue
+                val piece = text.substring(pieceStart, pieceEnd)
+                val cut = if (forNeural) {
+                    // One sentence per chunk: a sentence Kokoro cannot say goes to the phone voice alone, not its
+                    // paragraph.
+                    sentences(piece).flatMap {
+                        if (it.length <= maxLength) listOf(it) else TtsTextUtils.splitTextForTts(it, maxLength, false)
+                    }
+                } else {
+                    TtsTextUtils.splitTextForTts(piece, maxLength)
+                }
+                var searchFrom = pieceStart
+                for (chunk in cut) {
+                    val found = text.indexOf(chunk, searchFrom)
+                    chunks += chunk
+                    paragraphIndexes += paragraphIndex
+                    offsets += if (found >= 0) found else searchFrom
+                    if (found >= 0) searchFrom = found + chunk.length
+                }
             }
         }
-        return ChunkPlan(chunks, paragraphIndexes, offsets, paragraphs.map { it.take(180) }, forNeural)
+        val paragraphs = bounds.map { (start, end) -> text.substring(start, end).take(180) }
+        return ChunkPlan(chunks, paragraphIndexes, offsets, paragraphs, forNeural)
+    }
+
+    /** Pictures and the texts between them, without the blank ones. */
+    private fun piecesAroundPictures(text: String, start: Int, end: Int): List<Pair<Int, Int>> {
+        val pieces = mutableListOf<Pair<Int, Int>>()
+        var from = start
+        for (index in start..end) {
+            if (index < end && text[index] != PICTURE_CHAR) continue
+            if ((from until index).any { !text[it].isWhitespace() }) pieces += from to index
+            if (index < end) pieces += index to index + 1
+            from = index + 1
+        }
+        return pieces
+    }
+
+    /** The start of the sentence that holds [offset]; [offset] itself when it is between sentences. */
+    fun sentenceStart(text: String, offset: Int): Int {
+        val (start, end) = TtsTextUtils.newlineParagraphBounds(text)
+            .firstOrNull { (start, end) -> offset in start until end } ?: return offset
+        val (pieceStart, pieceEnd) = piecesAroundPictures(text, start, end)
+            .firstOrNull { (from, to) -> offset in from until to } ?: return offset
+        var found = pieceStart
+        var searchFrom = pieceStart
+        for (sentence in sentences(text.substring(pieceStart, pieceEnd))) {
+            val at = text.indexOf(sentence, searchFrom)
+            if (at < 0 || at > offset) break
+            found = at
+            searchFrom = at + sentence.length
+        }
+        return found
+    }
+
+    /**
+     * [plan] and the chunk to begin with, for reading from [offset]. A phone voice's chunk can be a whole paragraph: it
+     * is cut in two there, both halves in the same paragraph.
+     */
+    fun startingAt(plan: ChunkPlan, offset: Int): Pair<ChunkPlan, Int> {
+        val index = plan.startOffsets.indexOfLast { it <= offset }
+        if (index < 0) return plan to 0
+        val chunk = plan.chunks[index]
+        val inside = offset - plan.startOffsets[index]
+        if (inside >= chunk.length) return plan to (index + 1).coerceAtMost(plan.chunks.lastIndex)
+        if (plan.forNeural || chunk.substring(0, inside).isBlank()) return plan to index
+        fun <T> List<T>.cut(first: T, second: T) = subList(0, index) + first + second + subList(index + 1, size)
+        val paragraph = plan.paragraphIndexes[index]
+        val cut = ChunkPlan(
+            chunks = plan.chunks.cut(chunk.substring(0, inside), chunk.substring(inside)),
+            paragraphIndexes = plan.paragraphIndexes.cut(paragraph, paragraph),
+            startOffsets = plan.startOffsets.cut(plan.startOffsets[index], offset),
+            paragraphs = plan.paragraphs,
+            forNeural = false,
+        )
+        return cut to index + 1
     }
 
     /** The chunk in [new] that contains the text [oldIndex] of [old] started at (clamped to the last chunk). */

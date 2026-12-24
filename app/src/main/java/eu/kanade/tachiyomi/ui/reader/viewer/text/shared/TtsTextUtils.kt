@@ -78,6 +78,11 @@ object TtsTextUtils {
         val currentParagraph = ttsChunkParagraphIndexes.getOrElse(currentChunk) { currentChunk }
         val maxParagraph = (ttsChunkParagraphIndexes.maxOrNull() ?: currentParagraph).coerceAtLeast(0)
         val targetParagraph = (currentParagraph + delta).coerceIn(0, maxParagraph)
+        if (delta < 0) {
+            // A paragraph without chunks (only a picture that did not load) is passed over, not stopped at.
+            val spoken = ttsChunkParagraphIndexes.filter { it <= targetParagraph }.maxOrNull()
+            return ttsChunkParagraphIndexes.indexOf(spoken).coerceAtLeast(0)
+        }
         return ttsChunkParagraphIndexes.indexOfFirst { it >= targetParagraph }
             .takeIf { it >= 0 }
             ?: currentChunk

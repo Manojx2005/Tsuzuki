@@ -1642,6 +1642,8 @@
     <string name="tsz_reader_chapter_position">Chapter %1$s</string>
     <string name="tsz_reader_picture_failed">Picture didn’t load</string>
     <string name="tsz_reader_picture_try_again">Try again</string>
+    <!-- Read out by the voice where the text has a picture -->
+    <string name="tsz_tts_picture">Picture</string>
     <string name="tsz_reader_chapter_end">End of chapter</string>
     <!-- Q3 -->
     <string name="tsz_download_from">From chapter</string>

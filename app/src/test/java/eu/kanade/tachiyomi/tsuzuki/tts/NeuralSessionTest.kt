@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 internal class FakeNeuralPlayer : NeuralPlayer {
     var listener: NeuralListener? = null
     val starts = mutableListOf<Int>()
+    var chunks = emptyList<String>()
     var stops = 0
     var closed = false
     var killed = false
@@ -18,6 +19,7 @@ internal class FakeNeuralPlayer : NeuralPlayer {
     override fun play(chunks: List<String>, startIndex: Int, speed: Float, listener: NeuralListener) {
         this.listener = listener
         starts += startIndex
+        this.chunks = chunks
         isPlaying = true
     }
 

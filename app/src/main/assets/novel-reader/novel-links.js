@@ -1,4 +1,5 @@
-// Tsuzuki: opening a chapter at the place a link names, and coming back to where the link was followed from.
+// Tsuzuki: opening a chapter at the place a link names, coming back to where the link was followed from, and the
+// first character on screen for "Read from here".
 //
 // Reports to the Android JS interface:
 //   onLookUpStarted(ratio)         a link inside the chapter was tapped; ratio is the place being left
@@ -47,6 +48,33 @@
         ratio: function (chapterId) { return ratio(chapterOf(chapterId)); },
 
         has: function (chapterId, name) { return !!find(chapterOf(chapterId), name); },
+
+        // Where the first character of `el` on screen is in its text as TTS_TEXT_EXTRACTION_JS writes it. The two
+        // differ in blanks only, so the characters that aren't blank are counted.
+        offsetOnScreen: function (el) {
+            var width = window.innerWidth, height = window.innerHeight;
+            var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            var range = document.createRange();
+            var before = 0, node;
+            search: while ((node = walker.nextNode())) {
+                for (var i = 0; i < node.data.length; i++) {
+                    if (/\s/.test(node.data[i])) continue;
+                    range.setStart(node, i);
+                    range.setEnd(node, i + 1);
+                    var r = range.getClientRects()[0];
+                    if (!r) continue; // hidden: not in innerText either
+                    if (r.bottom > 0 && r.top < height && r.right > 0 && r.left < width) break search;
+                    before++;
+                }
+            }
+            if (!node) return 0;
+            var text = el.innerText.trim().replace(/\s*\n\s*/g, ' ');
+            for (var k = 0; k < text.length; k++) {
+                if (/\s/.test(text[k])) continue;
+                if (before-- === 0) return k;
+            }
+            return 0;
+        },
 
         lookUp: function (chapter) {
             links.watching = true;
