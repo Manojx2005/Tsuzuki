@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Anime library: continue watching from each display mode, choose shelves for updates and downloads, and back up
   those shelf rules. Tracking adds Shikimori and Bangumi.
 - Network: optional HTTP ping, off by default, for connections that drop when idle.
+- Translation: choose the model for OpenAI, DeepSeek, Gemini, NVIDIA NIM and Ollama from the list the server offers,
+  and set how much the model thinks. Local novels can be translated straight away.
 
 ### Changed
 - Screens and tabs now change with one short fade. The sliding, scaling and flying-cover animations are gone.
@@ -38,6 +40,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Anime keeps bookmarked downloads after watching unless you allow their deletion. Adding a show goes straight
   to the default shelf when there are no custom shelves.
 - Shikimori: signing in works again.
+- Novel reader: a chapter that failed to load can be tried again or edited, and a lost connection is named as the
+  cause. Pictures that load late now appear, and pictures from other sites load more often.
+- Novel reader: paged mode no longer cuts lines or shows part of the next page. Footnote links jump inside the
+  chapter, and web links open in the browser.
+- Translation: OpenAI and DeepSeek now get the model name they need. A translation that stops carries on where it left off, and translating
+  all downloaded chapters asks first. SYSTRAN can now be used; choosing it used to run HuggingFace.
 - Manga reader: the page you open loads first. Jumping around a chapter no longer waits for the pages you left.
 - Trackers: syncing keeps the status the service set, Kavita works with more than one server, and a MangaUpdates
   wish list entry no longer counts as one chapter read.

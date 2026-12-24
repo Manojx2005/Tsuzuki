@@ -6,4 +6,21 @@
     <string name="pref_novel_status_bar">阅读状态栏</string>
     <string name="pref_novel_status_bar_customize">自定义状态栏</string>
     <string name="pref_novel_status_bar_customize_summary">调整时间、章节、进度和电量的显示和顺序</string>
+    <string name="error_cant_edit_error_page">无法编辑错误页面</string>
+    <string name="error_cant_edit_while_loading">章节加载时无法编辑</string>
+    <string name="error_cant_edit_no_chapter">本章没有可编辑的内容</string>
+    <string name="translation_nothing_queued">所选章节已在队列中</string>
+    <string name="translation_disabled">翻译已关闭。请在翻译设置中开启</string>
+    <string name="pref_translation_model">模型</string>
+    <string name="pref_translation_load_models">加载可用模型</string>
+    <string name="pref_translation_load_models_summary">从服务器获取模型列表</string>
+    <string name="pref_translation_loading_models">正在加载模型…</string>
+    <string name="pref_translation_no_models">服务器未返回任何模型</string>
+    <string name="pref_translation_choose_model">选择模型</string>
+    <string name="pref_translation_models_found">%d 个模型可用</string>
+    <string name="pref_translation_thinking">思考模式</string>
+    <string name="pref_translation_thinking_summary">更慢且费用更高，很少能改善翻译</string>
+    <string name="pref_translation_reasoning_effort">思考强度</string>
+    <string name="pref_translation_thinking_level">思考等级</string>
+    <string name="pref_translation_models_failed">无法加载模型。请检查密钥、地址和网络连接</string>
 </resources>

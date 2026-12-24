@@ -6,4 +6,21 @@
     <string name="pref_novel_status_bar">읽기 상태 표시줄</string>
     <string name="pref_novel_status_bar_customize">상태 표시줄 맞춤설정</string>
     <string name="pref_novel_status_bar_customize_summary">시간, 챕터, 진행률, 배터리의 표시 여부와 순서를 변경합니다</string>
+    <string name="error_cant_edit_error_page">오류 페이지는 편집할 수 없습니다</string>
+    <string name="error_cant_edit_while_loading">회차를 불러오는 중에는 편집할 수 없습니다</string>
+    <string name="error_cant_edit_no_chapter">이 회차에는 편집할 내용이 없습니다</string>
+    <string name="translation_nothing_queued">선택한 회차는 이미 대기열에 있습니다</string>
+    <string name="translation_disabled">번역이 꺼져 있습니다. 번역 설정에서 켜 주세요</string>
+    <string name="pref_translation_model">모델</string>
+    <string name="pref_translation_load_models">사용 가능한 모델 불러오기</string>
+    <string name="pref_translation_load_models_summary">서버에서 모델 목록을 가져옵니다</string>
+    <string name="pref_translation_loading_models">모델을 불러오는 중…</string>
+    <string name="pref_translation_no_models">서버에 사용할 수 있는 모델이 없습니다</string>
+    <string name="pref_translation_choose_model">모델 선택</string>
+    <string name="pref_translation_models_found">모델 %d개 사용 가능</string>
+    <string name="pref_translation_thinking">사고 모드</string>
+    <string name="pref_translation_thinking_summary">더 느리고 비용이 늘며 번역이 나아지는 경우는 드뭅니다</string>
+    <string name="pref_translation_reasoning_effort">사고 강도</string>
+    <string name="pref_translation_thinking_level">사고 수준</string>
+    <string name="pref_translation_models_failed">모델을 불러오지 못했습니다. 키, 주소, 연결을 확인하세요</string>
 </resources>

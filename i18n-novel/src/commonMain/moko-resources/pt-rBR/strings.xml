@@ -6,4 +6,21 @@
     <string name="pref_novel_status_bar">Barra de status de leitura</string>
     <string name="pref_novel_status_bar_customize">Personalizar a barra de status</string>
     <string name="pref_novel_status_bar_customize_summary">Reordene, mostre ou oculte a hora, o capítulo, o progresso e a bateria</string>
+    <string name="error_cant_edit_error_page">Não é possível editar uma página de erro</string>
+    <string name="error_cant_edit_while_loading">Não é possível editar enquanto o capítulo carrega</string>
+    <string name="error_cant_edit_no_chapter">Não há nada para editar neste capítulo</string>
+    <string name="translation_nothing_queued">Os capítulos selecionados já estão na fila</string>
+    <string name="translation_disabled">A tradução está desativada. Ative-a nas configurações de tradução</string>
+    <string name="pref_translation_model">Modelo</string>
+    <string name="pref_translation_load_models">Carregar modelos disponíveis</string>
+    <string name="pref_translation_load_models_summary">Buscar a lista de modelos no servidor</string>
+    <string name="pref_translation_loading_models">Carregando modelos…</string>
+    <string name="pref_translation_no_models">O servidor não retornou nenhum modelo</string>
+    <string name="pref_translation_choose_model">Escolher um modelo</string>
+    <string name="pref_translation_models_found">%d modelos disponíveis</string>
+    <string name="pref_translation_thinking">Modo de raciocínio</string>
+    <string name="pref_translation_thinking_summary">Mais lento e mais caro; raramente melhora as traduções</string>
+    <string name="pref_translation_reasoning_effort">Esforço de raciocínio</string>
+    <string name="pref_translation_thinking_level">Nível de raciocínio</string>
+    <string name="pref_translation_models_failed">Não foi possível carregar os modelos. Verifique a chave, o endereço e a conexão</string>
 </resources>

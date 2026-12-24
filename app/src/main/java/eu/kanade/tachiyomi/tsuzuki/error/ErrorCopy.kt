@@ -89,6 +89,8 @@ fun errorCopy(error: Throwable, whatFailed: String = "", sourceUrl: String? = nu
         } ||
             "timed out" in text ||
             "timeout" in text -> ErrorReason.TIMEOUT
+        // What a JavaScript plugin reports when a request got no answer (JSLibraryProvider).
+        status == null && "network request failed" in text -> ErrorReason.NETWORK
         status == 404 -> ErrorReason.NOT_FOUND
         status != null && status >= 500 -> ErrorReason.SERVER
         listOf(

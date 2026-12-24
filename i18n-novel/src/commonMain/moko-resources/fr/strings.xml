@@ -6,4 +6,21 @@
     <string name="pref_novel_status_bar">Barre d’état de lecture</string>
     <string name="pref_novel_status_bar_customize">Personnaliser la barre d’état</string>
     <string name="pref_novel_status_bar_customize_summary">Réorganiser, afficher ou masquer l’heure, le chapitre, la progression et la batterie</string>
+    <string name="error_cant_edit_error_page">Impossible de modifier une page d’erreur</string>
+    <string name="error_cant_edit_while_loading">Impossible de modifier pendant le chargement du chapitre</string>
+    <string name="error_cant_edit_no_chapter">Rien à modifier dans ce chapitre</string>
+    <string name="translation_nothing_queued">Les chapitres sélectionnés sont déjà en attente</string>
+    <string name="translation_disabled">La traduction est désactivée. Activez-la dans les paramètres de traduction</string>
+    <string name="pref_translation_model">Modèle</string>
+    <string name="pref_translation_load_models">Charger les modèles disponibles</string>
+    <string name="pref_translation_load_models_summary">Récupérer la liste des modèles du serveur</string>
+    <string name="pref_translation_loading_models">Chargement des modèles…</string>
+    <string name="pref_translation_no_models">Le serveur n’a renvoyé aucun modèle</string>
+    <string name="pref_translation_choose_model">Choisir un modèle</string>
+    <string name="pref_translation_models_found">%d modèles disponibles</string>
+    <string name="pref_translation_thinking">Mode réflexion</string>
+    <string name="pref_translation_thinking_summary">Plus lent et plus cher, améliore rarement les traductions</string>
+    <string name="pref_translation_reasoning_effort">Effort de réflexion</string>
+    <string name="pref_translation_thinking_level">Niveau de réflexion</string>
+    <string name="pref_translation_models_failed">Impossible de charger les modèles. Vérifiez la clé, l’adresse et la connexion</string>
 </resources>

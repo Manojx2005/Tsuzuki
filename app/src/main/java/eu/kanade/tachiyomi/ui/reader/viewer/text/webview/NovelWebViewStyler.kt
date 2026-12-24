@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_CHAPTERS_CONTAINER_ID
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.TSUNDOKU_OBJECT_NAME
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.quoteForJson
+import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewHosts.FONT_URL_PREFIX
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -335,6 +336,18 @@ internal class NovelWebViewStyler(
         evaluateJs(js)
     }
 
+    fun injectFragmentLinks() {
+        val js = NovelWebViewJsAssets.loadWith(
+            activity,
+            "fragment-links.js",
+            mapOf(
+                "TSUNDOKU_OBJECT_NAME" to TSUNDOKU_OBJECT_NAME,
+                "CHAPTER_TAG_NAME" to CHAPTER_TAG_NAME,
+            ),
+        )
+        evaluateJs(js)
+    }
+
     fun injectPagedReader() {
         val js = NovelWebViewJsAssets.loadWith(
             activity,
@@ -378,10 +391,6 @@ internal class NovelWebViewStyler(
     companion object {
         const val STYLE_ID_CUSTOM = "tsundoku-custom-style"
         const val ID_NEXT_CHAPTER_BTN_CONTAINER = "next-chapter-btn-container"
-
-        // Sentinel URL the injected @font-face points at; resolved by interceptFont() in the
-        // WebView's shouldInterceptRequest. Never hits the network.
-        const val FONT_URL_PREFIX = "https://tsundoku.font/custom"
 
         internal fun fontOverrideCss(sourceCssPriority: Boolean, useOriginalFonts: Boolean): Pair<String, String> {
             if (sourceCssPriority) return "" to ""

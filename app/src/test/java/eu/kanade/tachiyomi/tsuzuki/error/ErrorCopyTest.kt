@@ -220,6 +220,8 @@ class ErrorCopyTest {
     }
 
     companion object {
+        private const val PLUGIN_ERROR = "Plugin error while executing [plugin.parseChapter('fiction/1')]: TypeError: "
+
         @JvmStatic
         fun errors() = listOf(
             Arguments.of(UnknownHostException("offline"), ErrorReason.NETWORK, ErrorAction.RETRY),
@@ -229,6 +231,21 @@ class ErrorCopyTest {
             Arguments.of(TimeoutException(), ErrorReason.TIMEOUT, ErrorAction.RETRY),
             Arguments.of(IOException("HTTP 403 Cloudflare"), ErrorReason.CHALLENGE, ErrorAction.WEBVIEW),
             Arguments.of(IOException("HTTP 503 DDoS-Guard"), ErrorReason.CHALLENGE, ErrorAction.WEBVIEW),
+            Arguments.of(
+                IOException("${PLUGIN_ERROR}Network request failed: Unable to resolve host \"x.com\""),
+                ErrorReason.NETWORK,
+                ErrorAction.RETRY,
+            ),
+            Arguments.of(
+                IOException("${PLUGIN_ERROR}Network request failed: timeout"),
+                ErrorReason.TIMEOUT,
+                ErrorAction.RETRY,
+            ),
+            Arguments.of(
+                IOException("${PLUGIN_ERROR}cannot read property 'text' of undefined"),
+                ErrorReason.PARSE,
+                ErrorAction.EXTENSIONS,
+            ),
             Arguments.of(HttpException(404), ErrorReason.NOT_FOUND, ErrorAction.RETRY),
             Arguments.of(HttpException(500), ErrorReason.SERVER, ErrorAction.RETRY),
             Arguments.of(IOException("HTTP error 503"), ErrorReason.SERVER, ErrorAction.RETRY),

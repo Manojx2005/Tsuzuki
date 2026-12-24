@@ -1024,6 +1024,13 @@ class ReaderActivity : BaseActivity() {
             var showBottomBarEditor by remember { mutableStateOf(false) }
             var showEditSaveDialog by remember { mutableStateOf(false) }
             var isEditing by remember { mutableStateOf(false) }
+            val novelWebViewer = state.viewer as? NovelWebViewViewer
+            LaunchedEffect(novelWebViewer) {
+                novelWebViewer?.editModeEnded?.collect {
+                    isEditing = false
+                    showEditSaveDialog = false
+                }
+            }
             val listenPanel = rememberTsuzukiListenPanel(
                 this@ReaderActivity, state, readerPreferences, isTtsActive, isTtsPaused, ttsControlsVisible,
                 ::pauseTtsFromNotification, ::resumeTtsFromNotification, ::stepTtsParagraph, ::seekTtsToParagraph,
@@ -1318,11 +1325,8 @@ class ReaderActivity : BaseActivity() {
                             isEditing = false
                             (viewer as? NovelWebViewViewer)?.toggleEditMode(isEditing = false, save = false)
                         }
-                    } else {
-                        isEditing = true
-                        if (viewer is NovelWebViewViewer) {
-                            viewer.toggleEditMode(true)
-                        }
+                    } else if (viewer is NovelWebViewViewer) {
+                        isEditing = viewer.toggleEditMode(true)
                     }
                 },
 
