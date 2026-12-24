@@ -69,6 +69,26 @@ The owner's answers, given in one go so that nothing waits overnight:
 - **Codex and several Claude agents may work at the same time** (owner, later the same night). Codex takes the cards in
   "Codex queue, night of 2026-12-25". Claude continues when its limit resets.
 
+### Progress, night of 2026-12-25 (Claude)
+
+- **Library top: done and checked on the S22** in Dot and Colour, Japanese and German, 1.5x text: title list, long names, choosing,
+  swiping (books and anime), one category line after a search is sent, German delete dialog; no crashes. Self-reviewed. Tablet
+  not connected. Left: full unit tests, spotless on the edited files, advisor, merge `tsuzuki/p2.5` into `main`, push.
+- **Test data on the S22's debug app:** categories "Reading" and "Very long light novel shelf name"; theme left on Colour.
+- **Agents, each in its own worktree and branch from `tsuzuki/p2.5`:** `n-sites` (three failing sites), `n-oldbranches` (four old
+  branches), `n-seek` (seek preview P3.7), `n-mergeplan` (plan and drawings only). Review each before merging. Builds go
+  through a two-slot script in Claude's scratchpad (`build.sh`).
+- **Codex** was started at 01:04 on C5, C2, C6 (branches `tsuzuki/c5`, `tsuzuki/c2`, `tsuzuki/c6`).
+- **Small flaws, causes found, not fixed yet:** (1) Library blank with a filter and no match: `displayedCategories` is empty, so
+  the pager has no page; show `LibraryPagerEmptyScreen` from `LibraryContent` when there are no categories. (2) "Similar
+  Novels" never shows: `ui/manga/MangaScreen.kt:210` waits for `similarNovels`, which only `showSimilarNovelsDialog` loads.
+  (3) `tsz_rs_page_book` is 作品 in Japanese, should be 本. (4) Hardcoded English: "Select" in `BrowseSourceScreen.kt:407`,
+  "Reloading library from database..." in `NovelsTab.kt:181`. (5) `i18n-novel` misses 945 of 971 texts in de, es, fr, ko,
+  pt-rBR and zh-rCN; translate the menu entries first.
+- **Then:** failed picture box (P1.5b), chapter pictures and hiding chapters without a group (P3.6), novel links (P3.5), reading
+  aloud (P3.4), tracking (P3.1), updates (P3.2), Browse filters (P3.3), keyboard and mouse (P3.9), tap count and
+  accessibility (P2.0, P2.8), C1; clean-up of old logs and merged worktrees; morning summary for the owner.
+
 ### Codex queue, night of 2026-12-25
 
 Rules for all of them: own worktree and branch from `main`, one card at a time and in this order, **no behaviour change**, tests
