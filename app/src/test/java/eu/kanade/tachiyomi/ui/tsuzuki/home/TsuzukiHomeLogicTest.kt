@@ -1,11 +1,14 @@
 package eu.kanade.tachiyomi.ui.tsuzuki.home
 
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.tsuzuki.home.upNextRows
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
@@ -23,6 +26,39 @@ class TsuzukiHomeLogicTest {
         unread = 0,
         isNovel = true,
     )
+
+    @Test
+    fun `up next reads forward from the current chapter and skips finished chapters`() {
+        val older = Chapter.create().copy(id = 1, sourceOrder = 4, chapterNumber = 1.0)
+        val current = older.copy(id = 2, sourceOrder = 3, chapterNumber = 2.0)
+        val next = older.copy(id = 3, sourceOrder = 2, name = "3. The Bitter Truth")
+        val finished = older.copy(id = 4, sourceOrder = 1, read = true)
+        val latest = older.copy(id = 5, sourceOrder = 0, chapterNumber = 5.0, name = "Perspective")
+        val chapters = listOf(finished, next, older, latest, current)
+        val upcoming = upcomingHomeChapters(chapters, current)
+
+        upcoming.map { it.id } shouldBe listOf(3L, 5L)
+        upcoming.first().number shouldBe "3"
+        upcoming.first().name shouldBe "The Bitter Truth"
+        upcomingHomeChapters(chapters, latest) shouldBe emptyList()
+        upcomingHomeChapters(chapters, null).map { it.id } shouldBe listOf(1L, 2L, 3L, 5L)
+    }
+
+    @Test
+    fun `shelf appears when other books fill the row`() {
+        val state = HomeState(books = (1L..6L).map(::book))
+
+        state.hasShelf(3) shouldBe true
+        state.hasShelf(5) shouldBe true
+        state.hasShelf(6) shouldBe false
+    }
+
+    @Test
+    fun `up next fits full rows and allows a row to scroll in a short viewport`() {
+        upNextRows(365.dp, 48.dp) shouldBe 7
+        upNextRows(365.dp, 64.dp) shouldBe 5
+        upNextRows((-20).dp, 48.dp) shouldBe 1
+    }
 
     @Test
     fun `chapter number drops the decimal point for whole chapters`() {
