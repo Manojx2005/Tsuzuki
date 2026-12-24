@@ -43,4 +43,13 @@ class NovelBlankLinesTest {
         collapseBlankHtml("a<br><br/><br /><br>b") shouldBe "a<br><br>b"
         collapseBlankHtml("<p>keep me</p><p><img src=x></p>") shouldBe "<p>keep me</p><p><img src=x></p>"
     }
+
+    @Test
+    fun `centring goes to the picture and leaves text alone`() {
+        val text = "A.\n\uFFFC\nThere."
+        pictureAlignment(text, 5, 5) shouldBe 3..3
+        pictureAlignment(text, 3, 5) shouldBe 3..3
+        pictureAlignment(text, 5, text.length) shouldBe null
+        pictureAlignment("A.\nB.", 3, 3) shouldBe IntRange.EMPTY
+    }
 }

@@ -6,6 +6,7 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.TabbedScreen
+import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.BrowseMedia
 import eu.kanade.presentation.tsuzuki.browse.BrowsePage
 import eu.kanade.presentation.tsuzuki.browse.BrowseSection
@@ -76,8 +78,13 @@ data object BrowseTab : Tab {
 
     override suspend fun onReselect(navigator: Navigator) {
         val hideMangaUi = Injekt.get<BasePreferences>().hideMangaUi.get()
-        navigator.push(if (hideMangaUi) NovelGlobalSearchScreen() else GlobalSearchScreen())
+        if (openMedia == BrowseMedia.ANIME) AnimeGlobalSearch.openAnimeFirst()
+        val novels = hideMangaUi || openMedia == BrowseMedia.NOVELS
+        navigator.push(if (novels) NovelGlobalSearchScreen() else GlobalSearchScreen())
     }
+
+    /** Tsuzuki: the pill that is open, so tapping Browse again searches that kind. */
+    private var openMedia: BrowseMedia? = null
 
     private val switchToExtensionTabChannel = Channel<Unit>(1, BufferOverflow.DROP_OLDEST)
 
@@ -119,6 +126,7 @@ data object BrowseTab : Tab {
         // Tsuzuki: swipes stay inside the chosen media (Sources / Extensions / Migrate); the pills switch media.
         var media by rememberSaveable { mutableStateOf(BrowseMedia.NOVELS) }
         val activeMedia = if (allPages.any { it.media == media }) media else BrowseMedia.NOVELS
+        SideEffect { openMedia = activeMedia.takeIf { themed } }
         val pages = if (themed) browsePagesFor(allPages, activeMedia) else allPages
         val state = rememberPagerState { pages.size }
         val scope = rememberCoroutineScope()

@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationHtmlUtils
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelImageSpan
 import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
+import eu.kanade.tachiyomi.tsuzuki.reader.centreOnlyPictures
 import eu.kanade.tachiyomi.tsuzuki.reader.removeBlankLines
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
@@ -80,7 +81,7 @@ internal class NovelTextRenderer(
                 }
                 SpannableStringBuilder(spanned).also(::useNovelImageSpans).let {
                     if (rawHtmlMode || paragraphSpacing <= 0f) it else it.removeBlankLines()
-                }
+                }.also { it.centreOnlyPictures() }
             }
 
             val spacingPx = (paragraphSpacing * fontSize * density).toInt()

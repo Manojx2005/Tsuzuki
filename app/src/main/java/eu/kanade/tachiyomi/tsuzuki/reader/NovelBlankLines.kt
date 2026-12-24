@@ -1,6 +1,9 @@
 package eu.kanade.tachiyomi.tsuzuki.reader
 
+import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.AlignmentSpan
 
 /**
  * `Html.fromHtml(FROM_HTML_MODE_LEGACY)` ends every `<p>` with two line breaks, and `&nbsp;`-only paragraphs
@@ -57,3 +60,25 @@ private val EMPTY_PARAGRAPH = Regex(
     RegexOption.IGNORE_CASE,
 )
 private val BR_RUN = Regex("""(?:<br\s*/?>\s*){3,}""", RegexOption.IGNORE_CASE)
+
+/**
+ * Centres pictures and not the text after them: once blank lines are gone, the mark from the HTML covers nothing and
+ * sits at the start of the next paragraph.
+ */
+internal fun Spannable.centreOnlyPictures() {
+    getSpans(0, length, AlignmentSpan::class.java).forEach { span ->
+        val range = pictureAlignment(this, getSpanStart(span), getSpanEnd(span)) ?: return@forEach
+        removeSpan(span)
+        if (!range.isEmpty()) setSpan(span, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+}
+
+/** The pictures an alignment over [start] until [end] is for; empty when there is none, null when it is for text. */
+internal fun pictureAlignment(text: CharSequence, start: Int, end: Int): IntRange? {
+    val visible = (start until end).filter { text[it] != '\n' }
+    if (visible.any { text[it] != PICTURE_CHAR }) return null
+    if (visible.isNotEmpty()) return visible.first()..visible.last()
+    var before = start - 1
+    while (before >= 0 && text[before] == '\n') before--
+    return if (before >= 0 && text[before] == PICTURE_CHAR) before..before else IntRange.EMPTY
+}

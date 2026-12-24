@@ -115,7 +115,10 @@ internal class NovelIllustrationTextView(context: Context) : TextView(context) {
                 usesNovelReadingColumn(resources.configuration.smallestScreenWidthDp)
             val spanned = text as? Spanned
             spanned?.getSpans(0, spanned.length, ImageSpan::class.java)?.forEach { span ->
-                (span.drawable as? NovelIllustration)?.takeIf { refit || it.failure != null }?.let {
+                // The picture can be measured before the text has its margins, and would then be cut at both sides.
+                (span.drawable as? NovelIllustration)?.takeIf {
+                    refit || it.failure != null || it.bounds.width() > availableWidth
+                }?.let {
                     it.fitToWidth(availableWidth)
                     if (refit) fittedIllustrations = true
                 }
