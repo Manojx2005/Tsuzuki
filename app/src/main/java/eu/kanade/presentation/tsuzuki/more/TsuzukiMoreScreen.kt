@@ -3,12 +3,11 @@ package eu.kanade.presentation.tsuzuki.more
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -26,11 +24,12 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
@@ -39,7 +38,9 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,15 +49,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.theme.tsuzuki.NAV_LABEL_MIN_SCALE
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
@@ -70,8 +72,8 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
 /**
- * More in the Tsuzuki themes (design board "More"): two toggle tiles, then a bento of
- * destinations. History stays reachable here when Library takes its place in the main navigation.
+ * More in the Tsuzuki themes (board easier-2026-12 "Main"): two switches, then every destination as a low tile, so
+ * the whole page fits a phone without scrolling. [MoreLayout] decides the order and the columns.
  */
 @Composable
 fun TsuzukiMoreScreen(
@@ -96,277 +98,239 @@ fun TsuzukiMoreScreen(
         is DownloadQueueState.Paused -> queue.pending
         DownloadQueueState.Stopped -> 0
     }
-    val queueSub = when (queue) {
+    val queueState = when (queue) {
         DownloadQueueState.Stopped -> null
         is DownloadQueueState.Paused -> stringResource(MR.strings.paused)
         is DownloadQueueState.Downloading -> pluralStringResource(MR.plurals.download_queue_summary, pending, pending)
     }
+    val navigator = LocalNavigator.current
+    val openAnime: () -> Unit = { navigator?.push(SettingsScreen(SettingsScreen.Destination.Anime)) }
+    val labels = MoreTile.entries.associateWith { it.label() }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .tsuzukiBackground(t)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
-    ) {
-        Text(
-            text = t.case(stringResource(MR.strings.label_more)),
-            style = MaterialTheme.typography.displaySmall.copy(fontSize = 44.sp, lineHeight = 46.sp),
-            color = Color.White,
-            modifier = Modifier.padding(start = 4.dp, bottom = 14.dp, top = 4.dp).semantics { heading() },
+    BoxWithConstraints(Modifier.fillMaxSize().tsuzukiBackground(t).statusBarsPadding()) {
+        val layout = moreLayout(
+            contentWidth = maxWidth.value.toInt() - 2 * PAGE_MARGIN,
+            screenHeight = LocalConfiguration.current.screenHeightDp,
+            fontScale = LocalDensity.current.fontScale,
         )
-        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MoreTilePair {
-                ToggleTile(
-                    icon = Icons.Outlined.CloudDownload,
-                    label = stringResource(MR.strings.label_downloaded_only),
-                    sub = stringResource(MR.strings.downloaded_only_summary),
-                    checked = downloadedOnly,
-                    onChange = onDownloadedOnlyChange,
-                    modifier = Modifier.weight(1f),
-                )
-                ToggleTile(
-                    icon = Icons.Outlined.VisibilityOff,
-                    label = stringResource(MR.strings.pref_incognito_mode),
-                    sub = stringResource(MR.strings.pref_incognito_mode_summary),
-                    checked = incognitoMode,
-                    onChange = onIncognitoModeChange,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            NavTile(
-                Icons.Outlined.History,
-                stringResource(MR.strings.label_recent_manga),
-                null,
-                null,
-                Modifier.fillMaxWidth(),
-                onClickHistory,
-                height = 96.dp,
-            )
-            MoreTilePair {
-                NavTile(
-                    Icons.Outlined.GetApp,
-                    stringResource(MR.strings.label_download_queue),
-                    queueSub,
-                    pending.takeIf {
-                        it >
-                            0
-                    }?.toString(),
-                    Modifier.weight(1f),
-                    onClickDownloadQueue,
-                )
-                NavTile(
-                    Icons.Outlined.QueryStats,
-                    stringResource(MR.strings.label_stats),
-                    null,
-                    null,
-                    Modifier.weight(1f),
-                    onClickStats,
-                )
-            }
-            MoreTilePair {
-                NavTile(
-                    Icons.Outlined.Label,
-                    stringResource(MR.strings.categories),
-                    null,
-                    null,
-                    Modifier.weight(1f),
-                    onClickCategories,
-                )
-                NavTile(
-                    Icons.Outlined.Storage,
-                    stringResource(MR.strings.label_data_storage),
-                    null,
-                    null,
-                    Modifier.weight(1f),
-                    onClickDataAndStorage,
-                )
-            }
-            MoreTilePair {
-                NavTile(
-                    Icons.Outlined.Settings,
-                    stringResource(MR.strings.label_settings),
-                    null,
-                    null,
-                    Modifier.weight(1f),
-                    onClickSettings,
-                )
-                NavTile(
-                    Icons.AutoMirrored.Outlined.HelpOutline,
-                    stringResource(MR.strings.label_help),
-                    null,
-                    null,
-                    Modifier.weight(1f),
-                    onClickHelp,
-                )
-            }
-            if (TsuzukiAnime.supported && !TsuzukiAnime.enabled) {
-                val navigator = LocalNavigator.currentOrThrow
-                NavTile(
-                    Icons.Outlined.PlayCircle,
-                    stringResource(MR.strings.tsz_anime_media),
-                    null,
-                    null,
-                    Modifier.fillMaxWidth(),
-                    { navigator.push(SettingsScreen(SettingsScreen.Destination.Anime)) },
-                    height = 96.dp,
-                )
-            }
-            NavTile(
-                Icons.Outlined.Info,
-                stringResource(MR.strings.pref_category_about),
-                "Tsuzuki",
-                null,
-                Modifier.fillMaxWidth(),
-                onClickAbout,
-                height = 96.dp,
-            )
+        val labelSize = when {
+            maxWidth < 340.dp -> 12.sp
+            maxWidth < 600.dp || layout.flat -> 13.sp
+            else -> 15.sp
         }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MoreTilePair(content: @Composable FlowRowScope.() -> Unit) {
-    val singleColumn = LocalDensity.current.fontScale >= 1.5f && LocalConfiguration.current.screenWidthDp < 600
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        maxItemsInEachRow = if (singleColumn) 1 else 2,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
-    )
-}
-
-@Composable
-private fun ToggleTile(
-    icon: ImageVector,
-    label: String,
-    sub: String,
-    checked: Boolean,
-    onChange: (Boolean) -> Unit,
-    modifier: Modifier,
-) {
-    val t = TsuzukiTheme.tokens
-    val ink = if (checked) t.onAccent else Color.White
-    Column(
-        modifier
-            .heightIn(min = 132.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .then(if (checked) Modifier.background(t.accent) else tileFill(t))
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(14.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-            // Small switch: knob right when on.
-            Box(
-                Modifier
-                    .size(width = 42.dp, height = 26.dp)
-                    .clip(CircleShape)
-                    .background(if (checked) Color.Black.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f))
-                    .padding(3.dp),
-                contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-            ) {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White))
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Text(
-            t.case(label),
-            style = body(15.sp, FontWeight.ExtraBold),
-            color = ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            t.case(sub),
-            style = body(11.sp, FontWeight.Medium),
-            color = ink.copy(alpha = 0.75f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun NavTile(
-    icon: ImageVector,
-    label: String,
-    sub: String?,
-    value: String?,
-    modifier: Modifier,
-    onClick: () -> Unit,
-    height: Dp = 118.dp,
-) {
-    val t = TsuzukiTheme.tokens
-    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
-    val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Column(
-        modifier
-            .tsuzukiPress(press)
-            .heightIn(min = height)
-            .clip(RoundedCornerShape(24.dp))
-            .then(tileFill(t))
-            .clickable(
-                interactionSource = press,
-                indication = androidx.compose.material3.ripple(),
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(14.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = PAGE_MARGIN.dp, end = PAGE_MARGIN.dp, top = 12.dp, bottom = 24.dp),
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
-            value?.let {
-                Text(
-                    it,
-                    style = if (t.isDot) {
-                        MaterialTheme.typography.displaySmall.copy(fontSize = 22.sp)
-                    } else {
-                        MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    },
-                    color = t.accent,
-                )
+            val titleSize = if (layout.flat) 30.sp else 40.sp
+            Text(
+                text = t.case(stringResource(MR.strings.label_more)),
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.05f),
+                color = Color.White,
+                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp).semantics { heading() },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                moreRows(layout, showAnime = TsuzukiAnime.supported && !TsuzukiAnime.enabled).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { tile ->
+                            val switch = when (tile) {
+                                MoreTile.DOWNLOADED_ONLY -> MoreSwitch(downloadedOnly, onDownloadedOnlyChange)
+                                MoreTile.INCOGNITO -> MoreSwitch(incognitoMode, onIncognitoModeChange)
+                                else -> null
+                            }
+                            val isQueue = tile == MoreTile.DOWNLOAD_QUEUE
+                            MoreTileButton(
+                                icon = tile.icon,
+                                label = labels.getValue(tile),
+                                labelSize = labelSize,
+                                flat = layout.isFlat(tile),
+                                switch = switch,
+                                number = if (isQueue) moreQueueNumber(pending) else null,
+                                state = if (isQueue) queueState else null,
+                                chevron = tile == MoreTile.ANIME,
+                                onClick = when (tile) {
+                                    MoreTile.SETTINGS -> onClickSettings
+                                    MoreTile.HISTORY -> onClickHistory
+                                    MoreTile.DOWNLOAD_QUEUE -> onClickDownloadQueue
+                                    MoreTile.STATISTICS -> onClickStats
+                                    MoreTile.CATEGORIES -> onClickCategories
+                                    MoreTile.DATA_AND_STORAGE -> onClickDataAndStorage
+                                    MoreTile.HELP -> onClickHelp
+                                    MoreTile.ABOUT -> onClickAbout
+                                    MoreTile.ANIME -> openAnime
+                                    MoreTile.DOWNLOADED_ONLY, MoreTile.INCOGNITO -> noClick
+                                },
+                                modifier = Modifier.weight(layout.span(tile).toFloat()),
+                            )
+                        }
+                        val missing = layout.columns - row.sumOf(layout::span)
+                        if (missing > 0) Spacer(Modifier.weight(missing.toFloat()))
+                    }
+                }
             }
         }
-        Spacer(Modifier.weight(1f))
+    }
+}
+
+private const val PAGE_MARGIN = 12
+
+/** The two switches are toggled, not clicked. */
+private val noClick: () -> Unit = {}
+
+private class MoreSwitch(val checked: Boolean, val onChange: (Boolean) -> Unit)
+
+private val MoreTile.icon: ImageVector
+    get() = when (this) {
+        MoreTile.DOWNLOADED_ONLY -> Icons.Outlined.CloudDownload
+        MoreTile.INCOGNITO -> Icons.Outlined.VisibilityOff
+        MoreTile.SETTINGS -> Icons.Outlined.Settings
+        MoreTile.HISTORY -> Icons.Outlined.History
+        MoreTile.DOWNLOAD_QUEUE -> Icons.Outlined.GetApp
+        MoreTile.STATISTICS -> Icons.Outlined.QueryStats
+        MoreTile.CATEGORIES -> Icons.AutoMirrored.Outlined.Label
+        MoreTile.DATA_AND_STORAGE -> Icons.Outlined.Storage
+        MoreTile.HELP -> Icons.AutoMirrored.Outlined.HelpOutline
+        MoreTile.ABOUT -> Icons.Outlined.Info
+        MoreTile.ANIME -> Icons.Outlined.PlayCircle
+    }
+
+@Composable
+private fun MoreTile.label(): String = stringResource(
+    when (this) {
+        MoreTile.DOWNLOADED_ONLY -> MR.strings.label_downloaded_only
+        MoreTile.INCOGNITO -> MR.strings.pref_incognito_mode
+        MoreTile.SETTINGS -> MR.strings.label_settings
+        MoreTile.HISTORY -> MR.strings.label_recent_manga
+        MoreTile.DOWNLOAD_QUEUE -> MR.strings.label_download_queue
+        MoreTile.STATISTICS -> MR.strings.label_stats
+        MoreTile.CATEGORIES -> MR.strings.categories
+        MoreTile.DATA_AND_STORAGE -> MR.strings.label_data_storage
+        MoreTile.HELP -> MR.strings.label_help
+        MoreTile.ABOUT -> MR.strings.pref_category_about
+        MoreTile.ANIME -> MR.strings.tsz_anime_media
+    },
+)
+
+/** One tile: icon and number (or switch) above the name, or all in one line when [flat]. */
+@Composable
+private fun MoreTileButton(
+    icon: ImageVector,
+    label: String,
+    labelSize: TextUnit,
+    flat: Boolean,
+    switch: MoreSwitch?,
+    number: String?,
+    state: String?,
+    chevron: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val t = TsuzukiTheme.tokens
+    val on = switch?.checked == true
+    val ink = if (on) t.onAccent else Color.White
+    val press = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(22.dp)
+    val interaction = if (switch != null) {
+        Modifier.toggleable(
+            value = switch.checked,
+            interactionSource = press,
+            indication = ripple(),
+            role = Role.Switch,
+            onValueChange = switch.onChange,
+        )
+    } else {
+        Modifier.clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
+    }
+    val base = modifier
+        .tsuzukiPress(press)
+        .heightIn(min = if (flat) 56.dp else 68.dp)
+        .clip(shape)
+        .background(if (on) t.accent else t.tile)
+        .then(t.tileBorder?.takeUnless { on }?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+        .then(interaction)
+        // The number has no words next to it, so TalkBack hears "Paused" or "3 remaining" here.
+        .then(state?.let { Modifier.semantics { stateDescription = it } } ?: Modifier)
+        .padding(horizontal = 14.dp, vertical = if (flat) 6.dp else 9.dp)
+
+    val name = @Composable { textModifier: Modifier ->
         Text(
             t.case(label),
-            style = body(15.sp, FontWeight.ExtraBold),
-            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = labelSize, fontWeight = FontWeight.ExtraBold),
+            color = ink,
             maxLines = 1,
             softWrap = false,
             // Long one-word labels (e.g. ダウンロードキュー) shrink before they are cut off.
-            autoSize = TextAutoSize.StepBased(minFontSize = 15.sp * NAV_LABEL_MIN_SCALE, maxFontSize = 15.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = labelSize * NAV_LABEL_MIN_SCALE, maxFontSize = labelSize),
             overflow = TextOverflow.Ellipsis,
+            modifier = textModifier,
         )
-        sub?.let {
-            Text(
-                t.case(it),
-                style = body(11.sp, FontWeight.Medium),
-                color = muted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    }
+    val end = @Composable {
+        when {
+            switch != null -> TileSwitch(on)
+            number != null -> Text(
+                number,
+                style = if (t.isDot) {
+                    MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp, lineHeight = 26.sp)
+                } else {
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 26.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                },
+                color = t.accent,
+                maxLines = 1,
+                modifier = Modifier.clearAndSetSemantics {},
             )
+            chevron -> Icon(
+                Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                tint = t.mutedText,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+    if (flat) {
+        Row(
+            base,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+            name(Modifier.weight(1f))
+            end()
+        }
+    } else {
+        Column(base, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                end()
+            }
+            name(Modifier)
         }
     }
 }
 
-private fun tileFill(t: TsuzukiTokens): Modifier {
-    val shape = RoundedCornerShape(24.dp)
-    return Modifier
-        .background(t.tile)
-        .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+/** Small switch: knob right when on. The tile itself is the control. */
+@Composable
+private fun TileSwitch(checked: Boolean) {
+    Box(
+        Modifier
+            .size(width = 42.dp, height = 24.dp)
+            .clip(CircleShape)
+            .background(if (checked) Color.Black.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.18f))
+            .padding(3.dp),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
+    ) {
+        Box(Modifier.size(18.dp).clip(CircleShape).background(Color.White))
+    }
 }
 
 private fun TsuzukiTokens.case(s: String) = if (isDot) s.uppercase() else s
-
-@Composable
-private fun body(size: androidx.compose.ui.unit.TextUnit, weight: FontWeight) =
-    MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)
