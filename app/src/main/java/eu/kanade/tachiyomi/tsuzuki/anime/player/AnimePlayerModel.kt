@@ -491,6 +491,8 @@ internal class AnimePlayerModel(
         ) {
             return
         }
+        // A stream that broke off counts as ended too, but the rest of the episode was never shown.
+        if (current.duration > 0 && animeEndPosition(current.position, current.duration) < current.duration) return
         countdownJob = viewModelScope.launch {
             for (seconds in 5 downTo 1) {
                 mutableState.update { it.copy(nextIn = seconds) }

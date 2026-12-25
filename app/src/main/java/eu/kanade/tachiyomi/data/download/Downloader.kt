@@ -703,6 +703,8 @@ class Downloader(
                         download.pages?.size ?: 0,
                     )
                 }
+                // Addresses of pictures can expire: the next try asks the source again and keeps what is saved.
+                download.pages = null
                 download.status = Download.State.ERROR
                 notifier.onError(download.error, download.chapterName, download.mangaTitle, download.mangaId)
                 return

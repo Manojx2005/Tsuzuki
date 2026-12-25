@@ -369,7 +369,10 @@ class JSLibraryProvider(
                     val responseText = if (isBinaryBase64) {
                         Base64.encodeToString(responseBytes, Base64.NO_WRAP)
                     } else {
-                        val charset = runCatching { resp.body?.contentType()?.charset() }.getOrNull()
+                        // Named by the plugin in fetchText(), for sites that are not in UTF-8 and don't say so.
+                        val charset = runCatching { java.nio.charset.Charset.forName(init?.get("encoding") as String) }
+                            .getOrNull()
+                            ?: runCatching { resp.body?.contentType()?.charset() }.getOrNull()
                             ?: StandardCharsets.UTF_8
                         String(responseBytes, charset)
                     }
@@ -2181,7 +2184,7 @@ class JSLibraryProvider(
                     return {
                         fetchApi: fetch,
                         fetchText: async function(u, i, enc) {
-                            var r = await fetch(u, i);
+                            var r = await fetch(u, enc ? Object.assign({}, i, { encoding: enc }) : i);
                             var text = await r.text();
                             return text;
                         },
@@ -2406,10 +2409,16 @@ class JSLibraryProvider(
                         sessionStorage: { get: function() { return {}; } }
                     };
                 case 'dayjs':
+                    // 'days', 'Day' and 'd' are the same; only 'M' (month) and 'm' (minute) differ by case
+                    var dayjsUnit = function(unit) {
+                        var short = { d: 'day', w: 'week', M: 'month', y: 'year', h: 'hour', m: 'minute', s: 'second' };
+                        return short[unit] || String(unit || '').toLowerCase().replace(/s${'$'}/, '');
+                    };
                     var dayjs = function(d) {
                         var dt = d ? new Date(d) : new Date();
                         return {
                             format: function(f) {
+                                if (isNaN(dt.getTime())) return 'Invalid Date';
                                 if (!f) return dt.toISOString();
                                 // Basic format support
                                 return f.replace('YYYY', dt.getFullYear())
@@ -2424,11 +2433,14 @@ class JSLibraryProvider(
                             unix: function() { return Math.floor(dt.getTime() / 1000); },
                             add: function(n, unit) {
                                 var newDt = new Date(dt);
-                                if (unit === 'day' || unit === 'd') newDt.setDate(newDt.getDate() + n);
-                                else if (unit === 'month' || unit === 'M') newDt.setMonth(newDt.getMonth() + n);
-                                else if (unit === 'year' || unit === 'y') newDt.setFullYear(newDt.getFullYear() + n);
-                                else if (unit === 'hour' || unit === 'h') newDt.setHours(newDt.getHours() + n);
-                                else if (unit === 'minute' || unit === 'm') newDt.setMinutes(newDt.getMinutes() + n);
+                                unit = dayjsUnit(unit);
+                                if (unit === 'day') newDt.setDate(newDt.getDate() + n);
+                                else if (unit === 'week') newDt.setDate(newDt.getDate() + n * 7);
+                                else if (unit === 'month') newDt.setMonth(newDt.getMonth() + n);
+                                else if (unit === 'year') newDt.setFullYear(newDt.getFullYear() + n);
+                                else if (unit === 'hour') newDt.setHours(newDt.getHours() + n);
+                                else if (unit === 'minute') newDt.setMinutes(newDt.getMinutes() + n);
+                                else if (unit === 'second') newDt.setSeconds(newDt.getSeconds() + n);
                                 return dayjs(newDt);
                             },
                             subtract: function(n, unit) { return this.add(-n, unit); },
@@ -2436,10 +2448,11 @@ class JSLibraryProvider(
                             isAfter: function(d) { return dt > new Date(d); },
                             diff: function(d, unit) {
                                 var diff = dt.getTime() - new Date(d).getTime();
-                                if (unit === 'day' || unit === 'd') return Math.floor(diff / 86400000);
-                                if (unit === 'hour' || unit === 'h') return Math.floor(diff / 3600000);
-                                if (unit === 'minute' || unit === 'm') return Math.floor(diff / 60000);
-                                if (unit === 'second' || unit === 's') return Math.floor(diff / 1000);
+                                unit = dayjsUnit(unit);
+                                if (unit === 'day') return Math.floor(diff / 86400000);
+                                if (unit === 'hour') return Math.floor(diff / 3600000);
+                                if (unit === 'minute') return Math.floor(diff / 60000);
+                                if (unit === 'second') return Math.floor(diff / 1000);
                                 return diff;
                             }
                         };
