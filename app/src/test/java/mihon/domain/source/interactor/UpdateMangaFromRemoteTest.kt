@@ -43,6 +43,7 @@ class UpdateMangaFromRemoteTest {
     private fun updateMangaFromRemote(
         updateManga: UpdateManga,
         localManga: Manga,
+        syncChaptersWithSource: SyncChaptersWithSource = mockk(relaxed = true),
     ): UpdateMangaFromRemote {
         val chapterRepository = mockk<ChapterRepository>(relaxed = true)
         coEvery { chapterRepository.getChapterByMangaId(any()) } returns emptyList()
@@ -53,7 +54,7 @@ class UpdateMangaFromRemoteTest {
             sourceManager = mockk<SourceManager>(relaxed = true),
             chapterRepository = chapterRepository,
             mangaRepository = mangaRepository,
-            syncChaptersWithSource = mockk<SyncChaptersWithSource>(relaxed = true),
+            syncChaptersWithSource = syncChaptersWithSource,
             updateManga = updateManga,
             coverCache = mockk<CoverCache>(relaxed = true),
             libraryPreferences = mockk<LibraryPreferences>(relaxed = true),
@@ -81,6 +82,22 @@ class UpdateMangaFromRemoteTest {
         coVerify(exactly = 1) {
             updateManga.awaitUpdateFromSource(localManga, remoteManga, true, any(), any(), any(), null)
         }
+    }
+
+    @Test
+    fun `chapters are synced under the title the book was just given`() = runBlocking {
+        val before = Manga.create().copy(id = 1L, favorite = true, title = "Old title")
+        val sync = mockk<SyncChaptersWithSource>()
+        coEvery { sync.await(any(), any(), any(), any(), any()) } returns emptyList()
+
+        updateMangaFromRemote(mockk(relaxed = true), before.copy(title = "New title"), sync).invoke(
+            source = FakeSource(SManga.create().apply { title = "New title" }),
+            manga = before,
+            fetchDetails = true,
+            fetchChapters = true,
+        )
+
+        coVerify(exactly = 1) { sync.await(any(), before.copy(title = "New title"), any(), any(), any()) }
     }
 
     @Test

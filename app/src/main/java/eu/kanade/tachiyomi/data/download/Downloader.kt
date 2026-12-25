@@ -22,7 +22,11 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
+import eu.kanade.tachiyomi.tsuzuki.download.currentNames
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
+import eu.kanade.tachiyomi.tsuzuki.download.publishDownload
+import eu.kanade.tachiyomi.tsuzuki.download.stopsAfterRemoval
+import eu.kanade.tachiyomi.tsuzuki.download.waitForQueue
 import eu.kanade.tachiyomi.util.chapter.ChapterImageEmbedder
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
@@ -152,6 +156,11 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
+    // Tsuzuki: the worker Android runs again after closing the app waits for this, see DownloadJob
+    private val queueRestored = MutableStateFlow(false)
+
+    suspend fun awaitRestoredQueue() = waitForQueue(queueRestored, queueState)
+
     init {
         // restore() does blocking DB lookups per queued download; keep it off the main thread or a
         // large restored queue stalls app startup (splash freeze / ANR).
@@ -161,6 +170,7 @@ class Downloader(
             sourceManager.isInitialized.first { it }
             val chapters = async(Dispatchers.IO) { store.restore() }
             addAllToQueue(chapters.await())
+            queueRestored.value = true
         }
     }
 
@@ -195,9 +205,11 @@ class Downloader(
      */
     fun stop(reason: String? = null) {
         cancelDownloaderJob()
+        // Tsuzuki: with a reason it only waits for the network, so nothing failed
+        val stoppedState = if (reason != null) Download.State.QUEUE else Download.State.ERROR
         queueState.value
             .filter { it.status == Download.State.DOWNLOADING }
-            .forEach { it.status = Download.State.ERROR }
+            .forEach { it.status = stoppedState }
 
         if (reason != null) {
             notifier.onWarning(reason)
@@ -213,6 +225,14 @@ class Downloader(
         isPaused = false
 
         DownloadJob.stop(context)
+    }
+
+    /**
+     * Tsuzuki: goes on after [stop] with a reason, once the network is back. Ends the worker when nothing is left.
+     */
+    fun resumeAfterNetworkLoss() {
+        if (isRunning || isPaused) return
+        if (!start(retryErrors = false)) stop()
     }
 
     /**
@@ -240,6 +260,7 @@ class Downloader(
 
         internalClearQueue()
         queueControls.clearMangaPauses()
+        novel.clearPauses()
         notifier.dismissProgress()
     }
 
@@ -555,7 +576,8 @@ class Downloader(
      * @param pagesStarted completed once every page has a slot.
      */
     private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
-        val mangaDir = provider.getMangaDir(download.mangaTitle, download.source).getOrElse { e ->
+        val names = download.currentNames(getManga.await(download.mangaId), getChapter.await(download.chapterId))
+        val mangaDir = provider.getMangaDir(names.mangaTitle, download.source).getOrElse { e ->
             download.setError(e)
             download.status = Download.State.ERROR
             notifier.onError(e.message, download.chapterName, download.mangaTitle, download.mangaId)
@@ -576,9 +598,9 @@ class Downloader(
         }
 
         val chapterDirname = provider.getChapterDirName(
-            download.chapterName,
-            download.chapterScanlator,
-            download.chapterUrl,
+            names.chapterName,
+            names.chapterScanlator,
+            names.chapterUrl,
         )
         val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
 
@@ -674,7 +696,7 @@ class Downloader(
             if (downloadPreferences.saveChaptersAsCBZ.get()) {
                 archiveChapter(mangaDir, chapterDirname, tmpDir, isNovel = download.source.isNovelSource())
             } else {
-                tmpDir.renameTo(chapterDirname)
+                publishDownload(tmpDir, mangaDir, chapterDirname)
             }
 
             val mangaForCache = manga ?: Manga.create().copy(
@@ -936,7 +958,7 @@ class Downloader(
                 writer.write(file)
             }
         }
-        zip.renameTo("$dirname.$extension")
+        publishDownload(zip, mangaDir, "$dirname.$extension")
         tmpDir.delete()
     }
 
@@ -1016,6 +1038,8 @@ class Downloader(
             }
             queue - downloads
         }
+        // Tsuzuki: otherwise the worker and its notification stay after the last waiting chapter is gone
+        if (stopsAfterRemoval(queueState.value, isRunning)) stop()
     }
 
     fun removeFromQueue(chapters: List<Chapter>) {

@@ -50,6 +50,8 @@ internal class NovelDownloadEngine(
 
     fun resume(mangaId: Long) = _pausedMangaIds.update { it - mangaId }
 
+    fun clearPauses() = _pausedMangaIds.update { emptySet() }
+
     fun parallelLimit(): Flow<Int> = preferences.parallelNovelDownloads().changes()
 
     /** Picks the novel downloads to run: one chapter per novel, up to [max] novels, skipping paused ones. */
@@ -86,6 +88,8 @@ internal class NovelDownloadEngine(
 
         if (page.text.isNullOrBlank()) {
             if (!page.imageUrl.isNullOrEmpty()) return false
+            // The queue keeps the page, so a kept blank text would fail every retry without asking the source again
+            page.text = null
             logcat(LogPriority.ERROR) { "  -> Novel page ${page.number} returned no text; failing download" }
             page.status = Page.State.Error(Exception("Chapter is empty - the source returned no text"))
             return true

@@ -16,6 +16,9 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.tsuzuki.migration.PendingSourceChanges
+import eu.kanade.tachiyomi.tsuzuki.migration.splitQuickMigration
+import eu.kanade.tachiyomi.tsuzuki.update.deleteOldJobFiles
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -24,7 +27,9 @@ import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
@@ -114,9 +119,27 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
         setForegroundSafely()
 
         val migratedIds = mutableListOf<Long>()
+        val pendingChanges = PendingSourceChanges(UPDATE_CHUNK_SIZE) { chunk ->
+            if (updateManga.awaitAll(chunk)) {
+                migratedIds.addAll(chunk.map { it.id })
+            } else {
+                logcat(LogPriority.ERROR) {
+                    "Quick migrate: failed to write a chunk of ${chunk.size} entries"
+                }
+            }
+        }
+        var attemptedDownloadMove = false
+        var cancelled = false
 
         return try {
-            val selectedManga = mangaIds.toList().mapNotNull { getManga.await(it) }
+            // Tsuzuki: after Android stopped the job, the books it already moved are of the target source
+            val selection = splitQuickMigration(
+                mangaIds.toList().mapNotNull { getManga.await(it) },
+                sourceId,
+                targetSourceId,
+            )
+            val selectedManga = selection.waiting
+            migratedIds.addAll(selection.moved.map { it.id })
             val newSource = sourceManager.getOrStub(targetSourceId)
             val targetFavorites = getFavorites.subscribe(targetSourceId).first()
             val targetFavoriteUrls = targetFavorites.mapTo(mutableSetOf()) { it.url }
@@ -127,7 +150,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 emptyList()
             }
             val total = targets.size + skipped.size
-            if (total == 0) {
+            if (total == 0 && migratedIds.isEmpty()) {
                 // Still posts a completion notification like every other exit path below - without
                 // it, a run that finishes while the app is backgrounded leaves the user with zero
                 // indication it ever ran.
@@ -172,24 +195,6 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
             }.onFailure {
                 logcat(LogPriority.ERROR, it) { "Failed to list quotes on quick migrate" }
             }.getOrNull()
-            val pendingUpdates = mutableListOf<MangaUpdate>()
-            val pendingIds = mutableListOf<Long>()
-            suspend fun flushUpdates(force: Boolean) {
-                if (pendingUpdates.isEmpty() || (!force && pendingUpdates.size < UPDATE_CHUNK_SIZE)) return
-                val chunk = pendingUpdates.toList()
-                val chunkIds = pendingIds.toList()
-                pendingUpdates.clear()
-                pendingIds.clear()
-
-                if (updateManga.awaitAll(chunk)) {
-                    migratedIds.addAll(chunkIds)
-                } else {
-                    logcat(LogPriority.ERROR) {
-                        "Quick migrate: failed to write a chunk of ${chunk.size} entries"
-                    }
-                }
-            }
-            var attemptedDownloadMove = false
             val removal = relocateAndRemoveSkipped(
                 skipped = skipped,
                 keptForSkipped = keptForSkipped,
@@ -228,12 +233,15 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                     }
                     if (withTranslations == null || manga.title in withTranslations) {
                         runCatching {
-                            translatedChapterRepository.moveNovel(
-                                oldSource.toString(),
-                                manga.title,
-                                newSource.toString(),
-                                manga.title,
-                            )
+                            // Its book follows even when the job is cancelled now, so it has to move completely
+                            withContext(NonCancellable) {
+                                translatedChapterRepository.moveNovel(
+                                    oldSource.toString(),
+                                    manga.title,
+                                    newSource.toString(),
+                                    manga.title,
+                                )
+                            }
                         }.onFailure {
                             logcat(LogPriority.ERROR, it) { "Failed to move translations on quick migrate" }
                         }
@@ -250,9 +258,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                             logcat(LogPriority.ERROR, it) { "Failed to move quotes on quick migrate" }
                         }
                     }
-                    pendingUpdates.add(MangaUpdate(id = manga.id, source = targetSourceId, url = newUrl))
-                    pendingIds.add(manga.id)
-                    flushUpdates(force = false)
+                    pendingChanges.add(MangaUpdate(id = manga.id, source = targetSourceId, url = newUrl))
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     // Skip entries that fail to update; the rest still migrate.
@@ -260,10 +266,11 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                     updateProgress(progressCount.incrementAndGet(), total)
                 }
             }
-            flushUpdates(force = true)
+            pendingChanges.flush()
             // One rebuild for the whole run instead of one per relocated entry, each of which
             // deletes the on-disk index and restarts the full SAF scan.
             if (attemptedDownloadMove) downloadManager.invalidateDownloadCache()
+            attemptedDownloadMove = false
             val migrated = migratedIds.size
 
             if (migratedIds.isNotEmpty() && trackPreferences.migrationTriggersSourceTracker.get()) {
@@ -298,7 +305,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                     context.stringResource(
                         TDMR.strings.quick_migrate_notification_result,
                         migrated,
-                        targets.size,
+                        targets.size + selection.moved.size,
                         removal.removed,
                     ),
                 )
@@ -312,6 +319,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 ),
             )
         } catch (e: CancellationException) {
+            cancelled = true
             // WorkManager discards any Result returned after external cancellation and reports
             // WorkInfo.State.CANCELLED with no output data, so there's no point building one here.
             Result.success()
@@ -325,13 +333,18 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
             context.notify(Notifications.ID_QUICK_MIGRATE_COMPLETE, notificationBuilder.build())
             Result.failure()
         } finally {
+            // Tsuzuki: the files of these books are already in the new source's folders
+            pendingChanges.flush()
+            if (attemptedDownloadMove) downloadManager.invalidateDownloadCache()
             context.cancelNotification(Notifications.ID_QUICK_MIGRATE_PROGRESS)
-            // Only deleted once the run has actually finished (success, definitive failure, or
-            // cancellation) - not right after being read - so a WorkManager retry after process
-            // death (this finally block never runs if the process is killed mid-run) can still
-            // find the file and resume instead of failing outright with no data to work from.
-            mangaIdsFile.delete()
-            clearActiveSourceId(context)
+            // Only deleted once the run has actually finished (success or definitive failure) - not
+            // right after being read, nor when it's cancelled, as that is also how Android stops a
+            // job it runs again later - so that run can still find the file and resume instead of
+            // failing outright with no data to work from. start() removes what a cancelled job left.
+            if (!cancelled) {
+                mangaIdsFile.delete()
+                clearActiveSourceId(context)
+            }
         }
     }
 
@@ -512,6 +525,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 mangaIdsFile.delete()
                 return false
             }
+            deleteOldJobFiles(context.cacheDir, "quick_migrate_job_", keep = mangaIdsFile)
             // Persisted so a freshly (re)created MigrateMangaViewModel can tell whether an
             // already-running job belongs to its own source screen - see isRunningFor(). Written
             // with commit() rather than apply() to avoid the same race MigrationJob.start() had:

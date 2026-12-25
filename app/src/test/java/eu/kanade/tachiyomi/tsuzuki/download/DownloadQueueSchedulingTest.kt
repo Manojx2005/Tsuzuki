@@ -88,6 +88,18 @@ class DownloadQueueSchedulingTest {
         ready.await() shouldBe listOf(chapter)
     }
 
+    @Test
+    fun `removing the last waiting chapter stops the downloader`() {
+        val failed = download(mangaA, 11).apply { status = Download.State.ERROR }
+        val waiting = download(mangaB, 12)
+
+        stopsAfterRemoval(emptyList(), running = true) shouldBe true
+        stopsAfterRemoval(emptyList(), running = false) shouldBe true
+        stopsAfterRemoval(listOf(failed), running = true) shouldBe true
+        stopsAfterRemoval(listOf(failed), running = false) shouldBe false
+        stopsAfterRemoval(listOf(failed, waiting), running = true) shouldBe false
+    }
+
     private fun source(sourceId: Long, novel: Boolean = false) = mockk<CatalogueSource> {
         every { id } returns sourceId
         every { isNovelSource } returns novel
