@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
+import androidx.work.ListenableWorker
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
@@ -81,6 +82,13 @@ internal data class KokoroPrepareProgress(
 }
 
 /**
+ * The result of one request, of which [failed] chapters could not be prepared. Never a failure: the requests wait in
+ * one chain, and WorkManager drops everything queued behind a failed one.
+ */
+internal fun kokoroPrepared(failed: Int): ListenableWorker.Result =
+    ListenableWorker.Result.success(workDataOf("failed" to failed))
+
+/**
  * Makes and saves the Kokoro audio for chapters ahead of time, so they later play straight from storage with no
  * synthesis wait (owner 2026-11-29). Requests queue one after another; each runs as a foreground job and keeps going
  * when the reader closes. Uses the current read-aloud speed and voice: changing either needs a new preparation.
@@ -107,10 +115,10 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
 
     override suspend fun doWork(): Result {
         val voice = currentKokoroVoice()
-        if (!neuralTtsSupported() || !KokoroPack(applicationContext, voice.pack).isInstalled()) return Result.failure()
+        if (!neuralTtsSupported() || !KokoroPack(applicationContext, voice.pack).isInstalled()) return kokoroPrepared(0)
         val mangaId = inputData.getLong(KEY_MANGA, -1L)
         val chapterIds = inputData.getLongArray(KEY_CHAPTERS)?.toList().orEmpty()
-        val manga = Injekt.get<GetManga>().await(mangaId) ?: return Result.failure()
+        val manga = Injekt.get<GetManga>().await(mangaId) ?: return kokoroPrepared(0)
         val chapters = Injekt.get<GetChapter>().awaitAll(chapterIds)
             .sortedWith(getChapterSort(manga, sortDescending = false))
         if (chapters.isEmpty()) return Result.success()
@@ -150,7 +158,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
             client.close()
             applicationContext.cancelNotification(NOTIFICATION_ID)
         }
-        return if (failed == 0) Result.success() else Result.failure(workDataOf(KEY_FAILED to failed))
+        return kokoroPrepared(failed)
     }
 
     private fun report(progress: KokoroPrepareProgress) {
@@ -177,7 +185,6 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         private const val KEY_CHAPTER_COUNT = "chapter_count"
         private const val KEY_DONE = "done"
         private const val KEY_TOTAL = "total"
-        private const val KEY_FAILED = "failed"
         private const val KEY_IDS = "ids"
         private const val KEY_LABELS = "labels"
 

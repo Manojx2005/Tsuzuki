@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
+import androidx.work.ListenableWorker
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,6 +75,12 @@ class KokoroPrepareTest {
         assertTrue(cache.contains(second))
         cache.clear()
         assertEquals(0L, cache.sizeBytes())
+    }
+
+    @Test
+    fun `a chapter that could not be prepared does not drop the requests behind it`() {
+        assertTrue(kokoroPrepared(failed = 1) is ListenableWorker.Result.Success)
+        assertTrue(kokoroPrepared(failed = 0) is ListenableWorker.Result.Success)
     }
 
     @Test
