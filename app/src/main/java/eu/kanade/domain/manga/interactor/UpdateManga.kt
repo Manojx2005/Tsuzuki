@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
 import eu.kanade.tachiyomi.data.translation.TranslationEngineManager
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.tsuzuki.library.RenameBook
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -177,8 +178,8 @@ class UpdateManga(
                 initialized = true,
             ),
         )
-        if (success && title != null) {
-            downloadManager.keepQueuedWhile(localManga, title) { downloadManager.renameManga(localManga, title) }
+        if (success && title != null && title != localManga.title) {
+            RenameBook(downloadManager).await(localManga, title) {}
         }
         if (success && localManga.favorite) {
             val cacheUpdater: (Manga) -> Manga = { manga ->

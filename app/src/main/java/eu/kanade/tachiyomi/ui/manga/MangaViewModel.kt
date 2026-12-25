@@ -55,10 +55,10 @@ import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.rateLimitHost
+import eu.kanade.tachiyomi.tsuzuki.library.RenameBook
 import eu.kanade.tachiyomi.tsuzuki.library.recountChapters
 import eu.kanade.tachiyomi.tsuzuki.track.offersBookTracking
 import eu.kanade.tachiyomi.tsuzuki.translation.text
-import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
@@ -201,8 +201,6 @@ class MangaViewModel(
 
     val source: Source?
         get() = successState?.source
-
-    private val quoteManager by lazy { QuoteManager(Injekt.get<android.app.Application>()) }
 
     private val isFavorited: Boolean
         get() = manga?.favorite ?: false
@@ -745,26 +743,8 @@ class MangaViewModel(
     fun swapMainTitle(newMainTitle: String, updatedAltTitles: List<String>) {
         viewModelScope.launchIO {
             val current = mangaRepository.getMangaByIdOrNull(mangaId)
-            val oldTitle = current?.title
-            // Downloads/quotes/translations all live under directories keyed on the title. Relocate
-            // them BEFORE committing the new title to the DB so a failure can't leave the DB pointing
-            // at a title with no files behind it (the same ordering the source-migration path uses).
-            // Each move is best-effort like DownloadManager.renameManga and is serialized against
-            // concurrent writes by the per-novel lock inside the quote/translation repositories.
-            if (current != null && oldTitle != null && oldTitle != newMainTitle) {
-                val sourceName = sourceManager.getOrStub(current.source).toString()
-                runCatching { quoteManager.renameNovel(sourceName, oldTitle, newMainTitle) }
-                    .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move quotes on title swap" } }
-                runCatching { translatedChapterRepository.renameNovel(sourceName, oldTitle, newMainTitle) }
-                    .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move translations on title swap" } }
-            }
-            if (current != null && oldTitle != newMainTitle) {
-                downloadManager.keepQueuedWhile(current, newMainTitle) {
-                    runCatching { downloadManager.renameManga(current, newMainTitle) }
-                        .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move downloads on title swap" } }
-                    updateManga.awaitUpdateTitle(mangaId, newMainTitle)
-                }
-            }
+            if (current == null) return@launchIO
+            RenameBook().await(current, newMainTitle) { updateManga.awaitUpdateTitle(mangaId, newMainTitle) }
             updateManga.awaitUpdateAlternativeTitles(mangaId, updatedAltTitles)
             getLibraryManga.applyMangaDetailUpdate(mangaId) {
                 it.copy(title = newMainTitle, alternativeTitles = updatedAltTitles)
@@ -1616,7 +1596,8 @@ class MangaViewModel(
 
     fun updateTitle(title: String) {
         viewModelScope.launchIO {
-            updateManga.awaitUpdateTitle(mangaId, title)
+            val current = mangaRepository.getMangaByIdOrNull(mangaId) ?: return@launchIO
+            RenameBook().await(current, title) { updateManga.awaitUpdateTitle(mangaId, title) }
         }
     }
 
