@@ -53,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - Novels, page mode: the listening bar no longer covers the last lines of a page, and tall pictures fit on their page.
 - Novels, web view: a next chapter that fails to load no longer lowers your progress.
+- Anime: errors say what went wrong (no connection, blocked, server error) instead of "Unknown error".
 - Restore: one damaged book no longer stops a whole backup or LNReader import. The rest is restored, and the app says
   how many it skips.
 - Novels: turning the phone keeps your place. Past the middle of a chapter it used to mark the chapter as read.
