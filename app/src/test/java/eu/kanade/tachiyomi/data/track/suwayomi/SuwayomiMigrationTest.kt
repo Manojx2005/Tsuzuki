@@ -33,7 +33,7 @@ class SuwayomiMigrationTest {
     fun `a moved book sends its progress to the new one`() {
         val moved = tracker.migrateTrack(track, Manga.create().copy(url = "/manga/25"), mockk())
 
-        moved?.remoteId shouldBe 25
+        moved?.remoteId shouldBe 25L
         moved?.remoteUrl shouldBe "/manga/25"
     }
 
