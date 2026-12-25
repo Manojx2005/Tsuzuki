@@ -1,12 +1,11 @@
 package eu.kanade.domain.track.interactor
 
 import android.content.Context
-import eu.kanade.domain.track.model.toDbTrack
-import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.domain.track.service.DelayedTrackingUpdateJob
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.track.store.DelayedTrackingStore
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.tsuzuki.track.raiseProgress
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import logcat.LogPriority
@@ -61,13 +60,7 @@ class TrackChapter(
                 async {
                     runCatching {
                         try {
-                            val updatedTrack = service.refresh(track.toDbTrack())
-                                .toDomainTrack(idRequired = true)!!
-                                .copy(lastChapterRead = chapterNumber)
-                                .toDbTrack()
-                            // Trackers change this track, such as its status, and those changes are saved too
-                            service.update(updatedTrack, true)
-                            insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
+                            insertTrack.await(service.raiseProgress(track, chapterNumber))
                             delayedTrackingStore.removeUpTo(track.id, chapterNumber)
                         } catch (e: Exception) {
                             delayedTrackingStore.add(track.id, chapterNumber)
