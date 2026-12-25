@@ -105,6 +105,13 @@ internal fun animeStartIsAtEnd(start: Double, duration: Double): Boolean =
         (start >= duration - ANIME_RESUME_END_MARGIN_SECONDS || start >= duration * ANIME_RESUME_END_FRACTION)
 
 /**
+ * The position to save when mpv says the file ended: the whole [duration] when playback got to its closing part, else
+ * where it really was. A stream that breaks off in the middle can be reported as ended too.
+ */
+internal fun animeEndPosition(position: Double, duration: Double): Double =
+    if (animeStartIsAtEnd(position, duration)) duration else position
+
+/**
  * Where to start an episode. A seen episode starts over unless [keepSeen]; a saved position at the end of the known
  * duration ([knownDuration] is 0 when it was never stored) starts over too instead of opening on the last frame.
  */

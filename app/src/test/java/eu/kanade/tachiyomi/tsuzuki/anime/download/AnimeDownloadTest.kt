@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.download
 
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.util.system.NetworkState
 import kotlinx.coroutines.runBlocking
@@ -207,6 +208,46 @@ class AnimeDownloadTest {
     }
 
     @Test
+    fun `an episode is playable only once its tracks are saved beside it`() = runBlocking {
+        val playlist = "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\na.ts\n#EXT-X-ENDLIST\n"
+        for (published in listOf(AnimeVideoTransfer.VIDEO, AnimeVideoTransfer.PLAYLIST)) {
+            val episode = File(folder, published.substringBefore('.'))
+            val client = client { request ->
+                when (request.url.pathSegments.last()) {
+                    "english.ass" -> {
+                        // Stopping the download here must not leave an episode that looks finished.
+                        assertFalse(File(episode, published).exists())
+                        response(request, 200, "subtitle", "text/plain").build()
+                    }
+                    "a.ts" -> response(request, 200, "aaa").build()
+                    else -> if (published == AnimeVideoTransfer.VIDEO) {
+                        response(request, 200, "video", "video/mp4").build()
+                    } else {
+                        response(request, 200, playlist, "application/vnd.apple.mpegurl").build()
+                    }
+                }
+            }
+            val video = Video(
+                videoUrl = start,
+                videoTitle = "1080p",
+                subtitleTracks = listOf(Track("$host/english.ass", "English"), Track("file:///secret.ass", "Local")),
+            )
+            assertTrue(episode.mkdirs())
+            File(episode, "audio-0.m4a").writeText("left from another server")
+
+            saveAnimeEpisode(client, video, 0, episode) {}
+
+            assertTrue(File(episode, published).isFile)
+            assertFalse(File(episode, "audio-0.m4a").exists())
+            val saved = AnimeOfflineTracks.offlineVideo(File(episode, published), episode)
+            assertEquals("1080p", saved.videoTitle)
+            val subtitle = File(episode, "subtitle-0.ass")
+            assertEquals("subtitle", subtitle.readText())
+            assertEquals(listOf(subtitle.absolutePath to "English"), saved.subtitleTracks.map { it.url to it.lang })
+        }
+    }
+
+    @Test
     fun `HLS segments load side by side within the limit and keep the playlist order`() = runBlocking {
         val count = 24
         val lines = (0 until count).joinToString("\n") { "#EXTINF:5,\ns$it.ts" }
@@ -244,6 +285,21 @@ class AnimeDownloadTest {
         }.build()
         AnimeVideoTransfer(client, Video(videoUrl = start), 0).download(folder) {}
         assertEquals("video", File(folder, AnimeVideoTransfer.VIDEO).readText())
+    }
+
+    @Test
+    fun `an audio track may take longer than the app client's call limit`() = runBlocking {
+        val client = OkHttpClient.Builder().callTimeout(Duration.ofMillis(100)).addInterceptor { chain ->
+            Thread.sleep(300)
+            if (chain.call().isCanceled()) throw IOException("timeout")
+            response(chain.request(), 200, "audio", "audio/mp4").build()
+        }.build()
+        val video = Video(videoUrl = start, audioTracks = listOf(Track("$host/japanese.m4a", "Japanese")))
+
+        val saved = AnimeOfflineTracks.save(client, video, folder)
+
+        assertEquals(setOf(AnimeOfflineTracks.SIDECAR, "audio-0.m4a"), saved)
+        assertEquals("audio", File(folder, "audio-0.m4a").readText())
     }
 
     private fun client(block: (Request) -> Response): OkHttpClient = OkHttpClient.Builder()

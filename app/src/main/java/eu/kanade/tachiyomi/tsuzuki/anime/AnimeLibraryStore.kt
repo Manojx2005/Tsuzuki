@@ -7,7 +7,9 @@ import eu.kanade.tachiyomi.animesource.model.SAnimeEpisodeUpdate
 import eu.kanade.tachiyomi.animesource.model.SAnimeSeasonUpdate
 import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.track.episodesWatchedOnTracker
+import eu.kanade.tachiyomi.tsuzuki.error.NoEpisodesException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -277,11 +279,16 @@ internal class AnimeLibraryStore(
         val original = checkNotNull(anime.awaitById(originalId))
         val target = checkNotNull(anime.awaitById(targetId))
         require(original.favorite && original.source != target.source)
-        for ((old, new) in matchAnimeEpisodes(getEpisodes(originalId), getEpisodes(targetId))) {
+        val originalEpisodes = getEpisodes(originalId)
+        val targetEpisodes = getEpisodes(targetId)
+        for ((old, new) in matchAnimeEpisodes(originalEpisodes, targetEpisodes)) {
             val updated = new.withMigratedProgress(old)
             if (updated != new) {
                 episodes.updateProgress(updated.id, updated.seen, updated.lastSecondSeen, updated.totalSeconds)
             }
+        }
+        for ((_, new) in matchAnimeEpisodes(originalEpisodes.filter(Episode::bookmark), targetEpisodes)) {
+            if (!new.bookmark) episodes.setBookmark(new.id, true)
         }
         val existingTrackers = tracks.awaitByAnimeId(targetId).mapTo(mutableSetOf()) { it.syncId }
         tracks.awaitByAnimeId(originalId).filterNot { it.syncId in existingTrackers }.forEach {
@@ -297,6 +304,7 @@ internal class AnimeLibraryStore(
             target.copy(
                 favorite = true,
                 dateAdded = added,
+                notes = target.notes.ifBlank { original.notes },
                 memo = target.memo.withExcludedAnimeGroups(
                     target.memo.excludedAnimeGroups() + original.memo.excludedAnimeGroups(),
                 ).withFallbackUserEdits(original.memo),
@@ -335,6 +343,13 @@ internal class AnimeLibraryStore(
         val existing = cached?.let { getEpisodes(it.id) }.orEmpty()
         val update = withContext(Dispatchers.IO) {
             source.fetchEpisodeUpdate(detailed, existing.map(Episode::toSourceEpisode), fetchDetails && !discoverType)
+        }
+        // A page the source could not read often comes back as an empty list. As for books, that is a failed refresh:
+        // it must not delete the known episodes. A show that never had any (not aired yet) is fine.
+        if (update.episodes.isEmpty() && existing.isNotEmpty() &&
+            source.source.id != LocalAnimeSource.LOCAL_ANIME_SOURCE_ID
+        ) {
+            throw NoEpisodesException()
         }
         // Await download restoration before opening the database transaction.
         val protected = cached?.id?.let { protectedEpisodeIds(it) }.orEmpty()
