@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.tsuzuki.tts.FakeNeuralPlayer
 import eu.kanade.tachiyomi.tsuzuki.tts.ListeningSession
 import eu.kanade.tachiyomi.tsuzuki.tts.NeuralTtsProtocol
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsChunker
+import eu.kanade.tachiyomi.tsuzuki.tts.TtsSleepTimer
 import eu.kanade.tachiyomi.tsuzuki.tts.pictureWord
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import io.mockk.every
@@ -16,9 +17,11 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.i18n.stringResource
@@ -30,7 +33,7 @@ private const val PICTURE_WORDS = "eu.kanade.tachiyomi.tsuzuki.tts.SpokenPicture
 private const val LOCALIZE = "tachiyomi.core.common.i18n.LocalizeKt"
 
 class TtsControllerNeuralTest {
-    private class Harness(scope: TestScope) {
+    private class Harness(scope: CoroutineScope) {
         val events = mutableListOf<String>()
         val spoken = mutableListOf<Triple<String, Int, String>>()
         val player = FakeNeuralPlayer()
@@ -284,6 +287,29 @@ class TtsControllerNeuralTest {
         fromHere()
         assertEquals(listOf("The rain came down. Night fell."), h.spoken.map { it.first })
         assertEquals(1 to 2, h.controller.apply { ttsCurrentChunkIndex = 2 }.getParagraphProgress())
+    }
+
+    @Test
+    fun `the sleep timer and a pause outlive the change to the next chapter`() = runTest {
+        val h = Harness(backgroundScope)
+        h.neuralOn = false
+        h.controller.isTtsAutoPlay = true
+        h.controller.speak("p0", chapterId = 9L)
+        h.controller.setSleepTimer(TtsSleepTimer.Fifteen)
+        h.controller.pause()
+
+        h.controller.stop(preserveListeningRun = true)
+        assertTrue(h.controller.ttsChunks.isEmpty())
+        assertEquals(TtsSleepTimer.Fifteen, h.controller.sleepTimer)
+        assertTrue(h.controller.isTtsAutoPlay)
+        assertTrue(h.controller.isPaused())
+
+        // The timer runs out while the next chapter is still loading: the session is over.
+        testScheduler.advanceTimeBy(15 * 60_000L + 1)
+        testScheduler.runCurrent()
+        assertFalse(h.controller.isTtsAutoPlay)
+        assertFalse(h.controller.isPaused())
+        assertEquals(TtsSleepTimer.Off, h.controller.sleepTimer)
     }
 
     @Test

@@ -455,13 +455,19 @@ class TtsController internal constructor(
         }
     }
 
+    /**
+     * [preserveListeningRun]: only this chapter's playback ends, and the next one follows once it has loaded. The
+     * session goes on until then, with its sleep timer and a pause made while waiting.
+     */
     fun stop(preserveListeningRun: Boolean = false) {
         languageJob?.cancel()
         closePlaybackQueue()
-        if (!preserveListeningRun) listening.endRun()
-        setSleepTimer(TtsSleepTimer.Off)
-        isTtsAutoPlay = false
-        ttsPaused = false
+        if (!preserveListeningRun) {
+            listening.endRun()
+            setSleepTimer(TtsSleepTimer.Off)
+            isTtsAutoPlay = false
+            ttsPaused = false
+        }
         pendingStartRequest = null
         ttsChunks = emptyList()
         listenParagraphs = emptyList()
