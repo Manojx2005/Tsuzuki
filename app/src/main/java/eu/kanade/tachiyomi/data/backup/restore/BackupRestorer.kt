@@ -254,11 +254,15 @@ class BackupRestorer(
             if (fieldNumber != 1) return@read
             ensureActive()
 
-            val backupManga = parser.decodeFromByteArray(
-                BackupManga.serializer(),
-                BackupProtoMigration.migrateManga(data),
-            )
-            if ((!backupManga.isNovel && options.includeManga) || (backupManga.isNovel && options.includeNovels)) {
+            val backupManga = try {
+                parser.decodeFromByteArray(BackupManga.serializer(), BackupProtoMigration.migrateManga(data))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors.add(Date() to "Unreadable library entry: ${e.message}")
+                null
+            }
+            if (backupManga != null && (if (backupManga.isNovel) options.includeNovels else options.includeManga)) {
                 try {
                     restoredMangaIds.add(mangaRestorer.restore(backupManga, backupCategories))
                     if (backupManga.source !in checkedSources) {
@@ -275,7 +279,7 @@ class BackupRestorer(
 
             val progress = restoreProgress.incrementAndFetch()
             if (progress % NOTIFY_INTERVAL == 0 || progress == restoreAmount) {
-                notifier.showRestoreProgress(backupManga.title, progress, restoreAmount, isSync)
+                notifier.showRestoreProgress(backupManga?.title.orEmpty(), progress, restoreAmount, isSync)
             }
         }
     }

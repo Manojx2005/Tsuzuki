@@ -14,8 +14,8 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.jsplugin.JsPluginManager
-import eu.kanade.tachiyomi.tsuzuki.defaultShelfNames
 import eu.kanade.tachiyomi.tsuzuki.LNReaderShelves
+import eu.kanade.tachiyomi.tsuzuki.defaultShelfNames
 import eu.kanade.tachiyomi.tsuzuki.mapLNReaderShelves
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.CancellationException
@@ -41,6 +41,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.intOrNull
 import logcat.LogPriority
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.model.Manga
@@ -193,7 +194,7 @@ class LNReaderBackupImporter(
         val restoreCovers: Boolean = true,
     )
 
-    suspend fun import(uri: Uri, options: ImportOptions = ImportOptions()): ImportResult {
+    suspend fun import(uri: Uri, options: ImportOptions = ImportOptions()): ImportResult = withIOContext {
         errors.clear()
         var novelCount = 0
         var categoryCount = 0
@@ -204,7 +205,7 @@ class LNReaderBackupImporter(
         val missingPlugins = mutableSetOf<String>()
 
         try {
-            val (novelMetas, categories, downloadedChapterByKey, legacyZipFile, pluginsZipFile, novelFilesZipFile) =
+            val (novelMetas, categories, downloadedChapterByKey, legacyZipFile, pluginsZipFile, novelFilesZipFile, unreadableNovels) =
                 extractBackupMeta(uri)
             val effectivePluginsZipFile = pluginsZipFile ?: legacyZipFile
             val effectiveAssetsZipFile = novelFilesZipFile ?: legacyZipFile
@@ -285,6 +286,7 @@ class LNReaderBackupImporter(
                     val (restored, skipped) = restoreNovelsStreaming(
                         uri = uri,
                         totalNovels = novelMetas.size,
+                        unreadableNovels = unreadableNovels,
                         pluginIdToSourceId = pluginIdToSourceId,
                         shelves = shelves,
                         options = options,
@@ -319,7 +321,7 @@ class LNReaderBackupImporter(
         }
 
         val logFile = writeErrorLog()
-        return ImportResult(
+        ImportResult(
             novelCount = novelCount,
             categoryCount = categoryCount,
             errorCount = errors.size,
@@ -335,6 +337,7 @@ class LNReaderBackupImporter(
     private suspend fun restoreNovelsStreaming(
         uri: Uri,
         totalNovels: Int,
+        unreadableNovels: Set<String>,
         pluginIdToSourceId: Map<String, Long>,
         shelves: LNReaderShelves,
         options: ImportOptions,
@@ -415,8 +418,10 @@ class LNReaderBackupImporter(
                     var seen = 0
                     while (entry != null && seen < totalNovels) {
                         val name = entry.name
-                        if (name.startsWith("NovelAndChapters/") && name.endsWith(".json")) {
-                            currentCoroutineContext().ensureActive()
+                        currentCoroutineContext().ensureActive()
+                        if (name.startsWith("NovelAndChapters/") && name.endsWith(".json") &&
+                            name !in unreadableNovels
+                        ) {
                             // A malformed entry is skipped and reported; a read error ends the pass below.
                             val novel = try {
                                 json.decodeFromStream<LNNovel>(zip)
@@ -464,10 +469,12 @@ class LNReaderBackupImporter(
         val legacyZipFile: File?,
         val pluginsZipFile: File?,
         val novelFilesZipFile: File?,
+        val unreadableNovels: Set<String>,
     )
 
-    private fun extractBackupMeta(uri: Uri): ExtractedBackupMeta {
+    private suspend fun extractBackupMeta(uri: Uri): ExtractedBackupMeta {
         val novelMetas = mutableListOf<LNNovelMeta>()
+        val unreadableNovels = mutableSetOf<String>()
         val downloadedChapterByKey = mutableMapOf<Triple<String, Int, Int>, LNChapterRef>()
         var categories = emptyList<LNCategory>()
         var downloadZipFile: File? = null
@@ -482,6 +489,7 @@ class LNReaderBackupImporter(
                 ZipInputStream(inputStream).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
+                        currentCoroutineContext().ensureActive()
                         val name = entry.name
                         val currentTime = System.currentTimeMillis()
                         if (currentTime - lastNotifyTime > 500) {
@@ -521,6 +529,7 @@ class LNReaderBackupImporter(
                                     }
                                 } catch (e: Exception) {
                                     logcat(LogPriority.WARN, e) { "LNReaderImport: Failed to parse $name" }
+                                    unreadableNovels += name
                                     errors.add(Date() to "Parse error for $name: ${e.message}")
                                 }
                             }
@@ -566,6 +575,7 @@ class LNReaderBackupImporter(
             downloadZipFile,
             pluginsZipFile,
             novelFilesZipFile,
+            unreadableNovels,
         )
     }
 

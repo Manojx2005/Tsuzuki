@@ -88,4 +88,21 @@ class MassImportDeeplinkTest {
         assertEquals(1, result.invalidUrls.size)
         assertEquals("No matching source", result.invalidUrls.first().second)
     }
+
+    @Test
+    fun `two thousand pasted links are counted once by category`() = runBlocking {
+        val valid = List(1_500) { "https://example.com/manga/$it" }
+        val duplicates = valid.take(300).map { "$it/#fragment" }
+        val malformed = List(100) { "example.com/manga/broken-$it" }
+        val unknownSource = List(100) { "https://no-source.test/manga/$it" }
+        val text = (valid + duplicates + malformed + unknownSource).joinToString("\n")
+
+        val result = massImport(favoriteSourceAndUrl = listOf(source.id to "/manga/3")).analyzeUrls(text)
+
+        assertEquals(valid.filterIndexed { index, _ -> index != 3 }, result.validUrls)
+        assertEquals(listOf(valid[3]), result.alreadyInLibrary)
+        assertEquals(300, result.duplicateUrls.size)
+        assertEquals(100, result.invalidUrls.count { it.second == "Missing http:// or https://" })
+        assertEquals(100, result.invalidUrls.count { it.second == "No matching source" })
+    }
 }
