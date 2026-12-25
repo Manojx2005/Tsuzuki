@@ -373,3 +373,5 @@ done
 - **M2 (2026-12-25):** all of `data/translation/engine/`, `BrowseSourceViewModel.kt`. An engine **never returns the original text when it fails**, that would be saved as a translation: return `TranslationResult.Error`. Get the client from `translationClient` (`tsuzuki/translation/TranslationRequests.kt`) and send with `await()`. `Json` leaves out fields that have their default value.
 - **N1 (2026-12-25):** `jsplugin/source/JsSource.kt`, `jsplugin/library/JSLibraryProvider.kt`, `Downloader.kt` (a failed chapter forgets its page list). What a plugin answers is read with
   `text()`, `chaptersOfPage()` and `pluginDate()` in `tsuzuki/source/PluginAnswers.kt`. **Never keep an answer from a plugin call that failed or was cancelled**, and an unreadable chapter page is an error, not an empty one.
+- **O1 (2026-12-26):** `DownloadCache.kt` (one filter), `presentation/util/Resources.kt`. `tsuzuki/download/DownloadedNames.kt` may only rule a chapter out when it is certain: **when you change how downloads are named,
+  add the new form to `DownloadedNamesTest`.** Flame graphs: `scripts/perf/flame.sh`.

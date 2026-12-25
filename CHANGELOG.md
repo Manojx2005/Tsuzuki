@@ -151,6 +151,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Translation: when free Google Translate fails, the original text is no longer saved as the translation, and it needs half as many requests.
 - Translation: slow AI models get the time chosen under "Request timeout", and an answer that was cut off is reported.
 - Translation: Google Cloud keeps line breaks and apostrophes; tags and titles are right with your own service.
+- Opening a book with thousands of chapters and visiting Browse take less work in the background.
 - Novel sources: a source no longer uses a wrong address until the app is restarted, a chapter list that loads only
   partly is an error instead of removing chapters, and chapter dates, text encodings and filters are read right.
 - A source with nothing to show says "No results found".
