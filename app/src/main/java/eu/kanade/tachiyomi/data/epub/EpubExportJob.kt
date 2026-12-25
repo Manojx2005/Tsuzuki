@@ -92,7 +92,10 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
     override suspend fun doWork(): Result {
         val idsFile = inputData.getString(KEY_IDS_FILE)
         val mangaIds = (inputData.getLongArray(KEY_MANGA_IDS) ?: idsFile?.let(::readJobIds))?.toList()
-            ?: return Result.failure()
+        if (mangaIds == null) {
+            showErrorNotification(context.stringResource(TDMR.strings.epub_export_job_error_no_novels))
+            return Result.success()
+        }
         val uriString = inputData.getString(KEY_OUTPUT_URI) ?: return Result.failure()
         val downloadedOnly = inputData.getBoolean(KEY_DOWNLOADED_ONLY, false)
         val translationMode = TranslationMode.fromKey(
@@ -145,7 +148,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                     showErrorNotification(
                         e.message ?: context.stringResource(TDMR.strings.epub_export_job_error_unknown),
                     )
-                    Result.failure()
+                    // Tsuzuki: it is reported above; a failure would also drop the exports waiting behind this one
+                    Result.success()
                 }
             }
         }
