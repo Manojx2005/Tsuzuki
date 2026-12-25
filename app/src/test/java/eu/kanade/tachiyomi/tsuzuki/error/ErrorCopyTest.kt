@@ -219,6 +219,11 @@ class ErrorCopyTest {
         assertEquals(ErrorReason.NO_CHAPTERS, errorCopy(IOException("wrap", NoChaptersException())).reason)
     }
 
+    @Test
+    fun `no episodes gets the anime copy`() {
+        assertEquals(ErrorReason.NO_EPISODES, errorCopy(NoEpisodesException()).reason)
+    }
+
     companion object {
         private const val PLUGIN_ERROR = "Plugin error while executing [plugin.parseChapter('fiction/1')]: TypeError: "
 

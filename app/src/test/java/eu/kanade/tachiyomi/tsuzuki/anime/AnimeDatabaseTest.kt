@@ -29,6 +29,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupSummary
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupTrack
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.withLocalAnimeShelves
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.animeEpisodeGaps
+import eu.kanade.tachiyomi.tsuzuki.error.NoEpisodesException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.data.AlternativeTitlesColumnAdapter
@@ -724,7 +726,7 @@ class AnimeDatabaseTest {
                 url = "/downloaded-show"
                 title = "Downloaded show"
             }
-            val incoming = listOf("saved", "queued", "removed").map { url ->
+            val incoming = listOf("saved", "queued", "removed", "kept").map { url ->
                 SEpisode.create().apply {
                     this.url = url
                     name = url
@@ -733,23 +735,63 @@ class AnimeDatabaseTest {
             val animeId = store.syncEpisodes(42, show, incoming).id
             val before = episodes.awaitByAnimeId(animeId).associateBy(Episode::url)
             protected = setOf(before.getValue("saved").id, before.getValue("queued").id)
+            val kept = before.getValue("kept").id
             val source = mockk<AnimeSource>()
             every { source.id } returns 42
             coEvery {
                 source.getAnimeEpisodeUpdate(any(), any(), fetchDetails = false, fetchEpisodes = true)
-            } returns SAnimeEpisodeUpdate(show, emptyList())
+            } returns SAnimeEpisodeUpdate(show, listOf(incoming.last()))
             val entry = RegisteredAnimeSource(source, "fixture.anime", "Fixture", 17.0)
 
             store.refresh(entry, show, fetchDetails = false)
             assertEquals(animeId, protectedAnimeId)
-            assertEquals(protected, episodes.awaitByAnimeId(animeId).map { it.id }.toSet())
+            assertEquals(protected + kept, episodes.awaitByAnimeId(animeId).map { it.id }.toSet())
             assertNotNull(store.getEpisode(before.getValue("saved").id))
             assertNotNull(store.getEpisode(before.getValue("queued").id))
             assertNull(store.getEpisode(before.getValue("removed").id))
 
             protected = emptySet()
             store.refresh(entry, show, fetchDetails = false)
-            assertTrue(episodes.awaitByAnimeId(animeId).isEmpty())
+            assertEquals(listOf(kept), episodes.awaitByAnimeId(animeId).map { it.id })
+        }
+    }
+
+    @Test
+    fun aSourceThatListsNothingKeepsTheKnownEpisodes() = runBlocking {
+        withDatabase { _, db ->
+            val episodes = EpisodeRepositoryImpl(db)
+            val store = AnimeLibraryStore(
+                db,
+                AnimeRepositoryImpl(db),
+                AnimeCategoryRepositoryImpl(db),
+                episodes,
+                AnimeHistoryRepositoryImpl(db),
+            )
+            fun show(path: String) = SAnime.create().apply {
+                url = path
+                title = path
+            }
+            val episode = SEpisode.create().apply {
+                url = "/episode"
+                name = "Episode 1"
+            }
+            val source = mockk<AnimeSource>()
+            every { source.id } returns 42
+            coEvery {
+                source.getAnimeEpisodeUpdate(any(), any(), fetchDetails = false, fetchEpisodes = true)
+            } answers { SAnimeEpisodeUpdate(firstArg(), emptyList()) }
+            val entry = RegisteredAnimeSource(source, "fixture.anime", "Fixture", 17.0)
+
+            val id = store.syncEpisodes(42, show("/known"), listOf(episode)).id
+            val before = episodes.awaitByAnimeId(id)
+            assertThrows<NoEpisodesException> {
+                runBlocking { store.refresh(entry, show("/known"), fetchDetails = false) }
+            }
+            assertEquals(before, episodes.awaitByAnimeId(id))
+
+            // A show that has not aired yet has nothing to lose.
+            val unaired = checkNotNull(store.refresh(entry, show("/unaired"), fetchDetails = false))
+            assertTrue(episodes.awaitByAnimeId(unaired.id).isEmpty())
         }
     }
 
