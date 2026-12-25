@@ -105,12 +105,7 @@ class MoreViewModel(
                 downloadManager.queueState,
             ) { isRunning, downloadQueue -> Pair(isRunning, downloadQueue.size) }
                 .collectLatest { (isDownloading, downloadQueueSize) ->
-                    val pendingDownloadExists = downloadQueueSize != 0
-                    _downloadQueueState.value = when {
-                        !pendingDownloadExists -> DownloadQueueState.Stopped
-                        !isDownloading -> DownloadQueueState.Paused(downloadQueueSize)
-                        else -> DownloadQueueState.Downloading(downloadQueueSize)
-                    }
+                    _downloadQueueState.value = moreDownloadQueueState(downloadQueueSize, isDownloading)
                 }
         }
     }
@@ -120,4 +115,10 @@ sealed interface DownloadQueueState {
     data object Stopped : DownloadQueueState
     data class Paused(val pending: Int) : DownloadQueueState
     data class Downloading(val pending: Int) : DownloadQueueState
+}
+
+internal fun moreDownloadQueueState(pending: Int, running: Boolean): DownloadQueueState = when {
+    pending == 0 -> DownloadQueueState.Stopped
+    running -> DownloadQueueState.Downloading(pending)
+    else -> DownloadQueueState.Paused(pending)
 }
