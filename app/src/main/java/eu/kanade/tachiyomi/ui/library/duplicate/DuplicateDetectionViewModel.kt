@@ -1276,18 +1276,22 @@ class DuplicateDetectionViewModel(
     }
 
     /** Tsuzuki: the selected books that stay, so that no book loses its last copy. */
-    private suspend fun copiesLeftBehind(opened: State, selected: List<Long>): Set<Long> = copiesToKeepNow(
-        groups = opened.allGroupIds.filterKeys { it !in opened.dismissedGroups }.values,
-        selected = selected.toSet(),
-        load = mangaRepository::getMangaWithCountsLight,
-        counts = {
-            when (opened.contentType) {
-                ContentType.ALL -> true
-                ContentType.MANGA -> it.manga.source !in opened.novelSourceIds
-                ContentType.NOVEL -> it.manga.source in opened.novelSourceIds
-            }
-        },
-    )
+    private suspend fun copiesLeftBehind(opened: State, selected: List<Long>): Set<Long> {
+        // The plain list of the library has no copies
+        if (opened.listingMode) return emptySet()
+        return copiesToKeepNow(
+            groups = opened.allGroupIds.filterKeys { it !in opened.dismissedGroups }.values,
+            selected = selected.toSet(),
+            load = mangaRepository::getMangaWithCountsLight,
+            counts = {
+                when (opened.contentType) {
+                    ContentType.ALL -> true
+                    ContentType.MANGA -> it.manga.source !in opened.novelSourceIds
+                    ContentType.NOVEL -> it.manga.source in opened.novelSourceIds
+                }
+            },
+        )
+    }
 
     fun closeDeleteDialog() {
         updateState { it.copy(showDeleteDialog = false) }
@@ -1319,8 +1323,9 @@ class DuplicateDetectionViewModel(
         clearCovers: Boolean,
         clearDescriptions: Boolean,
         clearTags: Boolean,
+        // Read before waiting for a running action, as the dialog can be opened again meanwhile
+        opened: State = stateAtRemoval ?: state.value,
     ): Int? = runBulkAction(state.value.selection.toList()) { confirmedIds ->
-        val opened = stateAtRemoval ?: state.value
         withContext(Dispatchers.IO) {
             val kept = if (removeFromLibrary) copiesLeftBehind(opened, confirmedIds) else emptySet()
             val selectedIdList = confirmedIds.filterNot { it in kept }

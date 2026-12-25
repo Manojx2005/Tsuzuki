@@ -61,6 +61,16 @@ class KeepOneCopyTest {
         kept(listOf(listOf(1, 2, 3)), selected = setOf(1, 2)) { it.manga.source != NOVELS } shouldBe setOf(2L)
     }
 
+    @Test
+    fun `a book that is in no group stays, as after a scan that failed`() {
+        copy(1)
+        copy(2)
+        copy(3)
+
+        kept(emptyList(), selected = setOf(1, 2)) shouldBe setOf(1L, 2L)
+        kept(listOf(listOf(1, 2)), selected = setOf(1, 3)) shouldBe setOf(3L)
+    }
+
     private fun kept(
         groups: List<List<Long>>,
         selected: Set<Long>,

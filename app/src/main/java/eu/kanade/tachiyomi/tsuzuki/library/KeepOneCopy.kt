@@ -20,7 +20,8 @@ internal fun <T> copiesToKeep(groups: Iterable<List<T>>, selected: Set<T>, best:
 
 /**
  * [copiesToKeep] for books by id. [load] reads them as they are now: a removal that waited for another one must not
- * count copies that are already gone. [counts] is false for books the current filter doesn't see as copies.
+ * count copies that are already gone. [counts] is false for books the current filter doesn't see as copies. A book in
+ * none of the [groups] stays too: after a scan that failed, nothing says that there is another copy of it.
  */
 internal suspend fun copiesToKeepNow(
     groups: Collection<List<Long>>,
@@ -33,5 +34,6 @@ internal suspend fun copiesToKeepNow(
         .filter { it.manga.favorite && counts(it) }
         .associateBy { it.manga.id }
     val best = compareBy(bestCopy) { id: Long -> copies.getValue(id) }
-    return copiesToKeep(touched.map { group -> group.filter { it in copies } }, selected, best)
+    val kept = copiesToKeep(touched.map { group -> group.filter { it in copies } }, selected, best)
+    return kept + (selected - touched.flatten().toSet())
 }
