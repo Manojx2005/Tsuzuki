@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
+import eu.kanade.tachiyomi.tsuzuki.download.waitForQueue
 import eu.kanade.tachiyomi.util.chapter.ChapterImageEmbedder
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.NOMEDIA_FILE
@@ -152,6 +153,11 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
+    // Tsuzuki: the worker Android runs again after closing the app waits for this, see DownloadJob
+    private val queueRestored = MutableStateFlow(false)
+
+    suspend fun awaitRestoredQueue() = waitForQueue(queueRestored, queueState)
+
     init {
         // restore() does blocking DB lookups per queued download; keep it off the main thread or a
         // large restored queue stalls app startup (splash freeze / ANR).
@@ -161,6 +167,7 @@ class Downloader(
             sourceManager.isInitialized.first { it }
             val chapters = async(Dispatchers.IO) { store.restore() }
             addAllToQueue(chapters.await())
+            queueRestored.value = true
         }
     }
 

@@ -55,6 +55,7 @@ class DownloadJob(context: Context, workerParams: WorkerParameters) : CoroutineW
     }
 
     override suspend fun doWork(): Result {
+        downloadManager.awaitRestoredQueue()
         var networkCheck = checkNetworkState(
             applicationContext.activeNetworkState(),
             downloadPreferences.downloadOnlyOverWifi.get(),
@@ -62,6 +63,8 @@ class DownloadJob(context: Context, workerParams: WorkerParameters) : CoroutineW
         var active = networkCheck && downloadManager.downloaderStart(
             retryErrors = inputData.getBoolean(RETRY_ERRORS, true),
         )
+        // Tsuzuki: a second start replaces the worker while the downloader runs; it still needs one
+        active = active || (networkCheck && downloadManager.isRunning)
 
         if (!active) {
             return Result.failure()

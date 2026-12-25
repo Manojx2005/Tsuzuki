@@ -79,6 +79,7 @@ class DownloadManager(
 
     // For use by DownloadService only
     fun downloaderStart(retryErrors: Boolean = true) = downloader.start(retryErrors)
+    suspend fun awaitRestoredQueue() = downloader.awaitRestoredQueue()
     fun downloaderStop(reason: String? = null) = downloader.stop(reason)
 
     val isDownloaderRunning
