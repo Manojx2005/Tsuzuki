@@ -11,9 +11,9 @@ import tachiyomi.domain.manga.model.Manga
 
 class LibraryGroupingTest {
     @Test
-    fun `five hundred books preserve shelf order membership and filtered counts`() {
+    fun `five thousand books preserve shelf order membership and filtered counts`() {
         val shelves = (1L..30L).map { Category(it, "Shelf $it", it, flags = 0) }
-        val items = (1L..500L).map { id ->
+        val items = (1L..5000L).map { id ->
             LibraryItem(
                 libraryManga = LibraryManga(
                     manga = Manga.create().copy(id = id, title = "Book $id"),
@@ -29,7 +29,7 @@ class LibraryGroupingTest {
         }
         val allGroups = items.groupLibraryItems(shelves, showSystemCategory = true)
         assertEquals(shelves, allGroups.keys.toList())
-        assertEquals(500, allGroups.values.sumOf { it.size })
+        assertEquals(5000, allGroups.values.sumOf { it.size })
 
         val query = LibrarySearchSpec.parse("title:Book 1", useRegex = false, searchByUrl = false)
         val filtered = items.filter { it.matches(query) }
@@ -38,7 +38,7 @@ class LibraryGroupingTest {
             libraryData = LibraryViewModel.LibraryData(favorites = filtered),
             groupedFavorites = groups,
         )
-        assertEquals(111, groups.values.sumOf { it.size })
+        assertEquals(1111, groups.values.sumOf { it.size })
         for (shelf in shelves) {
             val expected = filtered.filter { shelf.id in it.libraryManga.categories }
             assertEquals(expected, state.getItemsForCategory(shelf))

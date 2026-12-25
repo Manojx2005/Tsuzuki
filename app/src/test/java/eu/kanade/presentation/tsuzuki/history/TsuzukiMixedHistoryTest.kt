@@ -1,6 +1,10 @@
 package eu.kanade.presentation.tsuzuki.history
 
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.presentation.tsuzuki.updates.animeUpdateGroups
+import eu.kanade.presentation.tsuzuki.updates.mergeAnimeIntoUpdates
+import eu.kanade.presentation.updates.UpdatesUiModel
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -116,5 +120,26 @@ class TsuzukiMixedHistoryTest {
         val watched = listOf(anime(1, 2 * day, title = "Frieren"), anime(2, day))
         assertEquals(listOf("# 1970-01-03", "a:Frieren"), merge(emptyList(), watched, query = "frieren"))
         assertEquals(emptyList<String>(), merge(emptyList(), watched, query = "unrelated"))
+    }
+
+    @Test
+    fun twentyThousandUpdatesAndHistoryRowsStayInNewestFirstOrder() {
+        val timelineBase = 20 * day
+        val feed = List(20_000) { index ->
+            val id = index.toLong()
+            AnimeUpdateEpisode(id % 2000, "Show ${id % 2000}", id, "Episode $id", null, timelineBase - id * 100_000)
+        }
+        val updates = mergeAnimeIntoUpdates(emptyList(), feed.reversed(), TimeZone.UTC)
+            .filterIsInstance<UpdatesUiModel.Anime>()
+        assertEquals(feed.map { it.episodeId }, updates.map { it.item.episodeId })
+        val groups = animeUpdateGroups(feed)
+        assertEquals(2000, groups.size)
+        assertEquals(20_000, groups.sumOf { it.count })
+
+        val watched = feed.map { anime(it.episodeId, it.timestamp, it.title, it.name) }
+        val history = mergeAnimeIntoHistory(emptyList(), watched.reversed(), null, true, TimeZone.UTC)
+            .filterIsInstance<HistoryUiModel.Anime>()
+        assertEquals(watched.map { it.episodeId }, history.map { it.item.episodeId })
+        assertEquals(20_000, groupAnimeHistory(watched, null, TimeZone.UTC).values.sumOf { it.size })
     }
 }

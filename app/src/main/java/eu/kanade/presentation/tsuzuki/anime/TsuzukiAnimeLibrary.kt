@@ -217,7 +217,14 @@ internal data object AnimeLibraryTab : Tab {
         val actionModel = viewModel<AnimeLibraryActionModel>()
         val haptic = LocalHapticFeedback.current
         val visibleIds = remember(filtered) { filtered.map { it.anime.id } }
-        val selected = library.map(AnimeLibraryEntry::anime).filter { it.id in selection.ids }
+        val selectedIds = selection.ids
+        val selected = remember(library, selectedIds) {
+            if (selectedIds.isEmpty()) {
+                emptyList()
+            } else {
+                library.asSequence().filter { it.anime.id in selectedIds }.map(AnimeLibraryEntry::anime).toList()
+            }
+        }
         val selecting = selected.isNotEmpty()
         BackHandler(enabled = tsuzukiBackEnabled(selecting, HomeScreen), onBack = selection::clear)
         LaunchedEffect(selecting) { HomeScreen.showBottomNav(!selecting) }
