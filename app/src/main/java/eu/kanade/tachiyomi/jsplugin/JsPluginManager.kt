@@ -11,6 +11,9 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.tsuzuki.update.comparePluginVersions
+import eu.kanade.tachiyomi.tsuzuki.update.isPluginListComplete
+import eu.kanade.tachiyomi.tsuzuki.update.pluginsOfFailedRepositories
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -146,18 +149,20 @@ class JsPluginManager(
     suspend fun refreshAvailablePlugins(forceRefresh: Boolean = false) {
         // Skip if another refresh is already in progress — result flows through _availablePlugins StateFlow
         if (!refreshMutex.tryLock()) return
+        val repositories = _repositories.value
         try {
             _isLoading.value = true
             try {
                 // Load from cache first if not forcing refresh
-                if (!forceRefresh && _availablePlugins.value.isNotEmpty()) {
+                if (!forceRefresh && isPluginListComplete(_availablePlugins.value, repositories)) {
                     logcat(LogPriority.DEBUG) { "Using cached plugin list (${_availablePlugins.value.size} plugins)" }
                     return
                 }
 
                 val allPlugins = mutableListOf<JsPlugin>()
+                val failedUrls = mutableSetOf<String>()
 
-                for (repo in _repositories.value.filter { it.enabled }) {
+                for (repo in repositories.filter { it.enabled }) {
                     try {
                         val plugins = fetchPluginList(repo.url)
                         plugins.forEach { it.repositoryUrl = repo.url }
@@ -165,14 +170,16 @@ class JsPluginManager(
                         logcat(LogPriority.DEBUG) { "Loaded ${plugins.size} plugins from ${repo.name}" }
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to fetch plugins from ${repo.name}" }
+                        failedUrls += repo.url
                     }
                 }
+                allPlugins += pluginsOfFailedRepositories(_availablePlugins.value, failedUrls)
 
                 val dedupedPlugins = allPlugins
                     .groupBy { it.id }
                     .map { (_, dupes) ->
                         dupes.reduce { newest, cur ->
-                            if (compareVersions(cur.version, newest.version) >
+                            if (comparePluginVersions(cur.version, newest.version) >
                                 0
                             ) {
                                 cur
@@ -194,47 +201,23 @@ class JsPluginManager(
         } finally {
             refreshMutex.unlock()
         }
+        // A repository added or switched meanwhile found the lock taken.
+        if (repositories != _repositories.value) refreshAvailablePlugins(forceRefresh = true)
     }
 
     /**
-     * Compares two dot-separated version strings numerically segment-by-segment, e.g. "1.9" < "1.10".
-     * Non-numeric or missing segments are treated as 0.
-     */
-    private fun compareVersions(a: String, b: String): Int {
-        val segmentsA = a.split(".")
-        val segmentsB = b.split(".")
-        for (i in 0 until maxOf(segmentsA.size, segmentsB.size)) {
-            val diff = (segmentsA.getOrNull(i)?.toIntOrNull() ?: 0) - (segmentsB.getOrNull(i)?.toIntOrNull() ?: 0)
-            if (diff != 0) return diff
-        }
-        return 0
-    }
-
-    /**
-     * Fetch plugin list from a repository URL
+     * Fetch plugin list from a repository URL. Throws when there is no readable list.
      */
     private suspend fun fetchPluginList(url: String): List<JsPlugin> = withContext(Dispatchers.IO) {
-        try {
-            // Use URL as is, do not append index or modify
-            val response = client.newCall(GET(url)).execute()
-            val body = response.use { resp ->
-                if (!resp.isSuccessful) {
-                    throw Exception("HTTP ${resp.code}")
-                }
-                resp.body?.string() ?: return@withContext emptyList()
+        // Use URL as is, do not append index or modify
+        val response = client.newCall(GET(url)).execute()
+        val body = response.use { resp ->
+            if (!resp.isSuccessful) {
+                throw Exception("HTTP ${resp.code}")
             }
-            try {
-                json.decodeFromString<List<JsPlugin>>(body)
-            } catch (e: kotlinx.serialization.SerializationException) {
-                logcat(LogPriority.WARN) {
-                    "Failed to parse $url as JS plugin list: ${e.message}"
-                }
-                emptyList()
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to fetch plugin list from $url" }
-            emptyList()
+            resp.body.string()
         }
+        json.decodeFromString<List<JsPlugin>>(body)
     }
 
     /**
@@ -346,7 +329,7 @@ class JsPluginManager(
             val plugin = extractPluginInfo(code, pluginId)
 
             val existing = _installedPlugins.value.find { it.plugin.id == plugin.id }
-            if (existing != null && existing.installedVersion >= plugin.version) {
+            if (existing != null && comparePluginVersions(existing.installedVersion, plugin.version) >= 0) {
                 logcat(LogPriority.DEBUG) {
                     "Plugin '${plugin.id}' v${existing.installedVersion} already installed (backup has v${plugin.version}), skipping"
                 }

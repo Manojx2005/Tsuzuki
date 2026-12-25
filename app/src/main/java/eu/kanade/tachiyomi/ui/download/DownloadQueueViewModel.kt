@@ -272,7 +272,7 @@ class DownloadQueueViewModel(
     fun getDownloadProgressFlow() = downloadManager.progressFlow()
 
     fun startDownloads() {
-        downloadManager.startDownloads()
+        downloadManager.resumeDownloads()
     }
 
     fun pauseDownloads() {

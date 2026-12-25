@@ -220,8 +220,10 @@ class BackupCreator(
             return published.uri.toString()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
+            // Android runs a stopped manual backup again with the same file, which it can't create a second time.
+            val runsAgain = !isAutoBackup && e is CancellationException
             try {
-                file?.delete()
+                if (!runsAgain) file?.delete()
             } catch (deleteError: Exception) {
                 logcat(LogPriority.WARN, deleteError) { "Failed to delete partial backup file" }
             }

@@ -99,6 +99,12 @@ class DownloadManager(
         }
     }
 
+    /** Tsuzuki: the "Resume" button and notification action, see [Downloader.resumeWhenOnlyPausedLeft]. */
+    fun resumeDownloads() {
+        downloader.resumeWhenOnlyPausedLeft()
+        startDownloads()
+    }
+
     /**
      * Tells the downloader to pause downloads.
      */

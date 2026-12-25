@@ -28,6 +28,14 @@ internal fun pendingDownloadsForStart(queue: List<Download>, retryErrors: Boolea
 internal fun stopsAfterRemoval(queue: List<Download>, running: Boolean): Boolean =
     queue.isEmpty() || (running && pendingDownloadsForStart(queue, retryErrors = false).isEmpty())
 
+/** Whether chapters are waiting, but all of them belong to a paused novel or source, so nothing can run now. */
+internal fun onlyPausedLeft(queue: List<Download>, pausedNovels: Set<Long>, pausedSources: Set<Long>): Boolean {
+    val pending = pendingDownloadsForStart(queue, retryErrors = false)
+    return pending.isNotEmpty() && pending.all {
+        if (it.source.isNovelSource()) it.mangaId in pausedNovels else it.source.id in pausedSources
+    }
+}
+
 internal data class DownloadQueueSchedule(
     val pausedMangaSources: Set<Long> = emptySet(),
     val revision: Long = 0,
@@ -53,6 +61,8 @@ internal class DownloadQueueControls(
         }
         if (!paused) startQueuedDownloads()
     }
+
+    fun onlyPausedLeft() = onlyPausedLeft(queue.value, pausedNovels.value, schedule.value.pausedMangaSources)
 
     fun clearMangaPauses() {
         schedule.update { it.copy(pausedMangaSources = emptySet()) }

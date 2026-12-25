@@ -252,6 +252,30 @@ class Downloader(
         DownloadJob.stop(context)
     }
 
+    /** Tsuzuki: "Resume" for the whole queue also resumes the paused novels and sources when nothing else is left. */
+    fun resumeWhenOnlyPausedLeft() {
+        if (!queueControls.onlyPausedLeft()) return
+        queueControls.clearMangaPauses()
+        novel.clearPauses()
+    }
+
+    /**
+     * Tsuzuki: ends the worker and its notification while only paused novels and sources are left. Resuming one or
+     * adding chapters starts it again; when that happened just now, it saw a running downloader, so it is done here.
+     */
+    private fun restWhenOnlyPausedLeft() {
+        if (!queueControls.onlyPausedLeft()) return
+        cancelDownloaderJob()
+        queueState.value
+            .filter { it.status == Download.State.DOWNLOADING }
+            .forEach { it.status = Download.State.QUEUE }
+        notifier.dismissProgress()
+        DownloadJob.stop(context)
+        if (!isPaused && queueState.value.isNotEmpty() && !queueControls.onlyPausedLeft()) {
+            DownloadJob.start(context, retryErrors = false)
+        }
+    }
+
     /**
      * Removes everything from the queue.
      */
@@ -315,7 +339,10 @@ class Downloader(
                         novel.pickActive(queue, parallelNovelCount)
                     emit(activeDownloads to schedule.revision)
 
-                    if (activeDownloads.isEmpty()) break
+                    if (activeDownloads.isEmpty()) {
+                        restWhenOnlyPausedLeft()
+                        break
+                    }
                     // Suspend until a download enters the ERROR state
                     val activeDownloadsErroredFlow =
                         combine(activeDownloads.map(Download::statusFlow)) { states ->

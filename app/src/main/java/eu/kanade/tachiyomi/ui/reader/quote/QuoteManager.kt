@@ -20,20 +20,17 @@ import java.util.concurrent.ConcurrentHashMap
  *   {quotes}/{source name}/{novel title}.json
  * so they survive re-imports and can be moved between installs.
  */
-class QuoteManager(private val context: Context) {
+class QuoteManager(
+    private val context: Context,
+    private val findQuotesDir: () -> UniFile? = { Injekt.get<StorageManager>().getQuotesDirectory() },
+) {
 
     private val jsonFormat = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
     }
 
-    private val storageManager: StorageManager by lazy {
-        Injekt.get<StorageManager>()
-    }
-
-    private val quotesDir: UniFile? by lazy {
-        storageManager.getQuotesDirectory()
-    }
+    private val quotesDir: UniFile? by lazy { findQuotesDir() }
 
     // A fresh QuoteManager is handed out per Context access, so the write lock has to be
     // process-wide, not per-instance. Serialize load-modify-save mutators on a per-novel monitor
@@ -156,7 +153,14 @@ class QuoteManager(private val context: Context) {
     /**
      * Load quotes for a novel
      */
-    fun loadQuotes(sourceName: String, novelTitle: String): List<Quote> {
+    fun loadQuotes(sourceName: String, novelTitle: String): List<Quote> =
+        readQuotes(sourceName, novelTitle).orEmpty()
+
+    /**
+     * The saved quotes, or null when their file can't be read now: then it must not be written either, as that would
+     * replace the quotes in it. A damaged file is put aside first, so that new quotes can be saved and nothing is lost.
+     */
+    private fun readQuotes(sourceName: String, novelTitle: String): List<Quote>? {
         return try {
             // Resolving (and possibly promoting a pending ".tmp" scratch) under the same lock
             // saveQuotes uses for its own delete+rename finalize closes the race where a
@@ -175,18 +179,31 @@ class QuoteManager(private val context: Context) {
             }
         } catch (e: IOException) {
             logcat(LogPriority.ERROR) { "Failed to load quotes for $sourceName/$novelTitle: ${e.message}" }
-            emptyList()
+            null
         } catch (e: SerializationException) {
             logcat(LogPriority.ERROR) { "Failed to deserialize quotes for $sourceName/$novelTitle: ${e.message}" }
-            emptyList()
+            if (putDamagedAside(sourceName, novelTitle)) emptyList() else null
         }
     }
+
+    /** Renames a quotes file that doesn't parse. Reads it again first: another thread may have saved a good one. */
+    private fun putDamagedAside(sourceName: String, novelTitle: String): Boolean =
+        withNovelLock(sourceName, novelTitle) {
+            val file = getQuotesFile(sourceName, novelTitle)?.takeIf { it.exists() } ?: return@withNovelLock true
+            val damaged = try {
+                val json = file.openInputStream().use { String(it.readBytes()) }
+                runCatching { jsonFormat.decodeFromString<NovelQuotes>(json) }.isFailure
+            } catch (e: IOException) {
+                return@withNovelLock false
+            }
+            damaged && file.renameTo("${getNovelFileName(novelTitle)}.damaged-${System.currentTimeMillis()}")
+        }
 
     /**
      * Add a new quote for a novel
      */
     fun addQuote(sourceName: String, novelTitle: String, quote: Quote) = withNovelLock(sourceName, novelTitle) {
-        val existingQuotes = loadQuotes(sourceName, novelTitle).toMutableList()
+        val existingQuotes = readQuotes(sourceName, novelTitle)?.toMutableList() ?: return@withNovelLock false
         existingQuotes.add(quote)
         saveQuotes(sourceName, novelTitle, existingQuotes)
     }
@@ -195,7 +212,7 @@ class QuoteManager(private val context: Context) {
      * Remove a quote by ID
      */
     fun removeQuote(sourceName: String, novelTitle: String, quoteId: String) = withNovelLock(sourceName, novelTitle) {
-        val existingQuotes = loadQuotes(sourceName, novelTitle).toMutableList()
+        val existingQuotes = readQuotes(sourceName, novelTitle)?.toMutableList() ?: return@withNovelLock false
         existingQuotes.removeAll { it.id == quoteId }
         saveQuotes(sourceName, novelTitle, existingQuotes)
     }

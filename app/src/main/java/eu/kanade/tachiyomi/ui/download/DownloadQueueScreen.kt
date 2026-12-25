@@ -180,7 +180,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
             derivedStateOf { mangaList.sumOf { it.subItems.size } }
         }
         val novelCount by remember {
-            derivedStateOf { novelList.sumOf { it.totalChapters } }
+            derivedStateOf { novelList.sumOf { it.remainingChapters } }
         }
 
         val labels = listOf(
@@ -228,7 +228,8 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // AppBarTitle uses the display face in the Tsuzuki themes.
                             eu.kanade.presentation.components.AppBarTitle(
-                                title = stringResource(MR.strings.label_download_queue),
+                                // Short: "Download queue" doesn't fit next to three actions in German or Japanese.
+                                title = stringResource(MR.strings.pref_category_downloads),
                                 modifier = Modifier.weight(1f, false),
                             )
                         }

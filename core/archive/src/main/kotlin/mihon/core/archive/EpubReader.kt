@@ -33,7 +33,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         // EPUB 3
         val coverItem = doc.select("manifest > item[properties~=cover-image]").first()
         if (coverItem != null) {
-            return resolveZipPath(basePath, coverItem.attr("href"))
+            return resolveHref(basePath, coverItem.attr("href"))
         }
 
         // EPUB 2
@@ -42,7 +42,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
             val coverId = coverMeta.attr("content")
             val item = doc.select("manifest > item[id=$coverId]").first()
             if (item != null) {
-                return resolveZipPath(basePath, item.attr("href"))
+                return resolveHref(basePath, item.attr("href"))
             }
         }
 
@@ -50,7 +50,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         // Some EPUBs wrap the cover image in an XHTML page
         val coverPageItem = doc.select("manifest > item[href~=(?i)cover\\.(x)html|(?i)titlepage\\.(x)html]").first()
         if (coverPageItem != null) {
-            val pagePath = resolveZipPath(basePath, coverPageItem.attr("href"))
+            val pagePath = resolveHref(basePath, coverPageItem.attr("href"))
             try {
                 getInputStream(pagePath)?.use { stream ->
                     val pageDoc = Jsoup.parse(stream, null, "")
@@ -59,7 +59,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
                     val src = img?.attr("src")?.takeIf { it.isNotEmpty() } ?: img?.attr("xlink:href")
                     if (!src.isNullOrEmpty()) {
                         val pageBasePath = getParentDirectory(pagePath)
-                        return resolveZipPath(pageBasePath, src)
+                        return resolveHref(pageBasePath, src)
                     }
                 }
             } catch (_: Exception) {
@@ -155,10 +155,10 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
 
             document.allElements.forEach {
                 when (it.tagName()) {
-                    "img" -> result.add(resolveZipPath(imageBasePath, it.attr("src")))
+                    "img" -> result.add(resolveHref(imageBasePath, it.attr("src")))
                     "image" -> {
                         val href = it.attr("xlink:href").takeIf { it.isNotBlank() } ?: it.attr("href")
-                        if (href.isNotBlank()) result.add(resolveZipPath(imageBasePath, href))
+                        if (href.isNotBlank()) result.add(resolveHref(imageBasePath, href))
                     }
                 }
             }
@@ -179,6 +179,10 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
             "/"
         }
     }
+
+    /** The archive path of a link as it is written in the book, where names are percent-encoded. */
+    private fun resolveHref(basePath: String, href: String): String =
+        if (href.startsWith("http")) href else resolveZipPath(basePath, href.urlDecoded())
 
     /**
      * Resolves a zip path from base and relative components and a path separator.
@@ -293,14 +297,14 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         // Try EPUB 3 NAV first
         val navHref = findNavHref(doc)
         if (navHref.isNotEmpty()) {
-            val navChapters = parseEpub3Nav(resolveZipPath(opfBasePath, navHref))
+            val navChapters = parseEpub3Nav(resolveHref(opfBasePath, navHref))
             if (navChapters.isNotEmpty()) return navChapters
         }
 
         // Fall back to EPUB 2 NCX
         val ncxHref = findNcxHref(doc)
         if (ncxHref.isNotEmpty()) {
-            val ncxChapters = parseEpub2Ncx(resolveZipPath(opfBasePath, ncxHref))
+            val ncxChapters = parseEpub2Ncx(resolveHref(opfBasePath, ncxHref))
             if (ncxChapters.isNotEmpty()) return ncxChapters
         }
 
@@ -411,7 +415,7 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
 
         val entryPath = when {
             pathPart.isBlank() -> packagePath
-            getInputStream(pathPart) != null -> pathPart
+            getInputStream(pathPart)?.use { true } == true -> pathPart
             else -> resolveZipPath(packageBasePath, pathPart)
         }
 
@@ -549,7 +553,8 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
 
     companion object {
         private fun urlDecode(value: String): String =
-            runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+            // In a link inside a book a plus is a plus, only forms use it for a space.
+            runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)
 
         /**
          * Resolves a raw TOC href to an archive path while keeping any fragment. Fragment-only hrefs
@@ -807,7 +812,12 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
                 .replace(Regex("[^A-Za-z0-9_-]"), "_")
                 .trim('_')
                 .ifBlank { "image" }
-                .take(80)
+                .let { stem ->
+                    // Names that lose letters or their end here could be the same as another picture's.
+                    if (stem.length <= 80 && stemSource.all { it.code < 128 }) return@let stem
+                    val hash = Integer.toHexString(normalized.hashCode())
+                    "${stem.take(80 - hash.length - 1)}_$hash"
+                }
             return if (extension != null) "$squashed.$extension" else squashed
         }
 

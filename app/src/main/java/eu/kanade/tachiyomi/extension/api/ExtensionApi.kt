@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.tsuzuki.extension.countsAsCheck
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.repository.ExtensionCatalogues
 import mihon.domain.extension.repository.ExtensionStoreRepository
@@ -51,7 +52,9 @@ internal class ExtensionApi {
         val extensions = if (fromAvailableExtensionList) {
             extensionManager.availableExtensionsFlow.value
         } else {
-            findExtensions().extensions.also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+            val found = findExtensions()
+            if (found.countsAsCheck()) lastExtCheck.set(Instant.now().toEpochMilli())
+            found.extensions
         }
 
         val installedExtensions = withIOContext { ExtensionLoader.loadExtensions(context) }
