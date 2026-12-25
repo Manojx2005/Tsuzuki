@@ -137,8 +137,8 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             val listLink = sticon.select("span.sttitle a").attr("href")
             val listMatch = Regex("list=(\\d+)").find(listLink)
             listMatch?.groupValues?.get(1)?.toLongOrNull()?.let { listId ->
-                // Map NovelUpdates list IDs to our status
-                when (listId) {
+                // Map NovelUpdates list IDs to our status, the person's own lists first
+                getStatusList().firstOrNull { statusToListId(it) == listId } ?: when (listId) {
                     0L -> READING
                     1L -> COMPLETED
                     2L -> PLAN_TO_READ

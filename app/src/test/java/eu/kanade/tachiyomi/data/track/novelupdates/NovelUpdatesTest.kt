@@ -63,6 +63,23 @@ class NovelUpdatesTest {
         requests.size shouldBe 2
     }
 
+    @Test
+    fun `a novel on a list the person chose for finished ones stays finished`() {
+        customLists = """{"${NovelUpdates.COMPLETED}":"9"}"""
+        answer = { """<div class="sticon"><span class="sttitle"><a href="/reading-list/?list=9">Done</a></span></div>""" }
+
+        val track = readUpTo(12).apply { status = NovelUpdates.COMPLETED }
+
+        runBlocking { tracker.refresh(track) }.status shouldBe NovelUpdates.COMPLETED
+    }
+
+    @Test
+    fun `without lists of their own the usual ones count`() {
+        answer = { """<div class="sticon"><span class="sttitle"><a href="/reading-list/?list=3">Hold</a></span></div>""" }
+
+        runBlocking { tracker.refresh(readUpTo(12)) }.status shouldBe NovelUpdates.ON_HOLD
+    }
+
     private fun readUpTo(chapter: Int) = TrackImpl().apply {
         remote_id = 7
         status = NovelUpdates.READING
