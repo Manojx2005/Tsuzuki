@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.tsuzuki.update
 
 import logcat.LogPriority
-import tachiyomi.core.common.util.system.logcat
+import logcat.asLog
+import logcat.logcat
 import java.io.File
 import java.io.IOException
 
@@ -12,7 +13,7 @@ import java.io.IOException
 internal fun readJobIds(path: String): LongArray? = try {
     File(path).readText().split(",").mapNotNull { it.trim().toLongOrNull() }.toLongArray()
 } catch (e: IOException) {
-    logcat(LogPriority.ERROR, e) { "Failed to read the ids of a job: $path" }
+    logcat("JobFiles", LogPriority.ERROR) { "Failed to read the ids of a job: $path\n${e.asLog()}" }
     null
 }
 

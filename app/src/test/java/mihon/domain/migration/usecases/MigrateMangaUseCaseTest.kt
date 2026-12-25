@@ -82,9 +82,9 @@ class MigrateMangaUseCaseTest {
 
     private suspend fun migrate(offline: Boolean): Boolean {
         val source = FakeSource(offline)
-        val sourceManager = mockk<SourceManager> {
-            every { get(any()) } returns source
-            every { getOrStub(any()) } returns source
+        val sourceManager = mockk<SourceManager>().also {
+            every { it.get(any()) } returns source
+            every { it.getOrStub(any()) } returns source
         }
         val chapterRepository = mockk<ChapterRepository>(relaxed = true)
         coEvery { chapterRepository.getChapterByMangaId(any()) } returns emptyList()

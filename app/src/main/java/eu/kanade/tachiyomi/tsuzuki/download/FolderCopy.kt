@@ -2,7 +2,8 @@ package eu.kanade.tachiyomi.tsuzuki.download
 
 import com.hippo.unifile.UniFile
 import logcat.LogPriority
-import tachiyomi.core.common.util.system.logcat
+import logcat.asLog
+import logcat.logcat
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -30,10 +31,10 @@ internal fun writeOrDelete(file: File, write: (OutputStream) -> Unit) {
 internal fun openOrNull(open: () -> InputStream?): InputStream? = try {
     open()
 } catch (e: IOException) {
-    logcat(LogPriority.ERROR, e) { "Failed to open a picked file" }
+    logcat("FolderCopy", LogPriority.ERROR) { "Failed to open a picked file\n${e.asLog()}" }
     null
 } catch (e: SecurityException) {
-    logcat(LogPriority.ERROR, e) { "Failed to open a picked file" }
+    logcat("FolderCopy", LogPriority.ERROR) { "Failed to open a picked file\n${e.asLog()}" }
     null
 }
 
@@ -42,7 +43,7 @@ internal fun copyOrDelete(input: InputStream, target: UniFile): Boolean = try {
     input.use { source -> target.openOutputStream().use { source.copyTo(it) } }
     true
 } catch (e: IOException) {
-    logcat(LogPriority.ERROR, e) { "Failed to copy to ${target.name}" }
+    logcat("FolderCopy", LogPriority.ERROR) { "Failed to copy to ${target.name}\n${e.asLog()}" }
     target.delete()
     false
 }
@@ -71,7 +72,7 @@ internal fun copyFolderContents(src: UniFile, dest: UniFile): Boolean {
                 try {
                     child.openInputStream().use { input -> out.openOutputStream().use { input.copyTo(it) } }
                 } catch (e: IOException) {
-                    logcat(LogPriority.ERROR) { "Failed to copy download '$name': ${e.message}" }
+                    logcat("FolderCopy", LogPriority.ERROR) { "Failed to copy download '$name': ${e.message}" }
                     ok = false
                 }
             }

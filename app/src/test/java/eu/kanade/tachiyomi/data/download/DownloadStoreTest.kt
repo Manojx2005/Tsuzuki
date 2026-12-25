@@ -22,10 +22,10 @@ class DownloadStoreTest {
 
     private val saved = mutableMapOf<String, Any?>()
     private val loaded = mockk<CatalogueSource> { every { id } returns 1L }
-    private val sourceManager = mockk<SourceManager> {
-        every { get(any()) } returns null
-        every { get(1L) } returns loaded
-        every { sources } returns MutableStateFlow(listOf(loaded))
+    private val sourceManager = mockk<SourceManager>().also {
+        every { it.get(any()) } returns null
+        every { it.get(1L) } returns loaded
+        every { it.sources } returns MutableStateFlow(listOf(loaded))
     }
     private val getManga = mockk<GetManga> {
         coEvery { await(any<Long>()) } answers {
