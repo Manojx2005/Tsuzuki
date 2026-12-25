@@ -80,10 +80,12 @@ class HistoryViewModel(
             state.map { ObserveParams(it.searchQuery, it.filter, it.groupByNovel, it.limit) }
                 .distinctUntilChanged()
                 .flatMapLatest { params ->
+                    // The database can't tell books apart, so a filtered page is cut after filtering, not before.
+                    val limit = if (params.filter == HistoryFilter.ALL) params.limit else Long.MAX_VALUE
                     val historyFlow = if (params.groupByNovel) {
-                        getHistory.subscribeGrouped(params.query ?: "", params.limit)
+                        getHistory.subscribeGrouped(params.query ?: "", limit)
                     } else {
-                        getHistory.subscribe(params.query ?: "", params.limit)
+                        getHistory.subscribe(params.query ?: "", limit)
                     }
                     historyFlow
                         .distinctUntilChanged()
@@ -92,7 +94,7 @@ class HistoryViewModel(
                             _events.send(Event.InternalError)
                         }
                         .map { histories ->
-                            val filtered = histories.filterBy(params.filter)
+                            val filtered = histories.filterBy(params.filter).take(params.limit.toInt())
                             filtered.toHistoryUiModels()
                         }
                         .flowOn(Dispatchers.IO)

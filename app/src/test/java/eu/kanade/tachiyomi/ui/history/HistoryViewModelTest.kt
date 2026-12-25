@@ -1,16 +1,22 @@
 package eu.kanade.tachiyomi.ui.history
 
+import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.source.Source
+import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -52,6 +58,27 @@ class HistoryViewModelTest {
         viewModel().removeFromHistoryUnless(listOf(row(1))) { true }
 
         coVerify(exactly = 0) { removeHistory.await(any<HistoryWithRelations>()) }
+    }
+
+    @Test
+    fun `novels are found behind a page of manga`() {
+        val history = (1L..60L).map { row(it) } + (61L..100L).map { row(it, NOVELS) }
+        val viewModel = viewModel(history)
+
+        viewModel.setFilter(HistoryFilter.NOVELS)
+        viewModel.shownIds() shouldBe (61L..85L).toList()
+
+        viewModel.loadNextPage()
+        viewModel.shownIds(count = 40) shouldBe (61L..100L).toList()
+    }
+
+    /** The books shown once the list holds [count] of them. */
+    private fun HistoryViewModel.shownIds(count: Int = 25): List<Long> = runBlocking {
+        withTimeout(5_000) {
+            state.map { state -> state.list.orEmpty().filterIsInstance<HistoryUiModel.Item>().map { it.item } }
+                .first { rows -> rows.size == count && rows.all { it.isNovel } }
+                .map { it.id }
+        }
     }
 
     private fun viewModel(history: List<HistoryWithRelations> = emptyList()) = HistoryViewModel(
