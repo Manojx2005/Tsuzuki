@@ -16,7 +16,7 @@
     <string name="tsz_anime_player_rewind">Retroceder 10 segundos</string>
     <string name="tsz_anime_player_forward">Avanzar 10 segundos</string>
     <string name="tsz_anime_player_audio">Audio</string>
-    <string name="tsz_anime_player_autoplay">Reproducir siguiente</string>
+    <string name="tsz_anime_player_autoplay">Reproducir siguiente automáticamente</string>
     <string name="tsz_anime_player_brightness">Brillo</string>
     <string name="tsz_anime_player_close_options">Cerrar opciones</string>
     <string name="tsz_anime_player_decoder_hardware">Decodificación por hardware</string>
@@ -26,7 +26,7 @@
     <string name="tsz_anime_player_gestures">Gestos</string>
     <string name="tsz_anime_player_increase">Aumentar</string>
     <string name="tsz_anime_player_no_options">No hay opciones</string>
-    <string name="tsz_anime_player_seek_gesture">Doble toque para buscar</string>
+    <string name="tsz_anime_player_seek_gesture">Doble toque para avanzar o retroceder</string>
     <string name="tsz_anime_player_skip">%+d s</string>
     <string name="tsz_anime_player_speed">Velocidad</string>
     <string name="tsz_anime_player_subtitle_delay">Retraso de subtítulos</string>
