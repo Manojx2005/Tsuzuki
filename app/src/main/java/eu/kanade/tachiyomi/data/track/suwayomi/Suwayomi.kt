@@ -96,7 +96,8 @@ class Suwayomi(id: Long) : BaseTracker(id, "Suwayomi"), EnhancedTracker {
 
     override fun migrateTrack(track: DomainTrack, manga: DomainManga, newSource: Source): DomainTrack? =
         if (accept(newSource)) {
-            track.copy(remoteUrl = manga.url)
+            // Progress is sent by id, so the id has to follow to the new book.
+            manga.url.substringAfterLast('/').toLongOrNull()?.let { track.copy(remoteId = it, remoteUrl = manga.url) }
         } else {
             null
         }
