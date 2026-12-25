@@ -45,13 +45,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.DotCoverFilter
 import eu.kanade.presentation.theme.tsuzuki.LocalTsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.tachiyomi.data.track.Tracker
@@ -274,6 +278,7 @@ private fun TrackerName(tracker: Tracker) {
         color = TsuzukiTheme.tokens.dotOn,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        autoSize = MaterialTheme.typography.titleMedium.fontSize.let { OneLineAutoSize(oneWordMinSize(it), it) },
     )
 }
 
@@ -302,7 +307,8 @@ private fun TrackerMetric(
         )
         Text(
             text = tsuzukiCase(value ?: stringResource(MR.strings.none)).orEmpty(),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmall.copy(lineHeight = 1.43.em),
+            autoSize = MaterialTheme.typography.titleSmall.fontSize.let { WholeWordAutoSize(oneWordMinSize(it), it) },
             textAlign = TextAlign.Center,
             color = when {
                 value == null -> tokens.dotOn.copy(alpha = 0.52f)

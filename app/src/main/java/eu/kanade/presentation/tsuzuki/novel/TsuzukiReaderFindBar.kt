@@ -86,7 +86,7 @@ internal fun TsuzukiReaderFindBar(
                     stringResource(MR.strings.tsz_find_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                 )
             }
             BasicTextField(

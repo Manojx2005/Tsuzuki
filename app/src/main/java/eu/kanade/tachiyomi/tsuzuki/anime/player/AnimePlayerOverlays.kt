@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -135,6 +137,7 @@ internal fun AnimeHairlineProgress(fraction: Double, modifier: Modifier) {
  * The manual seek buttons follow the playback controls. The player also offers a contextual AniSkip
  * button only while the playhead is inside a segment AniSkip knows. Its underline is how far through that segment.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AnimeSkipCluster(
     state: AnimePlayerState,
@@ -144,7 +147,11 @@ internal fun AnimeSkipCluster(
     modifier: Modifier,
 ) {
     val tokens = TsuzukiTheme.tokens
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (expanded) {
             val seconds = state.settings.introSkip
             AnimeSkipButton(stringResource(R.string.tsz_anime_player_skip, -seconds), forward = false) {

@@ -259,7 +259,7 @@ private fun ColumnScope.AnimeContentInfo(
                     else -> stringResource(MR.strings.unknown)
                 },
                 overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
+                maxLines = 2,
             )
             if (!sourceName.isNullOrBlank()) {
                 DotSeparatorText()

@@ -112,7 +112,7 @@ fun TsuzukiResumeTile(
                 text = t.case(label),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
                 color = ink,
-                maxLines = 1,
+                maxLines = 2,
             )
             nextChapter?.let {
                 Text(

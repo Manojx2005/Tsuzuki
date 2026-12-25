@@ -47,10 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.bodyStyle
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
@@ -154,8 +157,9 @@ fun TsuzukiSourcePriorityScreen(
                         Text(
                             t.case(stringResource(MR.strings.duplicate_source_priority)),
                             modifier = Modifier.semantics { heading() },
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 36.sp),
+                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 1.125.em),
                             color = Color.White,
+                            autoSize = WholeWordAutoSize(oneWordMinSize(32.sp), 32.sp),
                         )
                         Text(
                             t.case(stringResource(MR.strings.tsz_source_priority_subtitle)),
@@ -319,7 +323,7 @@ private fun PriorityRow(
                     t.case(title),
                     style = bodyStyle(16.sp, FontWeight.ExtraBold),
                     color = Color.White,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
@@ -332,7 +336,7 @@ private fun PriorityRow(
                         t.case(line),
                         style = bodyStyle(13.sp, FontWeight.Medium),
                         color = muted,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

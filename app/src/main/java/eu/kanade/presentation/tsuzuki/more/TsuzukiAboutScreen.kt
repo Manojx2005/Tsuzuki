@@ -6,11 +6,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -184,7 +187,7 @@ fun TsuzukiAboutScreen(
 
         Column(Modifier.widthIn(max = 720.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showWhatsNew || showCheckUpdates) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showWhatsNew) {
                         ActionTile(
                             Icons.Outlined.AutoAwesome,
@@ -204,7 +207,7 @@ fun TsuzukiAboutScreen(
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionTile(
                     Icons.Outlined.Code,
                     stringResource(MR.strings.tsz_about_source_code),
@@ -283,7 +286,8 @@ private fun ActionTile(
     Column(
         modifier
             .tsuzukiPress(press)
-            .height(height)
+            .heightIn(min = height)
+            .fillMaxHeight()
             .clip(shape)
             .then(tileFill(t, shape))
             .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
@@ -299,8 +303,9 @@ private fun ActionTile(
             t.case(label),
             style = bodyStyle(15.sp, FontWeight.ExtraBold),
             color = Color.White,
-            // Two lines: Japanese labels such as オープンソースライセンス don't fit one line in the two-pane width.
-            maxLines = 2,
+            // Japanese labels such as オープンソースライセンス need two lines in the two-pane width, French ones three
+            // with large text; the tile grows with them.
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )
         sub?.let {
