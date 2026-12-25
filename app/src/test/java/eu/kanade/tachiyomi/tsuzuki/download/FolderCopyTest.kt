@@ -5,11 +5,13 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 
 class FolderCopyTest {
 
@@ -61,6 +63,21 @@ class FolderCopyTest {
 
         writeOrDelete(file) { it.write(1) }
         file.length() shouldBe 1L
+    }
+
+    @Test
+    fun `an imported file that did not fit is removed`() {
+        val full = object : OutputStream() {
+            override fun write(b: Int) = throw IOException("No space left on device")
+        }
+        val target = mockk<UniFile> {
+            every { name } returns "Volume 3.epub"
+            every { openOutputStream() } returns full
+            every { delete() } returns true
+        }
+
+        copyOrDelete("Text".byteInputStream(), target) shouldBe false
+        verify(exactly = 1) { target.delete() }
     }
 
     @Test

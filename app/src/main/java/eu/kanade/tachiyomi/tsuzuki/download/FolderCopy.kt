@@ -5,6 +5,7 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 
 /**
@@ -23,6 +24,16 @@ internal fun writeOrDelete(file: File, write: (OutputStream) -> Unit) {
         file.delete()
         throw e
     }
+}
+
+/** Copies [input] to [target]. When that fails halfway the incomplete [target] is removed and the result is false. */
+internal fun copyOrDelete(input: InputStream, target: UniFile): Boolean = try {
+    input.use { source -> target.openOutputStream().use { source.copyTo(it) } }
+    true
+} catch (e: IOException) {
+    logcat(LogPriority.ERROR, e) { "Failed to copy to ${target.name}" }
+    target.delete()
+    false
 }
 
 /**
