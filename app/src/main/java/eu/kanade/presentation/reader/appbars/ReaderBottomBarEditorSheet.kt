@@ -58,7 +58,7 @@ fun BottomBarEditorSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Text(
-            text = "Customize Toolbar",
+            text = stringResource(MR.strings.tsz_reader_customize_toolbar),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
@@ -81,7 +81,7 @@ fun BottomBarEditorSheet(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.DragHandle,
-                                contentDescription = "Drag to reorder",
+                                contentDescription = stringResource(MR.strings.tsz_quotes_drag_to_reorder),
                                 modifier = Modifier
                                     .draggableHandle()
                                     .padding(end = 12.dp),

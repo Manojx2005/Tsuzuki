@@ -548,7 +548,7 @@ object SettingsTrackingScreen : SearchableSettings {
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Login to $trackerName",
+                        text = stringResource(MR.strings.login_title, trackerName),
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = onDismissRequest) {
@@ -572,7 +572,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         modifier = Modifier.fillMaxWidth(),
                         value = token,
                         onValueChange = { token = it },
-                        label = { Text("Token / Cookies") },
+                        label = { Text(stringResource(MR.strings.tsz_track_token_label)) },
                         trailingIcon = {
                             IconButton(onClick = { hideToken = !hideToken }) {
                                 Icon(
@@ -619,7 +619,10 @@ object SettingsTrackingScreen : SearchableSettings {
                                 }
                             } else {
                                 withUIContext {
-                                    context.toast(result.exceptionOrNull()?.message ?: "Login failed")
+                                    context.toast(
+                                        result.exceptionOrNull()?.message
+                                            ?: context.stringResource(MR.strings.tsz_track_login_failed),
+                                    )
                                 }
                             }
                         }
@@ -685,16 +688,16 @@ object SettingsTrackingScreen : SearchableSettings {
         var isLoading by remember { mutableStateOf(false) }
 
         val statuses = listOf(
-            "1" to "Reading",
-            "2" to "Completed",
-            "3" to "On Hold",
-            "4" to "Dropped",
-            "5" to "Plan to Read",
+            "1" to stringResource(MR.strings.reading),
+            "2" to stringResource(MR.strings.completed),
+            "3" to stringResource(MR.strings.on_hold),
+            "4" to stringResource(MR.strings.dropped),
+            "5" to stringResource(MR.strings.plan_to_read),
         )
 
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text("List Mapping") },
+            title = { Text(stringResource(MR.strings.tsz_track_custom_mapping)) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -707,7 +710,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "${availableLists.size} lists loaded",
+                            stringResource(MR.strings.tsz_track_lists_loaded, availableLists.size),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         OutlinedButton(
@@ -739,7 +742,7 @@ object SettingsTrackingScreen : SearchableSettings {
                             if (isLoading) {
                                 CircularProgressIndicator(modifier = Modifier.height(16.dp))
                             } else {
-                                Text("Refresh")
+                                Text(stringResource(MR.strings.action_webview_refresh))
                             }
                         }
                     }
@@ -751,7 +754,7 @@ object SettingsTrackingScreen : SearchableSettings {
                         var expanded by remember { mutableStateOf(false) }
                         val selectedListId = mappings[statusId] ?: "0"
                         val selectedName = availableLists.find { it.first == selectedListId }?.second
-                            ?: "List #$selectedListId"
+                            ?: stringResource(MR.strings.tsz_track_list_number, selectedListId)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),

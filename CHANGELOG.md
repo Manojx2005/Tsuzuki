@@ -57,6 +57,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   what you typed in other dialogs: pasted links, own sources, filter names, repositories, categories, replace rules.
 - EPUB import: turning the phone no longer stops an import or forgets the files and titles. Long books without a cover
   are read in seconds instead of minutes, and a book without an author or description keeps the title you gave it.
+- Texts that were always in English are now translated: going to a page, adding repositories, signing in to NovelUpdates,
+  the buttons of the listening notification, exports, link imports and EPUB import errors. Choices that had the same
+  word in German, French, Japanese, Korean, Chinese or Spanish now differ.
 - Library: a search opens the first category with a match when the open one has none.
 - Finding duplicate books and the random order of a large anime library are quicker.
 - Anime: errors say what went wrong (no connection, blocked, server error) instead of "Unknown error".

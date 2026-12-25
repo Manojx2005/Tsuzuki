@@ -98,7 +98,10 @@ data class MigrateMangaScreen(
                             )
                         }
                         IconButton(onClick = { showMenu = true }) {
-                            Icon(imageVector = Icons.Default.MoreVert, contentDescription = "More")
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = stringResource(MR.strings.label_more),
+                            )
                         }
                         eu.kanade.presentation.components.AnchoredDropdownMenu(
                             expanded = showMenu,

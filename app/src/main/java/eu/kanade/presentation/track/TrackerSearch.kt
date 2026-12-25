@@ -181,7 +181,7 @@ fun TrackerSearch(
                             IconButton(onClick = { altMenuExpanded = true }) {
                                 Icon(
                                     imageVector = Icons.Default.ArrowDropDown,
-                                    contentDescription = "Pick alt title",
+                                    contentDescription = stringResource(MR.strings.tsz_track_pick_alt_title),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }

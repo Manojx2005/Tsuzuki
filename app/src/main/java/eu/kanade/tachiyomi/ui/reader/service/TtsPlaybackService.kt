@@ -26,11 +26,14 @@ import eu.kanade.tachiyomi.tsuzuki.widget.TsuzukiListeningWidgetUpdater
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.system.notificationBuilder
-import kotlin.math.roundToInt
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.roundToInt
 
 class TtsPlaybackService : Service() {
 
@@ -197,7 +200,7 @@ class TtsPlaybackService : Service() {
         val paragraphLabel = paragraphProgressLabel()
         updateMediaSession(paragraphLabel)
 
-        val statusText = if (isPaused) "Paused" else "Reading in background"
+        val statusText = stringResource(if (isPaused) MR.strings.paused else MR.strings.tsz_tts_background)
 
         val contentText = if (chapterTitle.isNotBlank()) {
             "$chapterTitle · $statusText"
@@ -218,14 +221,22 @@ class TtsPlaybackService : Service() {
                 setShowWhen(false)
                 setProgress(100, progressPercent(), false)
 
-                addAction(R.drawable.ic_skip_previous_24dp, "Previous", prevParagraphIntent)
+                addAction(
+                    R.drawable.ic_skip_previous_24dp,
+                    stringResource(TDMR.strings.tts_prev_paragraph),
+                    prevParagraphIntent,
+                )
                 addAction(
                     if (isPaused) R.drawable.ic_play_arrow_24dp else R.drawable.ic_pause_24dp,
-                    if (isPaused) "Resume" else "Pause",
+                    stringResource(if (isPaused) MR.strings.action_resume else MR.strings.action_pause),
                     toggleIntent,
                 )
-                addAction(R.drawable.ic_skip_next_24dp, "Next", nextParagraphIntent)
-                addAction(R.drawable.ic_close_24dp, "Stop", stopIntent)
+                addAction(
+                    R.drawable.ic_skip_next_24dp,
+                    stringResource(TDMR.strings.tts_next_paragraph),
+                    nextParagraphIntent,
+                )
+                addAction(R.drawable.ic_close_24dp, stringResource(MR.strings.tsz_q8_reader_stop), stopIntent)
             }.build()
         } else {
             var compactActionCount = 0
@@ -249,27 +260,27 @@ class TtsPlaybackService : Service() {
                 prevIndex = compactActionCount++
                 addAction(
                     R.drawable.ic_skip_previous_24dp,
-                    "Previous",
+                    stringResource(TDMR.strings.tts_prev_paragraph),
                     prevParagraphIntent,
                 )
 
                 toggleIndex = compactActionCount++
                 addAction(
                     if (isPaused) R.drawable.ic_play_arrow_24dp else R.drawable.ic_pause_24dp,
-                    if (isPaused) "Resume" else "Pause",
+                    stringResource(if (isPaused) MR.strings.action_resume else MR.strings.action_pause),
                     toggleIntent,
                 )
 
                 nextIndex = compactActionCount++
                 addAction(
                     R.drawable.ic_skip_next_24dp,
-                    "Next",
+                    stringResource(TDMR.strings.tts_next_paragraph),
                     nextParagraphIntent,
                 )
 
                 addAction(
                     R.drawable.ic_close_24dp,
-                    "Stop",
+                    stringResource(MR.strings.tsz_q8_reader_stop),
                     stopIntent,
                 )
 
@@ -389,7 +400,7 @@ class TtsPlaybackService : Service() {
     private fun paragraphProgressLabel(): String? {
         if (paragraphCount <= 0) return null
         val current = paragraphIndex.coerceIn(0, paragraphCount - 1) + 1
-        return "Paragraph $current of $paragraphCount"
+        return stringResource(MR.strings.tsz_tts_paragraph_of, current, paragraphCount)
     }
 
     private fun progressPercent(): Int {

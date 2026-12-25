@@ -59,6 +59,8 @@ import eu.kanade.presentation.tsuzuki.novel.TsuzukiNovelStatusBar
 import eu.kanade.presentation.tsuzuki.novel.novelPageNumber
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import kotlinx.coroutines.delay
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Date
 
 /**
@@ -166,7 +168,9 @@ private fun NovelStatusBarContent(
         else -> 6.dp
     }
     val toggleIcon = if (isCollapsed) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore
-    val toggleLabel = if (isCollapsed) "Expand status bar" else "Collapse status bar"
+    val toggleLabel = stringResource(
+        if (isCollapsed) MR.strings.tsz_status_bar_expand else MR.strings.tsz_status_bar_collapse,
+    )
     val labelStyle = if (themed) {
         MaterialTheme.typography.labelSmall.copy(fontSize = fontSize)
     } else {

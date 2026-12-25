@@ -602,7 +602,7 @@ fun QuotesSheet(
                     if (hasMoreContent) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_down_24dp),
-                            contentDescription = "Scroll down for more quotes",
+                            contentDescription = stringResource(MR.strings.tsz_quotes_more_below),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(16.dp),
                         )
@@ -709,7 +709,7 @@ private fun QuoteItem(
             if (isReorderMode) {
                 Icon(
                     imageVector = Icons.Outlined.Reorder,
-                    contentDescription = "Drag to reorder",
+                    contentDescription = stringResource(MR.strings.tsz_quotes_drag_to_reorder),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
                 )

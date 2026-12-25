@@ -594,7 +594,9 @@ class UpdatesViewModel(
     fun clearUpdatesCacheAll() {
         viewModelScope.launchIO {
             clearUpdatesCache.clearAll()
-            snackbarHostState.showSnackbar("Updates cache cleared")
+            snackbarHostState.showSnackbar(
+                Injekt.get<Application>().stringResource(MR.strings.tsz_updates_cleared),
+            )
         }
     }
 

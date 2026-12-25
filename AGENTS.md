@@ -327,3 +327,9 @@ done
 - **Long EPUBs (2026-12-25):** `ArchiveReader.getInputStream` reads the archive from its start on every call, so **never call it once per
   chapter**. `EpubReader.kt` (`getFirstImageFromPages`), `EpubReaderExtensions.kt`, `LocalSource.kt`. `ImportEpub.kt` writes `details.json` for every
   book through `MangaDetails`. `LibraryContent.kt`: one call to `presentation/tsuzuki/library/SearchShelfJump.kt`.
+- **Texts (G2, 2026-12-25):** every text a person sees or hears comes from the resources, also in notifications, messages and `contentDescription`.
+  `SameWordForTwoChoicesTest` fails when two choices of one group read the same in a language. Texts moved to resources in:
+  `BrowseSourceToolbar.kt`, `BrowseSourceScreen.kt`, `SettingsTrackingScreen.kt`, `NovelExtensionReposScreen.kt`, `NovelReaderAppBars.kt`, `NovelStatusBar.kt`,
+  `QuotesSheet.kt`, `ReaderBottomBarEditorSheet.kt`, `TrackerSearch.kt`, `MigrateMangaScreen.kt`, `LibraryExportJob.kt`, `MassImportJob.kt`, `LibraryUpdateJob.kt`,
+  `LibraryViewModel.kt`, `UpdatesViewModel.kt`, `DownloadQueueViewModel.kt`, `CrashLogUtil.kt`, `SourceTrackerDispatcher.kt`, `Notifications.kt`,
+  `TtsPlaybackService.kt`, `ImportEpub.kt`, `LibrarySettingsDialog.kt`, presentation-core `SettingsItems.kt`.

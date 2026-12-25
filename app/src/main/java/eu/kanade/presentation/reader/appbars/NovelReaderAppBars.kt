@@ -804,7 +804,7 @@ private fun NovelReaderBottomBar(
                         IconButton(onClick = onToggleEdit) {
                             Icon(
                                 Icons.Outlined.Edit,
-                                contentDescription = "Edit",
+                                contentDescription = stringResource(MR.strings.action_edit),
                                 tint = if (isEditing) {
                                     MaterialTheme.colorScheme.onPrimaryContainer
                                 } else {
@@ -906,7 +906,9 @@ internal fun bottomBarItemInfo(
     BottomBarItem.TRANSLATE -> Icons.Outlined.Translate to stringResource(TDMR.strings.action_translate)
     BottomBarItem.AUTO_SCROLL -> Icons.Outlined.PlayArrow to stringResource(TDMR.strings.action_start_auto_scroll)
     BottomBarItem.TTS -> Icons.Outlined.RecordVoiceOver to stringResource(TDMR.strings.pref_novel_tts)
-    BottomBarItem.TTS_VIEWPORT -> Icons.Outlined.Visibility to "Start TTS Here"
+    BottomBarItem.TTS_VIEWPORT ->
+        Icons.Outlined.Visibility to
+            stringResource(MR.strings.tsz_reader_listen_here)
     BottomBarItem.TTS_PREV_PARAGRAPH -> Icons.Outlined.FastRewind to stringResource(TDMR.strings.tts_prev_paragraph)
     BottomBarItem.TTS_NEXT_PARAGRAPH -> Icons.Outlined.FastForward to stringResource(TDMR.strings.tts_next_paragraph)
     BottomBarItem.QUOTES -> Icons.Outlined.FormatQuote to stringResource(TDMR.strings.action_quotes)

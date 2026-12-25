@@ -190,11 +190,13 @@ fun BrowseSourceToolbar(
 
         AlertDialog(
             onDismissRequest = { showPageJumpDialog = false },
-            title = { Text(if (showRangeMode) "Load Page Range" else "Jump to Page") },
+            title = {
+                Text(stringResource(if (showRangeMode) MR.strings.tsz_pages_load_range else MR.strings.tsz_pages_jump))
+            },
             text = {
                 Column {
                     Text(
-                        text = "Loaded up to page: $currentPage",
+                        text = stringResource(MR.strings.tsz_pages_loaded_to, currentPage),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -202,7 +204,13 @@ fun BrowseSourceToolbar(
                     OutlinedTextField(
                         value = pageInput,
                         onValueChange = { pageInput = it.filter { char -> char.isDigit() } },
-                        label = { Text(if (showRangeMode) "Start page" else "Page number") },
+                        label = {
+                            Text(
+                                stringResource(
+                                    if (showRangeMode) MR.strings.tsz_pages_start else MR.strings.tsz_pages_number,
+                                ),
+                            )
+                        },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Number,
                             imeAction = if (showRangeMode) ImeAction.Next else ImeAction.Go,
@@ -227,7 +235,7 @@ fun BrowseSourceToolbar(
                         OutlinedTextField(
                             value = endPageInput,
                             onValueChange = { endPageInput = it.filter { char -> char.isDigit() } },
-                            label = { Text("End page") },
+                            label = { Text(stringResource(MR.strings.tsz_pages_end)) },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
                                 imeAction = ImeAction.Go,
@@ -253,7 +261,7 @@ fun BrowseSourceToolbar(
                         // Pagination delay slider
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "Pagination delay: ${currentDelay}s",
+                            text = stringResource(MR.strings.tsz_pages_delay, currentDelay),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         androidx.compose.material3.Slider(
@@ -263,18 +271,16 @@ fun BrowseSourceToolbar(
                             steps = 9,
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
-
-                        Text(
-                            text = "Delay between loading each page in the range",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
                     }
 
                     TextButton(
                         onClick = { showRangeMode = !showRangeMode },
                     ) {
-                        Text(if (showRangeMode) "Single page mode" else "Load page range")
+                        Text(
+                            stringResource(
+                                if (showRangeMode) MR.strings.tsz_pages_single else MR.strings.tsz_pages_load_range,
+                            ),
+                        )
                     }
                 }
             },
@@ -304,12 +310,12 @@ fun BrowseSourceToolbar(
                         }
                     },
                 ) {
-                    Text(if (showRangeMode) "Load Range" else "Jump")
+                    Text(stringResource(if (showRangeMode) MR.strings.tsz_pages_load else MR.strings.tsz_pages_go))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPageJumpDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(MR.strings.action_cancel))
                 }
             },
         )
