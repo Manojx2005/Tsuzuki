@@ -9,5 +9,5 @@
     <string name="tsz_set_anime_new">Neue Folgen laden</string>
     <string name="tsz_set_anime_ahead">Beim Ansehen laden</string>
     <string name="tsz_set_anime_delete">Nach dem Ansehen löschen</string>
-    <string name="tsz_set_anime_delete_bookmarked">Markierte Folgen löschen</string>
+    <string name="tsz_set_anime_delete_bookmarked">Auch gemerkte Folgen löschen</string>
 </resources>

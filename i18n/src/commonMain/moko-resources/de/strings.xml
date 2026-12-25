@@ -85,7 +85,7 @@
     <string name="pref_show_page_number">Seitennummer anzeigen</string>
     <string name="pref_crop_borders">Rand abschneiden</string>
     <string name="pref_custom_brightness">Benutzerdefinierte Helligkeit</string>
-    <string name="pref_custom_color_filter">Benutzerdefinierten Farbfilter</string>
+    <string name="pref_custom_color_filter">Benutzerdefinierter Farbfilter</string>
     <string name="pref_keep_screen_on">Bildschirm anlassen</string>
     <string name="pref_reader_navigation">Navigation</string>
     <string name="pref_read_with_volume_keys">Lautstärketasten</string>
@@ -99,11 +99,11 @@
     <string name="vertical_viewer">Seiten (vertikal)</string>
     <string name="webtoon_viewer">Langer Streifen</string>
     <string name="pref_image_scale_type">Skalierung</string>
-    <string name="scale_type_fit_screen">Bild ausfüllen</string>
+    <string name="scale_type_fit_screen">An Bildschirm anpassen</string>
     <string name="scale_type_stretch">Strecken</string>
     <string name="scale_type_fit_width">Horizontal ausfüllen</string>
     <string name="scale_type_fit_height">Vertikal ausfüllen</string>
-    <string name="scale_type_original_size">Orginalgröße</string>
+    <string name="scale_type_original_size">Originalgröße</string>
     <string name="scale_type_smart_fit">Intelligentes Ausfüllen</string>
     <string name="pref_zoom_start">Anfangsposition des Zooms</string>
     <string name="zoom_start_automatic">Automatisch</string>
@@ -226,7 +226,7 @@
     <string name="latest">Neueste</string>
     <string name="browse">Stöbern</string>
     <string name="channel_common">Allgemein</string>
-    <string name="action_display_download_badge">Heruntergelade Kapitel</string>
+    <string name="action_display_download_badge">Heruntergeladene Kapitel</string>
     <string name="information_empty_category">Keine Kategorien vorhanden. Tippe auf die Plus-Schaltfläche, um eine Kategorie zum Sortieren deiner Bibliothek zu erstellen.</string>
     <string name="label_migration">Migrieren</string>
     <string name="label_extensions">Erweiterungen</string>
@@ -273,8 +273,8 @@
     <string name="pref_read_with_long_tap">Aktionen bei langem Antippen anzeigen</string>
     <string name="filter_mode_overlay">Overlay</string>
     <string name="filter_mode_multiply">Multiplizieren</string>
-    <string name="filter_mode_screen">Bildschirm</string>
-    <string name="filter_mode_darken">Brennen / Verdunkeln</string>
+    <string name="filter_mode_screen">Negativ multiplizieren</string>
+    <string name="filter_mode_darken">Nachbelichten / Verdunkeln</string>
     <string name="pref_color_filter_mode">Farbfilter Mischmodus</string>
     <string name="filter_mode_lighten">Abwedeln / Aufhellen</string>
     <string name="label_help">Hilfe</string>
@@ -397,7 +397,7 @@
     <string name="action_global_search_query">Überall nach „%1$s“ suchen</string>
     <string name="action_sort_date_added">Hinzufügedatum</string>
     <string name="pref_category_reading_mode">Lesemodus</string>
-    <string name="pref_category_theme">Thema</string>
+    <string name="pref_category_theme">Design</string>
     <string name="no_pinned_sources">Du hast keine angehefteten Quellen</string>
     <string name="channel_complete">Abgeschlossen</string>
     <string name="channel_progress">Fortschritt</string>
@@ -436,7 +436,7 @@
     <string name="l_nav">L-förmig</string>
     <string name="track_finished_reading_date">Enddatum</string>
     <string name="track_started_reading_date">Startdatum</string>
-    <string name="pref_dump_crash_logs_summary">Speichert Fehlerprotokolle in einer Datei, die dann mit den Entwicklern geteilt wird</string>
+    <string name="pref_dump_crash_logs_summary">Speichert Fehlerprotokolle in einer Datei, um sie mit den Entwicklern zu teilen</string>
     <string name="pref_dump_crash_logs">Absturzprotokolle teilen</string>
     <string name="action_desc">Absteigend</string>
     <string name="action_asc">Aufsteigend</string>
@@ -548,7 +548,7 @@
     <string name="database_clean">Nichts zu bereinigen</string>
     <string name="extension_api_error">Laden der verfügbaren Erweiterungen ist fehlgeschlagen</string>
     <string name="privacy_policy">Datenschutzbestimmungen</string>
-    <string name="pref_update_only_completely_read">Einträge mit ungelesen Kapiteln überspringen</string>
+    <string name="pref_update_only_completely_read">Einträge mit ungelesenen Kapiteln überspringen</string>
     <string name="library_errors_help">Für Hilfe zum Beheben von Fehlern bei Bibliotheksaktualisierungen, siehe %1$s</string>
     <string name="save_chapter_as_cbz">Als CBZ-Archiv speichern</string>
     <string name="cancelled">Abgebrochen</string>
@@ -592,7 +592,7 @@
     <string name="ext_info_age_rating">Altersfreigabe</string>
     <string name="wish_list">Wunschliste</string>
     <string name="complete_list">Abgeschlossen-Liste</string>
-    <string name="on_hold_list">Warteliste</string>
+    <string name="on_hold_list">Pausiert-Liste</string>
     <string name="unfinished_list">Unvollendet-Liste</string>
     <string name="reading_list">Leseliste</string>
     <string name="network_not_metered">Nur im nicht tarifgebundenen Netz</string>
@@ -624,7 +624,7 @@
     <string name="missing_storage_permission">Speicherberechtigungen nicht erteilt</string>
     <string name="skipped_reason_not_always_update">Übersprungen, da die Serie keine Aktualisierung benötigt</string>
     <string name="action_search_hint">Suchen…</string>
-    <string name="pref_appearance_summary">Thema, Datums- und Zeitformat</string>
+    <string name="pref_appearance_summary">Design, Datums- und Zeitformat</string>
     <string name="pref_reader_summary">Lesemodus, Anzeige, Navigation</string>
     <string name="pref_downloads_summary">Automatische Downloads, im Voraus herunterladen</string>
     <string name="pref_library_summary">Kategorien, globale Aktualisierungen, Kapitelaktionen</string>
@@ -764,7 +764,7 @@
     <string name="onboarding_permission_install_apps_description">Zum Installieren von Quellenerweiterungen.</string>
     <string name="onboarding_permission_notifications_description">Erhalte Benachrichtigungen für Bibliotheksaktualisierungen und mehr.</string>
     <string name="ext_permission_install_apps_warning">Für das Installieren von Erweiterungen sind Berechtigungen erforderlich. Tippe hier, um sie zu gewähren.</string>
-    <string name="private_settings">Sensible Einstellungen einbeziehen (z. B. Login-Token für Tracker)</string>
+    <string name="private_settings">Sensible Einstellungen einbeziehen (z. B. Login-Token für Tracker, API-Schlüssel und Server-URLs für Übersetzungen)</string>
     <string name="onboarding_permission_action_grant">Zulassen</string>
     <string name="invalid_backup_file_error">Vollständiger Fehler:</string>
     <string name="manga_interval_custom_amount">Benutzerdefinierte Aktualisierungshäufigkeit:</string>
@@ -773,9 +773,9 @@
     <string name="pref_library_update_smart_update">Intelligentes Aktualisieren</string>
     <string name="manga_interval_expected_update">Ca. %1$s bis zur Veröffentlichung neuer Kapitel, wird ca. alle %2$s überprüft.</string>
     <string name="theme_nord">Nord</string>
-    <string name="action_open_repo">Open-Source-Repository</string>
+    <string name="action_open_repo">Quell-Repository öffnen</string>
     <string name="manga_interval_expected_update_soon">Bald</string>
-    <string name="ext_revoke_trust">Zertifikatsbestätigungen zurücknehmen</string>
+    <string name="ext_revoke_trust">Vertrauen in unbekannte Erweiterungen widerrufen</string>
     <string name="pref_webtoon_disable_zoom_out">Rauszoomen deaktivieren</string>
     <string name="pref_display_profile">Benutzerdefiniertes Anzeigeprofil</string>
     <string name="action_add_anyway">Trotzdem hinzufügen</string>
@@ -874,7 +874,7 @@
     <string name="migrationListScreen.exitDialog.cancelLabel">Abbrechen</string>
     <string name="migrationListScreen.migrateDialog.copyLabel">Kopieren</string>
     <string name="pref_hide_missing_chapter_indicators">Indikator für fehlende Kapitel verbergen</string>
-    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">Falls aktiviert, wird die am weitesten entfernte Übereinstimmung gewählt. Andernfalls wird die erste Übereinstimmung nach Quellpriorität ausgewählt.</string>
+    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">Falls aktiviert, wird die Übereinstimmung mit dem höchsten Kapitelstand gewählt. Andernfalls wird die erste Übereinstimmung nach Quellpriorität ausgewählt.</string>
     <string name="migrationListScreenTitle">Migration</string>
     <string name="migrationListScreenTitleWithProgress">Migration (%1$d/%2$d)</string>
     <string name="migrationListScreen.migrateActionLabel">Migrieren</string>
@@ -907,7 +907,7 @@
     <string name="donationCampaign.paragraph2">Du kannst entweder mittels Patreon (bevorzugt) oder OpenCollective spenden. Wenn du Fragen hast oder auf anderem Wege die Entwicklung unterstützen möchstest, dann kannst du mich gerne über Mihons Discord-Server erreichen.</string>
     <string name="donationCampaign.paragraph3">Unabhängig davon wird Mihon weiterhin von mir und anderen Freiwilligen entwickelt werden und bleibt open-source.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="donationCampaign.dismiss">Verwerfen</string>
+    <string name="donationCampaign.dismiss">Schließen</string>
     <string name="extensionStores">Erweiterungsdepots</string>
     <string name="action.addExtensionStore">Erweiterungsdepot hinzufügen</string>
     <string name="extensionStoresScreen.emptyLabel">Du hast noch kein Erweiterungsdepot hinzugefügt</string>
@@ -924,8 +924,8 @@
     <string name="considering">Überlege ich zu lesen</string>
     <string name="theme_tokyonight">Tokyo Night</string>
     <string name="downloading_with_progress">Wird heruntergeladen… (%d%%)</string>
-    <string name="pref_filter_update_categories_details">Aktualisierungen in ausgeschlossen Kategorien werden nicht angezeigt, selbst wenn sie in eingeschlossenen Kategorien vorkommen.</string>
-    <string name="pref_filter_upcoming_categories_details">Titel in ausgeschlossen Kategorien werden nicht angezeigt, selbst wenn sie in eingeschlossenen Kategorien vorkommen.</string>
+    <string name="pref_filter_update_categories_details">Aktualisierungen in ausgeschlossenen Kategorien werden nicht angezeigt, selbst wenn sie in eingeschlossenen Kategorien vorkommen.</string>
+    <string name="pref_filter_upcoming_categories_details">Titel in ausgeschlossenen Kategorien werden nicht angezeigt, selbst wenn sie in eingeschlossenen Kategorien vorkommen.</string>
 
     <!-- Tsuzuki -->
     <string name="tsz_home">Startseite</string>
@@ -987,7 +987,7 @@
     <string name="tsz_all_saved">Alle gespeichert</string>
     <string name="tsz_search_sources">%1$d Quellen gleichzeitig durchsuchen</string>
     <string name="tsz_search_settings">Einstellungen durchsuchen</string>
-    <string name="tsz_theme">Thema</string>
+    <string name="tsz_theme">Design</string>
     <string name="tsz_theme_colour_sub">Übernimmt die Farben jedes Buchs</string>
     <string name="tsz_theme_dot_sub">Monochrom mit rotem Akzent</string>
     <string name="tsz_settings">Einstellungen</string>
@@ -1080,7 +1080,7 @@
     <string name="tsz_updates_saved">Gespeichert</string>
     <string name="tsz_about_source_code">Quellcode</string>
     <string name="tsz_about_built_on">Basiert auf</string>
-    <string name="tsz_category_new_shelf">Neues Regal</string>
+    <string name="tsz_category_new_shelf">Neue Kategorie</string>
     <string name="tsz_repo_sources">%1$d Quellen</string>
     <string name="tsz_repo_extensions">%1$d Erweiterungen</string>
     <string name="tsz_source_priority_subtitle">Welche Kopie bei Duplikaten und Migration gewinnt</string>
@@ -1098,7 +1098,7 @@
     <string name="tsz_update_versions">Version %1$s · du hast %2$s</string>
     <string name="tsz_data_cleanup">Aufräumen</string>
     <string name="tsz_widget_reading">Lesen</string>
-    <string name="tsz_widget_reading_desc">Weiterlesen, Serie und neue Kapitel</string>
+    <string name="tsz_widget_reading_desc">Weiterlesen, Leseserie und neue Kapitel</string>
     <string name="tsz_widget_listening">Hören</string>
     <string name="tsz_widget_listening_desc">Aktuelle Vorlesewiedergabe</string>
     <string name="tsz_widget_listening_nothing">Nichts wird wiedergegeben</string>
@@ -1155,7 +1155,7 @@
     <string name="tsz_onboarding_media_novels_body">Textleser, Vorlesen, Übersetzen</string>
     <string name="tsz_onboarding_media_manga">Manga &amp; Manhwa</string>
     <string name="tsz_onboarding_media_manga_body">Seiten und lange Streifen</string>
-    <string name="tsz_onboarding_media_footnote">Jederzeit änderbar unter Einstellungen &gt; Darstellung.</string>
+    <string name="tsz_onboarding_media_footnote">Jederzeit änderbar unter Einstellungen &gt; Erscheinungsbild.</string>
     <!-- c1 -->
     <string name="tsz_migration_old">Alt · %1$s</string>
     <string name="tsz_migration_new">Neu · %1$s</string>
@@ -1215,7 +1215,7 @@
     <string name="tsz_storage_chapters">Kapitel</string>
     <!-- N16 -->
     <string name="tsz_appearance_accent">Akzentfarbe</string>
-    <string name="tsz_appearance_accent_sub">Wird verwendet, wenn „Dem Buch folgen“ aus ist oder das Buch keine Farben hat. Dot bleibt rot.</string>
+    <string name="tsz_appearance_accent_sub">Wird verwendet, wenn „Buchfarben übernehmen“ aus ist oder das Buch keine Farben hat. Dot bleibt rot.</string>
     <string name="tsz_appearance_reduce_motion">Bewegung reduzieren</string>
     <string name="tsz_appearance_reduce_motion_sub">Ersetzt Animationen durch kurze Überblendungen</string>
     <string name="tsz_ext_failed">Fehlgeschlagen</string>
@@ -1305,7 +1305,7 @@
     <string name="tsz_rs_custom_page">Hintergrundfarbe</string>
     <string name="tsz_appearance_dot_covers">Cover in Dot</string>
     <string name="tsz_appearance_covers_colour">Farbig</string>
-    <string name="tsz_appearance_legacy_themes">Ältere Mihon- und Tsundoku-Themen verwenden jetzt Colour.</string>
+    <string name="tsz_appearance_legacy_themes">Ältere Mihon- und Tsundoku-Designs verwenden jetzt Colour.</string>
     <!-- Q11 -->
     <string name="tsz_q11_text">Text</string>
     <string name="tsz_q11_page">Seite</string>
@@ -1328,7 +1328,7 @@
     <string name="tsz_q11_bottom">Unten</string>
     <string name="tsz_q11_status_position">Position der Statusleiste</string>
     <string name="tsz_q9_loading_updates">Updates werden geladen…</string>
-    <string name="tsz_q9_shelf">Regal</string>
+    <string name="tsz_q9_shelf">Kategorie</string>
     <string name="tsz_q9_advanced_options">Erweiterte Optionen</string>
     <string name="tsz_q9_pending_mark_read">Die Kapitel werden als gelesen markiert</string>
     <string name="tsz_q9_pending_delete_downloads">Die Downloads werden gelöscht</string>
@@ -1385,7 +1385,7 @@
     <string name="tsz_backup_retention">Anzahl automatischer Sicherungen</string>
     <string name="tsz_backup_contents">Inhalt der Sicherung</string>
     <string name="tsz_backup_books">Bücher</string>
-    <string name="tsz_backup_shelves">Regale</string>
+    <string name="tsz_backup_shelves">Kategorien</string>
     <string name="tsz_backup_history_entries">Verlaufseinträge</string>
     <string name="tsz_backup_checking">Sicherung wird geprüft…</string>
     <string name="tsz_backup_unreadable">Die Datei konnte nicht geöffnet werden. Prüfe, ob sie verfügbar ist, und wähle sie erneut aus.</string>
@@ -1653,8 +1653,8 @@
     <string name="tsz_str6_adv_remove_dups_btn">Duplikate entfernen</string>
     <string name="tsz_str6_adv_added_urls_files">%1$d URLs aus %2$d Datei(en) hinzugefügt (Gesamt: %3$d)</string>
     <string name="tsz_str6_adv_no_readable">In den ausgewählten Dateien wurden keine lesbaren URLs gefunden</string>
-    <string name="tsz_str6_adv_bulk_move_title">URLs gesammelt in Kategorie verschieben</string>
-    <string name="tsz_str6_adv_bulk_remove_title">URLs gesammelt entfernen</string>
+    <string name="tsz_str6_adv_bulk_move_title">Per URL gesammelt in Kategorie verschieben</string>
+    <string name="tsz_str6_adv_bulk_remove_title">Per URL gesammelt entfernen</string>
     <string name="tsz_str6_adv_target_category">Zielkategorie:</string>
     <string name="tsz_str6_adv_no_categories">Keine Kategorien verfügbar.</string>
     <string name="tsz_str6_adv_enter_move">URLs eingeben, die in die gewählte Kategorie verschoben werden sollen:</string>
@@ -1731,7 +1731,7 @@
     <string name="tsz_reverse_chapter_list_summary">Die Reihenfolge der Kapitel dieser Quelle umkehren</string>
     <string name="tsz_kokoro_prepare_running">Vorlese-Audio wird vorbereitet</string>
     <string name="tsz_kokoro_prepare">Audio vorbereiten</string>
-    <string name="tsz_kokoro_prepare_ahead">Audio für dieses und die nächsten Kapitel vorbereiten, damit sie ohne Warten abgespielt werden</string>
+    <string name="tsz_kokoro_prepare_ahead">Audio für dieses und die nächsten 3 Kapitel vorbereiten, damit sie ohne Warten abgespielt werden</string>
     <string name="tsz_kokoro_prepare_progress">Voraus %1$d / %2$d</string>
     <string name="tsz_kokoro_prepare_queued">Audio wird im Hintergrund vorbereitet</string>
     <string name="tsz_kokoro_prepare_selected">Vorlese-Audio vorbereiten</string>
@@ -1976,6 +1976,7 @@
     <string name="translation_all_downloaded_already_translated">Alle heruntergeladenen Kapitel sind bereits übersetzt</string>
     <string name="translation_selected_already_translated">Die ausgewählten Kapitel sind bereits übersetzt</string>
     <string name="batch_updating_entries">%d Einträge werden aktualisiert…</string>
+    <string name="duplicate_source_type_js">JS-Plugin</string>
     <string name="duplicate_source_type_js_extensions">JS-Erweiterungen</string>
     <string name="duplicate_source_type_kt_extensions">Kotlin-Erweiterungen</string>
     <string name="duplicate_source_type_custom_extensions">Eigene Erweiterungen</string>

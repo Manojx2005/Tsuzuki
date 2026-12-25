@@ -65,7 +65,7 @@
     <string name="local_novel_source_delete_message">選択した小説のフォルダーまたはファイルを完全に削除し、ライブラリから取り除きます。この操作は取り消せません。</string>
     <string name="local_novel_source_add_to_library">ライブラリに追加</string>
     <string name="local_novel_source_covers_refreshed">%d 件の小説の表紙を更新しました</string>
-    <string name="local_novel_source_select_category">本棚を選択</string>
+    <string name="local_novel_source_select_category">カテゴリーを選択</string>
     <string name="local_novel_source_open_folder_error">ファイル管理アプリが見つからないため、フォルダーを開けませんでした</string>
     <string name="local_novel_source_delete_failed">%d 件の小説を削除できませんでした。権限を確認してください</string>
     <string name="pref_clear_cover">表紙を消去</string>
@@ -97,7 +97,7 @@
     <string name="mass_import_clear_done">完了済みを消去</string>
     <string name="mass_import_cancel_all">すべてキャンセル</string>
     <string name="mass_import_add_new_batch">バッチを追加</string>
-    <string name="mass_import_label_category">本棚</string>
+    <string name="mass_import_label_category">カテゴリー</string>
     <string name="mass_import_add_urls_label">URL を追加（1 行に 1 件）</string>
     <string name="mass_import_add_urls_placeholder">https://example.com/novel/123</string>
     <string name="mass_import_cd_paste">貼り付け</string>
@@ -327,9 +327,9 @@
     <string name="epub_selected_files">選択したファイル</string>
     <string name="epub_novel_title">小説のタイトル</string>
     <string name="epub_combine_files">すべてのファイルを 1 作品にまとめる</string>
-    <string name="epub_auto_add_to_category">インポートした EPUB をこの本棚に自動で追加</string>
-    <string name="epub_select_category">本棚を選択</string>
-    <string name="epub_local_novels_note">インポートした小説は「探す」の「ローカル小説」に表示されます。</string>
+    <string name="epub_auto_add_to_category">インポートした EPUB をこのカテゴリーに自動で追加</string>
+    <string name="epub_select_category">カテゴリーを選択</string>
+    <string name="epub_local_novels_note">インポートした小説は「ブラウズ」の「ローカル小説」に表示されます。</string>
     <string name="epub_importing_progress">インポート中（%1$d/%2$d）</string>
     <string name="epub_import_complete">インポートが完了</string>
     <string name="epub_import_success_count">%d 件をインポートしました</string>
@@ -474,7 +474,7 @@
     <string name="pref_font_family">フォント</string>
     <string name="pref_novel_js_snippets">JavaScript スニペット</string>
     <string name="pref_hide_manga_ui">マンガ関連の画面を非表示</string>
-    <string name="pref_hide_manga_ui_summary">ライブラリと「探す」のマンガタブ、およびマンガ設定を非表示にします。</string>
+    <string name="pref_hide_manga_ui_summary">ライブラリと「ブラウズ」のマンガタブ、およびマンガ設定を非表示にします。</string>
     <string name="novel_add_css_snippet">CSS スニペットを追加</string>
     <string name="novel_edit_css_snippet">CSS スニペットを編集</string>
     <string name="novel_add_js_snippet">JavaScript スニペットを追加</string>
