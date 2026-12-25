@@ -210,6 +210,7 @@
     <string name="update_check_notification_download_in_progress">Fazendo download…</string>
     <string name="update_check_notification_update_available">Nova versão disponível!</string>
     <string name="information_no_downloads">Nenhum download</string>
+    <string name="tsz_downloads_no_errors">Nenhum download com falha</string>
     <string name="information_no_recent">Sem atualizações recentes</string>
     <string name="information_no_recent_manga">Nada lido recentemente</string>
     <string name="information_empty_library">A sua biblioteca está vazia</string>

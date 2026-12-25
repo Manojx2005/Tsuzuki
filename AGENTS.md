@@ -313,3 +313,6 @@ done
 - **Damaged entries in backups (E2, 2026-12-25):** `data/backup/restore/{BackupRestorer,LNReaderBackupImporter}.kt` skip and report a book that can't be read.
   `data/backup/BackupFileValidator.kt`: `skipDamaged` is only for the restore screen; the check of a backup just written stays strict.
 - **Tall pictures in page mode (E3, 2026-12-25):** `webview/NovelWebViewDocumentBuilder.kt` and `paged-reader.js` (`--tsz-page-height`: a page can't scroll).
+- **Listening in the web view (E4, 2026-12-25):** `assets/novel-reader/novel-speech.js` is the only place that decides which paragraphs and
+  pictures are read; `NovelWebViewViewer.kt` highlights by its `elements()`. The translation engines return an empty message when they
+  have none, and the screens show `tsz_translation_failed`.

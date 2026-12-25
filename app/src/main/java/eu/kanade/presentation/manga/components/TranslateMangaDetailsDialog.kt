@@ -96,7 +96,7 @@ fun TranslateMangaDetailsDialog(
                     translatedTitle = titleResult.translatedTexts.firstOrNull()
                 }
                 is TranslationResult.Error -> {
-                    error = "$failed: ${titleResult.message}"
+                    error = translationFailureMessage(failed, titleResult.message)
                     logcat { "Title translation error: ${titleResult.message}" }
                 }
             }
@@ -136,7 +136,7 @@ fun TranslateMangaDetailsDialog(
                 }
             }
         } catch (e: Exception) {
-            error = listOfNotNull(failed, e.message).joinToString(": ")
+            error = translationFailureMessage(failed, e.message)
         } finally {
             isTranslating = false
         }
@@ -355,3 +355,6 @@ fun TranslateMangaDetailsDialog(
         },
     )
 }
+
+internal fun translationFailureMessage(fallback: String, detail: String?): String =
+    detail?.takeIf { it.isNotBlank() }?.let { "$fallback: $it" } ?: fallback

@@ -126,7 +126,7 @@ class SystranTranslateEngine(
 
             TranslationResult.Success(translatedTexts)
         } catch (e: TranslationException) {
-            TranslationResult.Error(e.message ?: "Translation failed", e.errorCode)
+            TranslationResult.Error(e.message, e.errorCode)
         } catch (e: Exception) {
             TranslationResult.Error(
                 e.message ?: "Unknown error",

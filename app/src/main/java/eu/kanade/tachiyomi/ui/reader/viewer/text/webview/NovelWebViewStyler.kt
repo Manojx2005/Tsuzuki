@@ -377,6 +377,10 @@ internal class NovelWebViewStyler(
         )
     }
 
+    fun injectSpeech() {
+        evaluateJs(NovelWebViewJsAssets.load(activity, "novel-speech.js"))
+    }
+
     fun injectPagedReader() {
         val js = NovelWebViewJsAssets.loadWith(
             activity,

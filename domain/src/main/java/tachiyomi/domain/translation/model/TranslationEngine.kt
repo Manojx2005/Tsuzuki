@@ -92,7 +92,7 @@ sealed class TranslationResult {
      * Translation failed.
      */
     data class Error(
-        val message: String,
+        val message: String?,
         val errorCode: ErrorCode = ErrorCode.UNKNOWN,
     ) : TranslationResult()
 

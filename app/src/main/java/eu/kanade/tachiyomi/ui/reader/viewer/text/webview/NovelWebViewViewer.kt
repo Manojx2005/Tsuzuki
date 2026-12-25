@@ -104,6 +104,7 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONObject
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -122,26 +123,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         const val AUTO_SCROLL_MAX_START_ATTEMPTS = 3
         const val PAGED_CHAPTER_SWITCH_WATCHDOG_MS = 8_000L
 
-        const val TTS_TEXT_EXTRACTION_JS = """
-            (function() {
-                var selectors = 'p, li, blockquote, h1, h2, h3, h4, h5, h6, pre';
-                var els = Array.from(document.querySelectorAll(selectors)).filter(function(el) {
-                    return !!el && !!el.innerText && el.innerText.trim().length > 0;
-                });
-                if (!els.length) {
-                    els = Array.from(document.body.children).filter(function(el) {
-                        return el.id !== 'tsuzuki-novel-recap' && !!el.innerText && el.innerText.trim().length > 0;
-                    });
-                }
-                if (!els.length) {
-                    var body = document.body;
-                    return body && !document.getElementById('tsuzuki-novel-recap') ? body.innerText || body.textContent : '';
-                }
-                return els.map(function(el) {
-                    return el.innerText.trim().replace(/\s*\n\s*/g, ' ');
-                }).join('\n');
-            })();
-        """
+        const val TTS_TEXT_EXTRACTION_JS = "window.__tszSpeech ? window.__tszSpeech.text() : ''"
     }
 
     private val container = FrameLayout(activity)
@@ -549,15 +531,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 document.documentElement.style.setProperty('--td-tts-highlight-bg', '$highlightColor');
                 document.documentElement.style.setProperty('--td-tts-highlight-text', '$highlightTextColor');
 
-                var selectors = 'p, li, blockquote, h1, h2, h3, h4, h5, h6, pre';
-                var paragraphs = Array.from(document.querySelectorAll(selectors)).filter(function(el) {
-                    return !!el && !!el.innerText && el.innerText.trim().length > 0;
-                });
-                if (!paragraphs.length) {
-                    paragraphs = Array.from(document.body.children).filter(function(el) {
-                        return el.id !== 'tsuzuki-novel-recap' && !!el.innerText && el.innerText.trim().length > 0;
-                    });
-                }
+                var paragraphs = window.__tszSpeech ? window.__tszSpeech.elements() : [];
 
                 if (state.currentEl) {
                     state.currentEl.classList.remove('td-tts-highlight-bg', 'td-tts-highlight-underline', 'td-tts-highlight-outline');
@@ -885,6 +859,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     // Fresh DOM lost the --tsundoku-safe-* vars and menuVisible flag; re-apply them.
                     pushReaderChrome()
                     styler.injectFragmentLinks()
+                    styler.injectSpeech()
                     // After a rotation the page is new, but the place to return to is still remembered.
                     if (activity.viewModel.novelLookUp.isActive) {
                         if (loadedDocumentIsPaged) activity.viewModel.novelLookUp.landed(0f)
@@ -3742,54 +3717,17 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             return
         }
         val (chapterIdx, chapterId) = getTtsChapterContext()
-        evaluateJavascriptSafe(
-            """
-            (function() {
-                var selectors = 'p, li, blockquote, h1, h2, h3, h4, h5, h6, pre';
-                var elements = Array.from(document.querySelectorAll(selectors)).filter(function(el) {
-                    return !!el && !!el.innerText && el.innerText.trim().length > 0;
-                });
-                if (!elements.length) {
-                    elements = Array.from(document.body.children).filter(function(el) {
-                        return el.id !== 'tsuzuki-novel-recap' && !!el.innerText && el.innerText.trim().length > 0;
-                    });
-                }
-                var viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-                var viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-                function onCurrentPage(el) {
-                    // getClientRects (per fragment), not getBoundingClientRect: a paragraph split
-                    // across a page break has a bounding box spanning both pages.
-                    var rects = el.getClientRects();
-                    for (var j = 0; j < rects.length; j++) {
-                        var r = rects[j];
-                        if (r.bottom > 0 && r.top < viewportHeight && r.right > 0 && r.left < viewportWidth) {
-                            return true;
-                        }
-                    }
-                    return false;
-                }
-                for (var i = 0; i < elements.length; i++) {
-                    if (onCurrentPage(elements[i])) {
-                        return i + ':' + (window.__tszLinks ? window.__tszLinks.offsetOnScreen(elements[i]) : 0);
-                    }
-                }
-                return '0:0';
-            })();
-            """.trimIndent(),
-        ) { rawIndex ->
-            val place = rawIndex.trim('"').split(':').map { it.toIntOrNull() ?: 0 }
-            evaluateJavascriptSafe(TTS_TEXT_EXTRACTION_JS) { result ->
-                val text = unescapeJsResult(result)
-
-                if (text.isNotBlank() && text != "null") {
-                    ttsController.ttsViewportParagraphIndex = place[0]
-                    ttsController.ttsViewportOffset = place.getOrElse(1) { 0 }
-                    ttsController.hasViewportStartOverride = true
-                    ttsController.speak(text, chapterIdx, chapterId)
-                    preFetchAfterTtsStart()
-                } else {
-                    logcat(LogPriority.WARN) { "TTS (WebView): No text available for viewport start" }
-                }
+        evaluateJavascriptSafe("window.__tszSpeech ? window.__tszSpeech.fromViewport() : null") { result ->
+            val speech = runCatching { JSONObject(unescapeJsResult(result)) }.getOrNull()
+            val text = speech?.optString("text").orEmpty()
+            if (text.isNotBlank()) {
+                ttsController.ttsViewportParagraphIndex = speech?.optInt("paragraph") ?: 0
+                ttsController.ttsViewportOffset = speech?.optInt("offset") ?: 0
+                ttsController.hasViewportStartOverride = true
+                ttsController.speak(text, chapterIdx, chapterId)
+                preFetchAfterTtsStart()
+            } else {
+                logcat(LogPriority.WARN) { "TTS (WebView): No text available for viewport start" }
             }
         }
     }

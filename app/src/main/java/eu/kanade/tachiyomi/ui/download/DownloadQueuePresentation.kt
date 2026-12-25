@@ -23,8 +23,11 @@ internal inline fun downloadQueueEmptyMessage(
     hasNovels: () -> Boolean,
     hasTranslations: () -> Boolean,
     translating: () -> Boolean,
+    errorsOnly: Boolean = false,
 ): StringResource? = when {
-    (selectedTab == 1 && !hasManga()) || (selectedTab == 0 && !hasNovels()) -> MR.strings.information_no_downloads
+    (selectedTab == 1 && !hasManga()) || (selectedTab == 0 && !hasNovels()) -> {
+        if (errorsOnly) MR.strings.tsz_downloads_no_errors else MR.strings.information_no_downloads
+    }
     selectedTab == 2 && !hasTranslations() && !translating() -> MR.strings.pref_translation_status_idle
     else -> null
 }
