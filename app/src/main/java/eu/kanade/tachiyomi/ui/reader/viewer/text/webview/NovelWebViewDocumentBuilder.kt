@@ -284,6 +284,8 @@ internal object NovelWebViewDocumentBuilder {
 
     internal fun extractBodyOrFallback(html: String): String = try {
         val doc = org.jsoup.Jsoup.parse(html)
+        // Printed neatly, preformatted text would lose its line breaks
+        doc.outputSettings().prettyPrint(false)
         val body = doc.body()
         when {
             body.hasText() -> body.html()
