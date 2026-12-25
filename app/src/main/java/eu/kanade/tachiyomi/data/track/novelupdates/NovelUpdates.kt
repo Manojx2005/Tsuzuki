@@ -6,8 +6,10 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.tsuzuki.track.readNovelUpdatesNotes
 import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -169,12 +171,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             val response = client.newCall(request).awaitSuccess()
             val responseText = response.body.string()
 
-            // Clean response (may end with "0")
-            val cleanedText = responseText.trim().replace(Regex("}\\s*0+$"), "}")
-
-            // Parse JSON and extract notes
-            val notesMatch = Regex("\"notes\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val notes = notesMatch?.groupValues?.get(1) ?: return 0
+            val notes = readNovelUpdatesNotes(responseText)?.notes ?: return 0
 
             // Find chapter count in notes
             val chapterMatch = Regex("total\\s+chapters\\s+read:\\s*(\\d+)", RegexOption.IGNORE_CASE).find(notes)
@@ -204,13 +201,9 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
 
             val getResponse = client.newCall(getRequest).awaitSuccess()
             val responseText = getResponse.body.string()
-            val cleanedText = responseText.trim().replace(Regex("}\\s*0+$"), "}")
 
-            // Extract existing notes and tags
-            val notesMatch = Regex("\"notes\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val tagsMatch = Regex("\"tags\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val existingNotes = notesMatch?.groupValues?.get(1) ?: ""
-            val existingTags = tagsMatch?.groupValues?.get(1) ?: ""
+            // Saving replaces the notes, so without the old ones nothing is saved. Mostly the login has run out.
+            val (existingNotes, existingTags) = readNovelUpdatesNotes(responseText) ?: throw HttpException(401)
 
             // Update or add chapter count
             val chapterPattern = Regex("total\\s+chapters\\s+read:\\s*\\d+", RegexOption.IGNORE_CASE)
