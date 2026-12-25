@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.view.View
+import coil3.request.Disposable
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import io.mockk.every
 import io.mockk.mockk
@@ -25,6 +26,20 @@ class ReaderPageImageViewTest {
         listener.captured.onImageLoadError(broken)
 
         verify(exactly = 1) { page.onImageLoadError(broken) }
+    }
+
+    @Test
+    fun `a reused view stops decoding the picture of its last page`() {
+        val decoding = mockk<Disposable>(relaxed = true)
+        val page = pageShowing(mockk<SubsamplingScaleImageView>(relaxed = true))
+        ReaderPageImageView::class.java.getDeclaredField("decoding").apply { isAccessible = true }.set(page, decoding)
+        every { page.recycle() } answers { callOriginal() }
+        every { page["cancelDecoding"]() } answers { callOriginal() }
+
+        page.recycle()
+        page.recycle()
+
+        verify(exactly = 1) { decoding.dispose() }
     }
 
     private fun pageShowing(picture: View): ReaderPageImageView {

@@ -24,6 +24,7 @@ import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
+import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
@@ -68,6 +69,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
     private var pageView: View? = null
 
     private var config: Config? = null
+
+    /** The picture being decoded by Coil, whose result must not land on a later page of a reused view. */
+    private var decoding: Disposable? = null
 
     var onImageLoaded: (() -> Unit)? = null
     var onImageLoadError: ((Throwable?) -> Unit)? = null
@@ -171,6 +175,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(drawable: Drawable, config: Config) {
+        cancelDecoding()
         this.config = config
         if (drawable is Animatable) {
             prepareAnimatedImageView()
@@ -182,6 +187,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
+        cancelDecoding()
         this.config = config
         if (isAnimated) {
             prepareAnimatedImageView()
@@ -192,7 +198,13 @@ open class ReaderPageImageView @JvmOverloads constructor(
         }
     }
 
+    private fun cancelDecoding() {
+        decoding?.dispose()
+        decoding = null
+    }
+
     fun recycle() = pageView?.let {
+        cancelDecoding()
         when (it) {
             is SubsamplingScaleImageView -> it.recycle()
             is AppCompatImageView -> it.dispose()
@@ -353,7 +365,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
                     .customDecoder(true)
                     .crossfade(false)
                     .build()
-                    .let(context.imageLoader::enqueue)
+                    .let { decoding = context.imageLoader.enqueue(it) }
             }
             else -> {
                 throw IllegalArgumentException("Not implemented for class ${data::class.simpleName}")
@@ -428,7 +440,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .crossfade(false)
             .build()
-        context.imageLoader.enqueue(request)
+        decoding = context.imageLoader.enqueue(request)
     }
 
     private fun Int.getSystemScaledDuration(): Int {
