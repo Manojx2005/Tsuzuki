@@ -549,7 +549,8 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
 
     companion object {
         private fun urlDecode(value: String): String =
-            runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+            // In a link inside a book a plus is a plus, only forms use it for a space.
+            runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)
 
         /**
          * Resolves a raw TOC href to an archive path while keeping any fragment. Fragment-only hrefs
