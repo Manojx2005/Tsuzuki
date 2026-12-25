@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.translation.engine.OllamaTranslateEngine
 import eu.kanade.tachiyomi.data.translation.engine.OpenAITranslateEngine
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.translation.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -32,6 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -47,6 +49,7 @@ import tachiyomi.domain.translation.model.TranslationStatus
 import tachiyomi.domain.translation.model.TranslationTask
 import tachiyomi.domain.translation.repository.TranslatedChapterRepository
 import tachiyomi.domain.translation.service.TranslationPreferences
+import tachiyomi.i18n.MR
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -436,7 +439,7 @@ class TranslationService(
      */
     private suspend fun translateChapter(task: TranslationTask) = withContext(Dispatchers.IO) {
         val engine = translationEngineManager.getEngine()
-            ?: throw IllegalStateException("No translation engine available")
+            ?: throw IllegalStateException(context.stringResource(MR.strings.tsz_translator_set_up))
 
         // Get chapter and manga from database
         val chapter = getChapter.await(task.chapterId)
@@ -444,7 +447,9 @@ class TranslationService(
         val manga = getManga.await(task.mangaId)
             ?: throw IllegalStateException("Manga ${task.mangaId} not found")
         val source = sourceManager.get(manga.source)
-            ?: throw IllegalStateException("Source ${manga.source} not found")
+            ?: throw IllegalStateException(
+                context.stringResource(MR.strings.source_not_installed, sourceManager.getOrStub(manga.source).name),
+            )
 
         val locator = TranslationLocator(
             sourceName = sourceManager.getOrStub(manga.source).toString(),
@@ -520,7 +525,9 @@ class TranslationService(
         val plainText = TranslationHtmlUtils.extractTextFromHtml(contentWithoutImages)
         if (plainText.replace(MEDIA_PLACEHOLDER_REGEX, "").isBlank()) {
             // An empty chapter (failed download, wrong selector) must not be cached as translated.
-            if (preservedImages.isEmpty()) throw IllegalStateException("Chapter has no text to translate")
+            if (preservedImages.isEmpty()) {
+                throw IllegalStateException(context.stringResource(MR.strings.tsz_translator_no_text))
+            }
             logcat(LogPriority.DEBUG) { "Nothing to translate in ${locator.chapterName}" }
             val html = TranslationHtmlUtils.buildTranslatedHtml(translateTitle(title, task, engine), emptyList()) +
                 preservedImages.values.joinToString("")
@@ -585,6 +592,7 @@ class TranslationService(
         }
 
         var failedChunkIndex = -1
+        var engineError: TranslationResult.Error? = null
         // Contextual anchoring: send previous raw + translated paragraphs as context for LLM engines
         val isLlmEngine = engine.id in LLM_ENGINE_IDS
         val anchoringEnabled = translationPreferences.contextualAnchoringEnabled().get()
@@ -675,6 +683,7 @@ class TranslationService(
                             chunkSuccess = true
                         }
                         is TranslationResult.Error -> {
+                            engineError = result
                             logcat(LogPriority.ERROR) {
                                 "Translation error chunk ${chunkIndex + 1}/${chunks.size} " +
                                     "(attempt $attempt): ${result.message}"
@@ -740,13 +749,14 @@ class TranslationService(
                     "Saved partial translation (${allTranslated.size} paragraphs) for ${locator.chapterName}"
                 }
             }
-            throw Exception(
+            logcat(LogPriority.WARN) {
                 "Translation incomplete: failed at chunk ${failedChunkIndex + 1}/${chunks.size}. " +
-                    "${allTranslated.size} paragraphs translated, will resume on next attempt.",
-            )
+                    "${allTranslated.size} paragraphs translated, will resume on next attempt."
+            }
+            throw Exception(engineError.text(context))
         }
 
-        if (allTranslated.isEmpty()) throw IllegalStateException("No translation returned")
+        if (allTranslated.isEmpty()) throw IllegalStateException(engineError.text(context))
 
         // Build final HTML (single source of truth — fix DRY 2.1, HTML escaping — fix 6.5)
         var translatedHtml = TranslationHtmlUtils.buildTranslatedHtml(translatedTitle, allTranslated)
@@ -1095,7 +1105,7 @@ class TranslationService(
             }
             is TranslationResult.Error -> {
                 logcat(LogPriority.WARN) { "Translation failed: ${result.message}" }
-                throw IllegalStateException(result.message)
+                throw IllegalStateException(result.text(context))
             }
         }
     }

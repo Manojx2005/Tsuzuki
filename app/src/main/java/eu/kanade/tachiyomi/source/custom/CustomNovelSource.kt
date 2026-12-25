@@ -179,6 +179,15 @@ private fun toHttpSourceRequestPath(url: String?, sourceBaseUrl: String?): Strin
     return if (value.startsWith('/')) value else "/${value.removePrefix("/")}"
 }
 
+/**
+ * "https://site.com" for a source that starts at "https://site.com/novels". The stored address of a book or
+ * chapter is the whole path behind the host, so it belongs behind this and not behind the start page.
+ */
+internal fun siteRootOf(baseUrl: String): String {
+    val url = baseUrl.trim().toHttpUrlOrNull() ?: return baseUrl.trimEnd('/')
+    return url.newBuilder().encodedPath("/").query(null).fragment(null).build().toString().trimEnd('/')
+}
+
 private fun normalizeCustomUrl(url: String?): String? {
     val value = url?.trim().orEmpty()
     if (value.isBlank()) return url
@@ -467,7 +476,7 @@ internal fun deriveGenericChapterPattern(
     val n2 = m2.value.toIntOrNull() ?: return null
     if (n1 == n2) return null
     val patternAbs = chapterUrl1.substring(0, m1.range.first) + "{n}" + chapterUrl1.substring(m1.range.last + 1)
-    val base = baseUrl.trim().trimEnd('/')
+    val base = siteRootOf(baseUrl)
     var pattern = if (patternAbs.startsWith(base)) patternAbs.removePrefix(base) else patternAbs
     val novelRel = novelUrl?.trim()?.let { if (it.startsWith(base)) it.removePrefix(base) else it }
         ?.trimEnd('/')
@@ -509,6 +518,9 @@ class CustomNovelSource(
 
     override val name: String = config.name
     override val baseUrl: String = config.baseUrl
+
+    /** What a stored path is joined to. An extension uses its own base, so a source built on one does the same. */
+    internal val addressBase: String = if (config.basedOnSourceId == null) siteRootOf(baseUrl) else baseUrl
     override val lang: String = config.language
     override val id: Long = config.id ?: generateId(config.name, config.baseUrl)
     override val supportsLatest: Boolean
@@ -1389,7 +1401,7 @@ class CustomNovelSource(
 
         // If URL starts with /, it's root-relative
         if (trimmedUrl.startsWith("/")) {
-            return baseUrl + trimmedUrl
+            return addressBase + trimmedUrl
         }
 
         // Otherwise, it's a relative path - add slash between baseUrl and path

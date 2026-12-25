@@ -1105,7 +1105,8 @@ private fun LazyListScope.sharedChapterItems(
                 val chapter = item.chapter
                 val sourceNumber = if (isNovel && isTsuzukiStyle()) novelTitleChapterNumber(chapter.name) else null
                 MangaChapterListItem(
-                    title = when (manga.displayMode) {
+                    // Without a number (stored as -1) the name says it alone.
+                    title = when (manga.displayMode.takeIf { sourceNumber != null || chapter.isRecognizedNumber }) {
                         Manga.CHAPTER_DISPLAY_NUMBER -> stringResource(
                             MR.strings.display_mode_chapter,
                             formatChapterNumber(sourceNumber ?: chapter.chapterNumber),

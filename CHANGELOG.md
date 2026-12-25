@@ -51,6 +51,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Own sources: finding the chapters automatically finds all of them, and the setup sees by itself whether the oldest or
+  the newest comes first. The switch for the order said the opposite of what it does. A source that starts at a page
+  such as `/novels` no longer fails to open its chapters.
+- Own sources: the setup, its test results and the summary are translated, and the summary marks only what is needed. The
+  hint no longer covers the title of a book. Pasting an address no longer gives "https://https://".
+- Errors after restoring a backup or translating are translated.
+- A chapter without a number shows its name instead of "Chapter -1".
+- Read aloud: the bar shows the audio being prepared only in the book it belongs to.
 - Novels, page mode: the listening bar no longer covers the last lines of a page, and tall pictures fit on their page.
 - Novels, web view: a next chapter that fails to load no longer lowers your progress.
 - Turning the phone keeps open anime sheets, unsaved edits and a finished translation of a book's details. It also keeps

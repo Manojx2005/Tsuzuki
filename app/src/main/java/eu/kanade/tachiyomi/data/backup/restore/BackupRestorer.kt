@@ -261,7 +261,7 @@ class BackupRestorer(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                errors.add(Date() to "Unreadable library entry: ${e.message}")
+                errors.add(Date() to context.stringResource(MR.strings.tsz_restore_damaged, "${e.message}"))
                 null
             }
             if (backupManga != null && (if (backupManga.isNovel) options.includeNovels else options.includeManga)) {
@@ -361,7 +361,10 @@ class BackupRestorer(
                         try {
                             extensionStoreRestorer(it)
                         } catch (e: Exception) {
-                            errors.add(Date() to "Error Adding Repo: ${it.name} : ${e.message}")
+                            errors.add(
+                                Date() to
+                                    context.stringResource(MR.strings.tsz_restore_repo_failed, it.name, "${e.message}"),
+                            )
                         }
 
                         restoreProgress.incrementAndFetch()

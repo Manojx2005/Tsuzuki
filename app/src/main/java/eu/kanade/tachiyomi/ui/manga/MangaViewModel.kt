@@ -57,6 +57,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.library.recountChapters
 import eu.kanade.tachiyomi.tsuzuki.track.offersBookTracking
+import eu.kanade.tachiyomi.tsuzuki.translation.text
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -1705,6 +1706,7 @@ class MangaViewModel(
                 Injekt.get<TranslationEngineManager>(),
                 translationPreferences,
                 context.stringResource(MR.strings.tsz_translation_failed),
+                errorText = { it.text(context) },
             )
             updateSuccessState {
                 if (it.dialog === dialog) it.copy(dialog = dialog.copy(preview = preview)) else it

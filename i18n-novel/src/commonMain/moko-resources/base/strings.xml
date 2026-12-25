@@ -334,7 +334,7 @@
     <string name="selector_test_results">Test results</string>
     <string name="selector_testing">Testing source…</string>
     <string name="selector_test_section">Test this section</string>
-    <string name="selector_reverse_chapters">Reverse chapter order (newest listed first)</string>
+    <string name="selector_reverse_chapters">Reverse chapter order (oldest listed first)</string>
     <string name="selector_select_child">Select child</string>
     <string name="selector_run_full_test">Run full test</string>
     <string name="selector_view_selected">Selected (%d)</string>
@@ -351,7 +351,7 @@
     <string name="selector_feature_search_pagination">Search has multiple pages</string>
     <string name="selector_feature_chapter_separate_page">Chapter list is on a separate page</string>
     <string name="selector_feature_chapter_pagination">Chapter list spans multiple pages</string>
-    <string name="selector_feature_chapter_generate">Chapters are numbered (generate from URL pattern)</string>
+    <string name="selector_feature_chapter_generate">Chapters are numbered</string>
     <string name="selector_review_title">Review &amp; save</string>
     <string name="selector_review_desc">Check the captured selectors, run a full test, then save.</string>
     <string name="selector_review_none">Not captured</string>
@@ -676,7 +676,7 @@
     <string name="custom_source_not_based">Not based on another source</string>
     <string name="custom_source_options">Source Options</string>
     <string name="custom_source_reverse_chapters">Reverse Chapter Order</string>
-    <string name="custom_source_reverse_chapters_desc">Enable if chapters are listed newest first</string>
+    <string name="custom_source_reverse_chapters_desc">Enable if chapters are listed oldest first</string>
     <string name="custom_source_post_search">Use POST for Search</string>
     <string name="custom_source_post_search_desc">Enable if the site uses POST requests for search</string>
     <string name="custom_source_novel_source">Novel Source</string>

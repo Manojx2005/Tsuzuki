@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -11,6 +12,8 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -20,12 +23,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.data.AlternativeTitlesColumnAdapter
 import tachiyomi.data.Chapters
 import tachiyomi.data.Database
@@ -50,6 +56,16 @@ import java.util.zip.ZipOutputStream
 class LargeImportTest {
     @TempDir
     lateinit var directory: File
+
+    @BeforeEach
+    fun setUp() {
+        mockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
+        every { any<Context>().stringResource(any<StringResource>()) } returns "text"
+        every { any<Context>().stringResource(any<StringResource>(), *anyVararg()) } returns "text"
+    }
+
+    @AfterEach
+    fun tearDown() = unmockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
 
     @Test
     fun `large LNReader import skips malformed entries and reads off the caller thread`() = runBlocking {

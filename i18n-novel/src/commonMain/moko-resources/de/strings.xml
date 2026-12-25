@@ -226,8 +226,8 @@
     <string name="pref_novel_image_quality">Komprimierungsqualität</string>
     <string name="pref_novel_image_quality_summary">Qualität komprimierter Bilder (höher = größere Datei)</string>
     <string name="selector_title_format">Element wählen – %s</string>
-    <string name="selector_selection_on">Auswahl AN</string>
-    <string name="selector_select_element">Element auswählen</string>
+    <string name="selector_selection_on">Auswahl an</string>
+    <string name="selector_select_element">Element wählen</string>
     <string name="selector_tap_to_select">Tippe auf ein Element, um es auszuwählen</string>
     <string name="selector_selected_elements">Ausgewählte Elemente</string>
     <string name="selector_selected_text">Ausgewählter Text:</string>
@@ -252,7 +252,7 @@
     <string name="selector_test_results">Testergebnisse</string>
     <string name="selector_testing">Quelle wird getestet…</string>
     <string name="selector_test_section">Diesen Abschnitt testen</string>
-    <string name="selector_reverse_chapters">Kapitelreihenfolge umkehren (neueste stehen zuerst)</string>
+    <string name="selector_reverse_chapters">Kapitelreihenfolge umkehren (älteste stehen zuerst)</string>
     <string name="selector_select_child">Untergeordnetes Element wählen</string>
     <string name="selector_run_full_test">Alles testen</string>
     <string name="selector_view_selected">Ausgewählt (%d)</string>
@@ -266,9 +266,9 @@
     <string name="selector_feature_popular_pagination">Beliebt hat mehrere Seiten</string>
     <string name="selector_feature_latest_pagination">Neueste hat mehrere Seiten</string>
     <string name="selector_feature_search_pagination">Suche hat mehrere Seiten</string>
-    <string name="selector_feature_chapter_separate_page">Kapitelliste steht auf einer eigenen Seite</string>
-    <string name="selector_feature_chapter_pagination">Kapitelliste geht über mehrere Seiten</string>
-    <string name="selector_feature_chapter_generate">Kapitel sind nummeriert (aus URL-Muster erzeugen)</string>
+    <string name="selector_feature_chapter_separate_page">Kapitelliste auf eigener Seite</string>
+    <string name="selector_feature_chapter_pagination">Kapitelliste hat mehrere Seiten</string>
+    <string name="selector_feature_chapter_generate">Kapitel sind nummeriert</string>
     <string name="selector_review_title">Prüfen &amp; speichern</string>
     <string name="selector_review_desc">Prüfe die erfassten Selektoren, teste alles und speichere dann.</string>
     <string name="selector_review_none">Nicht erfasst</string>
@@ -527,7 +527,7 @@
     <string name="custom_source_not_based">Beruht auf keiner anderen Quelle</string>
     <string name="custom_source_options">Optionen der Quelle</string>
     <string name="custom_source_reverse_chapters">Kapitelreihenfolge umkehren</string>
-    <string name="custom_source_reverse_chapters_desc">Einschalten, wenn die neuesten Kapitel oben stehen</string>
+    <string name="custom_source_reverse_chapters_desc">Einschalten, wenn die ältesten Kapitel oben stehen</string>
     <string name="custom_source_post_search">POST für die Suche verwenden</string>
     <string name="custom_source_post_search_desc">Einschalten, wenn die Website für die Suche POST-Anfragen nutzt</string>
     <string name="custom_source_novel_source">Romanquelle</string>
@@ -551,13 +551,13 @@
     <string name="custom_source_title_selector">Titel-Selektor</string>
     <string name="custom_source_cover_selector">Cover-Selektor</string>
     <string name="custom_source_pagination_selector_hint">a.next, .pagination a[rel=next]</string>
-    <string name="custom_source_pagination_popular">Seitenwechsel-Selektor: Beliebt</string>
-    <string name="custom_source_pagination_latest">Seitenwechsel-Selektor: Neueste</string>
-    <string name="custom_source_pagination_search">Seitenwechsel-Selektor: Suche</string>
+    <string name="custom_source_pagination_popular">Selektor für Seitenwechsel: Beliebt</string>
+    <string name="custom_source_pagination_latest">Selektor für Seitenwechsel: Neueste</string>
+    <string name="custom_source_pagination_search">Selektor für Seitenwechsel: Suche</string>
     <string name="custom_source_chapter_link_selector">Selektor für den Kapitellink</string>
     <string name="custom_source_chapter_name_selector">Selektor für den Kapitelnamen</string>
     <string name="custom_source_chapter_date_selector">Selektor für das Kapiteldatum</string>
-    <string name="custom_source_chapter_pagination_selector">Seitenwechsel-Selektor: Kapitelliste</string>
+    <string name="custom_source_chapter_pagination_selector">Selektor für Seitenwechsel: Kapitelliste</string>
     <string name="custom_source_paged_url_popular">URL für Beliebt ab Seite 2</string>
     <string name="custom_source_paged_url_latest">URL für Neueste ab Seite 2</string>
     <string name="custom_source_paged_url_search">URL für die Suche ab Seite 2</string>

@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
@@ -61,6 +63,7 @@ internal fun TsuzukiToolHeader(
                 color = tokens.dotOn,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = OneLineAutoSize(min = 20.sp, max = MaterialTheme.typography.headlineLarge.fontSize),
             )
             Text(
                 text = tsuzukiCase(subtitle).orEmpty(),
@@ -68,6 +71,7 @@ internal fun TsuzukiToolHeader(
                 color = tokens.dotOn.copy(alpha = 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = OneLineAutoSize(min = 10.sp, max = MaterialTheme.typography.bodySmall.fontSize),
             )
         }
         trailing?.invoke()

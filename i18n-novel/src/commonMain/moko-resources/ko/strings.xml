@@ -252,7 +252,7 @@
     <string name="selector_test_results">테스트 결과</string>
     <string name="selector_testing">소스 테스트 중…</string>
     <string name="selector_test_section">이 항목 테스트</string>
-    <string name="selector_reverse_chapters">챕터 순서 뒤집기(최신 챕터가 먼저 나올 때)</string>
+    <string name="selector_reverse_chapters">챕터 순서 뒤집기(오래된 챕터가 먼저 나올 때)</string>
     <string name="selector_select_child">하위 요소 선택</string>
     <string name="selector_run_full_test">전체 테스트 실행</string>
     <string name="selector_view_selected">선택됨(%d)</string>
@@ -268,7 +268,7 @@
     <string name="selector_feature_search_pagination">검색 결과가 여러 페이지</string>
     <string name="selector_feature_chapter_separate_page">챕터 목록이 별도 페이지에 있음</string>
     <string name="selector_feature_chapter_pagination">챕터 목록이 여러 페이지에 걸침</string>
-    <string name="selector_feature_chapter_generate">챕터에 번호가 있음(URL 패턴으로 생성)</string>
+    <string name="selector_feature_chapter_generate">챕터에 번호가 있음</string>
     <string name="selector_review_title">확인 및 저장</string>
     <string name="selector_review_desc">선택자를 확인하고 전체 테스트를 실행한 뒤 저장하세요.</string>
     <string name="selector_review_none">없음</string>
@@ -527,7 +527,7 @@
     <string name="custom_source_not_based">다른 소스를 기반으로 하지 않음</string>
     <string name="custom_source_options">소스 옵션</string>
     <string name="custom_source_reverse_chapters">챕터 순서 뒤집기</string>
-    <string name="custom_source_reverse_chapters_desc">최신 챕터가 먼저 나오면 켜세요</string>
+    <string name="custom_source_reverse_chapters_desc">오래된 챕터가 먼저 나오면 켜세요</string>
     <string name="custom_source_post_search">검색에 POST 사용</string>
     <string name="custom_source_post_search_desc">사이트가 검색에 POST 요청을 쓰면 켜세요</string>
     <string name="custom_source_novel_source">소설 소스</string>

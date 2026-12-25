@@ -65,6 +65,7 @@ import eu.kanade.presentation.library.components.MassImportDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.source.custom.CustomNovelSource
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
@@ -685,6 +686,7 @@ data class BrowseSourceScreen(
                         resolvedSource.baseUrl,
                         manga.url,
                     )
+                    is CustomNovelSource -> resolveRelativeUrl(resolvedSource.addressBase, manga.url)
                     is HttpSource -> resolveRelativeUrl(resolvedSource.baseUrl, manga.url)
                     else -> manga.url
                 }

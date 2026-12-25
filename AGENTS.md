@@ -337,3 +337,10 @@ done
   data `mangas.sq` (`finishRestore`). The higher `version` wins, but a book not in the library here takes the
   backup's values; the other one only fills what is empty; progress never goes down. **Every restore of a book ends with `finishRestore`**, or later
   changes to it do not raise its version. A category is found by name **and** kind (books or manga).
+- **Own sources and error lists (G5, 2026-12-25):** `source/custom/{CustomNovelSource,CustomSourceManager}.kt`, `ui/customsource/{ElementSelectorScreen,ElementSelectorViewModel}.kt`,
+  `ui/browse/source/custom/CustomSourcesScreen.kt`, `ui/browse/source/browse/BrowseSourceScreen.kt`, `util/source/SourceUrlUtil.kt`, `data/translation/TranslationService.kt`,
+  `presentation/manga/MangaScreen.kt` (one line: a chapter without a number shows its name). Texts in `tsuzuki/source/OwnSourceTexts.kt` and `tsuzuki/translation/TranslationErrorText.kt`.
+  **A stored path of an own source belongs behind `addressBase`, never behind `baseUrl`**, which may be a page of the site. Chapters are stored newest
+  first. After changing `ELEMENT_SELECTOR_JS` run `node scripts/test-source-picker.cjs`. The progress of `KokoroPrepareJob` is for one book: compare `mangaId`.
+- **Fading a tile:** use `fadedWhile()` (`TsuzukiStyleHelpers.kt`), not `alpha(if (x) 0.5f else 1f)` behind a background: when alpha gets back to 1, Compose
+  drops the layer and the background is gone.

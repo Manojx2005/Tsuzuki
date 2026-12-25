@@ -1,13 +1,15 @@
 package eu.kanade.tachiyomi.source.custom
 
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceAddress
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceParseProblem
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.jsoup.Jsoup
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.i18n.MR
 
 class CustomSourceLogicTest {
 
@@ -89,24 +91,23 @@ class CustomSourceLogicTest {
     }
 
     @Test
-    fun `friendly parse error flags missing fields`() {
-        val msg = customSourceFriendlyParseError(
-            IllegalArgumentException("Field 'popularUrl' is required but it was missing"),
+    fun `an address pasted behind the https of the box counts on its own`() {
+        assertEquals("https://example.com/list", ownSourceAddress("https://https://example.com/list"))
+        assertEquals("http://example.com", ownSourceAddress("https://http://example.com"))
+        assertEquals("https://example.com/?u=https://a", ownSourceAddress("https://example.com/?u=https://a"))
+    }
+
+    @Test
+    fun `parse errors say what is wrong with the pasted text`() {
+        assertEquals(
+            MR.strings.tsz_own_json_field,
+            ownSourceParseProblem(IllegalArgumentException("Field 'popularUrl' is required but it was missing")),
         )
-        assertTrue(msg.startsWith("Missing required field"))
-    }
-
-    @Test
-    fun `friendly parse error flags malformed json`() {
-        val msg = customSourceFriendlyParseError(IllegalArgumentException("Unexpected JSON token at offset 4"))
-        assertTrue(msg.startsWith("Malformed JSON"))
-    }
-
-    @Test
-    fun `friendly parse error falls back to class name when message blank`() {
-        val msg = customSourceFriendlyParseError(IllegalStateException())
-        assertFalse(msg.isBlank())
-        assertTrue(msg.contains("IllegalStateException"))
+        assertEquals(
+            MR.strings.tsz_own_json_bad,
+            ownSourceParseProblem(IllegalArgumentException("Unexpected JSON token at offset 4")),
+        )
+        assertEquals(null, ownSourceParseProblem(IllegalStateException()))
     }
 
     @Test
@@ -224,5 +225,13 @@ class CustomSourceLogicTest {
         ).selectFirst("div.item")!!
         assertEquals("Other", item.selectFirst("span.title")?.text())
         assertEquals("Novel", item.selectFirst("> span.title")?.text())
+    }
+
+    @Test
+    fun `a source that starts at a page of the site uses the addresses behind the host`() {
+        assertEquals("https://site.com", siteRootOf("https://site.com/novels/"))
+        assertEquals("http://127.0.0.1:8799", siteRootOf("http://127.0.0.1:8799/index.html?a=b#c"))
+        assertEquals("https://site.com", siteRootOf("https://site.com"))
+        assertEquals("", siteRootOf(""))
     }
 }

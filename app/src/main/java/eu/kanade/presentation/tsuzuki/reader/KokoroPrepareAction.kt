@@ -68,12 +68,13 @@ internal fun rememberKokoroPrepareAction(mangaId: Long?, chapterId: Long?, liste
             KokoroPrepareJob.autoPrepare(context, mangaId, chapterId)
         }
     }
-    val current = progress?.takeIf { it.chapters > 0 }
+    // Another book may be the one being prepared; its chapters say nothing here.
+    val current = progress?.takeIf { it.chapters > 0 && it.mangaId == mangaId }
     val label = current?.let { stringResource(MR.strings.tsz_kokoro_prepare_progress, it.ready, it.chapters) }
     val segments = current?.let { p ->
         p.fractions.mapIndexed { i, fraction ->
             PrepareSegment(
-                label = p.labels.getOrNull(i)?.let { "CH $it" } ?: "${i + 1}",
+                label = p.labels.getOrNull(i)?.let { if (it.toDoubleOrNull() != null) "CH $it" else it } ?: "${i + 1}",
                 fraction = fraction,
                 playing = p.chapterIds.getOrNull(i) == chapterId,
             )

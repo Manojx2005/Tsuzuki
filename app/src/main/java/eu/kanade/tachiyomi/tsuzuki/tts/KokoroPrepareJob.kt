@@ -62,6 +62,7 @@ internal data class KokoroPrepareProgress(
     val chapters: Int,
     val done: Int,
     val total: Int,
+    val mangaId: Long = -1L,
     val chapterIds: List<Long> = emptyList(),
     val labels: List<String> = emptyList(),
 ) {
@@ -126,7 +127,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
         try {
             chapters.forEachIndexed { index, chapter ->
                 val step = index + 1
-                report(KokoroPrepareProgress(step, chapters.size, 0, 0, ids, labels))
+                report(KokoroPrepareProgress(step, chapters.size, 0, 0, mangaId, ids, labels))
                 val ok = try {
                     val text = chapterSpeechText(applicationContext, manga, chapter, source)
                     if (text.isNullOrBlank()) {
@@ -134,7 +135,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                     } else {
                         val chunks = TtsChunker.plan(text, forNeural = true, phoneMaxLength = 0).chunks
                         client.render(kokoroText(chunks), speed, voice) { done, total ->
-                            report(KokoroPrepareProgress(step, chapters.size, done, total, ids, labels))
+                            report(KokoroPrepareProgress(step, chapters.size, done, total, mangaId, ids, labels))
                         }
                     }
                 } catch (error: CancellationException) {
@@ -159,6 +160,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                 KEY_CHAPTER_COUNT to progress.chapters,
                 KEY_DONE to progress.done,
                 KEY_TOTAL to progress.total,
+                KEY_MANGA to progress.mangaId,
                 KEY_IDS to progress.chapterIds.toLongArray(),
                 KEY_LABELS to progress.labels.toTypedArray(),
             ),
@@ -246,6 +248,7 @@ class KokoroPrepareJob(context: Context, params: WorkerParameters) : CoroutineWo
                     chapters = data.getInt(KEY_CHAPTER_COUNT, 0),
                     done = data.getInt(KEY_DONE, 0),
                     total = data.getInt(KEY_TOTAL, 0),
+                    mangaId = data.getLong(KEY_MANGA, -1L),
                     chapterIds = data.getLongArray(KEY_IDS)?.toList().orEmpty(),
                     labels = data.getStringArray(KEY_LABELS)?.toList().orEmpty(),
                 )
