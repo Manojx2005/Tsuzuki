@@ -22,7 +22,7 @@ class NovelDownloadEngineTest {
     }
     private val engine = NovelDownloadEngine(
         context = mockk(),
-        preferences = NovelDownloadPreferences(InMemoryPreferenceStore()),
+        preferences = NovelDownloadPreferences(InMemoryPreferenceStore()).apply { downloadChapterImages().set(false) },
         translationPreferences = mockk(),
         translationService = mockk(),
     )
