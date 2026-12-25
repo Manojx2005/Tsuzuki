@@ -42,6 +42,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.library.meanScore
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.source.getMangaUrlOrNull
@@ -610,9 +611,7 @@ class LibraryViewModel(
                 when {
                     entry.value.isEmpty() -> null
                     else ->
-                        entry.value
-                            .mapNotNull { trackerMap[it.trackerId]?.get10PointScore(it) }
-                            .average()
+                        meanScore(entry.value.mapNotNull { trackerMap[it.trackerId]?.get10PointScore(it) })
                 }
             }
         } else {
