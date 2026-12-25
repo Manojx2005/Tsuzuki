@@ -87,6 +87,7 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
 
         val total = currentIds.size
         val completed = AtomicInteger(0)
+        val migrated = AtomicInteger(0)
         val progressNotifier = MigrationProgressNotifier(context, Notifications.ID_MIGRATION_PROGRESS, notificationBuilder)
         // Serializes increment+publish together so concurrent workers can't publish progress
         // out of order (the increment alone is atomic, but publishing it isn't tied to that
@@ -114,8 +115,10 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
                             try {
                                 val current = getManga.await(currentIds[i])
                                 val target = getManga.await(targetIds[i])
-                                if (current != null && target != null && !isMigrated(current, target, replace)) {
-                                    migrateManga(current = current, target = target, replace = replace)
+                                if (current != null && target != null) {
+                                    val done = isMigrated(current, target, replace) ||
+                                        migrateManga(current = current, target = target, replace = replace)
+                                    if (done) migrated.incrementAndGet()
                                 }
                             } catch (e: CancellationException) {
                                 throw e
@@ -133,7 +136,7 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
                 .setOngoing(false)
                 .setProgress(0, 0, false)
                 .setContentText(
-                    context.stringResource(TDMR.strings.migrate_notification_result, completed.get(), total),
+                    context.stringResource(TDMR.strings.migrate_notification_result, migrated.get(), total),
                 )
                 .clearActions()
             context.notify(Notifications.ID_MIGRATION_COMPLETE, notificationBuilder.build())

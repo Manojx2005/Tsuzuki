@@ -394,9 +394,11 @@ class MigrationListViewModel(
         viewModelScope.launchIO {
             val manga = items.find { it.manga.id == mangaId } ?: return@launchIO
             val target = (manga.searchResult.value as? SearchResult.Success)?.manga ?: return@launchIO
-            migrateManga(current = manga.manga, target = target, replace = replace)
-
-            removeManga(mangaId)
+            if (migrateManga(current = manga.manga, target = target, replace = replace)) {
+                removeManga(mangaId)
+            } else {
+                migrationFailedChannel.send(Unit)
+            }
         }
     }
 
