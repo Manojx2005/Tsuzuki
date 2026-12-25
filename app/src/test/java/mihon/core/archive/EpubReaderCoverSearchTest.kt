@@ -22,7 +22,15 @@ class EpubReaderCoverSearchTest {
     @Test
     fun `the search stops at the first picture`() {
         val archive = archiveOf(
-            book(pages = 500) { if (it >= 2) "<img src=\"img/$it.jpg\"/>" else "<p>Text</p>" } + ("OPS/img/2.jpg" to ""),
+            book(pages = 500) {
+                if (it >=
+                    2
+                ) {
+                    "<img src=\"img/$it.jpg\"/>"
+                } else {
+                    "<p>Text</p>"
+                }
+            } + ("OPS/img/2.jpg" to ""),
         )
 
         EpubReader(archive).getFirstImageFromPages() shouldBe "OPS/img/2.jpg"
@@ -49,7 +57,10 @@ class EpubReaderCoverSearchTest {
     }
 
     private fun book(pages: Int, body: (Int) -> String): Map<String, String> = buildMap {
-        put("META-INF/container.xml", """<container><rootfiles><rootfile full-path="OPS/b.opf"/></rootfiles></container>""")
+        put(
+            "META-INF/container.xml",
+            """<container><rootfiles><rootfile full-path="OPS/b.opf"/></rootfiles></container>""",
+        )
         val items = (0 until pages).joinToString("") {
             """<item id="c$it" href="c$it.xhtml" media-type="application/xhtml+xml"/>"""
         }
