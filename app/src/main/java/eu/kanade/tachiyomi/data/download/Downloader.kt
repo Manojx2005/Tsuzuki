@@ -23,6 +23,7 @@ import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
+import eu.kanade.tachiyomi.tsuzuki.download.stopsAfterRemoval
 import eu.kanade.tachiyomi.tsuzuki.download.waitForQueue
 import eu.kanade.tachiyomi.util.chapter.ChapterImageEmbedder
 import eu.kanade.tachiyomi.util.storage.DiskUtil
@@ -1033,6 +1034,8 @@ class Downloader(
             }
             queue - downloads
         }
+        // Tsuzuki: otherwise the worker and its notification stay after the last waiting chapter is gone
+        if (stopsAfterRemoval(queueState.value, isRunning)) stop()
     }
 
     fun removeFromQueue(chapters: List<Chapter>) {
