@@ -16,6 +16,10 @@ internal fun readJobIds(path: String): LongArray? = try {
     null
 }
 
+/** Writes the ids for [readJobIds] to a file of their own in [folder]. */
+internal fun writeJobIds(folder: File, prefix: String, ids: List<Long>): File =
+    File(folder, "$prefix${System.nanoTime()}.txt").apply { writeText(ids.joinToString(",")) }
+
 /** Removes the files of earlier jobs that were cancelled. Only when none of them can run again. */
 internal fun deleteOldJobFiles(folder: File, prefix: String, keep: File? = null) {
     folder.listFiles { file -> file.name.startsWith(prefix) && file != keep }?.forEach { it.delete() }

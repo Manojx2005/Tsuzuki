@@ -50,6 +50,7 @@ class LocalSourceMissingFolderTest {
 
     @Test
     fun `an empty folder has no chapters`() {
-        assertEquals(emptyList<SChapter>(), chaptersOf(mockk { every { listFiles() } returns emptyArray() }).getOrThrow())
+        val empty = mockk<UniFile> { every { listFiles() } returns emptyArray() }
+        assertEquals(emptyList<SChapter>(), chaptersOf(empty).getOrThrow())
     }
 }
