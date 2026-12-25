@@ -873,6 +873,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     // The start that waits for the text is "read from here": it must not begin at the top.
     private var pendingTtsFromViewport = false
 
+    // The error page is shown: no text is coming that Listen could wait for.
+    private var chapterLoadFailed = false
+
     // The next chapter finished loading while listening was paused: Resume starts it instead of repeating the last one.
     private var startTtsOnResume = false
 
@@ -1339,6 +1342,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             logcat(LogPriority.WARN) {
                 "TTS: text not ready, deferring start. loadedChapters=${loadedChapters.size}, currentIndex=$currentChapterIndex"
             }
+            if (chapterLoadFailed) return stopTts()
             pendingTtsAutoStart = true
             pendingTtsFromViewport = false
             return
@@ -1475,6 +1479,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             }
             // Chapter text not rendered yet; defer to onChapterTextSet rather than no-op.
             logcat(LogPriority.WARN) { "TTS: text not ready for viewport start, deferring" }
+            if (chapterLoadFailed) return stopTts()
             pendingTtsAutoStart = true
             pendingTtsFromViewport = true
             return
@@ -1600,6 +1605,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     private fun clearChapters() {
         resetScrollGestureState()
         contentContainer.removeAllViews()
+        chapterLoadFailed = false
         chapterQueue.clear()
         // A prefetched chapter follows the last one that was loaded, which is gone now.
         handoffState = TtsHandoffState.Idle
@@ -2353,6 +2359,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     private fun displayError(error: Throwable) {
+        chapterLoadFailed = true
+        // Listening waited for this chapter, so nothing follows.
+        if (pendingTtsAutoStart) stopTts()
         activity.createReaderErrorView(error) { activity.viewModel.reloadChapter(fromSource = false) }?.let {
             logcat(LogPriority.ERROR) { "NovelViewer: Chapter load failed (${error.javaClass.simpleName})" }
             resetScrollGestureState()
