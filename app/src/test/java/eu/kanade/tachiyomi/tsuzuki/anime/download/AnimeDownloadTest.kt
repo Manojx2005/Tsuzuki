@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.download
 
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.util.system.NetworkState
 import kotlinx.coroutines.runBlocking
@@ -204,6 +205,46 @@ class AnimeDownloadTest {
         assertEquals(4, names.size)
         assertTrue(AnimeVideoTransfer.PLAYLIST in names && ".segments-clean" in names)
         assertEquals(2, names.count { it.endsWith(".ts") })
+    }
+
+    @Test
+    fun `an episode is playable only once its tracks are saved beside it`() = runBlocking {
+        val playlist = "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\na.ts\n#EXT-X-ENDLIST\n"
+        for (published in listOf(AnimeVideoTransfer.VIDEO, AnimeVideoTransfer.PLAYLIST)) {
+            val episode = File(folder, published.substringBefore('.'))
+            val client = client { request ->
+                when (request.url.pathSegments.last()) {
+                    "english.ass" -> {
+                        // Stopping the download here must not leave an episode that looks finished.
+                        assertFalse(File(episode, published).exists())
+                        response(request, 200, "subtitle", "text/plain").build()
+                    }
+                    "a.ts" -> response(request, 200, "aaa").build()
+                    else -> if (published == AnimeVideoTransfer.VIDEO) {
+                        response(request, 200, "video", "video/mp4").build()
+                    } else {
+                        response(request, 200, playlist, "application/vnd.apple.mpegurl").build()
+                    }
+                }
+            }
+            val video = Video(
+                videoUrl = start,
+                videoTitle = "1080p",
+                subtitleTracks = listOf(Track("$host/english.ass", "English"), Track("file:///secret.ass", "Local")),
+            )
+            assertTrue(episode.mkdirs())
+            File(episode, "audio-0.m4a").writeText("left from another server")
+
+            saveAnimeEpisode(client, video, 0, episode) {}
+
+            assertTrue(File(episode, published).isFile)
+            assertFalse(File(episode, "audio-0.m4a").exists())
+            val saved = AnimeOfflineTracks.offlineVideo(File(episode, published), episode)
+            assertEquals("1080p", saved.videoTitle)
+            val subtitle = File(episode, "subtitle-0.ass")
+            assertEquals("subtitle", subtitle.readText())
+            assertEquals(listOf(subtitle.absolutePath to "English"), saved.subtitleTracks.map { it.url to it.lang })
+        }
     }
 
     @Test

@@ -42,8 +42,10 @@ internal object AnimeOfflineTracks {
     /**
      * Download [video]'s external tracks into [folder] and write the sidecar. A track that can't be saved (not
      * http(s), a playlist, too large, a failed request) is left out with nothing half-written; the video stays.
+     * Returns the names of the files it wrote.
      */
-    suspend fun save(client: OkHttpClient, video: Video, folder: File) {
+    suspend fun save(client: OkHttpClient, video: Video, folder: File): Set<String> {
+        if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create episode directory")
         val headers = video.headers ?: Headers.Builder().build()
         val subtitles = video.subtitleTracks.mapIndexedNotNull { index, track ->
             fetch(client, headers, track, folder, "subtitle-$index", MAX_SUBTITLE_BYTES)
@@ -60,6 +62,7 @@ internal object AnimeOfflineTracks {
                 quality = video.videoTitle,
             ),
         )
+        return (subtitles + audio).mapTo(hashSetOf(SIDECAR), AnimeOfflineTrack::file)
     }
 
     fun write(folder: File, sidecar: AnimeOfflineSidecar) {
