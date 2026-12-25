@@ -28,6 +28,7 @@ import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
+import eu.kanade.tachiyomi.tsuzuki.currentDays
 import tachiyomi.domain.history.anime.model.AnimeHistoryDisplay
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.history.interactor.GetHistory
@@ -68,12 +69,11 @@ internal fun startOfToday(): Long = Calendar.getInstance().apply {
 fun TsuzukiHistoryStatsTiles(modifier: Modifier = Modifier) {
     val history by remember { Injekt.get<GetHistory>().subscribe(query = "", limit = 500) }
         .collectAsState(initial = emptyList())
-    val stats = remember(history) { historyStats(history, startOfToday()) }
+    val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
+    val stats = remember(history, today) { historyStats(history, startOfToday()) }
     val readingDays = remember { Injekt.get<ReadingDays>() }
     val daysRaw by remember { readingDays.changes() }.collectAsState(initial = "")
-    val streak = remember(daysRaw) {
-        ReadingDays.streak(readingDays.days(), LocalDate.now())
-    }
+    val streak = remember(daysRaw, today) { ReadingDays.streak(readingDays.days(), today) }
     StatTilesRow(modifier) {
         StatTile(
             stringResource(MR.strings.tsz_today),
@@ -117,7 +117,7 @@ private const val ANIME_STREAK_WINDOW_DAYS = 366L
 /** The book History tiles for the Anime pill: Today, Episodes and Streak, from watch time and anime history. */
 @Composable
 internal fun TsuzukiAnimeHistoryStatsTiles(rows: List<AnimeHistoryDisplay>, modifier: Modifier = Modifier) {
-    val today = remember { LocalDate.now() }
+    val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
     val watchDays by remember(today) {
         Injekt.get<AnimeHistoryRepository>().subscribeWatchDays(today.minusDays(ANIME_STREAK_WINDOW_DAYS), today)
     }.collectAsState(initial = emptyMap())
