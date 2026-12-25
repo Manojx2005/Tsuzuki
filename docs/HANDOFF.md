@@ -201,6 +201,21 @@ Tsuzuki's own files; do not touch files named under "Claude works on" below.
 **Claude works on** (Codex: keep out): the Library, chapter and episode lists, the novel reader and read-aloud, the anime player
 and `AnimeDetailsScreen.kt`, Browse and its filters, trackers and update jobs, all `strings.xml`, `docs/`.
 
+### Codex queue, afternoon of 2026-12-25 (take these, in this order)
+
+Same rules and worktree as the noon queue below (`.worktrees/codex-noon`, a new branch from `main` per card, no adb, push, merge or
+deleting, no edits in `docs/`, one Gradle build at a time, the full unit tests before each commit, the owner as the only author, the
+result in the commit body). Fix only what a failing test or fixture shows; report the rest.
+
+| Card | Status | What |
+|---|---|---|
+| **E1** (`tsuzuki/e1-reader-failures`) | `ready` | **When things go wrong in the novel reader,** with tests or the Chromium fixtures: the next chapter fails to load during a fast scroll (place kept, nothing marked read, retry works); a picture that loads late or fails in page mode (same page kept); turning during a link look-up in the web view (Back returns to the link, no progress saved); the listening bar opening during any of these |
+| **E2** (`tsuzuki/e2-large-imports`) | `ready` | **Very large imports,** with generated data in tests (no real titles): an LNReader backup with 3,000 books and 300,000 chapters, 2,000 pasted links with doubles and broken ones, our own backup of that size. Look for work on the main thread, everything held in memory at once, one bad entry stopping the rest, wrong counts, and a cancelled import leaving half a book |
+| **E3** (`tsuzuki/e3-wide-screens`) | `ready` | **Other screen sizes:** go through the Tsuzuki screens at 600, 753, 840 and 1280 dp wide, a phone lying down (about 830 x 380 dp) and a fold that changes size while open. Find content that is cut, controls that can't be reached, lists with one very wide column, state lost when the size changes. **Keep the present layouts** (the owner rejected a new Home and Browse): only fix what is broken, with the smallest change |
+| **E4** (`tsuzuki/e4-small-texts`) | `ready` | Three small things: (1) the web view reader says the word for a picture when listening, as the text view does (`tsuzuki/tts/SpokenPicture.kt`); (2) downloads with the Errors filter on and no errors say so instead of "No downloads", and Pause/Resume stays; (3) the translation engines' fallback "Translation failed" is replaced where the text is shown (`tsz_translation_failed` exists). New texts in all 8 languages |
+
+Claude reviews, tests on the S22 and merges.
+
 ### Codex queue, noon of 2026-12-25 (owner: "Make codex do the work"; take these, in this order)
 
 Worktree `.worktrees/codex-noon`, a new branch from `main` for each card. No adb, no push, no merge into `main`, no deleting, no
@@ -210,7 +225,7 @@ edit `docs/`. If a card can't be finished, commit nothing half-done to it: write
 
 | Card | Status | What |
 |---|---|---|
-| **V2** (`tsuzuki/v2-review`, `a466828d9`) | `done, reviewed, merged` (S22 check open: turn near the end of a chapter, leave without scrolling, the saved place must stay) | **Review this morning's work for real bugs:** `git log --oneline d79ab00e5..main`, `git diff d79ab00e5..main` without `docs/` and texts. Look hardest at: the place kept when the phone is turned (`NovelScrollView.kt`, `NovelTextPlaces.kt`, `NovelViewer.kt`), progress saved at the wrong moment, page mode (`paged-reader.js`, `reader-chrome.js`: `pageAnchor`, `reflowSize`, the listening bar), pictures that shrink and grow (`NovelIllustrations.kt`), and whether the moved anime code (`AnimeDetailsTopBar.kt`, `AnimeDetailsParts.kt`) does exactly what it did. Fix only bugs you can show with a failing test or a precise sequence of steps; list the rest in the commit body |
+| **V2** (`tsuzuki/v2-review`, `a466828d9`) | `done, reviewed, merged` (S22: at 98 %, turned both ways and left the app twice: stays 98 %) | **Review this morning's work for real bugs:** `git log --oneline d79ab00e5..main`, `git diff d79ab00e5..main` without `docs/` and texts. Look hardest at: the place kept when the phone is turned (`NovelScrollView.kt`, `NovelTextPlaces.kt`, `NovelViewer.kt`), progress saved at the wrong moment, page mode (`paged-reader.js`, `reader-chrome.js`: `pageAnchor`, `reflowSize`, the listening bar), pictures that shrink and grow (`NovelIllustrations.kt`), and whether the moved anime code (`AnimeDetailsTopBar.kt`, `AnimeDetailsParts.kt`) does exactly what it did. Fix only bugs you can show with a failing test or a precise sequence of steps; list the rest in the commit body |
 | **C2b** (`tsuzuki/c2b-anime-details`, `57141a8f7`) | `done, reviewed, merged` (S22: menu, options, selection, marking, filter, edit; turning not tried) | **Split the rest of `AnimeDetailsScreen.kt`** (803 lines): a small state holder for what the sheets and the episode list share, then the sheets and dialogs, the bottom selection bar and the list each in their own file of the same package. Moving code only: same texts, order, sizes, keys and saved state (`rememberSaveable` must survive a turn as before) |
 | **C4** (`tsuzuki/c4-screen-tests`, `7b2b51339`) | `done, reviewed, merged`. Found, not changed: with the Errors filter on and no errors, the list says "No downloads" while Pause/Resume stays | **Tests for Home, More and the downloads screens,** which have none: what each shows for an empty library, one book, many books, anime on and off, and a running, paused, failed and empty queue. Test the state and rules behind the screens with the test tools the project already has; add no dependency. Report bugs you find, don't change behaviour |
 
