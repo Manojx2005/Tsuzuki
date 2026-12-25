@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Updates filter: the switch for hidden translator groups no longer covers its text when the text is long.
 - When Android closed the app while you were editing, the next replace rule, category, snippet or source you opened could
   show the text of the one before.
 - The button that adds a book or show to the library is no longer cut off in German, French and Spanish.

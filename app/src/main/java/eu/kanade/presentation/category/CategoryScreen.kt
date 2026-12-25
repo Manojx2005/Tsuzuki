@@ -44,7 +44,7 @@ fun CategoryScreen(
         containerColor = eu.kanade.presentation.tsuzuki.category.tsuzukiCategoryContainerColor(),
         topBar = { scrollBehavior ->
             AppBar(
-                title = stringResource(MR.strings.action_edit_categories),
+                title = stringResource(MR.strings.categories),
                 navigateUp = navigateUp,
                 actions = { eu.kanade.presentation.tsuzuki.category.TsuzukiAnimeShelvesAction() },
                 scrollBehavior = scrollBehavior,
