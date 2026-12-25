@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.tts
 
+import androidx.work.ListenableWorker
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.concurrent.thread
 
 class KokoroPrepareTest {
 
@@ -74,6 +76,39 @@ class KokoroPrepareTest {
         assertTrue(cache.contains(second))
         cache.clear()
         assertEquals(0L, cache.sizeBytes())
+    }
+
+    @Test
+    fun `a chapter that could not be prepared does not drop the requests behind it`() {
+        assertTrue(kokoroPrepared(failed = 1) is ListenableWorker.Result.Success)
+        assertTrue(kokoroPrepared(failed = 0) is ListenableWorker.Result.Success)
+    }
+
+    @Test
+    fun `audio saved while listening keeps to the limit too`(@TempDir dir: File) {
+        val cache = KokoroAudioCache(dir, maxBytes = 1_000)
+        repeat(20) { cache.write(cache.key("p", 0, 1f, "line $it"), PcmAudio(FloatArray(100), 24_000)) }
+        assertTrue(cache.sizeBytes() <= 1_000)
+        assertTrue(cache.sizeBytes() > 0)
+    }
+
+    @Test
+    fun `damaged audio is removed so that it is made again`(@TempDir dir: File) {
+        val cache = KokoroAudioCache(dir)
+        val key = cache.key("p", 0, 1f, "a")
+        File(dir, "$key.pcm").writeBytes(ByteArray(64))
+        assertNull(cache.read(key))
+        assertFalse(cache.contains(key))
+    }
+
+    @Test
+    fun `the same line saved from several threads at once stays whole`(@TempDir dir: File) {
+        val cache = KokoroAudioCache(dir)
+        val key = cache.key("p", 0, 1f, "a")
+        val samples = FloatArray(50_000) { 0.5f }
+        List(8) { thread { cache.write(key, PcmAudio(samples, 24_000)) } }.forEach { it.join() }
+        assertArrayEquals(samples, checkNotNull(cache.read(key)).samples, 1e-4f)
+        assertEquals(listOf("$key.pcm"), dir.list()?.toList())
     }
 
     @Test

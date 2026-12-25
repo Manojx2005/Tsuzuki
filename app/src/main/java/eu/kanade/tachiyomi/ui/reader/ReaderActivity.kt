@@ -1242,7 +1242,7 @@ class ReaderActivity : BaseActivity() {
                     val viewer = state.viewer
                     when (viewer) {
                         is NovelViewer -> {
-                            if (viewer.isTtsSpeaking()) {
+                            if (viewer.isTtsSpeaking() || viewer.isTtsBetweenChapters()) {
                                 viewer.pauseTts()
                                 isTtsPaused = true
                                 syncBackgroundTtsState()
@@ -1260,7 +1260,7 @@ class ReaderActivity : BaseActivity() {
                             }
                         }
                         is NovelWebViewViewer -> {
-                            if (viewer.isTtsSpeaking()) {
+                            if (viewer.isTtsSpeaking() || viewer.isTtsBetweenChapters()) {
                                 viewer.pauseTts()
                                 isTtsPaused = true
                                 syncBackgroundTtsState()
@@ -1621,16 +1621,16 @@ class ReaderActivity : BaseActivity() {
 
     private fun stopAnyActiveNovelTts() {
         when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> if (viewer.isTtsSpeaking() || viewer.isTtsPaused()) viewer.stopTts()
-            is NovelWebViewViewer -> if (viewer.isTtsSpeaking() || viewer.isTtsPaused()) viewer.stopTts()
+            is NovelViewer -> if (viewer.isTtsActive()) viewer.stopTts()
+            is NovelWebViewViewer -> if (viewer.isTtsActive()) viewer.stopTts()
             else -> Unit
         }
     }
 
     private fun pauseTtsFromNotification() {
         when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> if (viewer.isTtsSpeaking()) viewer.pauseTts()
-            is NovelWebViewViewer -> if (viewer.isTtsSpeaking()) viewer.pauseTts()
+            is NovelViewer -> if (viewer.isTtsActive()) viewer.pauseTts()
+            is NovelWebViewViewer -> if (viewer.isTtsActive()) viewer.pauseTts()
             else -> Unit
         }
         syncBackgroundTtsState()
@@ -2033,9 +2033,10 @@ class ReaderActivity : BaseActivity() {
     /**
      * Translate text content using the translation service.
      * Returns translated text if translation is enabled and successful,
-     * otherwise returns original text.
+     * otherwise returns original text. The translation is kept under [chapterId], which is not always the open chapter:
+     * the next one is prepared while this one is read.
      */
-    suspend fun translateContentIfEnabled(content: String, chapterId: Long? = null): String {
+    suspend fun translateContentIfEnabled(content: String, chapterId: Long?): String {
         if (!isTranslationEnabled()) return content
         return try {
             viewModel.translateContent(content, chapterId)
