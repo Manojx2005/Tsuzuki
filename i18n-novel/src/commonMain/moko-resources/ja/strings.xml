@@ -299,7 +299,7 @@
     <string name="selector_test_results">テスト結果</string>
     <string name="selector_testing">ソースをテスト中…</string>
     <string name="selector_test_section">この項目をテスト</string>
-    <string name="selector_reverse_chapters">チャプター順を逆にする（新しい順に表示）</string>
+    <string name="selector_reverse_chapters">チャプター順を逆にする（古い順に並んでいる場合）</string>
     <string name="selector_select_child">子要素を選択</string>
     <string name="selector_run_full_test">すべてテスト</string>
     <string name="selector_view_selected">選択済み（%d 件）</string>
@@ -315,7 +315,7 @@
     <string name="selector_feature_search_pagination">検索結果が複数ページに分かれる</string>
     <string name="selector_feature_chapter_separate_page">チャプター一覧が別ページにある</string>
     <string name="selector_feature_chapter_pagination">チャプター一覧が複数ページに分かれる</string>
-    <string name="selector_feature_chapter_generate">チャプターに連番がある（URL パターンから生成）</string>
+    <string name="selector_feature_chapter_generate">チャプターに連番がある</string>
     <string name="selector_review_title">確認して保存</string>
     <string name="selector_review_desc">取得したセレクターを確認し、すべての項目をテストしてから保存します。</string>
     <string name="selector_review_none">未取得</string>
@@ -581,7 +581,7 @@
     <string name="custom_source_not_based">他のソースを使わない</string>
     <string name="custom_source_options">ソースのオプション</string>
     <string name="custom_source_reverse_chapters">チャプターの順序を反転</string>
-    <string name="custom_source_reverse_chapters_desc">チャプターが新しい順に並んでいる場合に有効にします。</string>
+    <string name="custom_source_reverse_chapters_desc">チャプターが古い順に並んでいる場合に有効にします。</string>
     <string name="custom_source_post_search">検索に POST を使用</string>
     <string name="custom_source_post_search_desc">サイトの検索に POST リクエストが必要な場合に有効にします。</string>
     <string name="custom_source_novel_source">小説ソース</string>

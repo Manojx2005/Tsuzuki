@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -18,6 +19,13 @@ internal fun TsuzukiTokens.case(s: String): String = if (isDot) s.uppercase() el
 internal fun tileFill(t: TsuzukiTokens, shape: Shape): Modifier = Modifier
     .background(t.tile)
     .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+
+/**
+ * Fades a tile while [faded]. The layer always stays: `alpha(1f)` takes it away, and a background drawn before
+ * it is then gone until the tile is drawn anew.
+ */
+internal fun Modifier.fadedWhile(faded: Boolean, alpha: Float): Modifier =
+    graphicsLayer { this.alpha = if (faded) alpha else 1f }
 
 /** Body text in the theme's font at a size and weight from a board. */
 @Composable

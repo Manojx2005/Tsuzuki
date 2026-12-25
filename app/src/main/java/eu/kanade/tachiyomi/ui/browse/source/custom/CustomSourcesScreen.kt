@@ -72,6 +72,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.tsuzuki.components.rememberRetainedScope
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.jsplugin.JsPluginManager
 import eu.kanade.tachiyomi.source.custom.CustomNovelSource
@@ -81,6 +82,8 @@ import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.nameWithTypeTag
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.tsuzuki.launchOrToast
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceAddress
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceTestStep
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -634,7 +637,7 @@ private fun DuplicateSourceDialog(
 
                 OutlinedTextField(
                     value = baseUrl,
-                    onValueChange = { baseUrl = it },
+                    onValueChange = { baseUrl = ownSourceAddress(it) },
                     label = { Text(stringResource(TDMR.strings.custom_source_base_url)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -770,7 +773,7 @@ private fun CreateSourceDialog(
 
                 OutlinedTextField(
                     value = baseUrl,
-                    onValueChange = { baseUrl = it },
+                    onValueChange = { baseUrl = ownSourceAddress(it) },
                     label = { Text(stringResource(TDMR.strings.custom_source_base_url)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -879,10 +882,10 @@ class CustomSourceTestScreen(
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val screenModel = viewModel<CustomSourcesViewModel>()
-        val scope = rememberCoroutineScope()
+        val scope = rememberRetainedScope()
 
-        var testResult by remember { mutableStateOf<SourceTestResult?>(null) }
-        var isLoading by remember { mutableStateOf(false) }
+        var testResult by retain { mutableStateOf<SourceTestResult?>(null) }
+        var isLoading by retain { mutableStateOf(false) }
 
         Scaffold(
             topBar = {
@@ -988,7 +991,7 @@ private fun TestResultView(result: SourceTestResult) {
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = stepName.replaceFirstChar { it.uppercase() },
+                        text = stringResource(ownSourceTestStep(stepName)),
                         fontWeight = FontWeight.Bold,
                         color = contentColor,
                     )
@@ -1308,7 +1311,7 @@ class CustomSourceEditorScreen(
 
                 OutlinedTextField(
                     value = baseUrl,
-                    onValueChange = { baseUrl = it },
+                    onValueChange = { baseUrl = ownSourceAddress(it) },
                     label = { Text(stringResource(TDMR.strings.custom_source_base_url_required)) },
                     modifier = Modifier.fillMaxWidth(),
                 )

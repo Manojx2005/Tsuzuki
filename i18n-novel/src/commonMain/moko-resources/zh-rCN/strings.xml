@@ -252,7 +252,7 @@
     <string name="selector_test_results">测试结果</string>
     <string name="selector_testing">正在测试来源…</string>
     <string name="selector_test_section">测试此部分</string>
-    <string name="selector_reverse_chapters">反转章节顺序（最新章节排在最前时）</string>
+    <string name="selector_reverse_chapters">反转章节顺序（最早章节排在最前时）</string>
     <string name="selector_select_child">选择子元素</string>
     <string name="selector_run_full_test">运行完整测试</string>
     <string name="selector_view_selected">已选择（%d）</string>
@@ -268,7 +268,7 @@
     <string name="selector_feature_search_pagination">搜索结果有多页</string>
     <string name="selector_feature_chapter_separate_page">章节列表在单独的页面上</string>
     <string name="selector_feature_chapter_pagination">章节列表分为多页</string>
-    <string name="selector_feature_chapter_generate">章节按编号排列（根据网址规律生成）</string>
+    <string name="selector_feature_chapter_generate">章节按编号排列</string>
     <string name="selector_review_title">检查并保存</string>
     <string name="selector_review_desc">检查已获取的选择器，运行完整测试，然后保存。</string>
     <string name="selector_review_none">未获取</string>
@@ -527,7 +527,7 @@
     <string name="custom_source_not_based">不基于其他来源</string>
     <string name="custom_source_options">来源选项</string>
     <string name="custom_source_reverse_chapters">反转章节顺序</string>
-    <string name="custom_source_reverse_chapters_desc">如果最新章节排在最前，请启用</string>
+    <string name="custom_source_reverse_chapters_desc">如果最早的章节排在最前，请启用</string>
     <string name="custom_source_post_search">搜索使用 POST</string>
     <string name="custom_source_post_search_desc">如果网站使用 POST 请求进行搜索，请启用</string>
     <string name="custom_source_novel_source">小说来源</string>

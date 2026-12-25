@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.source.custom.MangaListSelectors
 import eu.kanade.tachiyomi.source.custom.SourceSelectors
 import eu.kanade.tachiyomi.source.custom.SourceTestResult
 import eu.kanade.tachiyomi.source.custom.SourceTestSection
+import eu.kanade.tachiyomi.source.custom.siteRootOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import mihon.core.viewmodel.StateViewModel
@@ -250,7 +251,7 @@ class ElementSelectorViewModel(
         val p2 = page2.trim()
         if (p1.isBlank() || p2.isBlank()) return null
         val templated = derivePagedFromPair(p1, p2) ?: return null
-        val base = baseUrl.trimEnd('/')
+        val base = siteRootOf(baseUrl)
         var rel = if (templated.startsWith(base)) templated.removePrefix(base) else templated
         val novelRel = novelUrl.trim()
             .let { if (it.startsWith(base)) it.removePrefix(base) else it }

@@ -50,6 +50,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.fadedWhile
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
@@ -238,35 +239,28 @@ internal fun TsuzukiStepNavigationBar(
     val primaryLabel = if (isLastStep) {
         TDMR.strings.custom_selector_save_source
     } else {
-        TDMR.strings.custom_selector_next_step
+        MR.strings.onboarding_action_next
     }
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        // Only an icon: the words for choosing and going on need the width in long languages.
+        Box(
             modifier = Modifier
-                .heightIn(min = 56.dp)
+                .size(56.dp)
                 .clip(CircleShape)
                 .then(tileFill(tokens, CircleShape))
-                .alpha(if (isFirstStep) 0.4f else 1f)
-                .tsuzukiClickable(enabled = !isFirstStep, role = Role.Button, onClick = onPrevious)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .fadedWhile(isFirstStep, 0.4f)
+                .tsuzukiClickable(enabled = !isFirstStep, role = Role.Button, onClick = onPrevious),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = null,
+                contentDescription = stringResource(TDMR.strings.custom_selector_previous),
                 tint = tokens.dotOn,
                 modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = tsuzukiCase(stringResource(TDMR.strings.custom_selector_previous)).orEmpty(),
-                style = MaterialTheme.typography.labelLarge,
-                color = tokens.dotOn,
-                maxLines = 1,
             )
         }
         if (!isLastStep && onToggleSelection != null) {

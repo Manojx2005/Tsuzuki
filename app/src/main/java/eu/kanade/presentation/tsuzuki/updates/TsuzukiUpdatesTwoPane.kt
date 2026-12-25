@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -60,6 +59,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.fadedWhile
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
@@ -422,7 +422,7 @@ private fun UpdateRow(
                 },
             )
             .padding(10.dp)
-            .alpha(if (read && !saved) 0.55f else 1f),
+            .fadedWhile(read && !saved, 0.55f),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MangaCover.Book(data = cover, modifier = Modifier.width(44.dp).height(62.dp), generatedTitle = title)
@@ -715,7 +715,7 @@ internal fun ActionPill(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .alpha(if (enabled) 1f else 0.6f)
+            .fadedWhile(!enabled, 0.6f)
             .height(48.dp)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -5,6 +5,7 @@ package eu.kanade.tachiyomi.data.backup.restore
 import android.content.Context
 import android.net.Uri
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
@@ -41,12 +42,15 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.intOrNull
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.repository.StubSourceRepository
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.source.local.LocalNovelSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -258,15 +262,15 @@ class LNReaderBackupImporter(
                                 logcat(LogPriority.ERROR, e) {
                                     "LNReaderImport: Failed to create stub source for '$pluginId'"
                                 }
-                                errors.add(Date() to "Failed to create stub source for '$pluginId': ${e.message}")
+                                errors.add(
+                                    Date() to text(MR.strings.tsz_restore_plugin_failed, pluginId, "${e.message}"),
+                                )
                             }
                         }
                     } else {
                         logcat(LogPriority.WARN) { "LNReaderImport: Missing plugins: ${missingPlugins.joinToString()}" }
                         errors.add(
-                            Date() to
-                                "Missing plugins (install these extensions first or enable " +
-                                "'Restore with missing plugins'): ${missingPlugins.joinToString()}",
+                            Date() to pluginsNeeded(missingPlugins.joinToString()),
                         )
                     }
                 }
@@ -317,7 +321,7 @@ class LNReaderBackupImporter(
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "LNReaderImport: Failed to import backup" }
-            errors.add(Date() to "Fatal error: ${e.message}")
+            errors.add(Date() to text(TDMR.strings.novel_error_format, "${e.message}"))
         }
 
         val logFile = writeErrorLog()
@@ -360,8 +364,7 @@ class LNReaderBackupImporter(
                     skippedCount++
                     errors.add(
                         Date() to
-                            "${novel.name}: Unknown plugin '${novel.pluginId}', skipping " +
-                            "(enable 'Restore with missing plugins' to import as stub)",
+                            "${novel.name}: ${pluginsNeeded(novel.pluginId)}",
                     )
                     return
                 }
@@ -409,7 +412,7 @@ class LNReaderBackupImporter(
             val inputStream = context.contentResolver.openInputStream(uri)
             if (inputStream == null) {
                 logcat(LogPriority.ERROR) { "LNReaderImport: Could not reopen the backup to restore novels" }
-                errors.add(Date() to "Could not reopen the backup file to restore novels")
+                errors.add(Date() to text(MR.strings.tsz_restore_not_reopened))
                 return novelCount to skippedCount
             }
             inputStream.use {
@@ -427,7 +430,7 @@ class LNReaderBackupImporter(
                             val novel = try {
                                 json.decodeFromStream<LNNovel>(zip)
                             } catch (e: IllegalArgumentException) {
-                                errors.add(Date() to "Unreadable novel entry $name: ${e.message}")
+                                errors.add(Date() to text(MR.strings.tsz_restore_damaged, "$name: ${e.message}"))
                                 null
                             }
                             if (novel != null && novel.name.isNotBlank()) {
@@ -445,7 +448,9 @@ class LNReaderBackupImporter(
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "LNReaderImport: Backup read failed after $index novels" }
-            errors.add(Date() to "Backup read failed after $index of $totalNovels novels: ${e.message}")
+            errors.add(
+                Date() to text(MR.strings.tsz_restore_stopped, index, totalNovels, "${e.message}"),
+            )
         }
 
         return novelCount to skippedCount
@@ -495,7 +500,11 @@ class LNReaderBackupImporter(
                         val name = entry.name
                         val currentTime = System.currentTimeMillis()
                         if (currentTime - lastNotifyTime > 500) {
-                            notifier?.showRestoreProgress("Extracting: $name", processedCount, processedCount + 100)
+                            notifier?.showRestoreProgress(
+                                text(MR.strings.tsz_restore_reading),
+                                processedCount,
+                                processedCount + 100,
+                            )
                             lastNotifyTime = currentTime
                         }
 
@@ -532,7 +541,7 @@ class LNReaderBackupImporter(
                                 } catch (e: Exception) {
                                     logcat(LogPriority.WARN, e) { "LNReaderImport: Failed to parse $name" }
                                     unreadableNovels += processedCount
-                                    errors.add(Date() to "Parse error for $name: ${e.message}")
+                                    errors.add(Date() to text(MR.strings.tsz_restore_damaged, "$name: ${e.message}"))
                                 }
                             }
                             name == "download.zip" -> {
@@ -613,7 +622,9 @@ class LNReaderBackupImporter(
                                 logcat(LogPriority.WARN, e) {
                                     "LNReaderImport: Failed to install plugin '$pluginId' from backup"
                                 }
-                                errors.add(Date() to "Failed to install plugin '$pluginId': ${e.message}")
+                                errors.add(
+                                    Date() to text(MR.strings.tsz_restore_plugin_failed, pluginId, "${e.message}"),
+                                )
                             }
                         }
                     }
@@ -623,7 +634,7 @@ class LNReaderBackupImporter(
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "LNReaderImport: Failed to process download.zip" }
-            errors.add(Date() to "Failed to process download.zip: ${e.message}")
+            errors.add(Date() to text(MR.strings.tsz_restore_files_failed, "${e.message}"))
         }
         return installedCount
     }
@@ -777,7 +788,11 @@ class LNReaderBackupImporter(
                                         val lastTime = lastNotifyTime.get()
                                         if (currentTime - lastTime > 500) {
                                             if (lastNotifyTime.compareAndSet(lastTime, currentTime)) {
-                                                notifier?.showRestoreProgress("Restoring assets", current, totalEntries)
+                                                notifier?.showRestoreProgress(
+                                                    text(MR.strings.tsz_restore_files),
+                                                    current,
+                                                    totalEntries,
+                                                )
                                             }
                                         }
                                     }
@@ -792,7 +807,7 @@ class LNReaderBackupImporter(
             throw e
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "LNReaderImport: Failed to restore downloaded assets from $zipFile" }
-            errors.add(Date() to "Failed to restore downloaded assets from $zipFile: ${e.message}")
+            errors.add(Date() to text(MR.strings.tsz_restore_files_failed, "${e.message}"))
         }
 
         return Pair(restoredChapterFiles.get(), restoredCovers.get())
@@ -865,13 +880,18 @@ class LNReaderBackupImporter(
         return 5_000_000_000L + (hash.toLong() and 0x7FFFFFFF)
     }
 
+    private fun text(resource: StringResource, vararg args: Any) = context.stringResource(resource, *args)
+
+    private fun pluginsNeeded(plugins: String): String =
+        text(MR.strings.tsz_restore_plugins_needed, plugins, text(MR.strings.tsz_lnr_missing))
+
     private fun writeErrorLog(): File {
         val logFile = File(context.cacheDir, "lnreader_import_errors.log")
         logFile.printWriter().use { writer ->
             if (errors.isEmpty()) {
-                writer.println("No errors encountered during import.")
+                writer.println(text(MR.strings.tsz_restore_no_errors))
             } else {
-                writer.println("Errors encountered during import:")
+                writer.println(text(MR.strings.tsz_restore_errors))
                 errors.forEach { (date, message) ->
                     val formattedDate = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(date)
                     writer.println("[$formattedDate] $message")

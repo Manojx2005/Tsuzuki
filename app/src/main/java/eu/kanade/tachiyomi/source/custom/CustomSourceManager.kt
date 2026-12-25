@@ -1,6 +1,10 @@
 package eu.kanade.tachiyomi.source.custom
 
 import android.content.Context
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.tsuzuki.source.OwnSourceProblem
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceParseProblem
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceTestStep
 import eu.kanade.tachiyomi.util.source.getChapterUrlOrNull
 import eu.kanade.tachiyomi.util.source.getMangaUrlOrNull
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +17,7 @@ import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import java.io.File
 
@@ -239,7 +244,10 @@ class CustomSourceManager(
         return Result.success(BulkImportResult(imported, skipped, errors))
     }
 
-    private fun friendlyParseError(e: Throwable): String = customSourceFriendlyParseError(e)
+    private fun friendlyParseError(e: Throwable): String {
+        val message = e.message?.ifBlank { null } ?: e.javaClass.simpleName
+        return ownSourceParseProblem(e)?.let { text(it, message) } ?: message
+    }
 
     /** Hand-editable skeleton config; placeholder selectors show the expected shape. */
     fun blankTemplateJson(): String = json.encodeToString(customSourceBlankTemplate())
@@ -264,12 +272,11 @@ class CustomSourceManager(
      * Throws [IllegalArgumentException] with joined field-level messages when invalid. Rules live in
      * [customSourceValidationErrors] so they can be unit-tested without a [Context].
      */
-    fun validateConfig(config: CustomSourceConfig): List<String> {
+    fun validateConfig(config: CustomSourceConfig) {
         val errors = customSourceValidationErrors(config, _customSources.value.map { it.config })
         if (errors.isNotEmpty()) {
-            throw IllegalArgumentException(errors.joinToString("; "))
+            throw IllegalArgumentException(errors.joinToString("; ") { it.text(context) })
         }
-        return errors
     }
 
     /**
@@ -295,15 +302,15 @@ class CustomSourceManager(
                 results["popular"] = TestStepResult(
                     success = success,
                     message = if (success) {
-                        "Found ${popular.mangas.size} novels"
+                        text(MR.strings.tsz_own_found_novels, popular.mangas.size)
                     } else {
-                        "No novels found (URL may need adjustment - some sites have novels on homepage without page param)"
+                        text(MR.strings.tsz_own_none_popular)
                     },
                     data = buildMap {
                         popular.mangas.firstOrNull()?.let {
-                            put("First Title", it.title)
-                            put("First URL", it.url)
-                            put("First Cover", it.thumbnail_url ?: "None")
+                            put(text(MR.strings.tsz_own_result_number, 1), it.title)
+                            put("URL", it.url)
+                            put(text(MR.strings.manga_cover), it.thumbnail_url ?: text(MR.strings.none))
                         }
                     }.ifEmpty { null },
                 )
@@ -312,7 +319,7 @@ class CustomSourceManager(
                     testMangaSource = "popular"
                 }
             } catch (e: Exception) {
-                results["popular"] = TestStepResult(success = false, message = "Error: ${e.message}")
+                results["popular"] = TestStepResult(success = false, message = errorText(e))
             }
         }
 
@@ -323,11 +330,15 @@ class CustomSourceManager(
                 val success = latest.mangas.isNotEmpty()
                 results["latest"] = TestStepResult(
                     success = success,
-                    message = if (success) "Found ${latest.mangas.size} novels" else "No novels found",
+                    message = if (success) {
+                        text(MR.strings.tsz_own_found_novels, latest.mangas.size)
+                    } else {
+                        text(MR.strings.no_results_found)
+                    },
                     data = buildMap {
                         latest.mangas.firstOrNull()?.let {
-                            put("First Title", it.title)
-                            put("First URL", it.url)
+                            put(text(MR.strings.tsz_own_result_number, 1), it.title)
+                            put("URL", it.url)
                         }
                     }.ifEmpty { null },
                 )
@@ -336,7 +347,7 @@ class CustomSourceManager(
                     testMangaSource = "latest"
                 }
             } catch (e: Exception) {
-                results["latest"] = TestStepResult(success = false, message = "Error: ${e.message}")
+                results["latest"] = TestStepResult(success = false, message = errorText(e))
             }
         }
 
@@ -344,9 +355,9 @@ class CustomSourceManager(
         val hasSearch = source.canSearch()
         if (section == SourceTestSection.SEARCH && !hasSearch) {
             val message = if (config.basedOnSourceId == null) {
-                "No search URL configured"
+                text(MR.strings.tsz_own_no_search_url)
             } else {
-                "Base source not available"
+                text(MR.strings.tsz_own_base_missing)
             }
             results["search"] = TestStepResult(success = false, message = message)
         } else if ((all && hasSearch) || section == SourceTestSection.SEARCH) {
@@ -357,13 +368,13 @@ class CustomSourceManager(
                 results["search"] = TestStepResult(
                     success = success,
                     message = if (success) {
-                        "Found ${search.mangas.size} results for '$searchQuery'"
+                        text(MR.strings.tsz_own_found_for, searchQuery, search.mangas.size)
                     } else {
-                        "No results found for '$searchQuery'"
+                        text(MR.strings.tsz_own_none_for, searchQuery)
                     },
                     data = buildMap {
                         search.mangas.take(3).forEachIndexed { index, manga ->
-                            put("Result ${index + 1}", manga.title)
+                            put(text(MR.strings.tsz_own_result_number, index + 1), manga.title)
                         }
                     }.ifEmpty { null },
                 )
@@ -372,7 +383,7 @@ class CustomSourceManager(
                     testMangaSource = "search"
                 }
             } catch (e: Exception) {
-                results["search"] = TestStepResult(success = false, message = "Error: ${e.message}")
+                results["search"] = TestStepResult(success = false, message = errorText(e))
             }
         }
 
@@ -384,13 +395,13 @@ class CustomSourceManager(
             if (testManga == null || hasSample) {
                 findSampleManga(source)?.let {
                     testManga = it
-                    testMangaSource = if (hasSample) "sample" else "auto"
+                    testMangaSource = if (hasSample) "sample" else null
                 }
             }
             if (testManga == null) {
                 results["reading"] = TestStepResult(
                     success = false,
-                    message = "Couldn't open a novel to test. Check the popular/latest/search step first.",
+                    message = text(MR.strings.tsz_own_no_sample),
                 )
             } else {
                 runReadingTest(source, testManga!!, testMangaSource, results)
@@ -411,7 +422,7 @@ class CustomSourceManager(
         // Prefer the explicit sample novel URL captured in the wizard, so the reading test works
         // even when popular/latest/search aren't set up yet.
         source.config.sampleNovelUrl?.ifBlank { null }?.let { url ->
-            val relative = if (url.startsWith("http")) url.removePrefix(source.config.baseUrl.trimEnd('/')) else url
+            val relative = if (url.startsWith("http")) url.removePrefix(source.addressBase.trimEnd('/')) else url
             return eu.kanade.tachiyomi.source.model.SManga.create().apply {
                 this.url = relative.ifBlank { url }
                 title = "Sample"
@@ -444,23 +455,31 @@ class CustomSourceManager(
             val success = details.title.isNotBlank()
             results["details"] = TestStepResult(
                 success = success,
-                message = if (success) "Got details for: ${details.title}" else "Failed to get title for $detailsUrl",
-                data = mapOf(
-                    "URL" to detailsUrl,
-                    "Title" to details.title,
-                    "Author" to (details.author ?: "N/A"),
-                    "Description" to (details.description?.take(150)?.let { "$it..." } ?: "None"),
-                    "Cover URL" to (details.thumbnail_url ?: "None"),
-                    "Status" to when (details.status) {
-                        eu.kanade.tachiyomi.source.model.SManga.ONGOING -> "Ongoing"
-                        eu.kanade.tachiyomi.source.model.SManga.COMPLETED -> "Completed"
-                        else -> "Unknown"
-                    },
-                    "Source" to (testMangaSource ?: "unknown"),
-                ),
+                message = if (success) details.title else text(MR.strings.tsz_own_no_title, detailsUrl),
+                data = buildMap {
+                    val none = text(MR.strings.none)
+                    put("URL", detailsUrl)
+                    put(text(MR.strings.author), details.author ?: none)
+                    put(
+                        text(TDMR.strings.edit_label_description),
+                        details.description?.let { if (it.length > 150) "${it.take(150)}…" else it } ?: none,
+                    )
+                    put(text(MR.strings.manga_cover), details.thumbnail_url ?: none)
+                    put(
+                        text(MR.strings.status),
+                        when (details.status) {
+                            eu.kanade.tachiyomi.source.model.SManga.ONGOING -> text(MR.strings.ongoing)
+                            eu.kanade.tachiyomi.source.model.SManga.COMPLETED -> text(MR.strings.completed)
+                            else -> text(MR.strings.unknown)
+                        },
+                    )
+                    testMangaSource?.let {
+                        put(text(MR.strings.tsz_own_found_through), text(ownSourceTestStep(it)))
+                    }
+                },
             )
         } catch (e: Exception) {
-            results["details"] = TestStepResult(success = false, message = "Error for $detailsUrl: ${e.message}")
+            results["details"] = TestStepResult(success = false, message = errorText(e, detailsUrl))
         }
 
         try {
@@ -475,21 +494,19 @@ class CustomSourceManager(
                 success = chapters.isNotEmpty(),
                 message = if (chapters.isNotEmpty()) {
                     if (paginated) {
-                        "Found ${chapters.size} chapters (followed list pagination)"
+                        text(MR.strings.tsz_own_found_chapters_pages, chapters.size)
                     } else {
-                        "Found ${chapters.size} chapters"
+                        text(MR.strings.tsz_own_found_chapters, chapters.size)
                     }
                 } else {
-                    "No chapters found"
+                    text(MR.strings.no_chapters_error)
                 },
                 data = if (chapters.isNotEmpty()) {
                     buildMap {
-                        put("Total Chapters", chapters.size.toString())
-                        put("First Chapter", chapters.last().name) // Reversed list usually
-                        put("First URL", chapters.last().url)
-                        put("Last Chapter", chapters.first().name)
-                        put("Last URL", chapters.first().url)
-                        if (paginated) put("List Pagination", "enabled")
+                        // Reversed list usually
+                        val (first, last) = chapters.last() to chapters.first()
+                        put(text(MR.strings.tsz_own_first_chapter), "${first.name} · ${first.url}")
+                        put(text(MR.strings.tsz_own_last_chapter), "${last.name} · ${last.url}")
                     }
                 } else {
                     null
@@ -512,27 +529,35 @@ class CustomSourceManager(
                         results["content"] = TestStepResult(
                             success = content.isNotBlank(),
                             message = if (content.isNotBlank()) {
-                                "Content length: ${content.length} chars"
+                                text(MR.strings.tsz_own_text_length, content.length)
                             } else {
-                                "Empty content for $contentUrl - check content selectors or base source compatibility"
+                                text(MR.strings.tsz_own_no_text_at, contentUrl)
                             },
-                            data = mapOf("URL" to contentUrl, "Preview" to preview),
+                            data = mapOf("URL" to contentUrl, text(MR.strings.tsz_q11_preview) to preview),
                         )
                     } else {
                         results["content"] = TestStepResult(
                             success = false,
-                            message = "No pages returned from getPageList for $contentUrl",
+                            message = text(MR.strings.tsz_own_no_text_at, contentUrl),
                         )
                     }
                 } catch (e: Exception) {
                     results["content"] =
-                        TestStepResult(success = false, message = "Error for $contentUrl: ${e.message}")
+                        TestStepResult(success = false, message = errorText(e, contentUrl))
                 }
             }
         } catch (e: Exception) {
-            results["chapters"] = TestStepResult(success = false, message = "Error: ${e.message}")
+            results["chapters"] = TestStepResult(success = false, message = errorText(e))
         }
     }
+
+    private fun text(resource: StringResource, vararg args: Any) = context.stringResource(resource, *args)
+
+    private fun errorText(e: Exception, url: String? = null): String =
+        text(
+            TDMR.strings.novel_error_format,
+            listOfNotNull(url, e.message ?: e.javaClass.simpleName).joinToString(": "),
+        )
 
     private fun CustomNovelSource.testSearchQueryOrDefault(): String =
         config.testSearchQuery?.ifBlank { null } ?: DEFAULT_TEST_QUERY
@@ -559,17 +584,17 @@ class CustomSourceManager(
 internal fun customSourceValidationErrors(
     config: CustomSourceConfig,
     existing: List<CustomSourceConfig> = emptyList(),
-): List<String> {
-    val errors = mutableListOf<String>()
+): List<OwnSourceProblem> {
+    val errors = mutableListOf<OwnSourceProblem>()
 
     if (config.name.isBlank()) {
-        errors.add("Name is required")
+        errors.add(OwnSourceProblem(TDMR.strings.selector_name_required))
     }
 
     if (config.baseUrl.isBlank()) {
-        errors.add("Base URL is required")
+        errors.add(OwnSourceProblem.missing(MR.strings.tsz_own_base_url))
     } else if (!config.baseUrl.startsWith("http://") && !config.baseUrl.startsWith("https://")) {
-        errors.add("Base URL must start with http:// or https://")
+        errors.add(OwnSourceProblem(MR.strings.tsz_own_base_url_http))
     }
 
     // Skip URL and selector validation when delegating to an installed extension.
@@ -578,39 +603,44 @@ internal fun customSourceValidationErrors(
         val hasLatest = !config.latestUrl.isNullOrBlank()
         val hasSearch = config.searchUrl.isNotBlank()
         if (!hasPopular && !hasLatest && !hasSearch) {
-            errors.add("At least one listing URL (popular, latest or search) is required")
+            errors.add(OwnSourceProblem(MR.strings.tsz_own_need_listing))
         }
 
         // A listing's list selector is only needed if that listing is enabled. Latest and search
         // fall back to the popular list selector, so the popular list selector covers them.
         if (hasPopular && config.selectors.popular.list.isBlank()) {
-            errors.add("Popular list selector is required")
+            errors.add(OwnSourceProblem.missing(MR.strings.tsz_own_popular_list))
         }
         if (!hasPopular && (hasLatest || hasSearch) &&
             config.selectors.popular.list.isBlank() &&
             config.selectors.latest?.list.isNullOrBlank() &&
             config.selectors.search?.list.isNullOrBlank()
         ) {
-            errors.add("A list selector is required for the latest/search listing")
+            errors.add(OwnSourceProblem.missing(TDMR.strings.custom_source_novel_list))
         }
 
         if (config.selectors.details.title.isBlank()) {
-            errors.add("Details title selector is required")
+            errors.add(OwnSourceProblem.missing(TDMR.strings.custom_source_title_selector))
         }
 
         val hasChapterList = config.selectors.chapters.list.isNotBlank()
         val hasChapterPattern = !config.selectors.chapters.urlPattern.isNullOrBlank()
         if (!hasChapterList && !hasChapterPattern) {
-            errors.add("A chapter list selector or chapter URL pattern is required")
+            errors.add(
+                OwnSourceProblem.missing(
+                    MR.strings.tsz_own_chapter_list,
+                    TDMR.strings.custom_source_chapter_url_pattern,
+                ),
+            )
         }
 
         if (config.selectors.content.primary.isBlank()) {
-            errors.add("Content primary selector is required")
+            errors.add(OwnSourceProblem.missing(TDMR.strings.custom_source_chapter_content))
         }
     }
 
     if (existing.any { it.name == config.name && it.id != config.id }) {
-        errors.add("A source with this name already exists")
+        errors.add(OwnSourceProblem(MR.strings.tsz_own_name_taken))
     }
     val normalizedBase = config.baseUrl.trim().trimEnd('/').lowercase()
     if (normalizedBase.isNotBlank() &&
@@ -618,7 +648,7 @@ internal fun customSourceValidationErrors(
             it.id != config.id && it.baseUrl.trim().trimEnd('/').lowercase() == normalizedBase
         }
     ) {
-        errors.add("A source with this base URL already exists")
+        errors.add(OwnSourceProblem(MR.strings.tsz_own_url_taken))
     }
 
     return errors
@@ -667,18 +697,6 @@ enum class SourceTestSection { POPULAR, LATEST, SEARCH, READING, ALL }
 // Fallback search test query when the source has no testSearchQuery. Language-neutral; non-Latin
 // sites should set testSearchQuery (the wizard fills it from the search probe word).
 internal const val DEFAULT_TEST_QUERY = "a"
-
-/** Turns a JSON decode failure into a readable, field-aware message for the import dialog. */
-internal fun customSourceFriendlyParseError(e: Throwable): String {
-    val msg = e.message.orEmpty()
-    return when {
-        msg.contains("missing", ignoreCase = true) || e is kotlinx.serialization.MissingFieldException ->
-            "Missing required field(s). $msg".trim()
-        msg.contains("Unexpected JSON token") || msg.contains("Expected") ->
-            "Malformed JSON: $msg"
-        else -> "Invalid source JSON: ${msg.ifBlank { e.javaClass.simpleName }}"
-    }
-}
 
 data class BulkImportResult(
     val imported: Int,

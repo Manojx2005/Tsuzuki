@@ -66,6 +66,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -89,6 +90,7 @@ import eu.kanade.presentation.tsuzuki.customsource.TsuzukiStepNavigationBar
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.tachiyomi.source.custom.SourceTestResult
 import eu.kanade.tachiyomi.source.custom.SourceTestSection
+import eu.kanade.tachiyomi.tsuzuki.source.ownSourceTestStep
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -328,6 +330,7 @@ fun ElementSelectorScreen(
 
     var config by screenModel.wizardConfigState
     var selectionModeEnabled by remember { mutableStateOf(false) }
+    var chapterOrderChosen by rememberSaveable { mutableStateOf(false) }
     var lastSelectedElement by remember { mutableStateOf<SelectedElement?>(null) }
     var showSelectorDialog by remember { mutableStateOf(false) }
     var showSourceNameDialog by remember { mutableStateOf(false) }
@@ -451,6 +454,16 @@ fun ElementSelectorScreen(
         }
     }
 
+    // Chapters are kept newest first. The switch in the test result wins once it was used.
+    fun noteChapterOrder(listSel: String, then: () -> Unit) {
+        val wv = webView
+        if (wv == null || chapterOrderChosen) return then()
+        wv.evaluateJavascript("window.oldestChapterFirst(${org.json.JSONObject.quote(listSel)});") { result ->
+            result?.toBooleanStrictOrNull()?.let { config = config.copy(reverseChapters = it) }
+            then()
+        }
+    }
+
     // Flush every step's stored selections into the config so it can be tested/saved at any point.
     fun commitAllSelections() {
         steps.forEach { step -> saveSelectionsForStep(step, selectionsFor(step), config, detectedList[step]) }
@@ -515,15 +528,13 @@ fun ElementSelectorScreen(
             SelectorWizardStep.CHAPTER_LIST -> {
                 if (picks.isEmpty()) return
                 detectItemSelector(picks.map { it.selector }, picks) { listSel ->
-                    val link = relativize(picks.first().selector, listSel)
-                    fire(
-                        "chapters",
-                        org.json.JSONObject().apply {
-                            put("list", listSel)
-                            if (link.isNotBlank() && link != "a") put("name", link)
-                            if (config.chapterDateSelector.isNotBlank()) put("date", config.chapterDateSelector)
-                        },
-                    )
+                    val link = chapterLinkIn(listSel, picks.first().selector)
+                    val test = org.json.JSONObject().apply {
+                        put("list", listSel)
+                        if (link.isNotBlank() && link != "a") put("name", link)
+                        if (config.chapterDateSelector.isNotBlank()) put("date", config.chapterDateSelector)
+                    }
+                    noteChapterOrder(listSel) { fire("chapters", test) }
                 }
             }
             SelectorWizardStep.NOVEL_DETAILS -> {
@@ -665,6 +676,7 @@ fun ElementSelectorScreen(
             if (isReview) {
                 ReviewContent(
                     config = config,
+                    features = features,
                     modifier = Modifier.weight(1f),
                     onRunFullTest = { runSectionTest(SourceTestSection.ALL) },
                 )
@@ -795,7 +807,8 @@ fun ElementSelectorScreen(
                         client = webClient,
                     )
 
-                    if (selectionModeEnabled) {
+                    // The frame and the button below say it too, and this covers the title of the book.
+                    if (selectionModeEnabled && !isTsuzukiStyle()) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
@@ -841,8 +854,15 @@ fun ElementSelectorScreen(
                                 val list = selectedElements.toList()
                                 detectItemSelector(list.map { it.selector }, list) { detected ->
                                     detectedList[step] = detected
-                                    saveSelectionsForStep(step, list, config, detected)
-                                    advance()
+                                    val save = {
+                                        saveSelectionsForStep(step, list, config, detected)
+                                        advance()
+                                    }
+                                    if (step == SelectorWizardStep.CHAPTER_LIST) {
+                                        noteChapterOrder(detected, save)
+                                    } else {
+                                        save()
+                                    }
                                 }
                             } else {
                                 saveSelectionsForStep(step, selectedElements, config)
@@ -1003,7 +1023,10 @@ fun ElementSelectorScreen(
             json = json,
             showReverse = currentStep == SelectorWizardStep.CHAPTER_LIST,
             reversed = config.reverseChapters,
-            onReverseChange = { config = config.copy(reverseChapters = it) },
+            onReverseChange = {
+                chapterOrderChosen = true
+                config = config.copy(reverseChapters = it)
+            },
             onDismiss = { liveTest = null },
         )
     }
@@ -1205,20 +1228,26 @@ private fun LiveTestDialog(
                             tint = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
                         Spacer(Modifier.width(8.dp))
-                        val summary =
-                            @Suppress("ktlint:standard:max-line-length")
-                            when {
-                                obj.has("count") -> "${obj.optInt("count")} found, ${obj.optInt("withUrl")} with URL" +
-                                    (
-                                        obj.opt(
-                                            "next",
-                                        )?.takeIf { it != org.json.JSONObject.NULL }?.let { ", next page: $it" }
-                                            ?: ""
-                                        )
-                                obj.has("length") -> "Content length: ${obj.optInt("length")} chars"
-                                obj.has("title") -> "Title: ${obj.optString("title").ifBlank { "(none)" }}"
-                                else -> obj.optString("message", "")
+                        val summary = when {
+                            obj.has("count") -> listOfNotNull(
+                                stringResource(
+                                    MR.strings.tsz_own_found_links,
+                                    obj.optInt("count"),
+                                    obj.optInt("withUrl"),
+                                ),
+                                obj.opt("next")?.takeIf { it != org.json.JSONObject.NULL }
+                                    ?.let { stringResource(MR.strings.tsz_own_next_page, it) },
+                            ).joinToString("\n")
+                            obj.has("length") ->
+                                stringResource(MR.strings.tsz_own_text_length, obj.optInt("length"))
+                            obj.has("title") -> obj.optString("title").ifBlank {
+                                stringResource(MR.strings.tsz_own_missing, stringResource(MR.strings.title))
                             }
+                            else -> stringResource(
+                                TDMR.strings.novel_error_format,
+                                obj.optString("message", ""),
+                            )
+                        }
                         Text(summary, style = MaterialTheme.typography.bodyMedium)
                     }
 
@@ -1229,7 +1258,7 @@ private fun LiveTestDialog(
                             val r = rows.getJSONObject(i)
                             Column(modifier = Modifier.padding(vertical = 4.dp)) {
                                 Text(
-                                    r.optString("name").ifBlank { "(no name)" },
+                                    r.optString("name").ifBlank { stringResource(MR.strings.tsz_own_no_name) },
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 2,
@@ -1258,10 +1287,10 @@ private fun LiveTestDialog(
                     // Details fields.
                     if (obj.has("title")) {
                         listOf(
-                            "Title" to obj.optString("title"),
-                            "Description" to obj.optString("description"),
-                            "Cover" to obj.optString("cover"),
-                            "Tags" to obj.optString("genre"),
+                            stringResource(MR.strings.title) to obj.optString("title"),
+                            stringResource(TDMR.strings.edit_label_description) to obj.optString("description"),
+                            stringResource(MR.strings.manga_cover) to obj.optString("cover"),
+                            stringResource(TDMR.strings.edit_label_tags) to obj.optString("genre"),
                         ).forEach { (k, v) ->
                             if (v.isNotBlank()) {
                                 Text(
@@ -1511,10 +1540,11 @@ private fun StepNavigationBar(
 @Composable
 private fun ReviewContent(
     config: SelectorConfig,
+    features: SourceFeatures,
     modifier: Modifier = Modifier,
     onRunFullTest: () -> Unit,
 ) {
-    val none = stringResource(TDMR.strings.selector_review_none)
+    val details = stringResource(TDMR.strings.custom_source_novel_details)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1527,39 +1557,67 @@ private fun ReviewContent(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        ReviewRow("Popular list", config.trendingSelector, none)
-        ReviewRow("Cover", config.novelCoverSelector, none)
-        ReviewRow("Title", config.novelTitleSelector, none)
-        ReviewRow("Popular page 2", config.popularPage2Url, none)
-        ReviewRow("Latest list", config.newNovelsSelector, none)
-        ReviewRow("Latest page 2", config.latestPage2Url, none)
-        ReviewRow("Search URL", config.searchUrl, none)
-        ReviewRow("Search page 2", config.searchPage2Url, none)
-        ReviewRow("Details title", config.novelPageTitleSelector, none)
-        ReviewRow("Details description", config.novelDescriptionSelector, none)
-        ReviewRow("Details cover", config.novelCoverPageSelector, none)
-        ReviewRow("Details tags", config.novelTagsSelector, none)
-        ReviewRow("Chapter list link", config.chapterIndexLinkSelector, none)
-        ReviewRow("Chapter list", config.chapterListSelector, none)
-        ReviewRow("Chapter list pagination", config.chapterListPaginationSelector, none)
-        ReviewRow("Chapter URL pattern", config.chapterUrlPattern, none)
+        if (features.hasPopular) {
+            ReviewRow(stringResource(MR.strings.tsz_own_popular_list), config.trendingSelector)
+            ReviewRow(stringResource(MR.strings.manga_cover), config.novelCoverSelector, optional = true)
+            ReviewRow(stringResource(MR.strings.title), config.novelTitleSelector, optional = true)
+            if (features.popularPagination) {
+                ReviewRow(stringResource(TDMR.strings.custom_source_paged_url_popular), config.popularPage2Url)
+            }
+        }
+        if (features.hasLatest) {
+            ReviewRow(stringResource(MR.strings.tsz_own_latest_list), config.newNovelsSelector)
+            if (features.latestPagination) {
+                ReviewRow(stringResource(TDMR.strings.custom_source_paged_url_latest), config.latestPage2Url)
+            }
+        }
+        if (features.hasSearch) {
+            ReviewRow(stringResource(MR.strings.tsz_own_search_url), config.searchUrl)
+            if (features.searchPagination) {
+                ReviewRow(stringResource(TDMR.strings.custom_source_paged_url_search), config.searchPage2Url)
+            }
+        }
+        ReviewRow("$details: ${stringResource(MR.strings.title)}", config.novelPageTitleSelector)
         ReviewRow(
-            "Chapter range",
-            @Suppress("ktlint:standard:max-line-length")
-            if (config.chapterUrlPattern.isNotBlank()) {
-                "${config.chapterFirstNumber ?: 1}..${config.chapterLastNumber?.toString() ?: config.chapterCountSelector.ifBlank {
-                    "?"
-                }}"
-            } else {
-                ""
-            },
-            none,
+            "$details: ${stringResource(TDMR.strings.edit_label_description)}",
+            config.novelDescriptionSelector,
+            optional = true,
         )
-        ReviewRow("Chapter date", config.chapterDateSelector, none)
-        ReviewRow("Chapter content", config.chapterContentSelector, none)
+        ReviewRow("$details: ${stringResource(MR.strings.manga_cover)}", config.novelCoverPageSelector, optional = true)
+        ReviewRow(
+            "$details: ${stringResource(TDMR.strings.edit_label_tags)}",
+            config.novelTagsSelector,
+            optional = true,
+        )
+        if (features.chapterGenerateFromPattern) {
+            ReviewRow(stringResource(TDMR.strings.custom_source_chapter_url_pattern), config.chapterUrlPattern)
+            val last = config.chapterLastNumber?.toString() ?: config.chapterCountSelector.ifBlank { "?" }
+            ReviewRow(
+                stringResource(MR.strings.tsz_own_chapter_numbers),
+                if (config.chapterUrlPattern.isBlank()) "" else "${config.chapterFirstNumber ?: 1}..$last",
+            )
+        } else {
+            if (features.chapterListSeparatePage) {
+                ReviewRow(
+                    stringResource(TDMR.strings.custom_source_chapter_index_selector),
+                    config.chapterIndexLinkSelector,
+                )
+            }
+            ReviewRow(stringResource(MR.strings.tsz_own_chapter_list), config.chapterListSelector)
+            if (features.chapterListPagination) {
+                ReviewRow(
+                    stringResource(TDMR.strings.custom_source_chapter_pagination_selector),
+                    config.chapterListPaginationSelector,
+                )
+            }
+            if (config.chapterDateSelector.isNotBlank()) {
+                ReviewRow(stringResource(TDMR.strings.custom_source_chapter_date_selector), config.chapterDateSelector)
+            }
+        }
+        ReviewRow(stringResource(TDMR.strings.custom_source_chapter_content), config.chapterContentSelector)
 
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onRunFullTest, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onRunFullTest, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.Science, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(TDMR.strings.selector_run_full_test))
@@ -1567,8 +1625,9 @@ private fun ReviewContent(
     }
 }
 
+/** Only what the source can't do without stands out when it is missing. */
 @Composable
-private fun ReviewRow(label: String, value: String, none: String) {
+private fun ReviewRow(label: String, value: String, optional: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1581,9 +1640,13 @@ private fun ReviewRow(label: String, value: String, none: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = value.ifBlank { none },
+            text = value.ifBlank { stringResource(TDMR.strings.selector_review_none) },
             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-            color = if (value.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            color = when {
+                value.isNotBlank() -> MaterialTheme.colorScheme.onSurface
+                optional -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> MaterialTheme.colorScheme.error
+            },
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1634,7 +1697,7 @@ internal fun SelectorConfirmDialog(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = element.textContent.ifEmpty { "(No text content)" },
+                            text = element.textContent.ifEmpty { stringResource(MR.strings.tsz_own_no_text) },
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 5,
                             overflow = TextOverflow.Ellipsis,
@@ -1878,6 +1941,10 @@ private fun canProceedToNextStep(
     }
 }
 
+/** The chapter's link inside its row. An auto-detected list is the rows themselves: blank means "the first link". */
+private fun chapterLinkIn(listSel: String, picked: String): String =
+    if (picked == listSel) "" else relativize(picked, listSel)
+
 /**
  * Strips the list-container prefix off a document-unique selector so it resolves inside a card
  * (the source parses title/cover/link relative to each item). Falls back to the trailing segment.
@@ -2014,7 +2081,7 @@ private fun saveSelectionsForStep(
                 val listSel = detectedListSelector?.ifBlank { null } ?: deriveListSelector(selectedElements)
                 config.chapterListSelector = listSel
                 // Chapter link relative to the list item (usually "a"); blank means "first <a>".
-                config.chapterLinkSelector = relativize(selectedElements.first().selector, listSel)
+                config.chapterLinkSelector = chapterLinkIn(listSel, selectedElements.first().selector)
             }
         }
         SelectorWizardStep.CHAPTER_DATE -> {
@@ -2153,7 +2220,7 @@ private fun TestResultDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = step.replaceFirstChar { it.uppercase() },
+                                text = stringResource(ownSourceTestStep(step)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                             )
@@ -2377,31 +2444,58 @@ internal val ELEMENT_SELECTOR_JS = """
         return getSelector(best);
     };
 
-    // Auto-detect the chapter list container: the element holding the most
-    // same-host links that look like chapters.
+    // Auto-detect the chapters: the element with the most direct children of one kind that are or hold a
+    // same-host link. Returns the selector of those children, not of the element around them.
     window.autoDetectChapters = function() {
-        let host = location.hostname;
-        let best = null;
-        let bestCount = 0;
-        document.querySelectorAll('ul, ol, div, section, table').forEach(el => {
-            let links = Array.from(el.querySelectorAll(':scope > li a, :scope > a, :scope > tr a, :scope a'));
-            let chapterLinks = links.filter(a => {
-                try {
-                    return a.hostname === host && (a.innerText || '').trim().length > 0;
-                } catch (e) { return false; }
+        const isLink = a => a.hostname === location.hostname && (a.textContent || '').trim().length > 0;
+        let best = [];
+        document.querySelectorAll('body, body *').forEach(box => {
+            if (box.children.length <= best.length) return;
+            const kinds = {};
+            Array.from(box.children).forEach(child => {
+                const linked = child.nodeName === 'A' ? isLink(child)
+                    : Array.from(child.querySelectorAll('a[href]')).some(isLink);
+                if (linked) (kinds[child.nodeName] = kinds[child.nodeName] || []).push(child);
             });
-            // Prefer the tightest container (fewest descendants per link).
-            if (chapterLinks.length > bestCount && chapterLinks.length >= 2) {
-                bestCount = chapterLinks.length;
-                best = el;
-            }
+            Object.values(kinds).forEach(items => { if (items.length > best.length) best = items; });
         });
-        if (best) {
-            best.classList.add('element-selector-highlight');
-            highlightedElements.push(best);
-            return getSelector(best);
+        if (best.length < 2) return '';
+
+        const matchesAll = sel => {
+            try { return best.every(item => item.matches(sel)); } catch (e) { return false; }
+        };
+        const tag = best[0].nodeName.toLowerCase();
+        const shared = cleanClasses(best[0]).find(c => matchesAll(tag + '.' + CSS.escape(c)));
+        const item = shared ? tag + '.' + CSS.escape(shared) : tag;
+        // The same rows elsewhere on the page (a menu, other books) stay out through the nearest named parent.
+        for (let p = best[0].parentElement; p && p !== document.body; p = p.parentElement) {
+            const classes = cleanClasses(p);
+            const name = p.id ? '#' + CSS.escape(p.id)
+                : classes.length ? p.nodeName.toLowerCase() + '.' + CSS.escape(classes[0]) : '';
+            if (name) return name + ' ' + item;
         }
-        return '';
+        return shared ? item : best[0].parentElement.nodeName.toLowerCase() + ' > ' + item;
+    };
+
+    // Whether the site lists the oldest chapter first, from the numbers of the rows: true, false, or null
+    // when they do not tell.
+    window.oldestChapterFirst = function(listSel) {
+        const rows = Array.from(document.querySelectorAll(listSel));
+        const href = row => (row.closest('a[href]') || row.querySelector('a[href]') || {}).pathname || '';
+        const readings = [
+            row => (row.textContent.match(/\d+(\.\d+)?/) || [])[0],
+            row => (row.textContent.match(/\d+(\.\d+)?/g) || []).pop(),
+            row => (href(row).match(/\d+/g) || []).pop(),
+        ];
+        let best = 0;
+        readings.forEach(read => {
+            const numbers = rows.map(read).filter(n => n !== undefined).map(Number);
+            let steps = 0;
+            for (let i = 1; i < numbers.length; i++) steps += Math.sign(numbers[i] - numbers[i - 1]);
+            const clear = steps / Math.max(1, rows.length - 1);
+            if (Math.abs(clear) > Math.abs(best)) best = clear;
+        });
+        return Math.abs(best) < 0.6 ? null : best > 0;
     };
 
     // Given the selectors of several picked items (e.g. 5 chapters or 2 cards), derive ONE
@@ -2413,6 +2507,8 @@ internal val ELEMENT_SELECTOR_JS = """
         let els = sels.map(s => { try { return document.querySelector(s); } catch (e) { return null; } })
             .filter(Boolean);
         if (els.length === 0) return '';
+        // A tapped element has a selector of its own; one that fits several is the detected list.
+        if (sels.length === 1 && document.querySelectorAll(sels[0]).length > 1) return sels[0];
 
         function genSelf(e) {
             let t = e.nodeName.toLowerCase();

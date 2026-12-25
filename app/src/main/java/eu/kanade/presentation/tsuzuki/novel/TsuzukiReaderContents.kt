@@ -49,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -68,6 +67,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.fadedWhile
 import eu.kanade.presentation.theme.tsuzuki.rememberReduceMotion
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -275,7 +275,7 @@ private fun ChapterRow(entry: TsuzukiTocEntry, current: Boolean, onClick: () -> 
         Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))
             .then(if (current) Modifier.background(tokens.accent) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .alpha(if (read) 0.5f else 1f)
+            .fadedWhile(read, 0.5f)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

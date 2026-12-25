@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import tachiyomi.i18n.MR
 import java.io.File
 import java.nio.file.Files
 
@@ -65,7 +66,7 @@ class CustomSourceManagerTest {
     @Test
     fun `config with no listing url fails`() {
         val errors = customSourceValidationErrors(config(popularUrl = "", searchUrl = "", latestUrl = null))
-        assertTrue(errors.any { it.contains("listing URL") })
+        assertTrue(errors.any { it.text == MR.strings.tsz_own_need_listing })
     }
 
     @Test
@@ -79,7 +80,7 @@ class CustomSourceManagerTest {
     @Test
     fun `missing chapter list and pattern fails`() {
         val errors = customSourceValidationErrors(config(chaptersList = "", chaptersPattern = null))
-        assertTrue(errors.any { it.contains("chapter") })
+        assertTrue(errors.any { MR.strings.tsz_own_chapter_list in it.missing })
     }
 
     @Test
@@ -103,15 +104,15 @@ class CustomSourceManagerTest {
         val existing = listOf(config(name = "Dup", baseUrl = "https://dup.com", id = 1L))
         val incoming = config(name = "Dup", baseUrl = "https://dup.com", id = 2L)
         val errors = customSourceValidationErrors(incoming, existing)
-        assertTrue(errors.any { it.contains("name already exists") })
-        assertTrue(errors.any { it.contains("base URL already exists") })
+        assertTrue(errors.any { it.text == MR.strings.tsz_own_name_taken })
+        assertTrue(errors.any { it.text == MR.strings.tsz_own_url_taken })
     }
 
     @Test
     fun `same id is not treated as duplicate of itself`() {
         val existing = listOf(config(name = "Self", baseUrl = "https://self.com", id = 7L))
         val incoming = config(name = "Self", baseUrl = "https://self.com", id = 7L)
-        assertFalse(customSourceValidationErrors(incoming, existing).any { it.contains("already exists") })
+        assertTrue(customSourceValidationErrors(incoming, existing).isEmpty())
     }
 
     private val json = kotlinx.serialization.json.Json {

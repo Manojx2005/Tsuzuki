@@ -19,6 +19,7 @@ internal suspend fun loadMangaDetailsTranslation(
     translationEngineManager: TranslationEngineManager,
     translationPreferences: TranslationPreferences,
     failed: String,
+    errorText: (TranslationResult.Error) -> String? = { it.message },
 ): MangaDetailsTranslationPreview {
     var translatedTitle: String? = null
     var translatedDescription: String? = null
@@ -42,7 +43,7 @@ internal suspend fun loadMangaDetailsTranslation(
                 translatedTitle = titleResult.translatedTexts.firstOrNull()
             }
             is TranslationResult.Error -> {
-                error = translationFailureMessage(failed, titleResult.message)
+                error = translationFailureMessage(failed, errorText(titleResult).takeUnless { it == failed })
                 translationEngineManager.logcat { "Title translation error: ${titleResult.message}" }
             }
         }

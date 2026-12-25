@@ -73,7 +73,7 @@ fun normalizeSourcePath(source: Source, pathOrUrl: String): String {
 fun Source.getMangaUrlOrNull(manga: SManga): String? {
     return try {
         when (this) {
-            is CustomNovelSource -> resolveRelativeUrl(baseUrl, manga.url)
+            is CustomNovelSource -> resolveRelativeUrl(addressBase, manga.url)
             is HttpSource -> getMangaUrl(manga)
             is JsSource -> resolveRelativeUrl(baseUrl, manga.url)
             else -> manga.url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
@@ -86,7 +86,7 @@ fun Source.getMangaUrlOrNull(manga: SManga): String? {
 fun Source.getChapterUrlOrNull(chapter: SChapter): String? {
     return try {
         when (this) {
-            is CustomNovelSource -> resolveRelativeUrl(baseUrl, chapter.url)
+            is CustomNovelSource -> resolveRelativeUrl(addressBase, chapter.url)
             is HttpSource -> getChapterUrl(chapter)
             is JsSource -> resolveRelativeUrl(baseUrl, chapter.url)
             else -> chapter.url.takeIf { it.startsWith("http://") || it.startsWith("https://") }

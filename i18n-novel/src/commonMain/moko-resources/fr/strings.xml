@@ -226,8 +226,8 @@
     <string name="pref_novel_image_quality">Qualité de compression</string>
     <string name="pref_novel_image_quality_summary">Qualité des images compressées (plus élevée = fichier plus gros)</string>
     <string name="selector_title_format">Sélecteur d’éléments - %s</string>
-    <string name="selector_selection_on">Sélection ACTIVÉE</string>
-    <string name="selector_select_element">Sélectionner un élément</string>
+    <string name="selector_selection_on">Choix activé</string>
+    <string name="selector_select_element">Choisir</string>
     <string name="selector_tap_to_select">Touchez un élément pour le sélectionner</string>
     <string name="selector_selected_elements">Éléments sélectionnés</string>
     <string name="selector_selected_text">Texte sélectionné :</string>
@@ -252,7 +252,7 @@
     <string name="selector_test_results">Résultats du test</string>
     <string name="selector_testing">Test de la source…</string>
     <string name="selector_test_section">Tester cette section</string>
-    <string name="selector_reverse_chapters">Inverser l’ordre des chapitres (les plus récents en premier)</string>
+    <string name="selector_reverse_chapters">Inverser l’ordre des chapitres (les plus anciens en premier)</string>
     <string name="selector_select_child">Sélectionner l’enfant</string>
     <string name="selector_run_full_test">Lancer le test complet</string>
     <string name="selector_view_selected">Sélectionnés (%d)</string>
@@ -266,9 +266,9 @@
     <string name="selector_feature_popular_pagination">Populaires a plusieurs pages</string>
     <string name="selector_feature_latest_pagination">Récents a plusieurs pages</string>
     <string name="selector_feature_search_pagination">La recherche a plusieurs pages</string>
-    <string name="selector_feature_chapter_separate_page">La liste des chapitres est sur une autre page</string>
-    <string name="selector_feature_chapter_pagination">La liste des chapitres tient sur plusieurs pages</string>
-    <string name="selector_feature_chapter_generate">Les chapitres sont numérotés (créés à partir d’un modèle d’URL)</string>
+    <string name="selector_feature_chapter_separate_page">Chapitres sur une autre page</string>
+    <string name="selector_feature_chapter_pagination">Chapitres sur plusieurs pages</string>
+    <string name="selector_feature_chapter_generate">Les chapitres sont numérotés</string>
     <string name="selector_review_title">Vérifier et enregistrer</string>
     <string name="selector_review_desc">Vérifiez les sélecteurs capturés, lancez un test complet, puis enregistrez.</string>
     <string name="selector_review_none">Non capturé</string>
@@ -527,7 +527,7 @@
     <string name="custom_source_not_based">Ne s’appuie sur aucune autre source</string>
     <string name="custom_source_options">Options de la source</string>
     <string name="custom_source_reverse_chapters">Inverser l’ordre des chapitres</string>
-    <string name="custom_source_reverse_chapters_desc">À activer si les chapitres les plus récents sont en premier</string>
+    <string name="custom_source_reverse_chapters_desc">À activer si les chapitres les plus anciens sont en premier</string>
     <string name="custom_source_post_search">Utiliser POST pour la recherche</string>
     <string name="custom_source_post_search_desc">À activer si le site utilise des requêtes POST pour la recherche</string>
     <string name="custom_source_novel_source">Source de romans</string>
