@@ -189,6 +189,8 @@ fun AppBarTitle(
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize(min = 20.sp, max = 30.sp)
+                    .takeIf { tsuzuki },
             )
         }
         subtitle?.let {

@@ -1995,4 +1995,6 @@
     <string name="duplicate_hidden_entries_load_failed">Les séries masquées n’ont pas pu être chargées : « Sélectionner TOUS les doublons » et les actions groupées les ignorent. Relancez l’analyse pour réessayer.</string>
     <string name="duplicate_hidden_tail_capped">Certaines séries masquées de très grands groupes dépassent la limite de sélection : « Sélectionner TOUS les doublons » et les actions groupées peuvent les ignorer.</string>
     <string name="duplicate_delete_failed">Certaines séries n’ont pas pu être supprimées</string>
+    <string name="tsz_nav_library">Biblio</string>
+    <string name="tsz_nav_updates">Mises à jour</string>
 </resources>

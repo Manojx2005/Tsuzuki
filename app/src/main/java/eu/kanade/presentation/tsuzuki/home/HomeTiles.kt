@@ -511,6 +511,10 @@ private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_
 @Composable
 internal fun today(): String {
     val locale = LocalConfiguration.current.locales[0]
-    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
-    return SimpleDateFormat(pattern, locale).format(Date())
+    fun format(skeleton: String) =
+        SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date())
+    // "sex., 25 de dez." has no room beside the Read / Watch switch, so such a language goes without the weekday.
+    return format("EEEdMMM").takeIf { it.length <= TODAY_MAX_LENGTH } ?: format("dMMM")
 }
+
+private const val TODAY_MAX_LENGTH = 13

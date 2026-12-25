@@ -2032,4 +2032,6 @@
     <string name="duplicate_hidden_entries_load_failed">非表示の項目を読み込めなかったため、「すべて選択」や一括操作には含まれません。もう一度分析してください。</string>
     <string name="duplicate_hidden_tail_capped">非常に大きなグループでは、非表示の項目の一部が選択数の上限を超えるため、「すべて選択」や一括操作から漏れることがあります。</string>
     <string name="duplicate_delete_failed">一部の項目を削除できませんでした</string>
+    <string name="tsz_nav_library">ライブラリ</string>
+    <string name="tsz_nav_updates">新着</string>
 </resources>

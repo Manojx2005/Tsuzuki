@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tileFill
@@ -71,6 +72,7 @@ fun TsuzukiGlobalSearchTile(sourceCount: Int, onClick: () -> Unit, modifier: Mod
             maxLines = 1,
             softWrap = false,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            autoSize = MaterialTheme.typography.bodyMedium.fontSize.let { OneLineAutoSize(min = it * 0.8f, max = it) },
         )
     }
 }

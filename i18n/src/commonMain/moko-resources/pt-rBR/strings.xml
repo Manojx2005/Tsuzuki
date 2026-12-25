@@ -1996,4 +1996,6 @@
     <string name="duplicate_hidden_entries_load_failed">Não foi possível carregar os itens ocultos, então “Selecionar TODAS as duplicatas” e as ações em massa os deixam de fora. Analise de novo para tentar outra vez.</string>
     <string name="duplicate_hidden_tail_capped">Alguns itens ocultos em grupos muito grandes passam do limite de seleção, então “Selecionar TODAS as duplicatas” e as ações em massa podem deixá-los de fora.</string>
     <string name="duplicate_delete_failed">Não foi possível excluir alguns itens</string>
+    <string name="tsz_nav_library">Biblioteca</string>
+    <string name="tsz_nav_updates">Novidades</string>
 </resources>

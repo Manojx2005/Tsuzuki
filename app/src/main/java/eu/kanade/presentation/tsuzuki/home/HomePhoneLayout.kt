@@ -94,7 +94,7 @@ internal fun PhoneHome(state: HomeState, actions: HomeActions, bottomPad: Dp) {
                     stringResource(MR.strings.tsz_new_chapters),
                     state.newChapters.toString(),
                     null,
-                    Modifier.weight(1f).heightIn(min = 100.dp),
+                    Modifier.weight(1f).fillMaxRowHeight().heightIn(min = 100.dp),
                     accentValue =
                     t.isDot && state.newChapters > 0,
                     onClick = actions.onUpdates,
@@ -103,7 +103,7 @@ internal fun PhoneHome(state: HomeState, actions: HomeActions, bottomPad: Dp) {
                     stringResource(MR.strings.tsz_today),
                     state.todayMinutes.toString(),
                     stringResource(MR.strings.tsz_min),
-                    Modifier.weight(1f).heightIn(min = 100.dp),
+                    Modifier.weight(1f).fillMaxRowHeight().heightIn(min = 100.dp),
                     onClick = actions.onHistory,
                 )
             }

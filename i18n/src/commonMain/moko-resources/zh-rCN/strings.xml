@@ -1996,4 +1996,6 @@
     <string name="duplicate_hidden_entries_load_failed">无法加载隐藏的作品，因此“选择全部重复项”和批量操作不包含它们。请重新分析以重试。</string>
     <string name="duplicate_hidden_tail_capped">超大分组中的部分隐藏作品超出选择上限，“选择全部重复项”和批量操作可能会漏掉它们。</string>
     <string name="duplicate_delete_failed">部分作品删除失败</string>
+    <string name="tsz_nav_library">书架</string>
+    <string name="tsz_nav_updates">更新</string>
 </resources>

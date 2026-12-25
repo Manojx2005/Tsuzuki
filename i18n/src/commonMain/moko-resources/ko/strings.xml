@@ -1996,4 +1996,6 @@
     <string name="duplicate_hidden_entries_load_failed">숨겨진 항목을 불러오지 못해 \'모든 중복 선택\'과 일괄 작업에서 빠집니다. 다시 시도하려면 다시 분석하세요.</string>
     <string name="duplicate_hidden_tail_capped">매우 큰 그룹의 숨겨진 항목 일부가 선택 한도를 넘어 \'모든 중복 선택\'과 일괄 작업에서 빠질 수 있습니다.</string>
     <string name="duplicate_delete_failed">일부 항목을 삭제하지 못했습니다</string>
+    <string name="tsz_nav_library">서재</string>
+    <string name="tsz_nav_updates">업데이트</string>
 </resources>

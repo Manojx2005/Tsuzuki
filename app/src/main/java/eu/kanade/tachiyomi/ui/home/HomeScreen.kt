@@ -462,7 +462,7 @@ object HomeScreen : Screen() {
             TsuzukiNavItem(
                 key = tab.key,
                 label = label,
-                shortLabel = label.uppercase(),
+                shortLabel = eu.kanade.tachiyomi.ui.tsuzuki.navigation.tsuzukiTabShortTitle(tab, label),
                 icon = icon,
                 selected = selected,
                 badge = if (tab is UpdatesTab) updatesCount else 0,

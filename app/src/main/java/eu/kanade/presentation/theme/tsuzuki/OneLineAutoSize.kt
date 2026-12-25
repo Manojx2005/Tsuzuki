@@ -20,8 +20,13 @@ internal data class OneLineAutoSize(
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         val layout = performLayout(constraints, text, max)
         if (layout.lineCount == 0 || !layout.isLineEllipsized(0)) return max
-        return with(TextAutoSize.StepBased(minFontSize = min, maxFontSize = max, stepSize = step)) {
+        var size = with(TextAutoSize.StepBased(minFontSize = min, maxFontSize = max, stepSize = step)) {
             getFontSize(constraints, text)
         }
+        // The search can stop at a size whose last letter is still cut off by a fraction of a pixel.
+        while (size.value > min.value && performLayout(constraints, text, size).isLineEllipsized(0)) {
+            size = maxOf(size.value - step.value, min.value).sp
+        }
+        return size
     }
 }

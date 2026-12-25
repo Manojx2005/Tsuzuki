@@ -74,8 +74,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 /**
  * One destination in the Tsuzuki nav bar / rail (design boards: Nav, Rail).
  *
- * @param label full label (Colour theme, rail, accessibility).
- * @param shortLabel Dot bottom-bar label.
+ * @param label full label (rail, accessibility).
+ * @param shortLabel bottom-bar label: a shorter word where the full one is too long for a fifth of a phone.
  */
 data class TsuzukiNavItem(
     val key: String,
@@ -190,7 +190,7 @@ private fun NavBarItem(
     ) {
         // Clip the ripple only, so an unread badge is not cut by the cell's rounded corner.
         Box(Modifier.matchParentSize().clip(RoundedCornerShape(24.dp)).indication(interactions, ripple()))
-        val label = if (t.isDot) item.shortLabel else item.label
+        val label = t.case(item.shortLabel)
         val singleWord = navLabelIsSingleWord(label)
         Text(
             text = label,

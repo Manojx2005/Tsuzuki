@@ -1989,4 +1989,6 @@
     <string name="duplicate_hidden_entries_load_failed">No se han podido cargar las obras ocultas, así que «Seleccionar TODOS los duplicados» y las acciones en grupo no las incluyen. Vuelve a analizar para intentarlo de nuevo.</string>
     <string name="duplicate_hidden_tail_capped">Algunas obras ocultas de grupos muy grandes superan el límite de selección, así que «Seleccionar TODOS los duplicados» y las acciones en grupo pueden dejarlas fuera.</string>
     <string name="duplicate_delete_failed">No se han podido eliminar algunas obras</string>
+    <string name="tsz_nav_library">Biblioteca</string>
+    <string name="tsz_nav_updates">Novedades</string>
 </resources>

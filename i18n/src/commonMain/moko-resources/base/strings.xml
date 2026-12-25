@@ -2193,4 +2193,6 @@
     <string name="tsz_track_on_add">Offer tracking when adding to the library</string>
     <string name="tsz_track_on_add_summary">Opens the tracking sheet for a new book or show while you are signed in to a tracker</string>
     <string name="tsz_no_scanlator">No scanlator</string>
+    <string name="tsz_nav_library">Library</string>
+    <string name="tsz_nav_updates">Updates</string>
 </resources>

@@ -1996,4 +1996,6 @@
     <string name="duplicate_hidden_entries_load_failed">Ausgeblendete Einträge konnten nicht geladen werden und fehlen daher bei „ALLE Duplikate auswählen“ und bei Sammelaktionen. Starte die Suche neu, um es noch einmal zu versuchen.</string>
     <string name="duplicate_hidden_tail_capped">Einige ausgeblendete Einträge in sehr großen Gruppen liegen über der Auswahlgrenze. „ALLE Duplikate auswählen“ und Sammelaktionen erfassen sie möglicherweise nicht.</string>
     <string name="duplicate_delete_failed">Einige Einträge konnten nicht gelöscht werden</string>
+    <string name="tsz_nav_library">Bibliothek</string>
+    <string name="tsz_nav_updates">Neues</string>
 </resources>

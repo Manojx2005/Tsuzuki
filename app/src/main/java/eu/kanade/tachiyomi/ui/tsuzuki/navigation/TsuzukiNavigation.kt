@@ -91,6 +91,14 @@ internal fun libraryMediaTransition(
  * tab's animated-vector icon (2–3.5 ms per tab, Perfetto), and the bar is rebuilt on every Back. Titles come straight
  * from the same strings the tabs use.
  */
+/** The word in the phone's bottom bar: shorter than [title] in languages where that one would be cut off. */
+@Composable
+internal fun tsuzukiTabShortTitle(tab: cafe.adriel.voyager.navigator.tab.Tab, title: String): String = when (tab) {
+    is NovelsTab -> tachiyomi.presentation.core.i18n.stringResource(tachiyomi.i18n.MR.strings.tsz_nav_library)
+    is UpdatesTab -> tachiyomi.presentation.core.i18n.stringResource(tachiyomi.i18n.MR.strings.tsz_nav_updates)
+    else -> title
+}
+
 @Composable
 internal fun tsuzukiTabTitle(tab: cafe.adriel.voyager.navigator.tab.Tab): String = when (tab) {
     is TsuzukiHomeTab -> tachiyomi.presentation.core.i18n.stringResource(tachiyomi.i18n.MR.strings.tsz_home)

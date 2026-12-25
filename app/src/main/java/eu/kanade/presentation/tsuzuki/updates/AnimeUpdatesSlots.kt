@@ -303,7 +303,7 @@ private fun AnimeUpdatesScreen(
     Scaffold(
         topBar = { scrollBehavior ->
             AppBar(
-                title = stringResource(MR.strings.label_recent_updates),
+                title = stringResource(MR.strings.tsz_nav_updates),
                 scrollBehavior = scrollBehavior,
                 actions = {
                     AppBarActions(

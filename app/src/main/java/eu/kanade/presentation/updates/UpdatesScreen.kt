@@ -391,7 +391,7 @@ private fun UpdatesAppBar(
 ) {
     AppBar(
         modifier = modifier,
-        title = stringResource(MR.strings.label_recent_updates),
+        title = stringResource(MR.strings.tsz_nav_updates),
         actions = {
             AppBarActions(
                 listOf(
