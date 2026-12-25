@@ -81,7 +81,11 @@ internal fun AnimePlayerModel.playerEvents() = object : AnimePlayerBackend.Liste
     override fun onEnded() = onMain {
         val current = state.value
         if (current.loading || current.ended || current.failed || restartPending) return@onMain
-        if (current.duration > 0) tracker.onPosition(current.duration, current.playbackSpeed)
+        if (current.duration > 0) {
+            val end = animeEndPosition(current.position, current.duration)
+            if (end < current.duration) AnimeLog.w("ended at ${end.toInt()}s of ${current.duration.toInt()}s")
+            tracker.onPosition(end, current.playbackSpeed)
+        }
         saveProgress()
         mutableState.update { it.copy(ended = true) }
         if (current.sleepTimer.stopsAtEpisodeEnd(SystemClock.elapsedRealtime())) {

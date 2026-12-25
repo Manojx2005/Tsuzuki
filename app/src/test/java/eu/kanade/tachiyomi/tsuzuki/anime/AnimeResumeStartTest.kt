@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.anime
 
 import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimePlayAfterEnd
+import eu.kanade.tachiyomi.tsuzuki.anime.player.animeEndPosition
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animePlayAfterEnd
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animeResumeStart
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animeStartIsAtEnd
@@ -52,6 +53,15 @@ class AnimeResumeStartTest {
         animePlayAfterEnd(1420.0) shouldBe AnimePlayAfterEnd.SEEK_TO_START
         animePlayAfterEnd(0.0) shouldBe AnimePlayAfterEnd.RELOAD
         animePlayAfterEnd(Double.NaN) shouldBe AnimePlayAfterEnd.RELOAD
+    }
+
+    @Test
+    fun `a stream that breaks off in the middle does not count as watched to the end`() {
+        animeEndPosition(position = 1419.6, duration = 1420.0) shouldBe 1420.0
+        animeEndPosition(position = 1411.0, duration = 1420.0) shouldBe 1420.0
+        val brokenOff = animeEndPosition(position = 300.0, duration = 1420.0)
+        brokenOff shouldBe 300.0
+        animeEpisodeSeen(brokenOff, 1420.0) shouldBe false
     }
 
     @Test
