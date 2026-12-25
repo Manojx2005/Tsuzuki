@@ -949,7 +949,7 @@ private fun SelectionBar(count: Int, onCopy: () -> Unit, onMove: () -> Unit, onR
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(32.dp)
     val border = t.tileBorder
-    // The buttons go below the count when they don't fit beside it, as in German and French.
+    // The buttons go below the count when they don't fit beside it, as on most phones.
     FlowRow(
         Modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -957,7 +957,7 @@ private fun SelectionBar(count: Int, onCopy: () -> Unit, onMove: () -> Unit, onR
             .clip(shape)
             .background(t.tile)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-            .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

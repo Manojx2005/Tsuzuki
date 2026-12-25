@@ -151,7 +151,7 @@ private fun RuleTile(rule: RegexReplacement, onToggle: () -> Unit, onEdit: () ->
                     text = tsuzukiCase(ruleMeta(rule)).orEmpty(),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f * dim),
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

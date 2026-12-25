@@ -133,10 +133,11 @@ private fun RowScope.SelectionButton(action: SelectionAction) {
                 .tsuzukiClickable(role = Role.Button) {
                     if (action.menu != null) expanded = true else action.onClick()
                 }
-                .padding(horizontal = 3.dp, vertical = 8.dp),
+                .padding(start = 3.dp, end = 3.dp, top = 12.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
+            // From the top, so the icons stay in line when one label wraps.
             Icon(action.icon, null, Modifier.size(20.dp), tint = TsuzukiTheme.tokens.dotOn)
             Text(
                 tsuzukiMenuLabel(action.shortTitle),
