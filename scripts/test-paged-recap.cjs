@@ -383,7 +383,8 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    for (const result of results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters)) {
+    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters);
+    for (const result of paged) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
         assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);
         assert.equal(result.lookup.pictureFailed, result.withRecap, `Show the failed-picture box (${label})`);
@@ -408,8 +409,8 @@ try {
         }
     }
     for (const [width, height] of sizes) {
-        const plain = results.find(result => !result.viewport && !result.speech && !result.chapters && result.width === width && !result.withRecap);
-        const withCard = results.find(result => !result.viewport && !result.speech && !result.chapters && result.width === width && result.withRecap);
+        const plain = paged.find(result => result.width === width && !result.withRecap);
+        const withCard = paged.find(result => result.width === width && result.withRecap);
         assert.ok(plain.resumed.length, 'Story did not render');
         assert.ok(withCard.recapFragments > 0, 'Recap did not render');
         assert.deepEqual(withCard.cardStyle, {font: 'monospace', ink: 'rgb(255, 255, 255)', action: 'rgb(255, 45, 45)'},
