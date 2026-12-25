@@ -151,6 +151,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Translation: when free Google Translate fails, the original text is no longer saved as the translation, and it needs half as many requests.
 - Translation: slow AI models get the time chosen under "Request timeout", and an answer that was cut off is reported.
 - Translation: Google Cloud keeps line breaks and apostrophes; tags and titles are right with your own service.
+- Novel sources: a source no longer uses a wrong address until the app is restarted, a chapter list that loads only
+  partly is an error instead of removing chapters, and chapter dates, text encodings and filters are read right.
+- A source with nothing to show says "No results found".
+- Trying a failed download again asks the source for new picture addresses. Autoplay no longer goes to the next
+  episode when a stream breaks off in the middle.
 - Duplicate finder: one copy of each book always stays in the library, also when every copy is selected.
 - Manga reader: a damaged picture is named as such, and the page number is right when going back to a split page.
 - Duplicate finder: choosing a filter no longer starts a search, and it says when hidden books are left out or could not
