@@ -50,6 +50,13 @@
     window.chapterBoundaries = window.chapterBoundaries || [];
     runtime.knownDividerCount = runtime.knownDividerCount || 0;
 
+    function trailingBanner(lastDivider, banner) {
+        banner = banner || document.getElementById('inline-loading') || document.getElementById('inline-error');
+        if (!banner || (lastDivider &&
+            !(lastDivider.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING))) return null;
+        return banner;
+    }
+
     function computeState() {
         var scrollTop = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
         // window.innerHeight is the visual viewport, documentElement.clientHeight (layout viewport)
@@ -58,6 +65,14 @@
             document.documentElement.scrollHeight,
             document.body ? document.body.scrollHeight : 0
         );
+        // The first chapter also uses the whole-document ratio. Retry and loading controls below
+        // it take up space in the view, but are not part of its text.
+        var banner = document.getElementById('inline-loading') || document.getElementById('inline-error');
+        if (banner) {
+            var dividers = document.querySelectorAll('.__CHAPTER_DIVIDER_CLASS__');
+            banner = trailingBanner(dividers[dividers.length - 1], banner);
+        }
+        if (banner) docHeight = Math.min(docHeight, banner.getBoundingClientRect().top + scrollTop);
         var viewport = window.innerHeight || document.documentElement.clientHeight;
         var scrollable = docHeight - viewport;
         var recapHeight = window.__tszNovelRecapHeight ? window.__tszNovelRecapHeight() : 0;
@@ -219,11 +234,8 @@
         // document.body.firstChild - above every divider; treating that as the document end makes
         // docEnd ~= 0 and corrupts every boundary height. Only honour it when it actually follows
         // the last divider in DOM order.
-        var banner = document.getElementById('inline-loading') || document.getElementById('inline-error');
-        var lastDivider = dividers[dividers.length - 1];
-        var bannerTrails = !!banner && (!lastDivider ||
-            (lastDivider.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
-        var docEnd = bannerTrails
+        var banner = trailingBanner(dividers[dividers.length - 1]);
+        var docEnd = banner
             ? banner.getBoundingClientRect().top + scrollY
             : document.body.scrollHeight;
         var boundaries = [];

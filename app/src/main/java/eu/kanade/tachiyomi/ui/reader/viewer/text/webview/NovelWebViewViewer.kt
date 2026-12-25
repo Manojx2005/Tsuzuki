@@ -887,6 +887,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     styler.injectFragmentLinks()
                     // After a rotation the page is new, but the place to return to is still remembered.
                     if (activity.viewModel.novelLookUp.isActive) {
+                        if (loadedDocumentIsPaged) activity.viewModel.novelLookUp.landed(0f)
                         evaluateJavascriptSafe("window.__tszLinks.watching = true;")
                     }
                     restoreScrollPosition()
@@ -2541,6 +2542,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 if (isTtsActive()) return@runOnUiThread
                 if (!activity.viewModel.novelLookUp.isActive) flushProgress()
                 activity.viewModel.novelLookUp.follow(NovelPlace(id, ratio))
+                if (isPagedModeActive()) activity.viewModel.novelLookUp.landed(0f)
             }
         }
 
@@ -2626,7 +2628,6 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             activity.runOnUiThread {
                 if (pageCount > 0) lastKnownPagedPageCount = pageCount
                 activity.onNovelPageInfoChanged(pageIndex, pageCount)
-                if (isPagedModeActive()) this@NovelWebViewViewer.onLookUpMoved(pageIndex.toFloat())
                 // Prefetch the neighbor chapter(s) once the reader nears an edge, so a chapter-switch
                 // triggered by paging past it (always a full switch now, never an append) is fast.
                 // A single-page chapter is simultaneously at both edges, so both are checked

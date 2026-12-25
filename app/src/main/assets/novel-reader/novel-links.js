@@ -31,7 +31,7 @@
 
     function screens() {
         var paged = pagedReader();
-        return paged ? paged.pageIndex || 0 : window.scrollY / (window.innerHeight || 1);
+        return paged ? paged.lookUpTurns || 0 : window.scrollY / (window.innerHeight || 1);
     }
 
     // How far down the chapter the top of the screen is; in paged mode the reader's own page ratio.
@@ -78,6 +78,8 @@
 
         lookUp: function (chapter) {
             links.watching = true;
+            var paged = pagedReader();
+            if (paged) paged.lookUpTurns = 0;
             window.Android.onLookUpStarted(ratio(chapter));
         },
 
@@ -88,6 +90,7 @@
 
             var paged = pagedReader();
             if (paged) {
+                paged.lookUpTurns = 0;
                 // -1: this restore must not lift the reader's guard, the named place comes after it.
                 if (window.__tdPagedRestoreRatio) window.__tdPagedRestoreRatio(place, -1);
                 var tries = 0;

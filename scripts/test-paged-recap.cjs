@@ -27,6 +27,14 @@ const pagingTokens = {
 };
 const paging = fs.readFileSync(`${assets}/paged-reader.js`, 'utf8')
     .replace(/__([A-Z_]+)__/g, (match, name) => pagingTokens[name] ?? match);
+const links = fs.readFileSync(`${assets}/novel-links.js`, 'utf8')
+    .replaceAll('__TSUNDOKU_OBJECT_NAME__', 'fixtureReader')
+    .replaceAll('__CHAPTER_TAG_NAME__', 'tsundoku-chapter')
+    .replaceAll('__CHAPTER_ID_ATTR__', 'data-chapter');
+const pictures = fs.readFileSync(`${assets}/failed-pictures.js`, 'utf8')
+    .replaceAll('__SCHEME__', 'reader-image://')
+    .replaceAll('__LABEL__', '"Picture failed"')
+    .replaceAll('__RETRY__', '"Try again"');
 const recap = fs.readFileSync(`${assets}/chapter-recap-card.js`, 'utf8').replace('__RECAP__', JSON.stringify({
     chapterId: '42',
     title: 'Previously',
@@ -57,8 +65,16 @@ function fixture(withRecap, width, height) {
         const dismissCalls = [];
         let saved;
         const progressEvents = [];
+        const lookupMoves = [];
+        let lookupOrigin;
+        let returned;
+        ${pictures}
+        ${links}
         window.Android = {
             dismissNovelRecap(id) { dismissCalls.push(id); },
+            onLookUpStarted(ratio) { lookupOrigin = ratio; },
+            onLookUpMoved(pages) { lookupMoves.push(pages); },
+            onLookUpLanded(token) { returned = { token, ratio: window.__tdPaged.lastRatio }; },
             onScrollProgress(ratio) { saved = ratio; progressEvents.push(ratio); },
         };
         ${withRecap ? recap : ''}
@@ -109,17 +125,124 @@ function fixture(withRecap, width, height) {
             window.__tdPagedRestoreRatio(turnProgress, 5);
             card?.querySelector('button').click();
             const dismissed = { page: p.pageIndex, lines: snapshot(), progress: saved };
+            window.__tdPagedRestoreRatio(0.6, 6);
+            await new Promise(resolve => setTimeout(resolve, 450));
+            const chapter = document.querySelector('main, tsundoku-chapter');
+            window.__tszLinks.lookUp(chapter);
+            let anchor;
+            for (let y = 24; y < innerHeight && !anchor; y += 24) {
+                const candidate = document.caretRangeFromPoint(innerWidth / 2, y);
+                if (candidate?.startContainer.parentElement?.closest('[data-story]')) anchor = candidate;
+            }
+            const stillVisible = () => {
+                if (!anchor) return false;
+                const character = anchor.cloneRange();
+                character.setEnd(anchor.startContainer, Math.min(anchor.startOffset + 1, anchor.startContainer.length));
+                const rect = character.getBoundingClientRect();
+                return rect.right >= 0 && rect.left < innerWidth && rect.bottom > 0 && rect.top < innerHeight;
+            };
+            const picture = document.createElement('img');
+            chapter.prepend(picture);
+            const pictureReady = new Promise(resolve => {
+                picture.addEventListener('load', resolve, { once: true });
+                picture.addEventListener('error', resolve, { once: true });
+            });
+            const validPicture = 'data:image/svg+xml,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="230"><rect width="200" height="230"/></svg>',
+            );
+            picture.src = ${withRecap} ? 'data:image/png,broken' : validPicture;
+            window.__tdPagedSetBarHeight(120);
+            await pictureReady;
+            await new Promise(resolve => setTimeout(resolve, 380));
+            const afterPicture = stillVisible();
+            const pictureFailed = !!document.querySelector('tsuzuki-picture-box');
+            frameElement.width = ${height};
+            frameElement.height = ${width};
+            await new Promise(resolve => setTimeout(resolve, 420));
+            const afterResize = stillVisible();
+            const layoutMoves = lookupMoves.slice();
+            window.__tszLinks.land('42', '', lookupOrigin, 7);
+            await new Promise(resolve => setTimeout(resolve, 450));
+            fixtureReader.actions.nextPage();
+            fixtureReader.actions.nextPage();
             parent.postMessage({
+                lookup: { lookupOrigin, afterPicture, pictureFailed, afterResize, layoutMoves, lookupMoves, returned },
                 withRecap: ${withRecap}, width: ${width}, height: ${height}, start, totalPages, recapFragments,
                 resumed, turned, turnProgress, dismissed, dismissCalls, end, cardStyle, originalHeight, withListeningBar,
             }, '*');
         });</script>`;
 }
 
+function continuousFixture() {
+    const tokens = {
+        TSUNDOKU_OBJECT_NAME: 'fixtureReader',
+        CHAPTER_DIVIDER_CLASS: 'chapter-divider',
+        CHAPTER_ID_ATTR: 'data-chapter',
+        INFINITE_SCROLL_ENABLED: 'true',
+        LOAD_THRESHOLD: '0.9',
+        DONE_THRESHOLD: '0.99',
+        PROGRESS_EVENT: 'reading-progress',
+        PAGED_ENABLED: 'false',
+    };
+    const tracking = fs.readFileSync(`${assets}/scroll-tracking.js`, 'utf8')
+        .replace(/__([A-Z_]+)__/g, (match, name) => tokens[name] ?? match);
+    return `<!doctype html><meta charset="utf-8">
+        <style>body{margin:0}.chapter{height:1400px}#inline-error{height:120px;display:block}</style>
+        <div class="chapter-divider" data-chapter="1"></div><main class="chapter">Current chapter</main>
+        <script>
+        addEventListener('load', async () => {
+            let calls = 0;
+            let error;
+            let beforeFailure;
+            const progress = [];
+            const observedChapters = [];
+            window.Android = {
+                onScrollUpdate() {},
+                onScrollProgress(ratio) { progress.push(ratio); },
+                onChapterScrollUpdate(id) { observedChapters.push(id); },
+                loadNextChapter() {
+                    if (error) return;
+                    calls++;
+                    beforeFailure = fixtureReader.runtime.chapterProgress;
+                    // The Android bridge reports the load failure as an inline retry.
+                    error = document.createElement('button');
+                    error.id = 'inline-error';
+                    error.textContent = 'Retry';
+                    error.onclick = function () {
+                        calls++;
+                        error.remove();
+                        document.body.insertAdjacentHTML('beforeend',
+                            '<div class="chapter-divider" data-chapter="2"></div><main class="chapter">Next chapter</main>');
+                        fixtureReader.runtime.setLoadingNext(false);
+                    };
+                    document.body.appendChild(error);
+                    fixtureReader.runtime.setLoadingNext(false);
+                },
+            };
+            ${tracking}
+            const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
+            scrollTo(0, 920);
+            await wait(650);
+            dispatchEvent(new Event('scroll'));
+            await wait(200);
+            const afterFailure = { ratio: fixtureReader.runtime.chapterProgress, top: scrollY };
+            const wasRetryVisible = !!document.getElementById('inline-error');
+            dispatchEvent(new Event('scrollend'));
+            error?.click();
+            window.updateChapterBoundaries();
+            await wait(250);
+            dispatchEvent(new Event('scroll'));
+            await wait(100);
+            parent.postMessage({ continuous: true, beforeFailure, afterFailure, wasRetryVisible, calls,
+                nextChapter: !!document.querySelector('[data-chapter="2"]'), observedChapters, progress }, '*');
+        });
+        </script>`;
+}
 const sizes = [[390, 650], [753, 1205], [650, 390]];
 const frames = sizes.flatMap(([width, height]) => [false, true].map(withRecap => ({
     width, height, source: fixture(withRecap, width, height),
 })));
+frames.push({ width: 400, height: 400, source: continuousFixture() });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsuzuki-paged-recap-'));
 try {
     const harness = path.join(tmp, 'fixture.html');
@@ -143,10 +266,28 @@ try {
         ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'chromium');
     const dom = execFileSync(browser, [
         '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run', '--no-default-browser-check',
-        `--user-data-dir=${path.join(tmp, 'profile')}`, '--virtual-time-budget=3000', '--dump-dom', pathToFileURL(harness).href,
+        `--user-data-dir=${path.join(tmp, 'profile')}`, '--virtual-time-budget=6000', '--dump-dom', pathToFileURL(harness).href,
     ], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
     const results = JSON.parse(dom.match(/<pre id="result">([^<]+)<\/pre>/)?.[1] ?? '[]');
     assert.equal(results.length, frames.length, 'All fixtures must finish');
+    const continuous = results.find(result => result.continuous);
+    assert.ok(continuous.wasRetryVisible, 'An unfinished fast scroll reaches the failing next-chapter load');
+    assert.equal(continuous.afterFailure.top, 920, 'A failed load does not move the scroll position');
+    assert.equal(continuous.afterFailure.ratio, continuous.beforeFailure, 'A retry banner does not count as chapter text');
+    assert.ok(continuous.observedChapters.every(id => id === '1'), 'A failed or retried chapter is not selected');
+    assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
+    assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
+    console.log('Continuous chapter failure and retry passed');
+    for (const result of results.filter(result => !result.continuous)) {
+        const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
+        assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);
+        assert.equal(result.lookup.pictureFailed, result.withRecap, `Show the failed-picture box (${label})`);
+        assert.equal(result.lookup.afterPicture, true, `Keep the passage with a late picture and listening bar (${label})`);
+        assert.equal(result.lookup.afterResize, true, `Keep the looked-up passage after rotation (${label})`);
+        assert.deepEqual(result.lookup.returned, { token: 7, ratio: 0.6 }, `Back restores the original ratio (${label})`);
+        assert.deepEqual(result.lookup.layoutMoves, [], `Layout changes are not reading on (${label})`);
+        assert.deepEqual(result.lookup.lookupMoves, [1, 2], `Two user turns count as reading on (${label})`);
+    }
     for (const [width, height] of sizes) {
         const plain = results.find(result => result.width === width && !result.withRecap);
         const withCard = results.find(result => result.width === width && result.withRecap);

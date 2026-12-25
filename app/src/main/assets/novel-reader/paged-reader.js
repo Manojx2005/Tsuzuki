@@ -492,6 +492,11 @@
             });
             return;
         }
+        if (window.__tszLinks && window.__tszLinks.watching && target !== p.pageIndex) {
+            // A layout change can move the current text across several pages without reading on.
+            p.lookUpTurns = (p.lookUpTurns || 0) + target - p.pageIndex;
+            try { Android.onLookUpMoved(p.lookUpTurns); } catch (e) {}
+        }
         p.lastRatio = ratioForPage(target, pc);
         landOnPage(target, pc, true);
     }
@@ -642,17 +647,15 @@
             // Tsuzuki: reflowKeepingText() set this size and has already landed on the right page.
             if (reflowSize === containerSize()) return;
             reflowSize = null;
-            repaginate();
+            scheduleReflowCheck(true);
         });
         containerResizeObserver.observe(container());
         p.resizeObserver = containerResizeObserver;
     }
 
-    var resizeDebounce = null;
     window.addEventListener('resize', function () {
         if (!p.restored || isSuspended()) return;
-        clearTimeout(resizeDebounce);
-        resizeDebounce = setTimeout(function () { repaginate(); }, 100);
+        scheduleReflowCheck(true);
     });
 
     // Added content (snippets, late images, fonts) overflows into more columns without resizing the
