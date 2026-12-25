@@ -135,6 +135,7 @@
             if (lines > 0) available = Math.ceil(lines * lineHeight);
         }
         document.body.style.height = Math.floor(available) + 'px';
+        el.style.setProperty('--tsz-page-height', document.body.style.height);
     }
 
     function contentLineHeight() {
