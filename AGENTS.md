@@ -309,3 +309,4 @@ done
 - **Page mode of the web view (2026-12-25):** `assets/novel-reader/{paged-reader,reader-chrome}.js` (space for the listening bar). **The anchor
   `pageAnchor` stays the same until the reader turns the page: a reflow that takes a new one moves them back.**
 - **Translated texts (2026-12-25):** `presentation/manga/components/TranslateMangaDetailsDialog.kt` (errors, Save, Cancel; literal swaps).
+- **C4 (2026-12-25):** `ui/download/DownloadQueueScreen.kt` and `ui/more/MoreTab.kt` ask small tested functions what to show (`ui/download/DownloadQueuePresentation.kt`).
