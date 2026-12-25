@@ -1956,23 +1956,33 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             val entered = chapterEntryTime
             // The scroll listener skips everything while this is recent: progress, chapter changes, loading the next.
             chapterEntryTime = System.currentTimeMillis()
-            layout()
-            // NestedScrollView may have started to scroll to the text that has the focus.
-            scrollView.stopMoving()
-            land(loaded, NovelLanding(place = place))
-            chapterEntryTime = entered
+            try {
+                layout()
+                // NestedScrollView may have started to scroll to the text that has the focus.
+                scrollView.stopMoving()
+                scrollToLanding(loaded, NovelLanding(place = place))
+            } finally {
+                chapterEntryTime = entered
+            }
         }
     }
 
-    private fun land(loaded: LoadedChapter, landing: NovelLanding) {
+    private fun scrollToLanding(loaded: LoadedChapter, landing: NovelLanding) {
         val block = loaded.block
         val y = landing.place?.let { place ->
             place.offset?.let(block::lineTopOf)?.plus(place.linePx) ?: (block.container.height * place.fraction).toInt()
         } ?: landing.anchor?.let(block.anchors::get)?.let(block::lineTopOf)
         val wasRestoring = isRestoringScroll
         isRestoringScroll = true
-        scrollView.scrollTo(0, if (y == null) 0 else block.container.top + y)
-        isRestoringScroll = wasRestoring
+        try {
+            scrollView.scrollTo(0, if (y == null) 0 else block.container.top + y)
+        } finally {
+            isRestoringScroll = wasRestoring
+        }
+    }
+
+    private fun land(loaded: LoadedChapter, landing: NovelLanding) {
+        scrollToLanding(loaded, landing)
         progressSaveJob?.cancel()
         awaitingFirstScrollSample = false
         lastSavedProgress = calculateCurrentChapterProgress(scrollView.scrollY)

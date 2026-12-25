@@ -696,17 +696,19 @@
         applyColumnLayout();
         reflowSize = containerSize();
         var pc = computePageCount();
+        var previousRecapPages = p.recapPages;
+        p.recapPages = computeRecapPages(pc);
         var offset = anchor ? offsetInContainer(anchor) : null;
         var idx = offset !== null ? Math.floor((offset + 1) / pageWidth()) : (p.pageIndex || 0);
         idx = Math.max(0, Math.min(idx, pc - 1));
         // Same page and count: the text is still on screen. The anchor is kept, not re-taken,
         // so repeated small edits can't walk the position. The column width may have changed, so the
         // page offset is written again; without ResizeObserver nothing else would.
-        if (idx === p.pageIndex && pc === p.pageCount) {
+        if (idx === p.pageIndex && pc === p.pageCount && p.recapPages === previousRecapPages) {
             setTransform(idx, false);
             return;
         }
-        p.lastRatio = pc > 0 ? (idx + 1) / pc : 0;
+        p.lastRatio = ratioForPage(idx, pc);
         landOnPage(idx, pc, false);
         // Tsuzuki: this page may begin before the anchor. Taking its first line instead would move the
         // reader back a little with every reflow, such as each time the listening bar comes and goes.

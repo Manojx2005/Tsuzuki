@@ -56,12 +56,13 @@ function fixture(withRecap, width, height) {
         ${chapter}<script>
         const dismissCalls = [];
         let saved;
+        const progressEvents = [];
         window.Android = {
             dismissNovelRecap(id) { dismissCalls.push(id); },
-            onScrollProgress(ratio) { saved = ratio; },
+            onScrollProgress(ratio) { saved = ratio; progressEvents.push(ratio); },
         };
         ${withRecap ? recap : ''}
-        addEventListener('load', () => {
+        addEventListener('load', async () => {
             ${paging}
             const snapshot = () => {
                 const range = document.createRange();
@@ -80,9 +81,23 @@ function fixture(withRecap, width, height) {
                 action: getComputedStyle(card.querySelector('button')).color,
             } : null;
             window.__tdPagedRestoreRatio(0, 1);
+            await new Promise(resolve => setTimeout(resolve, 450));
             const start = { page: p.pageIndex, progress: saved, lines: snapshot() };
             const totalPages = p.pageCount;
             const recapFragments = card?.getClientRects().length ?? 0;
+            const originalHeight = document.body.clientHeight;
+            progressEvents.length = 0;
+            window.__tdPagedSetBarHeight(120);
+            await new Promise(resolve => setTimeout(resolve, 260));
+            const withListeningBar = {
+                progress: saved,
+                page: p.pageIndex,
+                height: document.body.clientHeight,
+                pageCount: p.pageCount,
+                events: progressEvents.slice(),
+            };
+            window.__tdPagedSetBarHeight(0);
+            await new Promise(resolve => setTimeout(resolve, 260));
             window.__tdPagedRestoreRatio(0.6, 2);
             const resumed = snapshot();
             fixtureReader.actions.nextPage();
@@ -96,7 +111,7 @@ function fixture(withRecap, width, height) {
             const dismissed = { page: p.pageIndex, lines: snapshot(), progress: saved };
             parent.postMessage({
                 withRecap: ${withRecap}, width: ${width}, height: ${height}, start, totalPages, recapFragments,
-                resumed, turned, turnProgress, dismissed, dismissCalls, end, cardStyle,
+                resumed, turned, turnProgress, dismissed, dismissCalls, end, cardStyle, originalHeight, withListeningBar,
             }, '*');
         });</script>`;
 }
@@ -140,6 +155,11 @@ try {
         assert.deepEqual(withCard.cardStyle, {font: 'monospace', ink: 'rgb(255, 255, 255)', action: 'rgb(255, 45, 45)'},
             'Reader-wide overrides must preserve Dot recap typography and action colour');
         assert.deepEqual(withCard.resumed, plain.resumed, 'Recap moved the resumed story lines');
+        assert.ok(withCard.withListeningBar.height < withCard.originalHeight, 'Listening bar must reserve page height');
+        assert.equal(withCard.withListeningBar.page, 0, 'The bar must keep the first recap page');
+        assert.ok(withCard.withListeningBar.events.every(progress => progress === 0),
+            'Listening bar must never publish story progress from a recap page');
+        assert.equal(withCard.withListeningBar.progress, 0, 'Listening bar reflow must not count recap as reading');
         assert.deepEqual(withCard.start, { page: 0, progress: 0, lines: [] });
         assert.equal(withCard.totalPages - plain.totalPages, withCard.recapFragments);
         assert.deepEqual(withCard.turned, plain.turned, 'A page turn must land on the same story lines');
