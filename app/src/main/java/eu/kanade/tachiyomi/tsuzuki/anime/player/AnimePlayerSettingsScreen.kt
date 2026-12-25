@@ -57,8 +57,8 @@ internal object AnimePlayerSettingsScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val preferences = remember { AnimePlayerPreferences(Injekt.get()) }
         var settings by remember { mutableStateOf(preferences.get()) }
-        var languageKind by remember { mutableStateOf<AnimeTrackKind?>(null) }
-        var editingMpvConf by remember { mutableStateOf(false) }
+        var languageKind by rememberSaveable { mutableStateOf<AnimeTrackKind?>(null) }
+        var editingMpvConf by rememberSaveable { mutableStateOf(false) }
         val supportsPip = LocalContext.current.supportsAnimePictureInPicture()
         val subtitleLanguages by preferences.languages(AnimeTrackKind.SUBTITLE).collectAsState()
         val audioLanguages by preferences.languages(AnimeTrackKind.AUDIO).collectAsState()

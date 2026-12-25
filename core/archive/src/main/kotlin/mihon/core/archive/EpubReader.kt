@@ -100,6 +100,21 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
     }
 
     /**
+     * Returns the path of the first picture in the opening pages, for a book that names no cover.
+     * Opening a page reads the archive from its start, so a long book must not have all its pages opened.
+     */
+    fun getFirstImageFromPages(): String? {
+        val hasPictures = reader.useEntries { entries -> entries.any { it.isFile && isPictureName(it.name) } }
+        if (!hasPictures) return null
+        val ref = getPackageHref()
+        return getPagesFromDocument(getPackageDocument(ref))
+            .take(COVER_SEARCH_PAGES)
+            .firstNotNullOfOrNull { page ->
+                runCatching { getImagesFromPages(listOf(page), ref) }.getOrNull()?.firstOrNull()
+            }
+    }
+
+    /**
      * Returns the path to the package document.
      */
     fun getPackageHref(): String {
@@ -752,6 +767,11 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
         /** Returns the manifest item href for the EPUB 3 NAV document, or empty if absent. */
         fun findNavHref(document: Document): String =
             document.select("manifest > item[properties*=nav]").attr("href")
+
+        private const val COVER_SEARCH_PAGES = 30
+        private val PICTURE_NAME = Regex("(?i).*\\.(jpe?g|png|webp|gif|avif|heif|heic|jxl|bmp|svg)$")
+
+        internal fun isPictureName(name: String): Boolean = PICTURE_NAME.matches(name)
 
         private val XML_SPACE = Regex("[ \t\r\n]+")
 

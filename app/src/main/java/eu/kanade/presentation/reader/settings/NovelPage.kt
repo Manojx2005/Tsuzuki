@@ -61,6 +61,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -763,10 +765,10 @@ internal fun ColumnScope.NovelAdvancedTab(viewModel: ReaderSettingsViewModel, re
     val cssSnippetsJson by viewModel.preferences.novelCustomCssSnippets.collectAsState()
     val jsSnippetsJson by viewModel.preferences.novelCustomJsSnippets.collectAsState()
 
-    var showCssDialog by remember { mutableStateOf(false) }
-    var showJsDialog by remember { mutableStateOf(false) }
-    var editingCssSnippet by remember { mutableStateOf<CodeSnippet?>(null) }
-    var editingJsSnippet by remember { mutableStateOf<CodeSnippet?>(null) }
+    var showCssDialog by rememberSaveable { mutableStateOf(false) }
+    var showJsDialog by rememberSaveable { mutableStateOf(false) }
+    var editingCssSnippet by retain { mutableStateOf<CodeSnippet?>(null) }
+    var editingJsSnippet by retain { mutableStateOf<CodeSnippet?>(null) }
 
     val cssSnippets = remember(cssSnippetsJson) {
         try {
@@ -1052,9 +1054,9 @@ private fun SnippetEditDialog(
     onDismiss: () -> Unit,
     onConfirm: (CodeSnippet) -> Unit,
 ) {
-    var snippetTitle by remember { mutableStateOf(initialSnippet?.title ?: "") }
-    var snippetCode by remember { mutableStateOf(initialSnippet?.code ?: "") }
-    var runOnAppend by remember { mutableStateOf(initialSnippet?.runOnAppend ?: false) }
+    var snippetTitle by rememberSaveable { mutableStateOf(initialSnippet?.title ?: "") }
+    var snippetCode by retain { mutableStateOf(initialSnippet?.code ?: "") }
+    var runOnAppend by rememberSaveable { mutableStateOf(initialSnippet?.runOnAppend ?: false) }
     val codeFocusRequester = remember { FocusRequester() }
     val trimmedSafeTitle = safeTitleOf(snippetTitle.trim())
     val isDuplicateTitle = existingSafeTitles.contains(trimmedSafeTitle)
@@ -1155,8 +1157,8 @@ private fun ColumnScope.RegexReplacementSection(viewModel: ReaderSettingsViewMod
     }
     val regexJson by viewModel.preferences.novelRegexReplacements.collectAsState()
 
-    var showAddDialog by remember { mutableStateOf(false) }
-    var editingRule by remember { mutableStateOf<RegexReplacement?>(null) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var editingRule by retain { mutableStateOf<RegexReplacement?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
 
     val rules = remember(regexJson) {

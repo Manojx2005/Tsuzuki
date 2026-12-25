@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -326,7 +327,7 @@ private fun AnimeCatalogueScreen(
     }
     var query by rememberSaveable { mutableStateOf(initialQuery) }
     var appliedQuery by rememberSaveable { mutableStateOf(initialQuery) }
-    var editingFilters by remember { mutableStateOf<AnimeFilterList?>(null) }
+    var editingFilters by retain { mutableStateOf<AnimeFilterList?>(null) }
     var loadingFilters by remember { mutableStateOf(false) }
     val filterScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -361,7 +362,7 @@ private fun AnimeCatalogueScreen(
         keyboard?.hide()
         Unit
     }
-    var showPresets by remember { mutableStateOf(false) }
+    var showPresets by rememberSaveable { mutableStateOf(false) }
     val presets = rememberAnimeFilterPresets(source.id)
     fun loadPreset(preset: String, onLoaded: (AnimeFilterList) -> Unit) {
         filterScope.launch {

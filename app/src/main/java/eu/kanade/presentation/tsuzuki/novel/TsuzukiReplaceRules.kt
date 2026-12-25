@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +65,8 @@ import tachiyomi.presentation.core.util.collectAsState
 internal fun TsuzukiReplaceRulesSection(rulesPref: Preference<String>) {
     val json by rulesPref.collectAsState()
     val rules = remember(json) { ReplaceRulesLogic.decode(json) }
-    var adding by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<RegexReplacement?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var editing by retain { mutableStateOf<RegexReplacement?>(null) }
 
     fun save(updated: List<RegexReplacement>) = rulesPref.set(ReplaceRulesLogic.encode(updated))
 
@@ -230,14 +232,14 @@ internal fun TsuzukiReplaceRuleDialog(
     onDelete: (() -> Unit)? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
-    var title by remember { mutableStateOf(initialRule?.title ?: "") }
-    var pattern by remember { mutableStateOf(initialRule?.pattern ?: "") }
-    var replacement by remember { mutableStateOf(initialRule?.replacement ?: "") }
-    var isRegex by remember { mutableStateOf(initialRule?.isRegex ?: true) }
-    var wholeWord by remember { mutableStateOf(initialRule?.matchWholeWord ?: false) }
-    var caseSensitive by remember { mutableStateOf(initialRule?.caseSensitive ?: false) }
-    var sample by remember { mutableStateOf("") }
-    var tried by remember { mutableStateOf(false) }
+    var title by rememberSaveable { mutableStateOf(initialRule?.title ?: "") }
+    var pattern by rememberSaveable { mutableStateOf(initialRule?.pattern ?: "") }
+    var replacement by rememberSaveable { mutableStateOf(initialRule?.replacement ?: "") }
+    var isRegex by rememberSaveable { mutableStateOf(initialRule?.isRegex ?: true) }
+    var wholeWord by rememberSaveable { mutableStateOf(initialRule?.matchWholeWord ?: false) }
+    var caseSensitive by rememberSaveable { mutableStateOf(initialRule?.caseSensitive ?: false) }
+    var sample by rememberSaveable { mutableStateOf("") }
+    var tried by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val problem = ReplaceRulesLogic.validate(title, pattern, isRegex)

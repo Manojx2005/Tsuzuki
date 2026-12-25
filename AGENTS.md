@@ -319,3 +319,11 @@ done
 - **Listening in the web view (E4, 2026-12-25):** `assets/novel-reader/novel-speech.js` is the only place that decides which paragraphs and
   pictures are read; `NovelWebViewViewer.kt` highlights by its `elements()`. The translation engines return an empty message when they
   have none, and the screens show `tsz_translation_failed`.
+- **Typed text and running work (G1, 2026-12-25):** `MainActivity` and the anime catalogue are rebuilt when the phone turns; the reader and the
+  player are not. Short text and switches: `rememberSaveable`. Long lists, objects and anything secret-like: `retain` (survives a turn, never
+  written to the saved state). Work that must not stop: `rememberRetainedScope()` in `presentation/tsuzuki/components/RetainedScope.kt`.
+  Touched: `ImportEpubScreen.kt`, `MassImportDialog.kt`, `SettingsAdvancedScreen.kt`, `CategoryDialogs.kt`, `SourcesScreen.kt`, `NovelPage.kt`,
+  `NovelExtensionReposScreen.kt`, `JsPluginsTab.kt`, `FilterPresetsDialog.kt`, `SourceFilterDialog.kt`, `CustomSourcesScreen.kt`, `CreateCustomSourceScreen.kt`.
+- **Long EPUBs (2026-12-25):** `ArchiveReader.getInputStream` reads the archive from its start on every call, so **never call it once per
+  chapter**. `EpubReader.kt` (`getFirstImageFromPages`), `EpubReaderExtensions.kt`, `LocalSource.kt`. `ImportEpub.kt` writes `details.json` for every
+  book through `MangaDetails`. `LibraryContent.kt`: one call to `presentation/tsuzuki/library/SearchShelfJump.kt`.

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -52,7 +53,7 @@ internal fun <T> SearchableFilterGroup(
     isSet: (T) -> Boolean,
     row: @Composable (T) -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val searchable = filters.size > FILTER_GROUP_SEARCH_ABOVE
     if (searchable) FilterGroupSearchField(query, onChange = { query = it })
     val shown = filtersMatching(filters, if (searchable) query else "", name, isSet)

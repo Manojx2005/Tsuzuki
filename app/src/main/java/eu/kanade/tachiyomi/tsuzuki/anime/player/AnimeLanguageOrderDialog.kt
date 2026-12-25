@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +44,9 @@ internal fun AnimeLanguageOrderDialog(
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit,
 ) {
-    var order by remember(initial) { mutableStateOf(initial) }
-    var choosing by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf("") }
+    var order by retain(initial) { mutableStateOf(initial) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val off = stringResource(R.string.tsz_anime_player_track_off)
     val names = remember(locale, kind, off) {

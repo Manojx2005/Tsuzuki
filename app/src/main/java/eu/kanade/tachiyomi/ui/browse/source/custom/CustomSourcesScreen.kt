@@ -57,6 +57,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,12 +109,12 @@ class CustomSourcesScreen : Screen {
         val scope = rememberCoroutineScope()
         val snackbarHostState = remember { SnackbarHostState() }
 
-        var showCreateDialog by remember { mutableStateOf(false) }
-        var sourceToDelete by remember { mutableStateOf<Long?>(null) }
-        var sourceToDuplicate by remember { mutableStateOf<CustomNovelSource?>(null) }
+        var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+        var sourceToDelete by rememberSaveable { mutableStateOf<Long?>(null) }
+        var sourceToDuplicate by retain { mutableStateOf<CustomNovelSource?>(null) }
         var duplicateError by remember { mutableStateOf<String?>(null) }
-        var showImportDialog by remember { mutableStateOf(false) }
-        var importJsonText by remember { mutableStateOf("") }
+        var showImportDialog by rememberSaveable { mutableStateOf(false) }
+        var importJsonText by retain { mutableStateOf("") }
         var importError by remember { mutableStateOf<String?>(null) }
 
         // File picker loads file content into the import dialog so errors can be shown inline.
@@ -604,8 +606,8 @@ private fun DuplicateSourceDialog(
     onDuplicate: (name: String, baseUrl: String) -> Unit,
 ) {
     val defaultName = stringResource(TDMR.strings.custom_source_duplicate_name_format, originalName)
-    var name by remember { mutableStateOf(defaultName) }
-    var baseUrl by remember { mutableStateOf(originalBaseUrl) }
+    var name by rememberSaveable { mutableStateOf(defaultName) }
+    var baseUrl by rememberSaveable { mutableStateOf(originalBaseUrl) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -746,10 +748,10 @@ private fun CreateSourceDialog(
     onBaseOnExtension: (name: String, baseUrl: String, sourceId: Long, isNovel: Boolean) -> Unit =
         { _, _, _, _ -> },
 ) {
-    var name by remember { mutableStateOf("") }
-    var baseUrl by remember { mutableStateOf("https://") }
-    var useWebView by remember { mutableStateOf(false) }
-    var showExtensionPicker by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var baseUrl by rememberSaveable { mutableStateOf("https://") }
+    var useWebView by rememberSaveable { mutableStateOf(false) }
+    var showExtensionPicker by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1037,7 +1039,7 @@ class CustomSourceEditorScreen(
             }
         }
 
-        var selectedBasedOnSourceId by remember {
+        var selectedBasedOnSourceId by rememberSaveable {
             mutableStateOf(basedOnSourceId ?: initialConfig?.basedOnSourceId)
         }
         var showBaseSourcePicker by remember { mutableStateOf(false) }
@@ -1050,22 +1052,22 @@ class CustomSourceEditorScreen(
         }
 
         // State for form fields
-        var name by remember { mutableStateOf(initialConfig?.name ?: "") }
-        var baseUrl by remember { mutableStateOf(initialConfig?.baseUrl ?: "https://") }
-        var language by remember {
+        var name by rememberSaveable { mutableStateOf(initialConfig?.name ?: "") }
+        var baseUrl by rememberSaveable { mutableStateOf(initialConfig?.baseUrl ?: "https://") }
+        var language by rememberSaveable {
             // For new sources based on a base extension, inherit the base source's language
             val isNew = sourceId == null
             mutableStateOf(
                 if (isNew && baseLang != null) baseLang else initialConfig?.language ?: "en",
             )
         }
-        var popularUrl by remember { mutableStateOf(initialConfig?.popularUrl ?: "") }
-        var latestUrl by remember { mutableStateOf(initialConfig?.latestUrl ?: "") }
-        var searchUrl by remember { mutableStateOf(initialConfig?.searchUrl ?: "") }
+        var popularUrl by rememberSaveable { mutableStateOf(initialConfig?.popularUrl ?: "") }
+        var latestUrl by rememberSaveable { mutableStateOf(initialConfig?.latestUrl ?: "") }
+        var searchUrl by rememberSaveable { mutableStateOf(initialConfig?.searchUrl ?: "") }
 
-        var reverseChapters by remember { mutableStateOf(initialConfig?.reverseChapters ?: false) }
-        var postSearch by remember { mutableStateOf(initialConfig?.postSearch ?: false) }
-        var isNovel by remember {
+        var reverseChapters by rememberSaveable { mutableStateOf(initialConfig?.reverseChapters ?: false) }
+        var postSearch by rememberSaveable { mutableStateOf(initialConfig?.postSearch ?: false) }
+        var isNovel by rememberSaveable {
             val baseIsNovel = basedOnIsNovel ?: initialConfig?.basedOnSourceId
                 ?.let { Injekt.get<SourceManager>().get(it)?.isNovelSource() }
             mutableStateOf(baseIsNovel ?: initialConfig?.isNovel ?: true)
@@ -1073,7 +1075,7 @@ class CustomSourceEditorScreen(
 
         // Which sections this source has — drives which selector inputs are shown. Inferred from an
         // existing config, defaults to popular+latest+search for a new one.
-        var features by remember {
+        var features by rememberSaveable {
             val c = initialConfig
             mutableStateOf(
                 eu.kanade.tachiyomi.ui.customsource.SourceFeatures(
@@ -1092,112 +1094,112 @@ class CustomSourceEditorScreen(
         }
 
         // Selectors
-        var popularListSelector by remember {
+        var popularListSelector by rememberSaveable {
             mutableStateOf(formCard(initialConfig)?.list ?: "")
         }
-        var popularTitleSelector by remember {
+        var popularTitleSelector by rememberSaveable {
             mutableStateOf(formCard(initialConfig)?.title ?: "")
         }
-        var popularCoverSelector by remember {
+        var popularCoverSelector by rememberSaveable {
             mutableStateOf(formCard(initialConfig)?.cover ?: "")
         }
-        var popularNextPageSelector by remember {
+        var popularNextPageSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.popular?.nextPage ?: "")
         }
-        var latestNextPageSelector by remember {
+        var latestNextPageSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.latest?.nextPage ?: "")
         }
-        var searchNextPageSelector by remember {
+        var searchNextPageSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.search?.nextPage ?: "")
         }
-        var popularPagedUrl by remember { mutableStateOf(initialConfig?.popularPagedUrl ?: "") }
-        var latestPagedUrl by remember { mutableStateOf(initialConfig?.latestPagedUrl ?: "") }
-        var searchPagedUrl by remember { mutableStateOf(initialConfig?.searchPagedUrl ?: "") }
-        var detailsTitleSelector by remember {
+        var popularPagedUrl by rememberSaveable { mutableStateOf(initialConfig?.popularPagedUrl ?: "") }
+        var latestPagedUrl by rememberSaveable { mutableStateOf(initialConfig?.latestPagedUrl ?: "") }
+        var searchPagedUrl by rememberSaveable { mutableStateOf(initialConfig?.searchPagedUrl ?: "") }
+        var detailsTitleSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.title ?: "")
         }
-        var detailsDescriptionSelector by remember {
+        var detailsDescriptionSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.description ?: "")
         }
-        var detailsCoverSelector by remember {
+        var detailsCoverSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.cover ?: "")
         }
-        var detailsAuthorSelector by remember {
+        var detailsAuthorSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.author ?: "")
         }
-        var detailsGenreSelector by remember {
+        var detailsGenreSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.genre ?: "")
         }
-        var detailsArtistSelector by remember {
+        var detailsArtistSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.artist ?: "")
         }
-        var detailsStatusSelector by remember {
+        var detailsStatusSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.details?.status ?: "")
         }
         // Status mapping as editable text: "word=ongoing, 完结=completed". Parsed in buildConfig.
-        var statusMappingText by remember {
+        var statusMappingText by rememberSaveable {
             mutableStateOf(
                 initialConfig?.statusMapping
                     ?.entries?.joinToString(", ") { "${it.key}=${it.value}" }
                     ?: "",
             )
         }
-        var chaptersListSelector by remember {
+        var chaptersListSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.list ?: "")
         }
-        var chapterLinkSelector by remember {
+        var chapterLinkSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.link ?: "")
         }
-        var chapterNameSelector by remember {
+        var chapterNameSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.name ?: "")
         }
-        var chapterDateSelector by remember {
+        var chapterDateSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.date ?: "")
         }
-        var chapterNextPageSelector by remember {
+        var chapterNextPageSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.nextPage ?: "")
         }
-        var chapterIndexLinkSelector by remember {
+        var chapterIndexLinkSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.indexLinkSelector ?: "")
         }
-        var chapterPagedUrlPattern by remember {
+        var chapterPagedUrlPattern by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.pagedUrlPattern ?: "")
         }
-        var chapterUrlPattern by remember {
+        var chapterUrlPattern by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.urlPattern ?: "")
         }
-        var chapterCountSelector by remember {
+        var chapterCountSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.countSelector ?: "")
         }
-        var chapterFirstNumber by remember {
+        var chapterFirstNumber by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.firstNumber?.toString() ?: "")
         }
-        var chapterLastNumber by remember {
+        var chapterLastNumber by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.lastNumber?.toString() ?: "")
         }
-        var contentPrimarySelector by remember {
+        var contentPrimarySelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.content?.primary ?: "")
         }
-        var contentFallbacksSelector by remember {
+        var contentFallbacksSelector by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.content?.fallbacks?.joinToString(", ") ?: "")
         }
-        var contentRemoveSelectors by remember {
+        var contentRemoveSelectors by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.content?.removeSelectors?.joinToString(", ") ?: "")
         }
-        var chapterNameTemplate by remember {
+        var chapterNameTemplate by rememberSaveable {
             mutableStateOf(initialConfig?.selectors?.chapters?.nameTemplate ?: "")
         }
         // Advanced fields, previously only reachable via JSON import.
-        var dateFormat by remember { mutableStateOf(initialConfig?.dateFormat ?: "") }
-        var headersText by remember {
+        var dateFormat by rememberSaveable { mutableStateOf(initialConfig?.dateFormat ?: "") }
+        var headersText by retain {
             mutableStateOf(
                 initialConfig?.headers
                     ?.entries?.joinToString("\n") { "${it.key}: ${it.value}" }
                     ?: "",
             )
         }
-        var testSearchQuery by remember { mutableStateOf(initialConfig?.testSearchQuery ?: "") }
-        var sampleNovelUrl by remember { mutableStateOf(initialConfig?.sampleNovelUrl ?: "") }
+        var testSearchQuery by rememberSaveable { mutableStateOf(initialConfig?.testSearchQuery ?: "") }
+        var sampleNovelUrl by rememberSaveable { mutableStateOf(initialConfig?.sampleNovelUrl ?: "") }
 
         var isSaving by remember { mutableStateOf(false) }
         var errorMessage by remember { mutableStateOf<String?>(null) }

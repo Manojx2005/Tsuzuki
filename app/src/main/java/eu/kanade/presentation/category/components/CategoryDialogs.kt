@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +47,8 @@ fun CategoryCreateDialog(
     onCreate: (String, Int) -> Unit,
     categories: List<String>,
 ) {
-    var name by remember { mutableStateOf("") }
-    var contentType by remember { mutableIntStateOf(Category.CONTENT_TYPE_ALL) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var contentType by rememberSaveable { mutableIntStateOf(Category.CONTENT_TYPE_ALL) }
 
     val focusRequester = remember { FocusRequester() }
     val nameAlreadyExists = remember(name) { categories.contains(name) }
@@ -164,8 +165,8 @@ fun CategoryRenameDialog(
     categories: List<String>,
     category: String,
 ) {
-    var name by remember { mutableStateOf(category) }
-    var valueHasChanged by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(category) }
+    var valueHasChanged by rememberSaveable { mutableStateOf(false) }
 
     val focusRequester = remember { FocusRequester() }
     val nameAlreadyExists = remember(name) { categories.contains(name) }

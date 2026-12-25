@@ -21,6 +21,7 @@ import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibrarySelection
+import eu.kanade.presentation.tsuzuki.library.OpenShelfWithMatches
 import eu.kanade.presentation.tsuzuki.library.rememberPaginatedShelfCounts
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import kotlinx.coroutines.delay
@@ -73,6 +74,16 @@ internal fun LibraryContent(
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
         categoryJump?.Follow { pagerState.scrollToPage(it) }
+        // Paged shelves only know their loaded books, and All shows anime on its first page that is not counted here.
+        if (!paginationEnabled) {
+            OpenShelfWithMatches(
+                searchQuery = searchQuery,
+                isQueryRunning = isQueryRunning,
+                matches = { categories.map { getItemsForCategory(it).size } },
+                open = { pagerState.currentPage },
+                scrollTo = { if (!mixedLibrary || pagerState.currentPage != 0) pagerState.scrollToPage(it) },
+            )
+        }
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
