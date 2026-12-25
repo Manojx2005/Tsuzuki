@@ -41,10 +41,10 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
         if (!file.isFile) return null
         return try {
             DataInputStream(file.inputStream().buffered()).use { input ->
-                if (input.readInt() != MAGIC) return null
+                check(input.readInt() == MAGIC)
                 val rate = input.readInt()
                 val count = input.readInt()
-                if (rate <= 0 || count <= 0 || count > MAX_SAMPLES) return null
+                check(rate > 0 && count in 1..MAX_SAMPLES)
                 val bytes = ByteArray(count * 2)
                 input.readFully(bytes)
                 val shorts = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
@@ -53,6 +53,7 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
                 PcmAudio(samples, rate)
             }
         } catch (_: Exception) {
+            // Damaged: gone, so that it is made again. [contains] only looks for the file.
             file.delete()
             null
         }
@@ -62,7 +63,8 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
         if (audio.samples.isEmpty() || audio.samples.size > MAX_SAMPLES) return
         dir.mkdirs()
         val target = file(key)
-        val temp = File(dir, "$key.tmp")
+        // Listening and preparing can save the same line at once, so each needs its own file.
+        val temp = File.createTempFile("$key-", ".tmp", dir)
         val buffer = ByteBuffer.allocate(audio.samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (sample in audio.samples) buffer.putShort((sample.coerceIn(-1f, 1f) * 32_767f).toInt().toShort())
         DataOutputStream(temp.outputStream().buffered()).use { output ->
