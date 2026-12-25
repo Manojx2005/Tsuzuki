@@ -90,6 +90,17 @@ class ChapterGroupsTest {
     }
 
     @Test
+    fun `Updates knows a chapter's number, to name one without a name`() = book { driver, db ->
+        driver.sql("UPDATE chapters SET name = '', chapter_number = 12.5 WHERE name = 'alpha'")
+        val updates = UpdatesRepositoryImpl(db)
+        val all = updates.subscribeAll(0, 10, 0, null, null, null, false, emptyList(), emptyList()).first()
+        val unread = updates.awaitWithRead(read = false, after = 0, limit = 10, offset = 0)
+        val read = updates.awaitWithRead(read = true, after = 0, limit = 10, offset = 0)
+        assertEquals(12.5, all.single { it.chapterName.isEmpty() }.chapterNumber)
+        assertEquals(12.5, (unread + read).single { it.chapterName.isEmpty() }.chapterNumber)
+    }
+
+    @Test
     fun `a backup keeps the choice`() {
         val bytes = ProtoBuf.encodeToByteArray(
             BackupManga.serializer(),

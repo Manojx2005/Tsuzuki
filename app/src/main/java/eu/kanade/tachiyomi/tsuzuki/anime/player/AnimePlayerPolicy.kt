@@ -53,8 +53,9 @@ internal class AnimeStreamQueue(
                 return resolve(candidate)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // The source may offer an expired embed alongside other hosts.
+                AnimeLog.w("A video could not be opened, trying the next one", e)
             }
         }
     }

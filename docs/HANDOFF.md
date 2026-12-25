@@ -144,7 +144,10 @@ over the old version on the S22: the database upgrade kept everything, no crash.
   paragraph number on phones, and the player's skip buttons make room for the seek preview.
 - Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
-- **Known:** the web view doesn't say "Picture". Updates shows a chapter without a name as blank.
+- **Known:** the web view doesn't say "Picture".
+- **Small leftovers** (`tsuzuki/updates-names`, self-reviewed): Updates names a chapter without a name ("Chapter 12"; list view checked on
+  the S22 in Colour; not in Dot or on the tablet). **C5 looked at:** most of our silent catches already show an error; the four that lost
+  the reason now log it under `TsuzukiAnime` (addresses shortened; for trackers only the kind of error). 2,333 tests, 0 failed.
 
 **Later that morning (Claude, `tsuzuki/ts-fixes`, self-reviewed).** P3.0 is decided: no full merge of Tsundoku (68 files conflict, one
 a shipped migration). Its missing fixes were taken one by one: 13 commits, listed with what was left out in `docs/UPSTREAM.md`.

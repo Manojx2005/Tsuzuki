@@ -470,7 +470,7 @@ Mihon shows the book's cover for a chapter without a picture; the approved board
 | `275bd532d` | Applied. |
 | `246ec6d8a` | Applied with our shelf mapping (`LNReaderShelves`). |
 | `8cea48997` | Only the cause fixed: Play no longer falls back to the first loaded chapter. The rest is a rework of a handover we changed and tested ourselves. |
-| `dd5067e2e` | Left out: saves repeated loading while listening in the web view, by reworking the same handover. Take it if listening there loads chapters twice. |
+| `dd5067e2e` | Not needed: listening over a chapter end in the web view on the S22 (2026-12-25) loaded each next chapter once. Not tried with a chapter that fails to load. |
 | `08a548e6f`, `3d30b1f28`, `fb29a8d0e` | Left out: a new way to read ZIP and EPUB files, only for speed when searching chapters. |
 | `5ef02c318`, `3e68a1bd3` | Already ours. |
 | `8b2a05df8`, `dc9992776` | Not needed: our selection menu floats over the text, and our reader has its own page colours. |

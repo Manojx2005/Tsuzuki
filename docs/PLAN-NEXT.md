@@ -133,7 +133,7 @@ large files from Mihon and Tsundoku stay as they are, because splitting them mak
 | **C2** | Split `AnimeDetailsScreen.kt` (about 930) and `TsuzukiHomeScreen.kt` (about 1,170) into sections | Needed before P2.7 |
 | **C3** | One shared copy of small style helpers. `case()` alone is written again in 8 files | Theme changes in one place |
 | **C4** | Tests for Home, More and downloads screens, which have none | Phase 2 changes exactly these |
-| **C5** | Look at the 22 places in our code that ignore an error silently; log or show the ones that matter | Problems become visible |
+| **C5** | Look at the 22 places in our code that ignore an error silently; log or show the ones that matter | Problems become visible. **Done 2026-12-25** |
 | **C6** | One shared list of rules where books and anime do the same thing (shelf include/exclude, what may be deleted, next unread) | Stops the two from drifting apart again |
 | **C7** | Shorten `HANDOFF.md` (about 920 KB): keep current state, decisions and open cards; move the rest to `docs/archive/` | Every session starts faster |
 | **C8** | List old logs and screenshots in the main folder (about 320 untracked items), 64 worktree folders and about 330 branches, then delete only what the owner approves | Clearer folder, more disk space |

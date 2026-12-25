@@ -44,6 +44,7 @@ import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.tsuzuki.updates.TsuzukiUpdatesLastUpdated
+import eu.kanade.presentation.tsuzuki.updates.shownChapterName
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
@@ -265,7 +266,7 @@ private fun UpdatesUiItem(
                     Spacer(modifier = Modifier.width(2.dp))
                 }
                 Text(
-                    text = if (tsuzuki.isDot) update.chapterName.uppercase() else update.chapterName,
+                    text = update.shownChapterName().let { if (tsuzuki.isDot) it.uppercase() else it },
                     maxLines = 1,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (update.read) mutedText else LocalContentColor.current,

@@ -4,6 +4,7 @@ import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.track.simkl.Simkl
 import eu.kanade.tachiyomi.tsuzuki.track.offersTracking
 import kotlinx.coroutines.CancellationException
@@ -85,8 +86,9 @@ internal class AnimeTracking(
                 airing.put(animeId, trackers.aniList.anime.nextAiring(current.remoteId))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // The next library update tries again.
+                AnimeLog.w("No airing time from AniList (${e.javaClass.simpleName})")
             }
         }
         pullWatched(current)
@@ -169,8 +171,9 @@ internal class AnimeTracking(
                 retry = true
             } catch (e: HttpException) {
                 retry = retry || e.code == 429 || e.code in 500..599
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 // Provider errors may include account data. Do not log payloads or credentials.
+                AnimeLog.w("Tracker ${local.syncId} did not take the progress (${e.javaClass.simpleName})")
             }
         }
         retry

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
+import eu.kanade.presentation.tsuzuki.updates.shownChapterName
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesNovelGroup
 import tachiyomi.i18n.MR
@@ -43,7 +44,7 @@ fun TsuzukiUpdatesGroupTile(group: UpdatesNovelGroup, onClick: () -> Unit, modif
     val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val shape = RoundedCornerShape(22.dp)
     val press = remember { MutableInteractionSource() }
-    val latest = group.chapters.maxByOrNull { it.update.dateFetch }?.update?.chapterName
+    val latest = group.chapters.maxByOrNull { it.update.dateFetch }?.update?.shownChapterName()
     val saved = group.chapters.isNotEmpty() &&
         group.chapters.all { it.downloadStateProvider() == Download.State.DOWNLOADED }
     Row(

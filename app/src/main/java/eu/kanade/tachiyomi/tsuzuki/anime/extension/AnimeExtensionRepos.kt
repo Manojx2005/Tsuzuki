@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.extension
 
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -92,7 +93,8 @@ internal class AnimeExtensionRepos(
                 entries += installer.loadIndex(index).map { AnimeListedExtension(index, it) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                AnimeLog.w("An extension list could not be loaded", e)
                 failed = true
             }
         }

@@ -24,7 +24,8 @@ SELECT
     M.cover_last_modified AS coverLastModified,
     C.date_upload AS dateUpload,
     C.date_fetch AS dateFetch,
-    ES.scanlator AS excludedScanlator
+    ES.scanlator AS excludedScanlator,
+    C.chapter_number AS chapterNumber
 FROM chapters C
 INNER JOIN mangas M ON M._id = C.manga_id
 LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND coalesce(C.scanlator, '') = ES.scanlator
@@ -83,7 +84,8 @@ SELECT
     M.cover_last_modified AS coverLastModified,
     C.date_upload AS dateUpload,
     C.date_fetch AS dateFetch,
-    ES.scanlator AS excludedScanlator
+    ES.scanlator AS excludedScanlator,
+    C.chapter_number AS chapterNumber
 FROM chapters C
 INNER JOIN mangas M ON M._id = C.manga_id
 LEFT JOIN excluded_scanlators ES ON C.manga_id = ES.manga_id AND coalesce(C.scanlator, '') = ES.scanlator

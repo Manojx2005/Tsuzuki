@@ -239,7 +239,7 @@ internal fun TsuzukiUpdatesTwoPane(
                         title = group.mangaTitle,
                         subtitle = listOfNotNull(
                             stringResource(MR.strings.tsz_updates_new_count, group.chapterCount),
-                            group.chapters.maxByOrNull { it.update.dateFetch }?.update?.chapterName,
+                            group.chapters.maxByOrNull { it.update.dateFetch }?.update?.shownChapterName(),
                         ).joinToString(" · "),
                         cover = group.coverUrl,
                         read = !group.hasUnreadChapters,
@@ -278,7 +278,7 @@ internal fun TsuzukiUpdatesTwoPane(
                             val item = model.item
                             UpdateRow(
                                 title = item.update.mangaTitle,
-                                subtitle = item.update.chapterName,
+                                subtitle = item.update.shownChapterName(),
                                 cover = item.update.coverData,
                                 read = item.update.read,
                                 saved = item.downloadStateProvider() == Download.State.DOWNLOADED,
@@ -516,7 +516,7 @@ private fun ChapterPreview(
                     PreviewLabel(up(stringResource(MR.strings.tsz_updates_preview, update.mangaTitle)))
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        up(update.chapterName),
+                        up(update.shownChapterName()),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
@@ -674,7 +674,7 @@ private fun OtherChapterRow(item: UpdatesItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (t.isDot) update.chapterName.uppercase() else update.chapterName,
+            if (t.isDot) update.shownChapterName().uppercase() else update.shownChapterName(),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (update.read) 0.55f else 1f),

@@ -298,3 +298,5 @@ done
   `DownloadManager.kt`, `EpubReader.kt`, `MangaRepository(Impl).kt`, `mangas.sq` (one read-only query), `source-local/` (delete by exact entry),
   `ui/reader/loader/`, `viewer/text/shared/NovelPageLoader.kt`, `NovelViewer.kt`, `BrowseSourceScreen.kt`, `BrowseSourceViewModel.kt`,
   `LNReaderBackupImporter.kt`. Merging all of Tsundoku was tried and dropped: one of its migrations clashes with one we shipped.
+- **Names in Updates (2026-12-25):** data `updates.sq` and `UpdatesRepositoryImpl.kt`, domain `UpdatesWithRelations.kt` (`chapterNumber`),
+  `presentation/updates/UpdatesUiItem.kt` (one line → `presentation/tsuzuki/updates/UpdatesChapterName.kt`).

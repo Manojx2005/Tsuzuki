@@ -15,4 +15,6 @@ data class UpdatesWithRelations(
     val sourceId: Long,
     val dateFetch: Long,
     val coverData: MangaCover,
+    /** Only to name a chapter whose source left the name empty; negative when unknown. */
+    val chapterNumber: Double = -1.0,
 )

@@ -87,6 +87,7 @@ class UpdatesRepositoryImpl(
         dateUpload: Long,
         dateFetch: Long,
         excludedScanlator: String?,
+        chapterNumber: Double,
     ): UpdatesWithRelations = UpdatesWithRelations(
         mangaId = mangaId,
         mangaTitle = mangaTitle,
@@ -107,5 +108,6 @@ class UpdatesRepositoryImpl(
             lastModified = coverLastModified,
             title = mangaTitle,
         ),
+        chapterNumber = chapterNumber,
     )
 }
