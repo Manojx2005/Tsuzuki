@@ -24,6 +24,8 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.tsuzuki.update.hasMoreUpdates
+import eu.kanade.tachiyomi.tsuzuki.update.needsNextUpdatesPage
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -121,8 +123,6 @@ class UpdatesViewModel(
 ) {
 
     companion object {
-        private const val GROUPED_NOVEL_TARGET = 30
-
         val Factory = viewModelFactory {
             initializer { UpdatesViewModel(savedState = createSavedStateHandle()) }
         }
@@ -195,7 +195,12 @@ class UpdatesViewModel(
                     .applyFilters(itemPreferences)
                     .toList()
                 // If returned items fill the limit, there may be more
-                val hasMore = updates.size.toLong() >= currentLimit.value
+                val hasMore = hasMoreUpdates(
+                    updates.size,
+                    currentLimit.value,
+                    updates.lastOrNull()?.dateFetch,
+                    clearedAt,
+                )
                 Triple(items, hasMore, filter)
             }
                 .catch {
@@ -205,21 +210,22 @@ class UpdatesViewModel(
                 }
                 .collectLatest { (updateItems, hasMore, filter) ->
                     if (state.value.filter != filter) return@collectLatest
-                    val shouldPrefetchForGroupedView =
-                        state.value.groupByNovel &&
-                            hasMore &&
-                            updateItems.distinctBy { it.update.mangaId }.size < GROUPED_NOVEL_TARGET
+                    val shouldPrefetch = needsNextUpdatesPage(
+                        updateItems.map { it.update.mangaId },
+                        state.value.groupByNovel,
+                        hasMore,
+                    )
 
                     mutableState.update {
                         if (it.filter != filter) return@update it
                         it.copy(
                             isLoading = false,
-                            isLoadingMore = shouldPrefetchForGroupedView,
+                            isLoadingMore = shouldPrefetch,
                             items = updateItems,
                             hasMorePages = hasMore,
                         )
                     }
-                    if (shouldPrefetchForGroupedView && state.value.filter == filter) {
+                    if (shouldPrefetch && state.value.filter == filter) {
                         currentLimit.value += GetUpdates.PAGE_SIZE
                     }
                 }
