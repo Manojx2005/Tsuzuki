@@ -22,7 +22,24 @@ class MangaSpreadTest {
     }
 
     @Test
-    fun wideAndUnknownPagesStaySingle() {
+    fun pagesKeepTheirPartnerWhileThePagesBeforeThemLoad() {
+        val items = pages(7)
+        val known = mutableMapOf(items[4] to true, items[5] to true)
+
+        val resumed = groupMangaPages(items, false, known::get)
+        known[items[3]] = true
+        val earlierPageLoaded = groupMangaPages(items, false, known::get)
+        known[items[6]] = true
+        val laterPageLoaded = groupMangaPages(items, false, known::get)
+
+        val pair = MangaSpread(items[3], items[4], false)
+        assertEquals(items, resumed)
+        assertEquals(items.take(3) + pair + items.drop(5), earlierPageLoaded)
+        assertEquals(items.take(3) + pair + MangaSpread(items[5], items[6], false), laterPageLoaded)
+    }
+
+    @Test
+    fun widePagesStaySingle() {
         val items = pages(6)
         val (first, second, third, fourth, fifth) = items
         val sixth = items.last()
