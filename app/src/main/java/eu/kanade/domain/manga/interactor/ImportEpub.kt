@@ -7,7 +7,9 @@ import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.model.toSManga
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import mihon.domain.manga.model.toDomainManga
+import tachiyomi.core.metadata.tachiyomi.MangaDetails
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
@@ -356,21 +358,8 @@ class ImportEpub(
         description: String?,
         genres: List<String>,
     ) {
-        if (author.isNullOrBlank() && description.isNullOrBlank() && genres.isEmpty()) return
-
         val detailsFile = novelDir.createFile("details.json") ?: return
-        val payload = buildString {
-            append("{")
-            append("\"title\":\"${title.replace("\"", "\\\"")}\"")
-            if (!author.isNullOrBlank()) append(",\"author\":\"${author.replace("\"", "\\\"")}\"")
-            if (!description.isNullOrBlank()) {
-                append(",\"description\":\"${description.replace("\"", "\\\"").replace("\n", "\\n")}\"")
-            }
-            if (genres.isNotEmpty()) {
-                append(",\"genre\":[${genres.joinToString(",") { "\"${it.replace("\"", "\\\"")}\"" }}]")
-            }
-            append("}")
-        }
+        val payload = importedDetailsJson(title, author, description, genres)
         detailsFile.openOutputStream().use { it.write(payload.toByteArray()) }
     }
 
@@ -401,3 +390,21 @@ class ImportEpub(
         return true
     }
 }
+
+/**
+ * The details file of an imported book, read back by the local novel source. It is written for every book: the
+ * folder's name has a random ending, so without this file that would become the title.
+ */
+internal fun importedDetailsJson(
+    title: String,
+    author: String?,
+    description: String?,
+    genres: List<String>,
+): String = Json.encodeToString(
+    MangaDetails(
+        title = title.takeIf { it.isNotBlank() },
+        author = author?.takeIf { it.isNotBlank() },
+        description = description?.takeIf { it.isNotBlank() },
+        genre = genres.takeIf { it.isNotEmpty() },
+    ),
+)
