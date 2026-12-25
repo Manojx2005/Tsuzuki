@@ -84,6 +84,14 @@ class KokoroPrepareTest {
     }
 
     @Test
+    fun `audio saved while listening keeps to the limit too`(@TempDir dir: File) {
+        val cache = KokoroAudioCache(dir, maxBytes = 1_000)
+        repeat(20) { cache.write(cache.key("p", 0, 1f, "line $it"), PcmAudio(FloatArray(100), 24_000)) }
+        assertTrue(cache.sizeBytes() <= 1_000)
+        assertTrue(cache.sizeBytes() > 0)
+    }
+
+    @Test
     fun `pieces synthesized side by side still play in order`() = runTest {
         val played = mutableListOf<String>()
         val chunks = listOf("First sentence here. Second sentence here. Third sentence here.")

@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicLong
 
 /** The saved Kokoro audio, shared by the worker process and the settings screen. */
 internal fun kokoroAudioCache(context: android.content.Context) =
@@ -27,6 +28,9 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
         val digest = MessageDigest.getInstance("SHA-256").digest("$pack|$speaker|$speed|$text".toByteArray())
         return digest.joinToString("") { "%02x".format(it) }
     }
+
+    /** Bytes written since the last [trim]; the first write of a process always trims. */
+    private val sinceTrim = AtomicLong(maxBytes)
 
     private fun file(key: String) = File(dir, "$key.pcm")
 
@@ -68,6 +72,11 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
             output.write(buffer.array())
         }
         if (!temp.renameTo(target)) temp.delete()
+        // Listening saves audio too and may be closed at any time, so the limit is kept here.
+        if (sinceTrim.addAndGet(target.length()) > maxBytes / TRIM_SHARE) {
+            sinceTrim.set(0)
+            trim()
+        }
     }
 
     fun sizeBytes(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
@@ -77,6 +86,7 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
     }
 
     /** Remove the least recently used files until the cache fits. */
+    @Synchronized
     fun trim() {
         val files = dir.listFiles()?.filter { it.isFile } ?: return
         var total = files.sumOf { it.length() }
@@ -91,6 +101,7 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
     companion object {
         private const val MAGIC = 0x4B4F4B31 // "KOK1"
         private const val MAX_SAMPLES = 24_000 * 120
+        private const val TRIM_SHARE = 32
         const val DEFAULT_MAX_BYTES = 2L * 1024 * 1024 * 1024
         const val DIRECTORY = "tts/audio"
     }
