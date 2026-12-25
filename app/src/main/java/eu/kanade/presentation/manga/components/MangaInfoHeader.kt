@@ -899,6 +899,8 @@ internal fun RowScope.MangaActionButton(
                 },
             ),
         onLongClick = onLongClick,
+        // The button clips its label to its own shape: a pill cuts the corners off a wide second line.
+        shape = if (themed) tileShape else ButtonDefaults.textShape,
         contentPadding = if (themed) {
             PaddingValues(
                 horizontal = 4.dp,

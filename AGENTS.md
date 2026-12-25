@@ -353,3 +353,4 @@ done
 - **H1 to H5 (2026-12-25):** `NovelPage.kt` (two titles get `weight(1f)`). Categories of books are called categories, only anime has shelves, in all languages.
   A saved episode's subtitles and audio are written before the video, because a folder with a playable video counts as finished (`saveAnimeEpisode`).
   Sizes of files: Android's `Formatter`, never an own function.
+- **A button clips its content to its own shape** (a pill by default). A tile drawn by a modifier on a button needs the same `shape` on the button, or wide labels lose their corners (`MangaActionButton`).
