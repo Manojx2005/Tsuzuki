@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.data.track.novelupdates
 
+import eu.kanade.tachiyomi.data.database.models.TrackImpl
+import eu.kanade.tachiyomi.network.HttpException
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.spyk
@@ -10,12 +12,14 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class NovelUpdatesTest {
 
     private val requests = mutableListOf<Request>()
     private var answer: (Request) -> String = { "" }
     private var code = 200
+    private var customLists: String? = null
 
     private val tracker = spyk(NovelUpdates(1)).also {
         every { it.client } returns OkHttpClient.Builder()
@@ -31,6 +35,8 @@ class NovelUpdatesTest {
             }
             .build()
         every { it.getPassword() } returns "cookie=1"
+        every { it.trackPreferences.novelUpdatesUseCustomListMapping.get() } answers { customLists != null }
+        every { it.trackPreferences.novelUpdatesCustomListMapping.get() } answers { customLists.orEmpty() }
     }
 
     @Test
@@ -38,5 +44,28 @@ class NovelUpdatesTest {
         runBlocking { tracker.search("Sword & Magic #1 + more") }
 
         requests.single().url.queryParameter("sh") shouldBe "Sword & Magic #1 + more"
+    }
+
+    @Test
+    fun `a chapter that could not be sent is reported, so that it is sent later`() {
+        code = 503
+
+        assertThrows<HttpException> { runBlocking { tracker.update(readUpTo(12), didReadChapter = true) } }
+    }
+
+    @Test
+    fun `nothing is saved over notes that could not be read`() {
+        answer = { "0" }
+
+        assertThrows<HttpException> { runBlocking { tracker.update(readUpTo(12), didReadChapter = true) } }
+
+        // The list and the question for the notes, but no new notes.
+        requests.size shouldBe 2
+    }
+
+    private fun readUpTo(chapter: Int) = TrackImpl().apply {
+        remote_id = 7
+        status = NovelUpdates.READING
+        last_chapter_read = chapter.toDouble()
     }
 }

@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
 import kotlinx.serialization.json.Json
@@ -266,9 +267,11 @@ class RanobeDb(id: Long) : BaseTracker(id, "RanobeDB"), DeletableTracker {
                 logcat(if (resp.isSuccessful) LogPriority.DEBUG else LogPriority.WARN) {
                     "RanobeDB POST book/$bookId -> ${resp.code} body=$responseBody"
                 }
+                if (!resp.isSuccessful) throw HttpException(resp.code)
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "RanobeDB submitForm $action threw" }
+            throw e
         }
     }
 
@@ -300,9 +303,11 @@ class RanobeDb(id: Long) : BaseTracker(id, "RanobeDB"), DeletableTracker {
                 logcat(if (resp.isSuccessful) LogPriority.DEBUG else LogPriority.WARN) {
                     "RanobeDB POST series/$seriesId -> ${resp.code} body=$responseBody"
                 }
+                if (!resp.isSuccessful) throw HttpException(resp.code)
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "RanobeDB submitSeriesForm $action threw" }
+            throw e
         }
     }
 

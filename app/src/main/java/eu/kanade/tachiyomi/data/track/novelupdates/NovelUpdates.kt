@@ -236,6 +236,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             client.newCall(updateRequest).awaitSuccess()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to update notes progress" }
+            throw e
         }
     }
 
@@ -251,6 +252,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             client.newCall(request).awaitSuccess()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to move to list" }
+            throw e
         }
     }
 
