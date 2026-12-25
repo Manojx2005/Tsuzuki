@@ -214,8 +214,16 @@ class TtsController internal constructor(
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                val failed = currentChunk(utteranceId)
                 endInterruptedChunk(utteranceId)
                 logcat(LogPriority.ERROR) { "TTS error on utterance: $utteranceId" }
+                val (queue, index) = failed ?: return
+                callbacks.runOnUiThread {
+                    if (playbackQueue != queue) return@runOnUiThread
+                    // onDone never comes for this chunk. Go on after it; at the end stop instead of turning the page,
+                    // as a voice that fails every time would run through the whole book.
+                    if (index == ttsChunks.lastIndex) stop() else neural.phoneChunkDone(queue, index)
+                }
             }
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) {

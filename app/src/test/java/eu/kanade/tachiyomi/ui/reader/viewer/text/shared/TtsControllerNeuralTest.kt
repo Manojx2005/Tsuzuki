@@ -328,6 +328,25 @@ class TtsControllerNeuralTest {
     }
 
     @Test
+    fun `an error of the phone voice does not leave listening hanging`() = runTest {
+        val h = Harness(this)
+        h.controller.isTtsAutoPlay = true
+        h.controller.speak("p0\np1\np2", chapterId = 9L)
+        h.player.listener!!.onUncovered(0)
+        @Suppress("DEPRECATION")
+        h.listener.onError(h.spoken.single().third)
+        // Kokoro goes on after the words the phone could not say.
+        assertEquals(listOf(0, 1), h.player.starts)
+        assertTrue(h.controller.isTtsAutoPlay)
+
+        h.player.listener!!.onUncovered(2)
+        @Suppress("DEPRECATION")
+        h.listener.onError(h.spoken.last().third)
+        assertFalse(h.controller.isTtsAutoPlay)
+        assertTrue(h.controller.ttsChunks.isEmpty())
+    }
+
+    @Test
     fun `a stale phone completion from an older queue does not resume neural`() = runTest {
         val h = Harness(this)
         h.controller.speak("p0\np1\np2", chapterId = 9L)
