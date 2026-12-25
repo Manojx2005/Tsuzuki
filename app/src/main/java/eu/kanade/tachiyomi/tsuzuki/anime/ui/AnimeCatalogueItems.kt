@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -272,10 +273,12 @@ internal fun AnimeCatalogueLongPressDialogs(
         )
     }
     state.shelves?.let { (id, initial) ->
-        AnimeShelfPicker(shelves, initial, onDismiss = { state.shelves = null }) { selected ->
-            state.shelves = null
-            scope.launch {
-                runCatalogueAction(context) { addToShelves(store, id, selected) }
+        key(id) {
+            AnimeShelfPicker(shelves, initial, onDismiss = { state.shelves = null }) { selected ->
+                state.shelves = null
+                scope.launch {
+                    runCatalogueAction(context) { addToShelves(store, id, selected) }
+                }
             }
         }
     }

@@ -36,7 +36,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +48,7 @@ import eu.kanade.presentation.tsuzuki.browse.TsuzukiSourceRow
 import eu.kanade.presentation.tsuzuki.browse.TsuzukiTabletBrowse
 import eu.kanade.presentation.tsuzuki.browse.mangaSourceTiles
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiSelectedSource
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -459,10 +459,10 @@ fun SourcePinGroupsDialog(
     val selectedIndices = retain {
         mutableStateListOf<Boolean>().apply { addAll(initialSelections) }
     }
-    var pinned by rememberSaveable { mutableStateOf(isPinned) }
-    var newGroupName by rememberSaveable { mutableStateOf("") }
-    var createNewGroup by rememberSaveable { mutableStateOf(false) }
-    var groupPendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinned by rememberSavedFor(source.id) { isPinned }
+    var newGroupName by rememberSavedFor(source.id) { "" }
+    var createNewGroup by rememberSavedFor(source.id) { false }
+    var groupPendingDelete by rememberSavedFor<String?>(source.id) { null }
 
     groupPendingDelete?.let { group ->
         AlertDialog(

@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.novel.VolumeKeyScrollSlider
 import eu.kanade.tachiyomi.data.font.FontManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -1054,9 +1055,9 @@ private fun SnippetEditDialog(
     onDismiss: () -> Unit,
     onConfirm: (CodeSnippet) -> Unit,
 ) {
-    var snippetTitle by rememberSaveable { mutableStateOf(initialSnippet?.title ?: "") }
+    var snippetTitle by rememberSavedFor(initialSnippet?.id) { initialSnippet?.title ?: "" }
     var snippetCode by retain { mutableStateOf(initialSnippet?.code ?: "") }
-    var runOnAppend by rememberSaveable { mutableStateOf(initialSnippet?.runOnAppend ?: false) }
+    var runOnAppend by rememberSavedFor(initialSnippet?.id) { initialSnippet?.runOnAppend ?: false }
     val codeFocusRequester = remember { FocusRequester() }
     val trimmedSafeTitle = safeTitleOf(snippetTitle.trim())
     val isDuplicateTitle = existingSafeTitles.contains(trimmedSafeTitle)

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.asToggleableState
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
@@ -165,8 +166,8 @@ fun CategoryRenameDialog(
     categories: List<String>,
     category: String,
 ) {
-    var name by rememberSaveable { mutableStateOf(category) }
-    var valueHasChanged by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSavedFor(category) { category }
+    var valueHasChanged by rememberSavedFor(category) { false }
 
     val focusRequester = remember { FocusRequester() }
     val nameAlreadyExists = remember(name) { categories.contains(name) }

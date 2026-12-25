@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -197,9 +198,11 @@ internal class AnimeLibraryActions {
 @Composable
 internal fun AnimeLibraryActionDialogs(actions: AnimeLibraryActions) {
     actions.picker?.let { picker ->
-        AnimeShelfPicker(picker.shelves, picker.initial, onDismiss = { actions.picker = null }) {
-            actions.picker = null
-            picker.onSave(it)
+        key(picker) {
+            AnimeShelfPicker(picker.shelves, picker.initial, onDismiss = { actions.picker = null }) {
+                actions.picker = null
+                picker.onSave(it)
+            }
         }
     }
     actions.removeConfirmation?.let { remove ->

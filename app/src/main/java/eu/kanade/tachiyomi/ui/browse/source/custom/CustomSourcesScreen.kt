@@ -73,6 +73,7 @@ import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.tsuzuki.components.rememberRetainedScope
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.jsplugin.JsPluginManager
 import eu.kanade.tachiyomi.source.custom.CustomNovelSource
@@ -609,8 +610,8 @@ private fun DuplicateSourceDialog(
     onDuplicate: (name: String, baseUrl: String) -> Unit,
 ) {
     val defaultName = stringResource(TDMR.strings.custom_source_duplicate_name_format, originalName)
-    var name by rememberSaveable { mutableStateOf(defaultName) }
-    var baseUrl by rememberSaveable { mutableStateOf(originalBaseUrl) }
+    var name by rememberSavedFor(originalName to originalBaseUrl) { defaultName }
+    var baseUrl by rememberSavedFor(originalName to originalBaseUrl) { originalBaseUrl }
 
     AlertDialog(
         onDismissRequest = onDismiss,

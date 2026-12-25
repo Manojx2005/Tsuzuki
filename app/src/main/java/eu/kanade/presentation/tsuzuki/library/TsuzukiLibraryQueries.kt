@@ -35,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +52,7 @@ import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.tsuzuki.LibraryQuery
@@ -359,7 +359,7 @@ private fun sortLabel(query: LibraryQuery): String {
 
 @Composable
 private fun NameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(initial) }
+    var text by rememberSavedFor(initial) { initial }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = tsuzukiDialogColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh,

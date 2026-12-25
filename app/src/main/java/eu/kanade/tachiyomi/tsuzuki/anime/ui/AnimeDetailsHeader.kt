@@ -321,6 +321,7 @@ internal fun AnimeLibraryActions(
             color = if (favorite) activeColor else defaultColor,
             onClick = onFavorite.whenEnabled(),
             onLongClick = onEditShelves?.whenEnabled(),
+            shortTitle = stringResource(MR.strings.action_add).takeUnless { favorite },
         )
         if (aniListAiring != null) {
             // A6.6: AniList's real next episode replaces the estimate (board remaining-2026-11/Airing).
