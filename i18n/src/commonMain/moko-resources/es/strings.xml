@@ -1996,5 +1996,4 @@
     <string name="tsz_reader_quote_saved">Cita guardada</string>
     <string name="tsz_reader_no_text_selected">No hay texto seleccionado</string>
     <string name="tsz_translation_failed">Error al traducir</string>
-    <string name="tsz_translation_no_service">Elige primero un servicio en Ajustes › Traducción</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +68,8 @@ internal fun AnimeShelfPicker(
     onDismiss: () -> Unit,
     onSave: (Set<Long>) -> Unit,
 ) {
-    var selection by remember(initial) { mutableStateOf(initial) }
+    var selectedIds by rememberSaveable(initial) { mutableStateOf(initial.toLongArray()) }
+    val selection = selectedIds.toSet()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(tsuzukiMenuLabel(stringResource(MR.strings.action_move_category))) },
@@ -77,11 +79,11 @@ internal fun AnimeShelfPicker(
                     val selected = shelf.id in selection
                     Row(
                         modifier = Modifier.fillMaxWidth().toggleable(selected, role = Role.Checkbox) {
-                            selection = when {
+                            selectedIds = when {
                                 shelf.isSystem -> setOf(0L)
                                 selected -> (selection - shelf.id).ifEmpty { setOf(0L) }
                                 else -> (selection - 0L) + shelf.id
-                            }
+                            }.toLongArray()
                         }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -46,8 +46,11 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.epub.EpubExportJob
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
+import eu.kanade.tachiyomi.data.translation.MangaDetailsTranslationPreview
+import eu.kanade.tachiyomi.data.translation.TranslationEngineManager
 import eu.kanade.tachiyomi.data.translation.TranslationJob
 import eu.kanade.tachiyomi.data.translation.TranslationService
+import eu.kanade.tachiyomi.data.translation.loadMangaDetailsTranslation
 import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
@@ -1424,7 +1427,7 @@ class MangaViewModel(
         data class SetFetchInterval(val manga: Manga) : Dialog
         data class Edit(val manga: Manga) : Dialog
         data object ClearCustomInfo : Dialog
-        data class TranslateMangaDetails(val manga: Manga) : Dialog
+        data class TranslateMangaDetails(val manga: Manga, val preview: MangaDetailsTranslationPreview? = null) : Dialog
         data class ExportEpub(val manga: Manga, val chapters: List<Chapter>) : Dialog
         data class ConfirmTranslateChapters(
             val manga: Manga,
@@ -1445,6 +1448,7 @@ class MangaViewModel(
 
     fun dismissDialog() {
         wordCountJob?.cancel()
+        detailsTranslationJob?.cancel()
         updateSuccessState { it.copy(dialog = null) }
     }
 
@@ -1690,12 +1694,32 @@ class MangaViewModel(
      * Translate manga details (title, description, tags) and save translated title to alternative titles.
      */
     fun translateMangaDetails() {
-        val manga = successState?.manga ?: return
-        updateSuccessState { it.copy(dialog = Dialog.TranslateMangaDetails(manga)) }
+        val state = successState ?: return
+        if (state.dialog is Dialog.TranslateMangaDetails) return
+        val dialog = Dialog.TranslateMangaDetails(state.manga)
+        updateSuccessState { it.copy(dialog = dialog) }
+        detailsTranslationJob?.cancel()
+        detailsTranslationJob = viewModelScope.launchIO {
+            val preview = loadMangaDetailsTranslation(
+                dialog.manga,
+                Injekt.get<TranslationEngineManager>(),
+                translationPreferences,
+                context.stringResource(MR.strings.tsz_translation_failed),
+            )
+            updateSuccessState {
+                if (it.dialog === dialog) it.copy(dialog = dialog.copy(preview = preview)) else it
+            }
+        }
     }
 
+    private var detailsTranslationJob: Job? = null
+
     fun applyTranslatedDetails(details: eu.kanade.presentation.manga.components.TranslatedMangaDetails) {
-        val manga = successState?.manga ?: return
+        val state = successState ?: return
+        val dialog = state.dialog as? Dialog.TranslateMangaDetails ?: return
+        if (dialog.preview == null) return
+        val manga = state.manga
+        dismissDialog()
         viewModelScope.launchIO {
             // Handle genres - merge or replace based on user preference
             val finalGenres = when {
@@ -1755,8 +1779,6 @@ class MangaViewModel(
                 getLibraryManga.applyMangaDetailUpdate(mangaId) { it.copy(genre = finalGenres) }
             }
         }
-
-        dismissDialog()
     }
 
     /**

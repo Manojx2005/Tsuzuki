@@ -2003,5 +2003,4 @@
     <string name="tsz_reader_quote_saved">인용문을 저장했습니다</string>
     <string name="tsz_reader_no_text_selected">선택한 텍스트가 없습니다</string>
     <string name="tsz_translation_failed">번역하지 못했습니다</string>
-    <string name="tsz_translation_no_service">먼저 설정 › 번역에서 번역 서비스를 선택하세요</string>
 </resources>

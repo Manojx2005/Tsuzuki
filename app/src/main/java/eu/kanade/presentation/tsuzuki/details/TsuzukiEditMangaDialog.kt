@@ -35,6 +35,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,14 +80,16 @@ internal fun TsuzukiEditMangaDialog(
     ) -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
-    var title by remember { mutableStateOf(manga.title) }
-    var description by remember { mutableStateOf(manga.description.orEmpty()) }
-    var url by remember { mutableStateOf(manga.url) }
-    var tags by remember { mutableStateOf(manga.genre.orEmpty()) }
-    var altTitles by remember { mutableStateOf(manga.alternativeTitles) }
-    var author by remember { mutableStateOf(manga.author.orEmpty()) }
-    var artist by remember { mutableStateOf(manga.artist.orEmpty()) }
-    var status by remember { mutableLongStateOf(manga.status) }
+    var title by rememberSaveable { mutableStateOf(manga.title) }
+    var description by rememberSaveable { mutableStateOf(manga.description.orEmpty()) }
+    var url by rememberSaveable { mutableStateOf(manga.url) }
+    var tags by rememberSaveable { mutableStateOf(manga.genre.orEmpty()) }
+    var altTitles by rememberSaveable(stateSaver = listSaver<List<String>, String>(save = { it }, restore = { it })) {
+        mutableStateOf(manga.alternativeTitles)
+    }
+    var author by rememberSaveable { mutableStateOf(manga.author.orEmpty()) }
+    var artist by rememberSaveable { mutableStateOf(manga.artist.orEmpty()) }
+    var status by rememberSaveable { mutableLongStateOf(manga.status) }
     var didFinish by remember { mutableStateOf(false) }
 
     // The existing editor saves on dismissal, including Back. Keep that behavior in the new layout.
@@ -280,7 +284,7 @@ internal fun EditStatusTile(status: Long, onStatusChange: (Long) -> Unit) {
 @Composable
 internal fun EditTagsTile(tags: List<String>, onTagsChange: (List<String>) -> Unit) {
     val tokens = TsuzukiTheme.tokens
-    var newTag by remember { mutableStateOf("") }
+    var newTag by rememberSaveable { mutableStateOf("") }
     val addLabel = stringResource(MR.strings.action_add)
     val removeLabel = stringResource(MR.strings.action_remove)
     TsuzukiTile(Modifier.fillMaxWidth(), padding = 14.dp) {

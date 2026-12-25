@@ -549,7 +549,7 @@
     <string name="pref_update_only_completely_read">未読の章がある作品をスキップ</string>
     <string name="library_errors_help">ライブラリ更新エラーの修正については、%1$sをご覧ください</string>
     <string name="save_chapter_as_cbz">CBZ アーカイブとして保存</string>
-    <string name="publishing_finished">完結済み</string>
+    <string name="publishing_finished">出版完了</string>
     <string name="cancelled">キャンセル済み</string>
     <string name="on_hiatus">休載中</string>
     <string name="action_show_manga">項目を表示</string>
@@ -2039,5 +2039,4 @@
     <string name="tsz_reader_quote_saved">引用を保存しました</string>
     <string name="tsz_reader_no_text_selected">テキストが選択されていません</string>
     <string name="tsz_translation_failed">翻訳できませんでした</string>
-    <string name="tsz_translation_no_service">先に「設定 › 翻訳」で翻訳サービスを選んでください</string>
 </resources>
