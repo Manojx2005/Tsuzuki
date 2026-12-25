@@ -33,6 +33,8 @@ internal class KokoroRenderClient(context: Context) {
 
     private suspend fun connect(): Messenger {
         server?.let { return it }
+        // The worker was stopped: without letting go of the old connection the service is never released.
+        close()
         val connected = CompletableDeferred<Messenger>()
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName, binder: IBinder) {
