@@ -409,7 +409,7 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                         outputChapters: List<EpubWriter.Chapter>,
                         cover: ByteArray?,
                     ) {
-                        val tempFile = File(tempDir, filename)
+                        val tempFile = EpubExportNaming.unusedFile(tempDir, filename)
                         tempFile.outputStream().use { outputStream ->
                             EpubWriter(deflateLevel).write(
                                 outputStream = outputStream,
