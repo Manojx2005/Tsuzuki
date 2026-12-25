@@ -35,6 +35,18 @@ class DownloadQueueSchedulingTest {
     }
 
     @Test
+    fun `only paused novels and sources left means nothing can run`() {
+        val failed = download(mangaB, 12).apply { status = Download.State.ERROR }
+        val queue = listOf(download(novel, 10), download(mangaA, 11), failed)
+
+        onlyPausedLeft(queue, pausedNovels = setOf(1), pausedSources = setOf(1)) shouldBe true
+        onlyPausedLeft(queue, pausedNovels = setOf(1), pausedSources = emptySet()) shouldBe false
+        onlyPausedLeft(queue, pausedNovels = emptySet(), pausedSources = setOf(1)) shouldBe false
+        onlyPausedLeft(listOf(failed), pausedNovels = emptySet(), pausedSources = emptySet()) shouldBe false
+        onlyPausedLeft(emptyList(), pausedNovels = emptySet(), pausedSources = emptySet()) shouldBe false
+    }
+
+    @Test
     fun `targeted worker start leaves other errors in the queue`() {
         val failed = download(mangaA, 11).apply { status = Download.State.ERROR }
         val retry = download(mangaB, 12)
