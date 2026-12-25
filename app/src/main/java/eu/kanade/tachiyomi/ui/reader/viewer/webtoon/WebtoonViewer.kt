@@ -206,6 +206,8 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
     override fun destroy() {
         super.destroy()
         scope.cancel()
+        // The pages wait for changes of the chapter, which outlives this viewer, until they are recycled
+        recycler.adapter = null
     }
 
     /**
