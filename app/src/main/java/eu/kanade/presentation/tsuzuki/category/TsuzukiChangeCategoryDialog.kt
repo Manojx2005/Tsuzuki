@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,13 +37,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import eu.kanade.core.preference.asToggleableState
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.theme.tsuzuki.LocalTsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
@@ -135,10 +139,15 @@ internal fun TsuzukiChangeCategoryDialog(
                                 containerColor = tokens.tile,
                                 contentColor = tokens.dotOn,
                             ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
+                            val label = MaterialTheme.typography.labelLarge
                             Text(
                                 text = tsuzukiCase(stringResource(MR.strings.action_cancel)).orEmpty(),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = OneLineAutoSize(min = oneWordMinSize(label.fontSize), max = label.fontSize),
                             )
                         }
                         Button(

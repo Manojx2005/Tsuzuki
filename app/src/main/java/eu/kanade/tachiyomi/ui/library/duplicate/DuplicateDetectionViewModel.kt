@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.source.custom.CustomNovelSource
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.library.copiesToKeep
+import eu.kanade.tachiyomi.tsuzuki.library.copiesToKeepNow
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -119,6 +121,8 @@ class DuplicateDetectionViewModel(
         val duplicateGroups: Map<String, List<MangaWithChapterCount>> = emptyMap(),
         val selection: Set<Long> = emptySet(),
         val showDeleteDialog: Boolean = false,
+        /** Tsuzuki: every copy of some book is selected, so removing them from the library leaves one of it. */
+        val removalKeepsCopies: Boolean = false,
         val showMoveToCategoryDialog: Boolean = false,
         val categories: List<Category> = emptyList(),
         val selectedCategoryFilters: Set<Long> = emptySet(),
@@ -1087,13 +1091,17 @@ class DuplicateDetectionViewModel(
     /**
      * Select all novels except those from pinned sources in each group.
      * Useful to keep pinned sources and delete the rest.
+     * Tsuzuki: a book without a pinned source keeps its best copy.
      */
     fun selectNonPinnedInGroups() {
         val pinned = pinnedSourceIds
         updateState { state ->
-            val ids = selectionItemGroups(state)
-                .flatMapTo(HashSet()) { group -> group.filter { it.source !in pinned }.map { it.id } }
-            state.copy(selection = ids)
+            val groups = selectionItemGroups(state)
+            val items = groups.flatMapTo(HashSet()) { group -> group.filter { it.source !in pinned } }
+            val best = compareBy<SelItem>({ it.readCount }, { it.chapterCount })
+            // The plain list of the library has no copies
+            val kept = if (state.listingMode) emptySet() else copiesToKeep(groups, items, best)
+            state.copy(selection = (items - kept).mapTo(HashSet()) { it.id })
         }
     }
 
@@ -1256,8 +1264,33 @@ class DuplicateDetectionViewModel(
             }
     }
 
+    // Tsuzuki: what was a copy of what when the removal was opened. A reload empties the groups meanwhile.
+    private var stateAtRemoval: State? = null
+
     fun openDeleteDialog() {
-        updateState { it.copy(showDeleteDialog = true) }
+        val opened = state.value
+        if (opened.isLoading) return
+        stateAtRemoval = opened
+        val wholeGroup = selectionItemGroups(opened).any { group -> group.all { it.id in opened.selection } }
+        updateState { it.copy(showDeleteDialog = true, removalKeepsCopies = !opened.listingMode && wholeGroup) }
+    }
+
+    /** Tsuzuki: the selected books that stay, so that no book loses its last copy. */
+    private suspend fun copiesLeftBehind(opened: State, selected: List<Long>): Set<Long> {
+        // The plain list of the library has no copies
+        if (opened.listingMode) return emptySet()
+        return copiesToKeepNow(
+            groups = opened.allGroupIds.filterKeys { it !in opened.dismissedGroups }.values,
+            selected = selected.toSet(),
+            load = mangaRepository::getMangaWithCountsLight,
+            counts = {
+                when (opened.contentType) {
+                    ContentType.ALL -> true
+                    ContentType.MANGA -> it.manga.source !in opened.novelSourceIds
+                    ContentType.NOVEL -> it.manga.source in opened.novelSourceIds
+                }
+            },
+        )
     }
 
     fun closeDeleteDialog() {
@@ -1281,6 +1314,7 @@ class DuplicateDetectionViewModel(
         }
     }
 
+    /** @return how many books were handled, or null if something failed. */
     suspend fun deleteSelected(
         removeFromLibrary: Boolean,
         deleteDownloads: Boolean,
@@ -1289,8 +1323,12 @@ class DuplicateDetectionViewModel(
         clearCovers: Boolean,
         clearDescriptions: Boolean,
         clearTags: Boolean,
-    ): Boolean = runBulkAction(state.value.selection.toList()) { selectedIdList ->
+        // Read before waiting for a running action, as the dialog can be opened again meanwhile
+        opened: State = stateAtRemoval ?: state.value,
+    ): Int? = runBulkAction(state.value.selection.toList()) { confirmedIds ->
         withContext(Dispatchers.IO) {
+            val kept = if (removeFromLibrary) copiesLeftBehind(opened, confirmedIds) else emptySet()
+            val selectedIdList = confirmedIds.filterNot { it in kept }
             val failedIds = mutableSetOf<Long>()
             val selectedManga = mangaRepository.getMangaWithCountsLight(selectedIdList).map { it.manga }
             if (deleteDownloads) {
@@ -1363,7 +1401,7 @@ class DuplicateDetectionViewModel(
             }
 
             loadDuplicates()
-            failedIds.isEmpty() to selectedIdList.filterNot { it in failedIds }.toSet()
+            selectedIdList.size.takeIf { failedIds.isEmpty() } to confirmedIds.filterNot { it in failedIds }.toSet()
         }
     }
 

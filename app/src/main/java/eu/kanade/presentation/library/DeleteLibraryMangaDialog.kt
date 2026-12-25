@@ -1,6 +1,8 @@
 package eu.kanade.presentation.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -9,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -28,6 +31,7 @@ fun DeleteLibraryMangaDialog(
         clearDescriptions: Boolean,
         clearTags: Boolean,
     ) -> Unit,
+    keepsCopies: Boolean = false,
 ) {
     var removeFromLibrary by remember { mutableStateOf(false) }
     var deleteDownloads by remember { mutableStateOf(false) }
@@ -100,7 +104,7 @@ fun DeleteLibraryMangaDialog(
             Text(text = stringResource(MR.strings.action_remove))
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 checkboxItems.forEach { item ->
                     LabeledCheckbox(
                         label = stringResource(item.label),
@@ -108,6 +112,9 @@ fun DeleteLibraryMangaDialog(
                         onCheckedChange = item.onCheckedChange,
                         enabled = item.enabled,
                     )
+                }
+                if (keepsCopies && removeFromLibrary) {
+                    Text(text = stringResource(MR.strings.tsz_duplicate_one_stays))
                 }
             }
         },

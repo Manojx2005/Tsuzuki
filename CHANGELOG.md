@@ -145,6 +145,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   no longer moves the next chapter. The clock follows the phone's 12 or 24-hour setting.
 - Read aloud: Play no longer starts the finished chapter again while the next one is loading.
 - Local novels: deleting works for single files too, and only ever deletes the entry you see.
+- Duplicate finder: one copy of each book always stays in the library, also when every copy is selected.
+- Manga reader: a damaged picture is named as such, and the page number is right when going back to a split page.
 - Duplicate finder: choosing a filter no longer starts a search, and it says when hidden books are left out or could not
   be deleted.
 - Adding many links at once: links with commas or brackets are read correctly.

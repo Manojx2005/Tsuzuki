@@ -2102,4 +2102,5 @@
     <string name="tsz_translator_down">Este traductor no está disponible ahora</string>
     <string name="tsz_translator_language">Este traductor no admite el idioma</string>
     <string name="tsz_translator_no_text">Este capítulo no tiene texto para traducir</string>
+    <string name="tsz_duplicate_one_stays">Una copia de cada libro se queda en la biblioteca, sin cambios.</string>
 </resources>

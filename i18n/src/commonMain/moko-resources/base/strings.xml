@@ -2306,4 +2306,5 @@
     <string name="tsz_translator_down">This translator is not available right now</string>
     <string name="tsz_translator_language">This translator does not support the language</string>
     <string name="tsz_translator_no_text">This chapter has no text to translate</string>
+    <string name="tsz_duplicate_one_stays">One copy of each book stays in your library, unchanged.</string>
 </resources>

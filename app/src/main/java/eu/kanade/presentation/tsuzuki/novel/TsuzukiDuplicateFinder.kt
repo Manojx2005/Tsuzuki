@@ -324,6 +324,7 @@ fun TsuzukiDuplicateFinderScreen(
     if (state.showDeleteDialog) {
         DeleteLibraryMangaDialog(
             containsLocalManga = screenModel.selectionContainsLocalManga(),
+            keepsCopies = state.removalKeepsCopies,
             onDismissRequest = { screenModel.closeDeleteDialog() },
             onConfirm = {
                     removeFromLibrary,
@@ -334,9 +335,8 @@ fun TsuzukiDuplicateFinderScreen(
                     clearDescriptions,
                     clearTags,
                 ->
-                val count = state.selection.size
                 scope.launch {
-                    screenModel.deleteSelected(
+                    val count = screenModel.deleteSelected(
                         removeFromLibrary = removeFromLibrary,
                         deleteDownloads = deleteDownloads,
                         clearChaptersFromDb = clearChaptersFromDb,
@@ -345,7 +345,12 @@ fun TsuzukiDuplicateFinderScreen(
                         clearDescriptions = clearDescriptions,
                         clearTags = clearTags,
                     )
-                    snackbar.showSnackbar(context.ctxStringResource(MR.strings.duplicate_deleted_count, count))
+                    val message = if (count != null) {
+                        context.ctxStringResource(MR.strings.duplicate_deleted_count, count)
+                    } else {
+                        context.ctxStringResource(MR.strings.duplicate_delete_failed)
+                    }
+                    snackbar.showSnackbar(message)
                 }
             },
         )

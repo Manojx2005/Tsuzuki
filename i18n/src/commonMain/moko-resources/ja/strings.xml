@@ -2145,4 +2145,5 @@
     <string name="tsz_translator_down">この翻訳サービスは現在利用できません</string>
     <string name="tsz_translator_language">この翻訳サービスはこの言語に対応していません</string>
     <string name="tsz_translator_no_text">このチャプターには翻訳する文章がありません</string>
+    <string name="tsz_duplicate_one_stays">どの本も1冊はそのままライブラリに残ります。</string>
 </resources>

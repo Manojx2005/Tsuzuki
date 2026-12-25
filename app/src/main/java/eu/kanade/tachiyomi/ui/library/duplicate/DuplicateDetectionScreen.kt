@@ -1055,6 +1055,7 @@ class DuplicateDetectionScreen : Screen {
         if (state.showDeleteDialog) {
             DeleteLibraryMangaDialog(
                 containsLocalManga = screenModel.selectionContainsLocalManga(),
+                keepsCopies = state.removalKeepsCopies,
                 onDismissRequest = { screenModel.closeDeleteDialog() },
                 onConfirm = {
                         removeFromLibrary,
@@ -1065,9 +1066,8 @@ class DuplicateDetectionScreen : Screen {
                         clearDescriptions,
                         clearTags,
                     ->
-                    val count = state.selection.size
                     scope.launch {
-                        val success = screenModel.deleteSelected(
+                        val count = screenModel.deleteSelected(
                             removeFromLibrary = removeFromLibrary,
                             deleteDownloads = deleteDownloads,
                             clearChaptersFromDb = clearChaptersFromDb,
@@ -1076,7 +1076,7 @@ class DuplicateDetectionScreen : Screen {
                             clearDescriptions = clearDescriptions,
                             clearTags = clearTags,
                         )
-                        val message = if (success) {
+                        val message = if (count != null) {
                             context.ctxStringResource(MR.strings.duplicate_deleted_count, count)
                         } else {
                             context.ctxStringResource(MR.strings.duplicate_delete_failed)
