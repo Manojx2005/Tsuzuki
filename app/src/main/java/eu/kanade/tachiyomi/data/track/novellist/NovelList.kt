@@ -5,12 +5,15 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -171,6 +174,9 @@ class NovelList(id: Long) : BaseTracker(id, "NovelList") {
 
         val url = "$baseUrl/api/users/current/reading-list/$uuid"
 
+        // Adding a novel that is already on the list would set its chapters back.
+        if (takeOverEntry(track, url)) return track
+
         // Send OPTIONS preflight first
         sendOptionsRequest(url, "PUT")
 
@@ -189,6 +195,22 @@ class NovelList(id: Long) : BaseTracker(id, "NovelList") {
 
         track.status = if (hasReadChapters) READING else PLAN_TO_READ
         return track
+    }
+
+    /** Gives [track] what NovelList already has for it. False when the novel is not on the list. */
+    private suspend fun takeOverEntry(track: Track, url: String): Boolean {
+        val answer = try {
+            client.newCall(buildAuthenticatedRequest(url).get().build()).awaitSuccess().use { it.body.string() }
+        } catch (e: HttpException) {
+            if (e.code in 400..499 && e.code !in NOT_AN_ANSWER) return false
+            throw e
+        }
+        val entry = runCatching { Json.parseToJsonElement(answer) }.getOrNull() as? JsonObject ?: return false
+        val status = (entry["status"] as? JsonPrimitive)?.contentOrNull ?: return false
+        track.status = mapStatusFromApi(status)
+        track.last_chapter_read = (entry["chapter_count"] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+        track.score = (entry["rating"] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+        return true
     }
 
     override suspend fun search(query: String): List<TrackSearch> {
@@ -300,5 +322,8 @@ class NovelList(id: Long) : BaseTracker(id, "NovelList") {
         const val PLAN_TO_READ = 5L
 
         const val LOGIN_URL = "https://www.novellist.co/login"
+
+        /** Not signed in, not allowed, timed out or too many requests: these don't say the novel is missing. */
+        private val NOT_AN_ANSWER = setOf(401, 403, 408, 429)
     }
 }
