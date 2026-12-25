@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.tsuzuki.home
 
 import android.app.Application
 import androidx.core.content.ContextCompat
+import eu.kanade.tachiyomi.tsuzuki.ReadingDays
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.history.interactor.GetHistory
@@ -31,6 +33,7 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.source.service.SourceManager
+import java.time.LocalDate
 import java.util.Date
 
 /** Which books Home shows and what it says about them. */
@@ -102,11 +105,12 @@ class TsuzukiHomeViewModelTest {
     }
 
     @Test
-    fun `today leaves out reading from other days`() {
-        val twoDays = 2 * 24 * 60 * 60 * 1000L
+    fun `today leaves out reading from other days, also in a chapter read again today`() {
+        val today = LocalDate.now()
         val state = home(
-            history = listOf(read(1, 11, ago = 0, minutes = 7), read(2, 21, ago = twoDays, minutes = 30)),
-            library = listOf(owned(1), owned(2)),
+            history = listOf(read(1, 11, ago = 0, minutes = 47)),
+            library = listOf(owned(1)),
+            minutes = mapOf(today to 7L, today.minusDays(1) to 40L),
         )
 
         state.todayMinutes shouldBe 7
@@ -125,6 +129,7 @@ class TsuzukiHomeViewModelTest {
         history: List<HistoryWithRelations> = emptyList(),
         library: List<LibraryManga> = emptyList(),
         chapters: List<Chapter> = emptyList(),
+        minutes: Map<LocalDate, Long> = emptyMap(),
     ): HomeState {
         val context = mockk<Application>()
         every { ContextCompat.getContextForLanguage(any()) } returns context
@@ -141,6 +146,9 @@ class TsuzukiHomeViewModelTest {
                 every { getOrStub(any()) } returns mockk { every { name } returns "Source" }
             },
             context = context,
+            readingDays = ReadingDays(InMemoryPreferenceStore()).apply {
+                minutes.forEach { (day, read) -> add(day, read * 60_000L) }
+            },
         )
         return runBlocking { withTimeout(5_000) { viewModel.state.first { !it.loading } } }
     }
