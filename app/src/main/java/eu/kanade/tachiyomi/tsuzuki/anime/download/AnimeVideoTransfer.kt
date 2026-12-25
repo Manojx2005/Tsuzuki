@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.tsuzuki.anime.download
 
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -30,6 +32,31 @@ internal data class AnimeDownloadProgress(
     val fraction: Float? = total?.takeIf { it > 0 }?.let { (completed.toDouble() / it).toFloat().coerceIn(0f, 1f) },
 )
 
+/**
+ * AY7: an episode with its subtitles, audio and mpv options. A missing track never fails a saved video. The video is
+ * published last: a folder with a playable file counts as finished, so a download that stops while the tracks are
+ * loading has to start over instead of being saved without them.
+ */
+internal suspend fun saveAnimeEpisode(
+    client: OkHttpClient,
+    video: Video,
+    preferredHeight: Int,
+    folder: File,
+    onProgress: (AnimeDownloadProgress) -> Unit,
+) {
+    val transfer = AnimeVideoTransfer(client, video, preferredHeight)
+    val tracks: Set<String> = try {
+        AnimeOfflineTracks.save(client, video, folder)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Source errors can include signed URLs or credentials.
+        AnimeLog.w("Could not save the episode's tracks (${e.javaClass.simpleName})")
+        emptySet()
+    }
+    transfer.download(folder, keep = tracks, onProgress = onProgress)
+}
+
 internal class AnimeVideoTransfer(
     client: OkHttpClient,
     video: Video,
@@ -43,7 +70,12 @@ internal class AnimeVideoTransfer(
         ?: throw UnsupportedAnimeDownload()
     private val headers = video.headers ?: Headers.Builder().build()
 
-    suspend fun download(folder: File, onProgress: (AnimeDownloadProgress) -> Unit) {
+    /** [keep]: files already saved beside the video; everything else left from earlier attempts is cleaned up. */
+    suspend fun download(
+        folder: File,
+        keep: Set<String> = emptySet(),
+        onProgress: (AnimeDownloadProgress) -> Unit,
+    ) {
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create episode directory")
         val partial = File(folder, "video.part")
         val validator = File(folder, "video.validator")
@@ -59,17 +91,18 @@ internal class AnimeVideoTransfer(
             if (range != null && response.code == 416) {
                 null
             } else {
-                Received(receive(response, folder, range, onProgress))
+                Received(receive(response, folder, range, keep, onProgress))
             }
-        } ?: get(original) { response -> Received(receive(response, folder, null, onProgress)) }
+        } ?: get(original) { response -> Received(receive(response, folder, null, keep, onProgress)) }
         val playlist = received.playlist
-        if (playlist != null) saveHls(playlist, folder, onProgress)
+        if (playlist != null) saveHls(playlist, folder, keep, onProgress)
     }
 
     private suspend fun receive(
         response: Response,
         folder: File,
         resume: ResumeRange?,
+        keep: Set<String>,
         onProgress: (AnimeDownloadProgress) -> Unit,
     ): OfflineHls.Parsed? {
         if (!response.isSuccessful) throw IOException("Video request failed: ${response.code}")
@@ -122,13 +155,14 @@ internal class AnimeVideoTransfer(
         if (bytes == 0L || (size != null && bytes != size)) throw IOException("Incomplete video")
         coroutineContext.ensureActive()
         publish(partial, File(folder, VIDEO))
-        folder.listFiles()?.forEach { if (it.name != VIDEO) it.delete() }
+        folder.listFiles()?.forEach { if (it.name != VIDEO && it.name !in keep) it.delete() }
         return null
     }
 
     private suspend fun saveHls(
         initial: OfflineHls.Parsed,
         folder: File,
+        keep: Set<String>,
         onProgress: (AnimeDownloadProgress) -> Unit,
     ) {
         val hls = when (initial) {
@@ -163,7 +197,11 @@ internal class AnimeVideoTransfer(
         }
         File(folder, ".segments-clean").writeText("1")
         folder.listFiles()?.forEach { file ->
-            if (file.name != PLAYLIST && file.name != ".segments-clean" && file.name !in hls.resources) file.delete()
+            if (file.name != PLAYLIST && file.name != ".segments-clean" && file.name !in hls.resources &&
+                file.name !in keep
+            ) {
+                file.delete()
+            }
         }
     }
 

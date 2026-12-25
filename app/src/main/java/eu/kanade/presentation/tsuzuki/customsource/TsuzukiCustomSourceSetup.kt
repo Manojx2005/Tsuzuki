@@ -241,7 +241,6 @@ private fun WizardStepRow(number: Int, step: SelectorWizardStep, first: Boolean)
                 text = stringResource(step.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.dotOn.copy(alpha = 0.72f),
-                maxLines = 2,
             )
         }
     }

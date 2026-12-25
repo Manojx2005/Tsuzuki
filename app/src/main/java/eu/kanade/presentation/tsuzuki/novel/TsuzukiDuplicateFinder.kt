@@ -71,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
@@ -81,7 +82,9 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -144,7 +147,7 @@ fun TsuzukiDuplicateFinderScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = if (hasSelection) 120.dp else 32.dp),
+            contentPadding = PaddingValues(bottom = if (hasSelection) 176.dp else 32.dp),
         ) {
             item(key = "header") {
                 val (groups, books) = duplicateTotals(state.filteredDuplicateGroups.values.map { it.size })
@@ -394,10 +397,11 @@ private fun Header(subtitle: String?, filtersOpen: Boolean, onBack: () -> Unit, 
             Text(
                 t.case(stringResource(MR.strings.duplicate_find_duplicates)),
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 36.sp),
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 1.125.em),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = WholeWordAutoSize(oneWordMinSize(32.sp), 32.sp),
             )
             if (subtitle != null) {
                 Text(
@@ -939,38 +943,43 @@ private fun CopyRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SelectionBar(count: Int, onCopy: () -> Unit, onMove: () -> Unit, onRemove: () -> Unit) {
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(32.dp)
     val border = t.tileBorder
-    Row(
+    // The buttons go below the count when they don't fit beside it, as on most phones.
+    FlowRow(
         Modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(t.tile)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-            .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             t.case(stringResource(MR.strings.duplicate_n_selected, count)),
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.CenterVertically).padding(end = 6.dp),
         )
-        TileIcon(
-            Icons.Filled.ContentCopy,
-            stringResource(MR.strings.duplicate_copy_links),
-            MaterialTheme.colorScheme.onSurface,
-            onCopy,
-        )
-        BarButton(stringResource(MR.strings.tsz_duplicates_move), accent = false, onClick = onMove)
-        BarButton(stringResource(MR.strings.tsz_duplicates_remove), accent = true, onClick = onRemove)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TileIcon(
+                Icons.Filled.ContentCopy,
+                stringResource(MR.strings.duplicate_copy_links),
+                MaterialTheme.colorScheme.onSurface,
+                onCopy,
+            )
+            BarButton(stringResource(MR.strings.tsz_duplicates_move), accent = false, onClick = onMove)
+            BarButton(stringResource(MR.strings.tsz_duplicates_remove), accent = true, onClick = onRemove)
+        }
     }
 }
 

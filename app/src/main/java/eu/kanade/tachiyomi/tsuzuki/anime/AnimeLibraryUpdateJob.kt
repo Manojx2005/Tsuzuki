@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.tsuzuki.anime.local.LocalAnimeSource
+import eu.kanade.tachiyomi.tsuzuki.error.NoEpisodesException
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
@@ -109,7 +110,10 @@ internal class AnimeLibraryUpdateJob(context: Context, params: WorkerParameters)
                 requested = true
                 showProgress(show, index, entries.size)
                 update(library, source, show, fetchDetails)?.let {
-                    failures += show to (it.message ?: it.javaClass.simpleName)
+                    failures += show to when (it) {
+                        is NoEpisodesException -> applicationContext.getString(R.string.tsz_anime_no_episodes)
+                        else -> it.message ?: it.javaClass.simpleName
+                    }
                 }
             }
         } finally {

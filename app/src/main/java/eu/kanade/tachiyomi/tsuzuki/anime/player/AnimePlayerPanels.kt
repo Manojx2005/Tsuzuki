@@ -46,7 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
@@ -131,7 +133,7 @@ private fun AnimeEpisodeRow(episode: Episode, state: AnimePlayerState, current: 
                         tsuzukiMenuLabel(it),
                         color = tokens.mutedText,
                         style = animeCaptionStyle().copy(fontSize = 10.sp),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -375,6 +377,8 @@ internal fun AnimeLookChip(label: String, selected: Boolean, modifier: Modifier,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 ),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = OneLineAutoSize(oneWordMinSize(11.sp), 11.sp),
             )
         }
     }

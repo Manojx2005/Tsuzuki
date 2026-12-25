@@ -216,7 +216,7 @@ internal fun AnimeEpisodeTile(
                         tsuzukiMenuLabel(meta.joinToString(" · ")),
                         color = if (selected) tokens.dotOn else tokens.mutedText,
                         style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

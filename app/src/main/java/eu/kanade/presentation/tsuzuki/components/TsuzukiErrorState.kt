@@ -41,6 +41,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.error.ErrorAction
 import eu.kanade.tachiyomi.tsuzuki.error.ErrorCopy
 import eu.kanade.tachiyomi.tsuzuki.error.ErrorReason
@@ -65,6 +66,7 @@ internal fun Context.errorHeading(copy: ErrorCopy): String = when (copy.reason) 
     ErrorReason.STORAGE_FULL -> stringResource(MR.strings.tsz_error_storage_full)
     ErrorReason.PERMISSION -> stringResource(MR.strings.tsz_error_permission)
     ErrorReason.NO_CHAPTERS -> stringResource(MR.strings.no_chapters_error)
+    ErrorReason.NO_EPISODES -> getString(R.string.tsz_anime_no_episodes)
     ErrorReason.OTHER -> stringResource(MR.strings.tsz_error_other)
 }
 
@@ -76,7 +78,7 @@ internal fun Context.errorAdvice(copy: ErrorCopy): String? = when (copy.reason) 
     ErrorReason.PARSE -> stringResource(MR.strings.tsz_error_parse_help)
     ErrorReason.EXTENSION -> stringResource(MR.strings.tsz_error_extension_help)
     ErrorReason.STORAGE_FULL, ErrorReason.PERMISSION -> stringResource(MR.strings.tsz_error_storage_help)
-    ErrorReason.NO_CHAPTERS, ErrorReason.OTHER -> null
+    ErrorReason.NO_CHAPTERS, ErrorReason.NO_EPISODES, ErrorReason.OTHER -> null
 }
 
 /** Board 1. Callbacks are offered only when the host can perform the action. */

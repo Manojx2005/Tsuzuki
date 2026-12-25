@@ -108,6 +108,7 @@ fun TsuzukiUpdatesTiles(
                 Text(
                     t.case(stringResource(MR.strings.tsz_save_all)),
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ink,
                 )
@@ -120,9 +121,10 @@ fun TsuzukiUpdatesTiles(
                         },
                     ),
                     fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ink.copy(alpha = 0.8f),
-                    maxLines = 2,
+                    maxLines = 4,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }

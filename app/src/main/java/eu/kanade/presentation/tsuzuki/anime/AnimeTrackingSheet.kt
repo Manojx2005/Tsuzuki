@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import eu.kanade.presentation.components.DropdownMenu
@@ -56,6 +57,8 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiModalBottomSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.track.TrackDateSelector
@@ -285,8 +288,11 @@ private fun AnimeTrackerTile(
                 Text(
                     tsuzukiMenuLabel(service.name),
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(lineHeight = 1.5.em),
                     color = tokens.dotOn,
+                    autoSize = MaterialTheme.typography.titleMedium.fontSize.let {
+                        WholeWordAutoSize(oneWordMinSize(it), it)
+                    },
                 )
                 if (track?.isPrivate == true) {
                     Icon(
@@ -439,7 +445,7 @@ private fun TrackMetric(
                 tsuzukiMenuLabel(value),
                 style = MaterialTheme.typography.titleSmall,
                 color = if (highlighted) tokens.onAccent else tokens.dotOn,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

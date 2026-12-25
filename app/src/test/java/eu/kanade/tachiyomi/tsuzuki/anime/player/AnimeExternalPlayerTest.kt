@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.player
 
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimePlaybackCheckpoint
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -122,5 +123,18 @@ class AnimeExternalPlayerTest {
     fun positionPastTheEndIsClamped() {
         val result = parseAnimeExternalResult(mapOf("position" to 2_000_000, "duration" to 1_440_000)::get)
         assertEquals(1440.0, result!!.position)
+    }
+
+    @Test
+    fun watchTimeCountsFromWhereTheOtherPlayerStarted() {
+        val result = AnimeExternalResult(position = 900.0, duration = 1440.0, completed = false)
+        assertEquals(AnimePlaybackCheckpoint(900.0, 1440.0, watchSeconds = 300), result.checkpoint(startMs = 600_000))
+        assertEquals(0L, result.checkpoint(startMs = 1_000_000).watchSeconds)
+    }
+
+    @Test
+    fun positionIsKeptWhenTheStartWasForgotten() {
+        val result = AnimeExternalResult(position = 900.0, duration = 1440.0, completed = false)
+        assertEquals(AnimePlaybackCheckpoint(900.0, 1440.0, watchSeconds = 0), result.checkpoint(startMs = null))
     }
 }

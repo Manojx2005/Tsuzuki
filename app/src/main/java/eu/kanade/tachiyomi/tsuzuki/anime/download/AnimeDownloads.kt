@@ -552,18 +552,7 @@ internal class AnimeDownloads(
                 try {
                     val height = candidate.animeResolution
                         ?.takeIf { candidate.videoTitle == entry.choice?.video } ?: preferred
-                    AnimeVideoTransfer(client, video, height).download(folder) {
-                        mutableProgress.value = entry.episodeId to it
-                    }
-                    // AY7: subtitles, audio and mpv options travel with the episode; a missing track never
-                    // fails a saved video.
-                    try {
-                        AnimeOfflineTracks.save(client, video, folder)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logcat(LogPriority.WARN) { "Could not save the episode's tracks (${e.javaClass.simpleName})" }
-                    }
+                    saveAnimeEpisode(client, video, height, folder) { mutableProgress.value = entry.episodeId to it }
                     saved = true
                     break
                 } catch (_: UnsupportedAnimeDownload) {

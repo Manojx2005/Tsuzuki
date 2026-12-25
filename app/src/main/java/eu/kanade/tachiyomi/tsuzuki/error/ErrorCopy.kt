@@ -22,11 +22,15 @@ enum class ErrorReason {
     STORAGE_FULL,
     PERMISSION,
     NO_CHAPTERS,
+    NO_EPISODES,
     OTHER,
 }
 enum class ErrorAction { RETRY, WEBVIEW, EXTENSIONS, STORAGE }
 
 class MissingSourceException : IllegalStateException("Source not installed")
+
+/** The source listed no episodes for a show that has some: the anime form of [NoChaptersException]. */
+class NoEpisodesException : Exception()
 
 data class ErrorCopy(
     val whatFailed: String,
@@ -81,6 +85,7 @@ fun errorCopy(error: Throwable, whatFailed: String = "", sourceUrl: String? = nu
                 "stubsource",
             ).any(text::contains) -> ErrorReason.EXTENSION
         chain.any { it is NoChaptersException } -> ErrorReason.NO_CHAPTERS
+        chain.any { it is NoEpisodesException } -> ErrorReason.NO_EPISODES
         status == 403 || (challenge && (status == null || status == 503)) -> ErrorReason.CHALLENGE
         chain.any { it is UnknownHostException || it is ConnectException } -> ErrorReason.NETWORK
         chain.any {

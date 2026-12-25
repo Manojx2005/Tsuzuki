@@ -69,8 +69,10 @@ internal class SimklAnimeApi(private val client: OkHttpClient, private val json:
         }
         edit.progress?.let { progress ->
             val seen = track.lastEpisodeSeen.toInt()
-            simklEpisodeChange(seen, progress)?.let { (path, episodes) ->
-                post(path, animePayload(ids) { putJsonArray("episodes") { episodes.forEach { add(episode(it)) } } })
+            simklEpisodeChange(seen, progress)?.let { (path, calls) ->
+                for (episodes in calls) {
+                    post(path, animePayload(ids) { putJsonArray("episodes") { episodes.forEach { add(episode(it)) } } })
+                }
             }
             current = current.copy(lastEpisodeSeen = progress.toDouble())
         }
@@ -123,11 +125,12 @@ internal val AnimeTrackStatus.simklStatus: String
 
 /**
  * Which episodes to send when progress moves from [seen] to [progress]: added to history going forward, removed
- * going back; at most [MAX_EPISODES_PER_CALL] per call (the rest catch up on the next change). Null when equal.
+ * going back; one list per call, each with at most [MAX_EPISODES_PER_CALL]. All of them must be sent: the next
+ * change starts from [progress], so an episode left out here would never reach Simkl. Null when equal.
  */
-internal fun simklEpisodeChange(seen: Int, progress: Int): Pair<String, List<Int>>? = when {
-    progress > seen -> "/sync/history" to ((seen + 1)..progress).toList().takeLast(MAX_EPISODES_PER_CALL)
-    progress < seen -> "/sync/history/remove" to ((progress + 1)..seen).toList().take(MAX_EPISODES_PER_CALL)
+internal fun simklEpisodeChange(seen: Int, progress: Int): Pair<String, List<List<Int>>>? = when {
+    progress > seen -> "/sync/history" to ((seen + 1)..progress).chunked(MAX_EPISODES_PER_CALL)
+    progress < seen -> "/sync/history/remove" to ((progress + 1)..seen).chunked(MAX_EPISODES_PER_CALL)
     else -> null
 }
 

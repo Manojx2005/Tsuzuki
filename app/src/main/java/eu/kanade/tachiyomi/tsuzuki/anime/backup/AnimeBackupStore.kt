@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.tsuzuki.anime.backup
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
+import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
+import eu.kanade.tachiyomi.tsuzuki.anime.withExcludedAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.withFallbackUserEdits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.yield
@@ -183,6 +185,11 @@ internal class AnimeBackupStore(private val database: Database) {
         val id = if (current == null) {
             animes.insert(incoming)
         } else {
+            // A show that is only cached here (opened once, not in the library) takes the backup's episode sorting,
+            // filters and hidden subtitle groups, as books do.
+            val takesDisplay = incoming.favorite && !current.favorite
+            val hiddenGroups = incoming.memo.excludedAnimeGroups().takeIf { takesDisplay && it.isNotEmpty() }
+                ?: current.memo.excludedAnimeGroups()
             val merged = current.copy(
                 title = current.title.ifBlank { incoming.title },
                 artist = current.artist ?: incoming.artist,
@@ -194,6 +201,8 @@ internal class AnimeBackupStore(private val database: Database) {
                 backgroundUrl = current.backgroundUrl ?: incoming.backgroundUrl,
                 favorite = current.favorite || incoming.favorite,
                 initialized = current.initialized || incoming.initialized,
+                viewer = if (takesDisplay) incoming.viewer else current.viewer,
+                episodeFlags = if (takesDisplay) incoming.episodeFlags else current.episodeFlags,
                 notes = current.notes.ifBlank { incoming.notes },
                 alternativeTitles = current.alternativeTitles ?: incoming.alternativeTitles,
                 dateAdded = current.dateAdded.takeIf { it > 0 } ?: incoming.dateAdded,
@@ -201,7 +210,7 @@ internal class AnimeBackupStore(private val database: Database) {
                 seasonNumber = current.seasonNumber.takeIf { it >= 0 } ?: incoming.seasonNumber,
                 seasonSourceOrder = current.seasonSourceOrder.takeUnless { it == 0L } ?: incoming.seasonSourceOrder,
                 // AP7-EDIT: the backup's edited details fill in when this device has none, like notes above.
-                memo = current.memo.withFallbackUserEdits(incoming.memo),
+                memo = current.memo.withExcludedAnimeGroups(hiddenGroups).withFallbackUserEdits(incoming.memo),
             )
             if (merged != current) animes.update(merged)
             current.id

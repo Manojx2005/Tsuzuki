@@ -41,9 +41,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import tachiyomi.i18n.MR
@@ -130,21 +133,27 @@ private fun RowScope.SelectionButton(action: SelectionAction) {
                 .tsuzukiClickable(role = Role.Button) {
                     if (action.menu != null) expanded = true else action.onClick()
                 }
-                .padding(horizontal = 3.dp, vertical = 8.dp),
+                .padding(start = 3.dp, end = 3.dp, top = 12.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
+            // From the top, so the icons stay in line when one label wraps.
             Icon(action.icon, null, Modifier.size(20.dp), tint = TsuzukiTheme.tokens.dotOn)
             Text(
                 tsuzukiMenuLabel(action.shortTitle),
                 modifier = Modifier.clearAndSetSemantics {},
                 // No extra tracking: "MARK READ" must fit a fifth of a 360 dp screen on one line.
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp),
-                // Board Q9Selection: labels in full ink, one line each.
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    letterSpacing = 0.sp,
+                    lineHeight = 1.2.em,
+                ),
+                // Board Q9Selection: labels in full ink, one line each; only one that would be cut off wraps.
                 color = TsuzukiTheme.tokens.dotOn,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = WholeWordAutoSize(oneWordMinSize(10.sp), 10.sp),
             )
         }
         action.menu?.invoke(expanded) { expanded = false }
