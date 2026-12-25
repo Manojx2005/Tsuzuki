@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.tsuzuki.update.readJobIds
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notify
@@ -81,11 +82,13 @@ class LibraryClearJob(private val context: Context, workerParams: WorkerParamete
                         OP_CLEAR_CHAPTERS -> clearChapters(mangaIds)
                     }
                 }
+                deleteIdsFile()
                 showComplete(context.stringResource(TDMR.strings.library_clear_cleared_generic, mangaIds.size))
                 Result.success()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 logcat(LogPriority.ERROR, e) { "Library clear job failed: $operations" }
+                deleteIdsFile()
                 Result.failure()
             } finally {
                 context.cancelNotification(Notifications.ID_LIBRARY_CLEAR_PROGRESS)
@@ -181,15 +184,12 @@ class LibraryClearJob(private val context: Context, workerParams: WorkerParamete
     private fun loadMangaIds(): LongArray? {
         inputData.getLongArray(KEY_MANGA_IDS)?.let { return it }
         val filePath = inputData.getString(KEY_IDS_FILE) ?: return null
-        return try {
-            val file = File(filePath)
-            val ids = file.readText().split(",").mapNotNull { it.trim().toLongOrNull() }.toLongArray()
-            file.delete()
-            ids
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to read manga IDs from file: $filePath" }
-            null
-        }
+        return readJobIds(filePath)
+    }
+
+    // Tsuzuki: not right after reading it, as Android runs a stopped job again
+    private fun deleteIdsFile() {
+        inputData.getString(KEY_IDS_FILE)?.let { File(it).delete() }
     }
 
     companion object {
