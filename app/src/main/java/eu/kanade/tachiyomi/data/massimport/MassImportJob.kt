@@ -23,8 +23,8 @@ import eu.kanade.tachiyomi.network.interceptor.BackgroundRateLimitGuard
 import eu.kanade.tachiyomi.network.interceptor.withRateLimitWaitUpdates
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.isNovelSource
-import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.massimport.loadedImportSources
 import eu.kanade.tachiyomi.tsuzuki.source.hostsWithPath
 import eu.kanade.tachiyomi.tsuzuki.source.isSharedByPath
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -379,7 +379,7 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
 
         val deeplinkResolver = PackageManagerDeeplinkResolver()
 
-        val importSources = getImportSources()
+        val importSources = loadedImportSources(sourceManager)
         if (importSources.isEmpty()) {
             showCompletionNotification(
                 batchId,
@@ -1242,11 +1242,6 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
             logcat(LogPriority.ERROR, e) { "Failed to write mass import result file" }
             return null
         }
-    }
-
-    private fun getImportSources(): List<CatalogueSource> {
-        return sourceManager.getAll().filterIsInstance<CatalogueSource>()
-            .filter { it is HttpSource || it is JsSource }
     }
 
     private suspend fun waitForMemoryPressure() {
