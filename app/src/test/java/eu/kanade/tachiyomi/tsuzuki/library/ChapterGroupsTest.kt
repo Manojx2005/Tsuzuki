@@ -30,6 +30,7 @@ import tachiyomi.data.updates.UpdatesRepositoryImpl
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
+import tachiyomi.domain.manga.model.Manga
 
 class ChapterGroupsTest {
     @Test
@@ -144,6 +145,19 @@ class ChapterGroupsTest {
 
     private suspend fun Database.counts() =
         MangaRepositoryImpl(this).getLibraryMangaById(BOOK)!!.let { it.totalChapters to it.readCount }
+
+    @Test
+    fun `a source list only changes the title of a book that has no chapters here`() = book { driver, db ->
+        val books = MangaRepositoryImpl(db)
+        driver.sql("UPDATE mangas SET favorite = 0")
+        val listed = Manga.create().copy(source = 101, url = "/book", title = "Bo...")
+
+        // Twice: seeing it once marks the book as not loaded again
+        repeat(2) { assertEquals("Book", books.insertNetworkManga(listOf(listed)).single().title) }
+
+        driver.sql("DELETE FROM chapters")
+        assertEquals("Bo...", books.insertNetworkManga(listOf(listed)).single().title)
+    }
 
     private fun book(block: suspend (JdbcSqliteDriver, Database) -> Unit) = runBlocking {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
