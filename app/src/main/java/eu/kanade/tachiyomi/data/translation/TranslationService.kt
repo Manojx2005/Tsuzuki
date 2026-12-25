@@ -249,7 +249,8 @@ class TranslationService(
 
             _isPaused.value = false
             // A cancel request only applies to the run it was made in.
-            _progressState.update { it.copy(isCancelling = false) }
+            // Running from now on: the background job ends as soon as it sees a service that isn't.
+            _progressState.update { it.copy(isRunning = true, isCancelling = false) }
 
             // A stopped run may still be saving its checkpoint, which would replace this run's. The wait
             // can't be cut short, so a run cancelled while waiting still holds back the ones after it.

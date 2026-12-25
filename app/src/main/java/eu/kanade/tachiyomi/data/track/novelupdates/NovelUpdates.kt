@@ -6,8 +6,10 @@ import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.BaseTracker
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.POST
 import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.tsuzuki.track.readNovelUpdatesNotes
 import eu.kanade.tachiyomi.util.asJsoup
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -16,6 +18,7 @@ import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
+import java.net.URLEncoder
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 /**
@@ -134,8 +137,8 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             val listLink = sticon.select("span.sttitle a").attr("href")
             val listMatch = Regex("list=(\\d+)").find(listLink)
             listMatch?.groupValues?.get(1)?.toLongOrNull()?.let { listId ->
-                // Map NovelUpdates list IDs to our status
-                when (listId) {
+                // Map NovelUpdates list IDs to our status, the person's own lists first
+                getStatusList().firstOrNull { statusToListId(it) == listId } ?: when (listId) {
                     0L -> READING
                     1L -> COMPLETED
                     2L -> PLAN_TO_READ
@@ -169,12 +172,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             val response = client.newCall(request).awaitSuccess()
             val responseText = response.body.string()
 
-            // Clean response (may end with "0")
-            val cleanedText = responseText.trim().replace(Regex("}\\s*0+$"), "}")
-
-            // Parse JSON and extract notes
-            val notesMatch = Regex("\"notes\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val notes = notesMatch?.groupValues?.get(1) ?: return 0
+            val notes = readNovelUpdatesNotes(responseText)?.notes ?: return 0
 
             // Find chapter count in notes
             val chapterMatch = Regex("total\\s+chapters\\s+read:\\s*(\\d+)", RegexOption.IGNORE_CASE).find(notes)
@@ -204,13 +202,9 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
 
             val getResponse = client.newCall(getRequest).awaitSuccess()
             val responseText = getResponse.body.string()
-            val cleanedText = responseText.trim().replace(Regex("}\\s*0+$"), "}")
 
-            // Extract existing notes and tags
-            val notesMatch = Regex("\"notes\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val tagsMatch = Regex("\"tags\"\\s*:\\s*\"([^\"]+)\"").find(cleanedText)
-            val existingNotes = notesMatch?.groupValues?.get(1) ?: ""
-            val existingTags = tagsMatch?.groupValues?.get(1) ?: ""
+            // Saving replaces the notes, so without the old ones nothing is saved. Mostly the login has run out.
+            val (existingNotes, existingTags) = readNovelUpdatesNotes(responseText) ?: throw HttpException(401)
 
             // Update or add chapter count
             val chapterPattern = Regex("total\\s+chapters\\s+read:\\s*\\d+", RegexOption.IGNORE_CASE)
@@ -242,6 +236,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             client.newCall(updateRequest).awaitSuccess()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to update notes progress" }
+            throw e
         }
     }
 
@@ -257,6 +252,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
             client.newCall(request).awaitSuccess()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Failed to move to list" }
+            throw e
         }
     }
 
@@ -325,7 +321,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
 
     override suspend fun search(query: String): List<TrackSearch> {
         // Use series-finder with proper parameters for better search results
-        val encodedQuery = query.replace(" ", "+")
+        val encodedQuery = URLEncoder.encode(query, "UTF-8")
         val url = "$baseUrl/series-finder/?sf=1&sh=$encodedQuery&sort=sdate&order=desc"
         return try {
             val response = client.newCall(GET(url, getAuthHeaders())).awaitSuccess()
