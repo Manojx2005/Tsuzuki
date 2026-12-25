@@ -63,7 +63,7 @@ class BackupFileValidator(
         }
 
         reader.read(uri) { fieldNumber, data ->
-            // A book has to be readable first: any other file can have a field with this number.
+            // An entry has to be readable before it identifies the file as a backup.
             if (fieldNumber != 1 && isBackupField(fieldNumber)) recognised = true
             when (fieldNumber) {
                 1 -> {
@@ -89,10 +89,10 @@ class BackupFileValidator(
                 else -> if (TsuzukiAnime.inBackups) {
                     anime.record(fieldNumber, data, parser)
                     AnimeBackupFormat.entries.firstOrNull { it.entries == fieldNumber }?.let { format ->
-                        recognised = true
                         val entry = entryOrNull {
                             parser.decodeFromByteArray(AnimeBackupEntry.serializer(), data)
                         } ?: return@let
+                        recognised = true
                         entry.tracks.mapTo(animeTrackers.getOrPut(format, ::mutableSetOf)) { it.service }
                         val counts = animeCounts[format] ?: AnimeContents()
                         animeCounts[format] = counts.copy(

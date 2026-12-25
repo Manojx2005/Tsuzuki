@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupCategory
+import eu.kanade.tachiyomi.tsuzuki.anime.backup.AnimeBackupEntry
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -99,6 +100,47 @@ class BackupFileValidatorTest {
         }
     }
 
+    @Test
+    fun refusesAnimeBackupWithOnlyDamagedEntries() = runTest {
+        mockkObject(TsuzukiAnime)
+        mockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
+        try {
+            every { TsuzukiAnime.inBackups } returns true
+            every { any<Context>().stringResource(any()) } returns "Invalid backup"
+            val failure = runCatching {
+                validator(gzip(DAMAGED_ANIME)).validate(uri, skipDamaged = true)
+            }.exceptionOrNull()
+            assertEquals("Invalid backup", failure?.message)
+        } finally {
+            unmockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
+            unmockkObject(TsuzukiAnime)
+        }
+    }
+
+    @Test
+    fun countsDamagedAnimeWhenAtLeastOneEntryIsReadable() = runTest {
+        val anime = ProtoBuf.encodeToByteArray(
+            AnimeEntriesOnlyBackup.serializer(),
+            AnimeEntriesOnlyBackup(listOf(AnimeBackupEntry(1, "/show"))),
+        )
+        val bytes = gzip(DAMAGED_ANIME + anime)
+        mockkObject(TsuzukiAnime)
+        try {
+            every { TsuzukiAnime.inBackups } returns true
+            val result = validator(bytes).validate(uri, skipDamaged = true)
+            assertEquals(1, result.contents.anime.entries)
+            assertEquals(1, result.contents.damaged)
+            assertTrue(runCatching { validator(bytes).validate(uri) }.isFailure)
+        } finally {
+            unmockkObject(TsuzukiAnime)
+        }
+    }
+
+    @Serializable
+    private data class AnimeEntriesOnlyBackup(
+        @ProtoNumber(8000) val entries: List<AnimeBackupEntry>,
+    )
+
     @Serializable
     private data class AnimeShelvesOnlyBackup(
         @ProtoNumber(8001) val shelves: List<AnimeBackupCategory>,
@@ -119,5 +161,8 @@ class BackupFileValidatorTest {
     private companion object {
         // A book whose address says it is 8 bytes long, with only one there.
         val DAMAGED_BOOK = byteArrayOf(0x0a, 0x03, 0x12, 0x08, 0x41)
+
+        // The same truncated entry under field 8000, the Tsuzuki anime entry field.
+        val DAMAGED_ANIME = byteArrayOf(0x82.toByte(), 0xf4.toByte(), 0x03, 0x03, 0x12, 0x08, 0x41)
     }
 }
