@@ -159,6 +159,13 @@ internal object NovelWebViewDocumentBuilder {
                     html.tsundoku-paged figure {
                         break-inside: avoid;
                     }
+                    /* A page cannot scroll down to show the rest of a tall illustration. */
+                    html.tsundoku-paged img {
+                        --tsz-page-image-height: max(0px, calc(var(--tsz-page-height, 100vh) - 16px));
+                        max-height: var(--tsz-page-image-height);
+                        min-height: min(100px, var(--tsz-page-image-height));
+                        object-fit: contain;
+                    }
                     /* Keep the story's page breaks independent of the optional recap. */
                     html.tsundoku-paged #tsuzuki-novel-recap {
                         break-after: column;

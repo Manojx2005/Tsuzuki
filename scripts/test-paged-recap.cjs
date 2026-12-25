@@ -249,11 +249,49 @@ function continuousFixture() {
         });
         </script>`;
 }
+function viewportFixture(width, height) {
+    const picture = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="1400"><rect width="300" height="1400"/></svg>',
+    );
+    const folded = width === 1280;
+    return `<!doctype html><meta charset="utf-8">
+        <style>body{margin:16px;font:18px/1.55 sans-serif} ${css}</style>
+        <tsundoku-chapter><img id="tall-picture" src="${picture}"><p>Chapter text after the picture.</p></tsundoku-chapter>
+        <script>
+        window.Android = {};
+        addEventListener('load', async () => {
+            ${paging}
+            window.__tdPagedRestoreRatio(0, 1);
+            const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
+            const measure = () => {
+                const picture = document.getElementById('tall-picture').getBoundingClientRect();
+                const page = document.body.getBoundingClientRect();
+                return { pictureTop: picture.top, pictureBottom: picture.bottom, width: innerWidth, height: innerHeight,
+                    pageTop: page.top, pageBottom: page.bottom };
+            };
+            await wait(450);
+            const initial = measure();
+            let afterFold;
+            if (${folded}) {
+                frameElement.width = 600;
+                frameElement.height = 380;
+                await wait(450);
+                afterFold = measure();
+            }
+            parent.postMessage({ viewport: true, initial, afterFold }, '*');
+        });
+        </script>`;
+}
+
+const viewports = [[600, 900], [753, 1205], [840, 900], [1280, 900], [830, 380]];
 const sizes = [[390, 650], [753, 1205], [650, 390]];
 const frames = sizes.flatMap(([width, height]) => [false, true].map(withRecap => ({
     width, height, source: fixture(withRecap, width, height),
 })));
 frames.push({ width: 400, height: 400, source: continuousFixture() });
+for (const [width, height] of viewports) {
+    frames.push({ width, height, source: viewportFixture(width, height) });
+}
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsuzuki-paged-recap-'));
 try {
     const harness = path.join(tmp, 'fixture.html');
@@ -278,7 +316,7 @@ try {
     const dom = execFileSync(browser, [
         '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run', '--no-default-browser-check',
         `--user-data-dir=${path.join(tmp, 'profile')}`, '--virtual-time-budget=6000', '--dump-dom', pathToFileURL(harness).href,
-    ], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     const results = JSON.parse(dom.match(/<pre id="result">([^<]+)<\/pre>/)?.[1] ?? '[]');
     assert.equal(results.length, frames.length, 'All fixtures must finish');
     const continuous = results.find(result => result.continuous);
@@ -289,7 +327,7 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    for (const result of results.filter(result => !result.continuous)) {
+    for (const result of results.filter(result => !result.continuous && !result.viewport)) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
         assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);
         assert.equal(result.lookup.pictureFailed, result.withRecap, `Show the failed-picture box (${label})`);
@@ -302,9 +340,20 @@ try {
         assert.ok(result.slider.pages > 0, `The slider went on (${label})`);
         assert.equal(result.slider.moved, result.slider.pages, `The slider counts as reading on (${label})`);
     }
+    for (const result of results.filter(result => result.viewport)) {
+        for (const sample of [result.initial, result.afterFold].filter(Boolean)) {
+            const label = `${sample.width} x ${sample.height}`;
+            assert.ok(sample.pictureBottom > sample.pictureTop, `Picture must render at ${label}`);
+            assert.ok(
+                sample.pictureTop >= sample.pageTop - 1 && sample.pictureBottom <= sample.pageBottom + 1,
+                `Entire picture must fit on a page at ${label}`,
+            );
+            console.log(`Tall picture fits at ${label}`);
+        }
+    }
     for (const [width, height] of sizes) {
-        const plain = results.find(result => result.width === width && !result.withRecap);
-        const withCard = results.find(result => result.width === width && result.withRecap);
+        const plain = results.find(result => !result.viewport && result.width === width && !result.withRecap);
+        const withCard = results.find(result => !result.viewport && result.width === width && result.withRecap);
         assert.ok(plain.resumed.length, 'Story did not render');
         assert.ok(withCard.recapFragments > 0, 'Recap did not render');
         assert.deepEqual(withCard.cardStyle, {font: 'monospace', ink: 'rgb(255, 255, 255)', action: 'rgb(255, 45, 45)'},
