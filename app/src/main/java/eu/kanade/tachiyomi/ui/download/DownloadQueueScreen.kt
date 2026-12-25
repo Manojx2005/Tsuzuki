@@ -180,7 +180,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
             derivedStateOf { mangaList.sumOf { it.subItems.size } }
         }
         val novelCount by remember {
-            derivedStateOf { novelList.sumOf { it.totalChapters } }
+            derivedStateOf { novelList.sumOf { it.remainingChapters } }
         }
 
         val labels = listOf(

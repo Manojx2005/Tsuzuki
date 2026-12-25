@@ -252,6 +252,13 @@ class Downloader(
         DownloadJob.stop(context)
     }
 
+    /** Tsuzuki: "Resume" for the whole queue also resumes the paused novels and sources when nothing else is left. */
+    fun resumeWhenOnlyPausedLeft() {
+        if (!queueControls.onlyPausedLeft()) return
+        queueControls.clearMangaPauses()
+        novel.clearPauses()
+    }
+
     /**
      * Tsuzuki: ends the worker and its notification while only paused novels and sources are left. Resuming one or
      * adding chapters starts it again; when that happened just now, it saw a running downloader, so it is done here.
