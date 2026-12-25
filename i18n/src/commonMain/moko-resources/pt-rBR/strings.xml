@@ -126,8 +126,8 @@
     <string name="last_read_chapter">Último capítulo lido</string>
     <string name="second_to_last">Penúltimo capítulo lido</string>
     <string name="third_to_last">Antepenúltimo capítulo lido</string>
-    <string name="fourth_to_last">Quarto capítulo lido antes do último</string>
-    <string name="fifth_to_last">Quinto capítulo lido antes do último</string>
+    <string name="fourth_to_last">Quarto capítulo lido a contar do fim</string>
+    <string name="fifth_to_last">Quinto capítulo lido a contar do fim</string>
     <string name="pref_download_new">Fazer download de novos capítulos</string>
     <string name="services">Monitoradores</string>
     <string name="pref_create_backup">Criar backup</string>
@@ -378,7 +378,7 @@
     <string name="page_list_empty_error">Nenhuma página encontrada</string>
     <string name="action_disable_all">Desativar todas</string>
     <string name="action_enable_all">Ativar todas</string>
-    <string name="pref_show_reading_mode_summary">Mostra de forma resumida o modo atual quando o leitor for aberto</string>
+    <string name="pref_show_reading_mode_summary">Mostra brevemente o modo atual quando o leitor for aberto</string>
     <string name="pref_show_reading_mode">Mostrar o modo de leitura</string>
     <string name="action_start">Iniciar</string>
     <string name="loader_not_implemented_error">Fonte não encontrada</string>
@@ -445,8 +445,8 @@
     <string name="action_filter_tracked">Monitorado</string>
     <string name="action_display_show_number_of_items">Mostrar o número de itens</string>
     <string name="right_and_left_nav">Direita e Esquerda</string>
-    <string name="pref_dual_page_split">Dividir as páginas longas</string>
-    <string name="pref_dual_page_invert_summary">Se a posição das páginas longas divididas não se adequar ao modo de leitura</string>
+    <string name="pref_dual_page_split">Dividir as páginas largas</string>
+    <string name="pref_dual_page_invert_summary">Se a posição das páginas largas divididas não se adequar ao modo de leitura</string>
     <string name="pref_dual_page_invert">Inverter a posição das páginas divididas</string>
     <string name="backup_restore_content_full">Você precisará instalar quaisquer extensões que estejam faltando e depois realizar o login nos serviços de monitoramento para utilizá-los.</string>
     <string name="pref_show_navigation_mode_summary">Mostra rapidamente quando o leitor for aberto</string>
@@ -555,7 +555,7 @@
     <string name="cancelled">Cancelado</string>
     <string name="on_hiatus">Em hiato</string>
     <string name="action_show_manga">Mostrar o item</string>
-    <string name="pref_navigate_pan">Navegar imagens longas</string>
+    <string name="pref_navigate_pan">Navegar imagens largas</string>
     <string name="pref_landscape_zoom">Dar zoom automaticamente em imagens largas</string>
     <string name="action_display_cover_only_grid">Grade somente com capas</string>
     <string name="pref_update_only_started">Pular itens que não tiveram a leitura iniciada</string>
@@ -693,7 +693,7 @@
     <string name="action_sort_next_updated">Próxima atualização esperada</string>
     <string name="pref_update_only_in_release_period">Prever a data do próximo lançamento</string>
     <string name="action_set_interval">Definir intervalo</string>
-    <string name="action_filter_interval_custom">Personalizar a frequência de atualizações</string>
+    <string name="action_filter_interval_custom">Frequência de atualização personalizada</string>
     <string name="skipped_reason_not_in_release_period">Pulado porque nenhum lançamento era esperado hoje</string>
     <string name="intervals_header">Intervalos</string>
     <string name="manga_display_modified_interval_title">Definido para atualizar todo</string>
@@ -731,7 +731,7 @@
     <string name="action_apply">Aplicar</string>
     <string name="action_revert_to_default">Reverter para o padrão</string>
     <string name="no_scanlators_found">Nenhum scanlator encontrado</string>
-    <string name="scanlator">Scanner</string>
+    <string name="scanlator">Scanlator</string>
     <string name="exclude_scanlators">Excluir scanlators</string>
     <string name="action_create">Criar</string>
     <string name="selected">Selecionado</string>
@@ -765,7 +765,7 @@
     <string name="onboarding_permission_action_grant">Conceder</string>
     <string name="available_disk_space_info">Disponível: %1$s / Total: %2$s</string>
     <string name="ext_permission_install_apps_warning">Permissões são necessárias para instalar extensões. Toque aqui para conceder.</string>
-    <string name="private_settings">Incluir configurações sensíveis (tokens de login dos monitoradores, por exemplo)</string>
+    <string name="private_settings">Incluir configurações sensíveis (por exemplo, tokens de login dos monitoradores, chaves de API de tradução e URLs de servidores)</string>
     <string name="manga_interval_expected_update">Novos capítulos com previsão de serem lançados em torno de %1$s, verificando em torno de cada %2$s.</string>
     <string name="manga_interval_custom_amount">Frequência de atualização personalizada:</string>
     <string name="invalid_backup_file_error">Erro completo:</string>
@@ -778,7 +778,7 @@
     <string name="action_open_repo">Abrir repositório da fonte</string>
     <string name="pref_webtoon_disable_zoom_out">Desativar redução de zoom</string>
     <string name="action_add_anyway">Adicionar de qualquer maneira</string>
-    <string name="label_upcoming">Próximo</string>
+    <string name="label_upcoming">Próximos lançamentos</string>
     <string name="pref_display_profile">Perfil de exibição personalizado</string>
     <string name="action_view_upcoming">Exibir as próximas atualizações</string>
     <string name="upcoming_guide">Guia de próximos lançamentos</string>
@@ -795,11 +795,11 @@
     <string name="pref_flash_with">Flash com</string>
     <string name="pref_download_new_unread_chapters_only">Pule o download de capítulos duplicados já lidos</string>
     <string name="confirm_tracker_update">Atualizar rastreadores para o capítulo %d?</string>
-    <string name="file_picker_uri_permission_unsupported">Falha ao adquirir acesso a uma pasta persistente. O aplicativo pode se comportar de maneira inesperada.</string>
+    <string name="file_picker_uri_permission_unsupported">Falha ao obter acesso persistente à pasta. O aplicativo pode se comportar de maneira inesperada.</string>
     <string name="invalid_backup_file_json">Backup JSON não suportado</string>
     <string name="invalid_backup_file_unknown">O arquivo de backup está corrompido</string>
     <string name="label_auto">Automático</string>
-    <string name="onboarding_permission_crashlytics_description">Envie lgos de falhas anônimas para os desenvolvedores.</string>
+    <string name="onboarding_permission_crashlytics_description">Envie logs de falhas anônimos para os desenvolvedores.</string>
     <string name="onboarding_permission_analytics_description">Enviar dados de uso anônimos para melhorar os recursos do aplicativo.</string>
     <string name="pref_firebase">Análises e registros de falhas</string>
     <string name="action_sort_random">Aleatório</string>
@@ -843,7 +843,7 @@
     <string name="migrationListScreen.exitDialogTitle">Parar migração?</string>
     <string name="migrationListScreen.copyNowActionLabel">Copiar agora</string>
     <string name="migrationListScreen.migrateNowActionLabel">Migrar agora</string>
-    <string name="migrationListScreen.skipActionLabel">Cancelar migração</string>
+    <string name="migrationListScreen.skipActionLabel">Não migrar</string>
     <string name="migrationListScreen.searchManuallyActionLabel">Pesquisar manualmente</string>
     <string name="migrationListScreen.unknownLatestChapter">Desconhecido</string>
     <string name="migrationListScreen.latestChapterLabel">Mais recente: %1$s</string>
@@ -864,7 +864,7 @@
     <string name="migrationConfigScreen.additionalSearchQueryLabel">Palavras-chave adicionais (opcional)</string>
     <string name="migrationConfigScreen.removeDownloadsTitle">Excluir downloads da entrada atual após a migração</string>
     <string name="migrationConfigScreen.dataToMigrateHeader">Dados para migrar</string>
-    <string name="migrationConfigScreen.continueButtonText">Contiunar</string>
+    <string name="migrationConfigScreen.continueButtonText">Continuar</string>
     <string name="migrationConfigScreen.selectPinnedLabel">Selecionar fontes fixadas</string>
     <string name="migrationConfigScreen.selectEnabledLabel">Selecionar fontes habilitadas</string>
     <string name="migrationConfigScreen.selectNoneLabel">Selecionar nenhum</string>
@@ -895,7 +895,7 @@
     <string name="pref_download_concurrent_pages_summary">Páginas baixadas simultâneamente por fonte</string>
     <string name="action_filter_excluded_scanlators">Filtrar scanlators excluídos</string>
     <string name="label_support_us">Apoie-nos</string>
-    <string name="pref_download_concurrent_sources">Download simultâneo de fontes</string>
+    <string name="pref_download_concurrent_sources">Download simultâneo de várias fontes</string>
     <string name="supportUsScreen.perks">Patrons tem acesso a canais exclusivos, com mais recursos por vir.</string>
     <string name="supportUsScreen.donationPlatform.patreon">Patreon (preferido)</string>
     <string name="supportUsScreen.donationPlatform.opencollective">OpenCollective</string>
@@ -905,7 +905,7 @@
     <string name="donationCampaign.title">Gostando do aplicativo?</string>
     <string name="donationCampaign.paragraph1">Olá! Eu sou o principal desenvolvedor por trás do Mihon, e eu gostaria de perguntar se você consideraria apoiar o desenvolvimento financeiramente. Com apoio suficiente, eu poderei trabalhar integralmente no Mihon e focar em problemas pendentes tanto quanto em funcionalidades muito solicitadas.</string>
     <string name="donationCampaign.paragraph2">Você pode doar através do Patreon (preferencialmente) ou OpenCollective. Se você tiver perguntas ou gostaria de apoiar utilizando métodos alternativos, sinta-se livre para se aproximar através do servidor no Discord do Mihon.</string>
-    <string name="donationCampaign.paragraph3">Apesar disso, Mihon continuará a se mantido por mim e pelos voluntários, e se manterá de código aberto.</string>
+    <string name="donationCampaign.paragraph3">Apesar disso, Mihon continuará a ser mantido por mim e pelos voluntários, e se manterá de código aberto.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">Ignorar</string>
     <string name="extensionStores">Loja de extensões</string>
@@ -1004,8 +1004,8 @@
     <string name="tsz_chapter_filter_sort_method">Ordenar por</string>
     <string name="tsz_download_title">Salvar capítulos</string>
     <string name="tsz_download_next">Próximos %1$d</string>
-    <string name="tsz_download_unread">Não lido</string>
-    <string name="tsz_download_all">Todas</string>
+    <string name="tsz_download_unread">Não lidos</string>
+    <string name="tsz_download_all">Todos</string>
     <string name="tsz_download_custom">Personalizado</string>
     <string name="tsz_download_range">Intervalo</string>
     <string name="tsz_download_range_value">Cap. %1$d → %2$d</string>
@@ -1152,7 +1152,7 @@
     <string name="tsz_onboarding_media_novels_body">Leitor de texto, áudio e tradução</string>
     <string name="tsz_onboarding_media_manga">Mangá e manhwa</string>
     <string name="tsz_onboarding_media_manga_body">Páginas e tiras longas</string>
-    <string name="tsz_onboarding_media_footnote">Mude quando quiser em Ajustes &gt; Aparência.</string>
+    <string name="tsz_onboarding_media_footnote">Mude quando quiser em Configurações &gt; Aparência.</string>
     <!-- c1 -->
     <string name="tsz_migration_old">Antes · %1$s</string>
     <string name="tsz_migration_new">Novo · %1$s</string>
@@ -1429,7 +1429,7 @@
     <string name="tsz_lnr_history">Histórico de leitura</string>
     <string name="tsz_lnr_covers">Capas em cache</string>
     <string name="tsz_lnr_plugins">Plugins (extensões)</string>
-    <string name="tsz_lnr_missing">Restaurar plugins ausentes como marcadores</string>
+    <string name="tsz_lnr_missing">Restaurar mesmo com plugins ausentes (como marcadores)</string>
     <string name="tsz_lnr_confirm">Importar</string>
     <string name="tsz_error_failed">Não foi possível carregar · %1$s</string>
     <string name="tsz_error_network">Não foi possível acessar a fonte</string>
@@ -1728,7 +1728,7 @@
     <string name="tsz_reverse_chapter_list_summary">Inverte a ordem dos capítulos obtidos desta fonte</string>
     <string name="tsz_kokoro_prepare_running">Preparando o áudio de leitura</string>
     <string name="tsz_kokoro_prepare">Preparar áudio</string>
-    <string name="tsz_kokoro_prepare_ahead">Preparar o áudio deste capítulo e dos próximos para tocar sem espera</string>
+    <string name="tsz_kokoro_prepare_ahead">Preparar o áudio deste capítulo e dos próximos 3 para tocar sem espera</string>
     <string name="tsz_kokoro_prepare_progress">Adiantado %1$d / %2$d</string>
     <string name="tsz_kokoro_prepare_queued">Preparando o áudio em segundo plano</string>
     <string name="tsz_kokoro_prepare_selected">Preparar áudio de leitura</string>
@@ -1750,7 +1750,7 @@
     <string name="tsz_kokoro_accent_uk_male">Reino Unido, masculina</string>
     <string name="tsz_kokoro_more_voices">Mais vozes</string>
     <string name="tsz_kokoro_more_voices_summary">Mais 27 vozes em inglês, inclusive masculinas · cerca de 116 MB, uma vez</string>
-    <string name="tsz_kokoro_more_voices_remove">Remover mais vozes</string>
+    <string name="tsz_kokoro_more_voices_remove">Remover as vozes adicionais</string>
     <string name="tsz_set_while_reading">Durante a leitura</string>
     <string name="tsz_set_turn_pages">Virar páginas como num livro</string>
     <string name="tsz_set_turn_pages_note">Experimental, só com a exibição WebView</string>
@@ -1936,7 +1936,7 @@
     <string name="pref_translation_request_template_desc">Use {texts}, {text}, {text_esc}, {source}, {target}, {source_name}, {target_name}</string>
     <string name="pref_translation_response_path">Caminho da resposta</string>
     <string name="pref_epub_compression_level">Nível de compressão EPUB</string>
-    <string name="pref_epub_compression_default">Padrão (a biblioteca decide)</string>
+    <string name="pref_epub_compression_default">Padrão (a biblioteca de software decide)</string>
     <string name="pref_epub_compression_none">Sem compressão (mais rápido)</string>
     <string name="pref_epub_compression_low">Compressão baixa</string>
     <string name="pref_epub_compression_medium">Compressão média</string>

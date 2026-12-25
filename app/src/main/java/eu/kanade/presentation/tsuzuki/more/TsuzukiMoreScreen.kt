@@ -56,10 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
@@ -260,12 +262,21 @@ private fun MoreTileButton(
     val name = @Composable { textModifier: Modifier ->
         Text(
             t.case(label),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = labelSize, fontWeight = FontWeight.ExtraBold),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = labelSize,
+                lineHeight = 1.2.em,
+                fontWeight = FontWeight.ExtraBold,
+            ),
             color = ink,
-            maxLines = 1,
-            softWrap = false,
+            // Beside the icon there is room for two lines but little width (board PhoneSidewaysMain).
+            maxLines = if (flat) 2 else 1,
+            softWrap = flat,
             // Long one-word labels (e.g. ダウンロードキュー) shrink before they are cut off.
-            autoSize = OneLineAutoSize(min = oneWordMinSize(labelSize), max = labelSize),
+            autoSize = if (flat) {
+                WholeWordAutoSize(min = oneWordMinSize(labelSize), max = labelSize)
+            } else {
+                OneLineAutoSize(min = oneWordMinSize(labelSize), max = labelSize)
+            },
             overflow = TextOverflow.Ellipsis,
             modifier = textModifier,
         )

@@ -1,6 +1,7 @@
 package eu.kanade.presentation.tsuzuki.settings
 
 import android.content.Context
+import android.text.format.Formatter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -180,8 +181,9 @@ private fun StorageCard(b: StorageBreakdown) {
         stringResource(MR.strings.tsz_storage_cache),
     )
     val calculating = stringResource(MR.strings.tsz_storage_calculating)
+    val context = LocalContext.current
     val plus = if (b.downloadsPartial) "+" else ""
-    val total = if (b.isComplete) formatStorageSize(b.total) + plus else calculating
+    val total = if (b.isComplete) Formatter.formatShortFileSize(context, b.total) + plus else calculating
     Column(
         Modifier
             .fillMaxWidth()
@@ -209,7 +211,9 @@ private fun StorageCard(b: StorageBreakdown) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             b.sizes.forEachIndexed { i, size ->
-                val value = size?.let { formatStorageSize(it) + if (i == 0) plus else "" } ?: calculating
+                val value = size
+                    ?.let { Formatter.formatShortFileSize(context, it) + if (i == 0) plus else "" }
+                    ?: calculating
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(colours[i]))
                     Text(

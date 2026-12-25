@@ -67,17 +67,6 @@ class TsuzukiStorageMathTest {
     }
 
     @Test
-    fun `sizes format in decimal units`() {
-        val us = Locale.US
-        formatStorageSize(0, us) shouldBe "0 B"
-        formatStorageSize(999, us) shouldBe "999 B"
-        formatStorageSize(1_500, us) shouldBe "1.5 KB"
-        formatStorageSize(412_000_000, us) shouldBe "412 MB"
-        formatStorageSize(1_800_000_000, us) shouldBe "1.8 GB"
-        formatStorageSize(-5, us) shouldBe "0 B"
-    }
-
-    @Test
     fun `counts format like the board`() {
         val us = Locale.US
         formatCompactCount(1284, us) shouldBe "1,284"

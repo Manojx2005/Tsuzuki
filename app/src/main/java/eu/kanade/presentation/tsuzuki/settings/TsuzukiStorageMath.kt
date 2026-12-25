@@ -73,23 +73,6 @@ fun storageFractions(sizes: List<Long?>): List<Float> {
     return clean.map { it.toFloat() / total }
 }
 
-/** Decimal (SI) size like the platform formatter: "0 B", "412 KB", "1.8 GB". */
-fun formatStorageSize(bytes: Long, locale: Locale = Locale.getDefault()): String {
-    val b = bytes.coerceAtLeast(0L)
-    if (b < 1000L) return "$b B"
-    val units = listOf("KB", "MB", "GB", "TB")
-    var value = b / 1000.0
-    var unit = 0
-    while (value >= 1000.0 && unit < units.lastIndex) {
-        value /= 1000.0
-        unit++
-    }
-    val fmt = NumberFormat.getNumberInstance(locale)
-    fmt.minimumFractionDigits = 0
-    fmt.maximumFractionDigits = if (value < 100.0) 1 else 0
-    return "${fmt.format(value)} ${units[unit]}"
-}
-
 /** Counts like the board: "1,284", "412k", "1.2M". */
 fun formatCompactCount(n: Long, locale: Locale = Locale.getDefault()): String {
     val v = n.coerceAtLeast(0L)

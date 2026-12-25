@@ -2,7 +2,7 @@
 <resources>
     <string name="tsz_anime_watch_stats_week">Esta semana</string>
     <string name="tsz_anime_watch_stats_month">Este mes</string>
-    <string name="tsz_anime_watch_stats_all_time">Tiempo total</string>
+    <string name="tsz_anime_watch_stats_all_time">Todo el periodo</string>
     <string name="tsz_anime_watch_stats_episodes">Episodios vistos</string>
     <string name="tsz_anime_watch_stats_completed">Anime completados</string>
 </resources>

@@ -53,7 +53,7 @@
     <plurals name="missing_chapters_warning">
         <item quantity="one">%d chapitre a été sauté, soit la source ne l\'a pas, soit il a été filtré</item>
         <item quantity="many">%d chapitres ont été sautés, soit la source ne les a pas, soit ils ont été filtrés</item>
-        <item quantity="other">%d chapitres ont été sautés, soit la source ne les a pas, soit il ont été filtrés</item>
+        <item quantity="other">%d chapitres ont été sautés, soit la source ne les a pas, soit ils ont été filtrés</item>
     </plurals>
     <plurals name="relative_time">
         <item quantity="one">Hier</item>
@@ -76,7 +76,7 @@
         <item quantity="other">%1$s chapitres manquants</item>
     </plurals>
     <plurals name="day">
-        <item quantity="one">1 jour</item>
+        <item quantity="one">%d jour</item>
         <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
     </plurals>
