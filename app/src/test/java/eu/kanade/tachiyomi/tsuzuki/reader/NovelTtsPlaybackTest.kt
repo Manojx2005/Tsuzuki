@@ -35,6 +35,15 @@ class NovelTtsPlaybackTest {
     }
 
     @Test
+    fun `the first chunk of the next chapter is saved after a chapter of one chunk`() {
+        val saved = TtsSavedChunk()
+        saved.isNew(1L, 0) shouldBe true
+        saved.isNew(1L, 0) shouldBe false
+        saved.isNew(2L, 0) shouldBe true
+        saved.isNew(2L, 1) shouldBe true
+    }
+
+    @Test
     fun `dock shows the playing chapter while speaking`() {
         listenDockChapterTitle(2L, "Chapter 2", "Chapter 1") shouldBe "Chapter 2"
     }

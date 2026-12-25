@@ -42,6 +42,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.tsuzuki.reader.DeferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
+import eu.kanade.tachiyomi.tsuzuki.reader.TtsSavedChunk
 import eu.kanade.tachiyomi.tsuzuki.reader.deferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelCssColor
@@ -1342,15 +1343,14 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
      * bridge while paused), so TTS sessions running under the foreground
      * service would lose progress until the user returns.
      */
-    private var lastSavedTtsChunkIndex: Int = -1
+    private val savedTtsChunk = TtsSavedChunk()
     private fun saveTtsProgressForChunk(chunkIndex: Int) {
         // Foreground: the per-chapter scroll bridge (onScrollProgress) owns progress and the slider.
         // WebView TTS extracts the whole loaded (multi-chapter) body, so its chunk% is document-wide,
         // not per-chapter, it would misattribute the visible chapter's position. Persist from TTS
         // only when backgrounded, where the JS scroll bridge is paused and this is the sole source.
         if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        if (chunkIndex == lastSavedTtsChunkIndex) return
-        lastSavedTtsChunkIndex = chunkIndex
+        if (!savedTtsChunk.isNew(ttsController.ttsPlaybackChapterId, chunkIndex)) return
         val total = ttsController.ttsChunks.size
         if (total <= 0) return
         val chapterIdx = ttsController.ttsPlaybackChapterIndex

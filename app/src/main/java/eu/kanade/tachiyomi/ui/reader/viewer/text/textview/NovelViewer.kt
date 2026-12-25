@@ -41,6 +41,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelScrollView
+import eu.kanade.tachiyomi.tsuzuki.reader.TtsSavedChunk
 import eu.kanade.tachiyomi.tsuzuki.reader.deferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictures
@@ -495,7 +496,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
      * the foreground service would lose progress until the user returns. This
      * hook runs on every chunk advance and is independent of scroll.
      */
-    private var lastSavedTtsChunkIndex: Int = -1
+    private val savedTtsChunk = TtsSavedChunk()
 
     /** True when TTS autoplay is speaking the chapter currently on screen. */
     private fun isTtsDrivingVisibleChapter(): Boolean =
@@ -505,8 +506,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             loadedChapters.getOrNull(currentChapterIndex)?.chapter?.chapter?.id == ttsController.ttsPlaybackChapterId
 
     private fun saveTtsProgressForChunk(chunkIndex: Int) {
-        if (chunkIndex == lastSavedTtsChunkIndex) return
-        lastSavedTtsChunkIndex = chunkIndex
+        if (!savedTtsChunk.isNew(ttsController.ttsPlaybackChapterId, chunkIndex)) return
         val total = ttsController.ttsChunks.size
         if (total <= 0) return
         // Prefer the chapter id over the index: trimming read chapters shifts indices, so an id

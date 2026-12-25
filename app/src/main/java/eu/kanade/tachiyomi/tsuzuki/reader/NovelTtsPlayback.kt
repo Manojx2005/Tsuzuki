@@ -26,6 +26,17 @@ internal fun deferredTtsStart(sessionActive: Boolean, paused: Boolean): Deferred
     else -> DeferredTtsStart.START
 }
 
+/** Which chunk had its progress saved last, so a repeated one is not saved again. */
+internal class TtsSavedChunk {
+    private var last: Pair<Long?, Int>? = null
+
+    /** True once per chunk in a row. The chapter counts too: chunk 0 of the next one is a new place. */
+    fun isNew(chapterId: Long?, chunkIndex: Int): Boolean {
+        val chunk = chapterId to chunkIndex
+        return (chunk != last).also { last = chunk }
+    }
+}
+
 /** Chapter title for the Listen dock: the playing chapter while speech is active, else the viewport's. */
 internal fun listenDockChapterTitle(
     playbackChapterId: Long?,
