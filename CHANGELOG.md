@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- The first and last letter of long words in the tiles of a book or anime are no longer cut off.
 - Anime: when a source answers with an empty list, your unwatched episodes are no longer deleted.
 - Anime: saved episodes keep their subtitles and long audio tracks when the download was interrupted.
 - Anime: the position from another video app is kept even if Android closed Tsuzuki meanwhile.
