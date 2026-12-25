@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.RenderTarget
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ThemeUtils
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsController
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsHandoffState
+import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.afterPrefetch
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.handleNovelFlingGesture
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.localized
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.CHAPTER_DIVIDER_CLASS
@@ -3049,14 +3050,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         val page = preparedChapter.pages?.firstOrNull() ?: return
         val loader = page.chapter.pageLoader ?: return
 
-        handoffState = TtsHandoffState.PreFetching(anchorChapterId = anchor.chapter.id)
+        val own = TtsHandoffState.PreFetching(anchorChapterId = anchor.chapter.id)
+        handoffState = own
         logcat(LogPriority.DEBUG) { "TTS (WebView): Pre-fetching next chapter ${preparedChapter.chapter.name}" }
         try {
             val loaded = awaitPageText(page = page, loader = loader, timeoutMs = 30_000)
             if (loaded) {
                 withContext(Dispatchers.Main) {
-                    if (handoffState.isPreFetching) {
-                        handoffState = TtsHandoffState.Cached(Pair(preparedChapter, page))
+                    if (handoffState === own) {
+                        handoffState = handoffState.afterPrefetch(own, Pair(preparedChapter, page))
                         prefetchCompletedSignal.tryEmit(Unit)
                         logcat(LogPriority.DEBUG) {
                             "TTS (WebView): Cached next chapter ${preparedChapter.chapter.name}"
@@ -3068,7 +3070,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             logcat(LogPriority.WARN) { "TTS (WebView): Pre-fetch failed: ${e.message}" }
         } finally {
             // Drop back to Idle if we never reached Cached (e.g. load failed).
-            if (handoffState.isPreFetching) handoffState = TtsHandoffState.Idle
+            handoffState = handoffState.afterPrefetch(own, null)
         }
     }
 
@@ -3556,6 +3558,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // the chapter being read.
         val chapters = activity.viewModel.state.value.viewerChapters ?: currentChapters ?: return
         chapterQueue.clear()
+        // A prefetched chapter follows the last one that was loaded, which is gone now.
+        handoffState = TtsHandoffState.Idle
         currentChapterIndex = 0
         setChapters(chapters)
     }

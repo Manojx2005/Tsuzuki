@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.RenderTarget
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ThemeUtils
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsController
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.TtsHandoffState
+import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.afterPrefetch
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.handleNovelFlingGesture
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.localized
 import eu.kanade.tachiyomi.util.system.toast
@@ -1094,9 +1095,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
     private fun preFetchNextChapterForTts() {
         if (!handoffState.isIdle) return
-        handoffState = TtsHandoffState.PreFetching(
+        val own = TtsHandoffState.PreFetching(
             anchorChapterId = (loadedChapters.lastOrNull()?.chapter ?: currentChapters?.currChapter)?.chapter?.id,
         )
+        handoffState = own
 
         scope.launch {
             try {
@@ -1135,7 +1137,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 }
 
                 withContext(Dispatchers.Main) {
-                    if (handoffState.cachedOrNull != null) return@withContext
+                    if (handoffState !== own) return@withContext
                     if (loadedChapters.any { it.chapter.chapter.id == nextId }) return@withContext
 
                     val headerView = TextView(activity).apply {
@@ -1154,7 +1156,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                         isTextSet = false,
                         pendingContent = finalContent,
                     )
-                    handoffState = TtsHandoffState.Cached(cachedChapter)
+                    handoffState = handoffState.afterPrefetch(own, cachedChapter)
                     logcat(LogPriority.DEBUG) { "TTS: Cached next chapter ${preparedChapter.chapter.name}" }
 
                     if (pendingTtsHandoffAfterPrefetch) {
@@ -1163,10 +1165,11 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                     }
                 }
             } finally {
-                if (handoffState.isPreFetching) handoffState = TtsHandoffState.Idle
+                val current = handoffState === own
+                handoffState = handoffState.afterPrefetch(own, null)
                 // Flag still set: prefetch ended without caching (fetch failed or no next
                 // chapter). Stop instead of leaving isTtsAutoPlay stuck true.
-                if (pendingTtsHandoffAfterPrefetch) {
+                if (current && pendingTtsHandoffAfterPrefetch) {
                     pendingTtsHandoffAfterPrefetch = false
                     stopTts()
                 }
@@ -1555,6 +1558,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         resetScrollGestureState()
         contentContainer.removeAllViews()
         chapterQueue.clear()
+        // A prefetched chapter follows the last one that was loaded, which is gone now.
+        handoffState = TtsHandoffState.Idle
+        if (pendingTtsHandoffAfterPrefetch) stopTts()
     }
 
     override fun setChapters(chapters: ViewerChapters) {
