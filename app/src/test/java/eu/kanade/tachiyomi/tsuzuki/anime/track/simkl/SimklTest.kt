@@ -12,10 +12,17 @@ import org.junit.jupiter.api.Test
 class SimklTest {
     @Test
     fun progressForwardAddsTheNewEpisodesAndBackwardRemovesThem() {
-        assertEquals("/sync/history" to listOf(4, 5, 6), simklEpisodeChange(seen = 3, progress = 6))
-        assertEquals("/sync/history/remove" to listOf(3, 4), simklEpisodeChange(seen = 4, progress = 2))
+        assertEquals("/sync/history" to listOf(listOf(4, 5, 6)), simklEpisodeChange(seen = 3, progress = 6))
+        assertEquals("/sync/history/remove" to listOf(listOf(3, 4)), simklEpisodeChange(seen = 4, progress = 2))
         assertNull(simklEpisodeChange(seen = 5, progress = 5))
-        assertEquals(MAX_EPISODES_PER_CALL, simklEpisodeChange(0, 2_000)!!.second.size)
+    }
+
+    @Test
+    fun aLongShowIsSentWholeInSeveralCalls() {
+        val added = simklEpisodeChange(seen = 0, progress = 1_120)!!.second
+        assertEquals(listOf(MAX_EPISODES_PER_CALL, MAX_EPISODES_PER_CALL, 120), added.map { it.size })
+        assertEquals((1..1_120).toList(), added.flatten())
+        assertEquals((1..1_120).toList(), simklEpisodeChange(seen = 1_120, progress = 0)!!.second.flatten())
     }
 
     @Test
