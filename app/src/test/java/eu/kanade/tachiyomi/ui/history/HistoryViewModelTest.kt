@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.history
 
+import androidx.lifecycle.viewModelScope
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.source.Source
 import io.kotest.matchers.shouldBe
@@ -9,9 +10,11 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -30,6 +33,7 @@ import java.util.Date
 
 class HistoryViewModelTest {
 
+    private val viewModels = mutableListOf<HistoryViewModel>()
     private val removeHistory = mockk<RemoveHistory> { coEvery { await(any<HistoryWithRelations>()) } returns Unit }
 
     @BeforeEach
@@ -37,8 +41,10 @@ class HistoryViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
+    /** A list still loading on another thread would come back to a main thread that is gone, and fail a later test. */
     @AfterEach
     fun tearDown() {
+        runBlocking { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 
@@ -113,7 +119,7 @@ class HistoryViewModelTest {
             }
         },
     ).also { viewModel ->
-        // The first list is loaded on another thread; a test that ends before it would leave that work behind.
+        viewModels += viewModel
         runBlocking { withTimeout(5_000) { viewModel.state.first { it.list != null } } }
     }
 
