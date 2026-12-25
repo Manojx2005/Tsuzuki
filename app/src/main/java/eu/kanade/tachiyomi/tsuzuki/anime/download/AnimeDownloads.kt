@@ -92,6 +92,7 @@ internal data class AnimeDownloadQueue(
         entries.filter { it.animeId == animeId }.mapTo(hashSetOf()) { it.episodeId }
 
     val hasQueuedEpisodes: Boolean get() = entries.any { it.status == AnimeDownloadStatus.Queued }
+    val hasFailedEpisodes: Boolean get() = entries.any { it.status == AnimeDownloadStatus.Failed }
 
     /** Anime with at least one finished download, for the library's "Downloaded only" filter (AY-INT item 5). */
     fun isSaved(id: Long): Boolean = entries.any { it.episodeId == id && it.status == AnimeDownloadStatus.Saved }
@@ -151,6 +152,7 @@ internal class AnimeDownloads(
     private val edits = Mutex()
     private val commands = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private val disk = Mutex()
+
     // Guarded by edits. A player keeps its local files until the backend closes.
     private val offlinePlaybackEpisodes = mutableMapOf<Any, MutableSet<Long>>()
     private val mutableState = MutableStateFlow(AnimeDownloadQueue())
@@ -422,13 +424,17 @@ internal class AnimeDownloads(
     private suspend fun editForRemoval(transform: (AnimeDownloadEntry) -> AnimeDownloadEntry) {
         val marked = mutableListOf<AnimeDownloadEntry>()
         if (edit { queue ->
-                queue.copy(entries = queue.entries.map { entry ->
-                    val changed = transform(entry)
-                    if (entry.status != AnimeDownloadStatus.Removing && changed.status == AnimeDownloadStatus.Removing) {
-                        marked.add(changed)
-                    }
-                    changed
-                })
+                queue.copy(
+                    entries = queue.entries.map { entry ->
+                        val changed = transform(entry)
+                        if (entry.status != AnimeDownloadStatus.Removing &&
+                            changed.status == AnimeDownloadStatus.Removing
+                        ) {
+                            marked.add(changed)
+                        }
+                        changed
+                    },
+                )
             }
         ) {
             marked.forEach(::deleteAsync)

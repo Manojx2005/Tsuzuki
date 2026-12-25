@@ -126,7 +126,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
         val animeDownloads = if (animeEnabled) remember { Injekt.get<AnimeDownloads>() } else null
         val animeQueue = animeDownloads?.state?.collectAsState()?.value
         var requestedTab by remember { mutableStateOf(initialTab) }
-        val selectedTab = requestedTab.coerceIn(0, if (animeEnabled) 3 else 2)
+        val selectedTab = selectedDownloadQueueTab(requestedTab, animeEnabled)
         val animeSelected = selectedTab == 3 && animeDownloads != null
         var filterMode by remember { mutableStateOf(DownloadQueueFilter.All) }
         val canReorder = filterMode == DownloadQueueFilter.All
@@ -509,7 +509,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
             },
             floatingActionButton = {
                 val sharedRunning by viewModel.isDownloaderRunning.collectAsState()
-                val isRunning = if (animeSelected) animeQueue?.paused == false else sharedRunning
+                val isRunning = downloadQueueRunning(animeSelected, animeQueue?.paused, sharedRunning)
                 SmallExtendedFloatingActionButton(
                     text = {
                         val id = if (isRunning) {
@@ -543,9 +543,12 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     },
                     expanded = fabExpanded,
                     modifier = Modifier.animateFloatingActionButton(
-                        visible = (selectedTab == 1 && mangaList.isNotEmpty()) ||
-                            (selectedTab == 0 && novelList.isNotEmpty()) ||
-                            (animeSelected && animeQueue?.hasQueuedEpisodes == true),
+                        visible = showDownloadQueueControl(
+                            selectedTab = selectedTab,
+                            hasManga = mangaList.isNotEmpty(),
+                            hasNovels = novelList.isNotEmpty(),
+                            animeHasQueued = animeSelected && animeQueue?.hasQueuedEpisodes == true,
+                        ),
                         alignment = Alignment.BottomEnd,
                     ),
                 )
@@ -576,19 +579,17 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     }
                 }
 
+                val emptyMessage = downloadQueueEmptyMessage(
+                    selectedTab = selectedTab,
+                    hasManga = { filteredMangaList.isNotEmpty() },
+                    hasNovels = { filteredNovelList.isNotEmpty() },
+                    hasTranslations = { translationQueue.isNotEmpty() },
+                    translating = { translationProgress.isRunning },
+                )
                 if (animeSelected) {
                     TsuzukiAnimeDownloadQueue(animeDownloads, contentPadding)
-                } else if ((selectedTab == 1 && filteredMangaList.isEmpty()) ||
-                    (selectedTab == 0 && filteredNovelList.isEmpty()) ||
-                    (selectedTab == 2 && translationQueue.isEmpty() && !translationProgress.isRunning)
-                ) {
-                    EmptyScreen(
-                        stringRes = if (selectedTab == 2) {
-                            MR.strings.pref_translation_status_idle
-                        } else {
-                            MR.strings.information_no_downloads
-                        },
-                    )
+                } else if (emptyMessage != null) {
+                    EmptyScreen(stringRes = emptyMessage)
                 } else {
                     val density = LocalDensity.current
                     val layoutDirection = LocalLayoutDirection.current
