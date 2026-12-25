@@ -18,6 +18,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -29,6 +30,7 @@ class DownloadStore(
     private val json: Json = Injekt.get(),
     private val getManga: GetManga = Injekt.get(),
     private val getChapter: GetChapter = Injekt.get(),
+    private val sourceWait: Duration = SOURCE_WAIT,
 ) {
 
     /**
@@ -101,6 +103,10 @@ class DownloadStore(
             .mapNotNull { deserialize(it) }
             .sortedBy { it.order }
 
+        // Tsuzuki: entries that stay in the store keep their place before the ones added from now on
+        counter = maxOf(counter, (objs.lastOrNull()?.order ?: -1) + 1)
+        val gone = mutableListOf<Long>()
+
         val downloads = mutableListOf<Download>()
         if (objs.isNotEmpty()) {
             val cachedManga = mutableMapOf<Long, Manga?>()
@@ -108,34 +114,43 @@ class DownloadStore(
             for ((mangaId, chapterId) in objs) {
                 val manga = cachedManga.getOrPut(mangaId) {
                     runBlocking { getManga.await(mangaId) }
-                } ?: continue
+                }
+                if (manga == null) {
+                    gone += chapterId
+                    continue
+                }
                 val source = cachedSources.getOrPut(manga.source) { awaitSource(manga.source) }
                 if (source == null) {
                     logcat(LogPriority.WARN) {
-                        "Dropping queued chapter $chapterId: source ${manga.source} isn't loaded"
+                        "Keeping queued chapter $chapterId for later: source ${manga.source} isn't loaded"
                     }
                     continue
                 }
-                val chapter = runBlocking { getChapter.await(chapterId) } ?: continue
+                val chapter = runBlocking { getChapter.await(chapterId) }
+                if (chapter == null) {
+                    gone += chapterId
+                    continue
+                }
                 downloads.add(
                     Download.from(manga = manga, chapter = chapter, source = source),
                 )
             }
         }
 
-        // Clear the store, downloads will be added again immediately.
-        clear()
+        // Tsuzuki: only what no longer exists goes. Clearing the store here also dropped the chapters queued while
+        // this waited for the sources, and those of a source that isn't loaded this time.
+        preferences.edit { gone.forEach { remove(it.toString()) } }
         return downloads
     }
 
     /**
      * Tsuzuki: the source manager reports ready a moment before installed extensions reach it, so a source missing
-     * at restore gets a few seconds to appear instead of its queued chapters being dropped.
+     * at restore gets a few seconds to appear. Its chapters stay in the store until it is there.
      */
     private fun awaitSource(sourceId: Long): CatalogueSource? {
         (sourceManager.get(sourceId) as? CatalogueSource)?.let { return it }
         return runBlocking {
-            withTimeoutOrNull(SOURCE_WAIT) {
+            withTimeoutOrNull(sourceWait) {
                 sourceManager.sources
                     .mapNotNull { sources -> sources.find { it.id == sourceId } as? CatalogueSource }
                     .first()
