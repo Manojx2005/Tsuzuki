@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,9 +87,9 @@ class WizardSetupScreen(
             )
             return
         }
-        var websiteUrl by remember { mutableStateOf(initialUrl) }
-        var language by remember { mutableStateOf("") }
-        var features by remember { mutableStateOf(SourceFeatures()) }
+        var websiteUrl by rememberSaveable { mutableStateOf(initialUrl) }
+        var language by rememberSaveable { mutableStateOf("") }
+        var features by rememberSaveable { mutableStateOf(SourceFeatures()) }
         // At least one listing is required to reach novels in the browse UI.
         val canStart = websiteUrl.isNotBlank() && (features.hasPopular || features.hasLatest)
 

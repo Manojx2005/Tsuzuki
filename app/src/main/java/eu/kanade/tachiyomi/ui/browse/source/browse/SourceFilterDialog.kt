@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,7 @@ fun SourceFilterDialog(
         return
     }
     val updateFilters = { onUpdate(filters) }
-    var showSaveDialog by remember { mutableStateOf(false) }
+    var showSaveDialog by rememberSaveable { mutableStateOf(false) }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         LazyColumn {
@@ -252,8 +253,8 @@ private fun SavePresetDialog(
     onDismiss: () -> Unit,
     onSave: (String, Boolean) -> Unit,
 ) {
-    var presetName by remember { mutableStateOf("") }
-    var setAsDefault by remember { mutableStateOf(false) }
+    var presetName by rememberSaveable { mutableStateOf("") }
+    var setAsDefault by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -341,7 +342,7 @@ object SettingsAdvancedScreen : SearchableSettings {
         var showMoveToCategoryDialog by remember { mutableStateOf(false) }
         var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
         var isDeleting by remember { mutableStateOf(false) }
-        var showBulkRemovalDialog by remember { mutableStateOf(false) }
+        var showBulkRemovalDialog by rememberSaveable { mutableStateOf(false) }
         var showResetSettingsDialog by remember { mutableStateOf(false) }
 
         // Load categories when category-based dialogs are shown
@@ -738,13 +739,13 @@ object SettingsAdvancedScreen : SearchableSettings {
         // Bulk URL processing dialog
         if (showBulkRemovalDialog) {
             // Queue-based approach to handle large files without memory issues
-            var pendingUrls by remember { mutableStateOf("") }
-            var urlText by remember { mutableStateOf("") }
+            var pendingUrls by retain { mutableStateOf("") }
+            var urlText by retain { mutableStateOf("") }
             var isRemoving by remember { mutableStateOf(false) }
             var removedCount by remember { mutableStateOf(0) }
             var errorCount by remember { mutableStateOf(0) }
-            var moveToCategoryMode by remember { mutableStateOf(false) }
-            var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+            var moveToCategoryMode by rememberSaveable { mutableStateOf(false) }
+            var selectedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
             var categoryDropdownExpanded by remember { mutableStateOf(false) }
 
             val pendingUrlCount = remember(pendingUrls) {

@@ -58,14 +58,14 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.RetainedEffect
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +75,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.manga.interactor.MassImport
 import eu.kanade.presentation.category.visualName
+import eu.kanade.presentation.tsuzuki.components.rememberRetainedScope
 import eu.kanade.tachiyomi.data.massimport.MassImportJob
 import eu.kanade.tachiyomi.tsuzuki.launchOrToast
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -146,20 +147,20 @@ fun MassImportDialog(
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
-    val dialogScope = rememberCoroutineScope()
-    var pendingUrls by remember { mutableStateOf(initialText) }
-    var urlText by remember { mutableStateOf("") }
+    val dialogScope = rememberRetainedScope()
+    var pendingUrls by retain { mutableStateOf(initialText) }
+    var urlText by retain { mutableStateOf("") }
     // Picked files are streamed to disk (one temp file each) and staged here instead of being
     // loaded into the text field - a large URL file would otherwise build a multi-hundred-MB
     // String and OOM. Kept per-file so the "separate file per batch" option can preserve
     // boundaries; joined on import when that option is off.
-    var pickedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
-    var pickedFileCount by remember { mutableIntStateOf(0) }
+    var pickedFiles by retain { mutableStateOf<List<File>>(emptyList()) }
+    var pickedFileCount by retain { mutableIntStateOf(0) }
 
     // Staged files that never got imported would otherwise leak in cacheDir; on import the
     // staged refs are cleared first, so this only deletes abandoned files.
-    DisposableEffect(Unit) {
-        onDispose {
+    RetainedEffect(Unit) {
+        onRetire {
             val abandoned = pickedFiles
             if (abandoned.isNotEmpty()) {
                 Thread { abandoned.forEach { f -> runCatching { f.delete() } } }.start()

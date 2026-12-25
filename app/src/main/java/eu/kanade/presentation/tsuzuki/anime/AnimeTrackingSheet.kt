@@ -38,6 +38,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +60,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.track.TrackDateSelector
 import eu.kanade.presentation.track.TrackScoreSelector
+import eu.kanade.presentation.tsuzuki.components.rememberRetainedScope
 import eu.kanade.presentation.tsuzuki.track.TsuzukiTrackerSearch
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.track.Tracker
@@ -106,9 +109,9 @@ internal fun AnimeTrackingSheet(anime: Anime, onDismiss: () -> Unit) {
     val tracking = remember { Injekt.get<AnimeTracking>() }
     val tracks by remember(anime.id) { tracking.observe(anime.id) }.collectAsState(emptyList())
     val autoUpdate by tracking.autoUpdate.collectAsState()
-    var search by remember { mutableStateOf<Tracker?>(null) }
-    var edit by remember { mutableStateOf<Pair<AnimeTrack, EditTrackField>?>(null) }
-    var unlink by remember { mutableStateOf<AnimeTrack?>(null) }
+    var search by retain { mutableStateOf<Tracker?>(null) }
+    var edit by retain { mutableStateOf<Pair<AnimeTrack, EditTrackField>?>(null) }
+    var unlink by retain { mutableStateOf<AnimeTrack?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
 
@@ -469,7 +472,7 @@ private fun EditTrackDialog(
             val first = track.lastEpisodeSeen.toInt()
             val last = track.totalEpisodes.takeIf { it > 0 }?.toInt() ?: UNKNOWN_TOTAL_EPISODES
             val episodes = remember(first, last) { (first..last.coerceAtLeast(first)).toList() }
-            var selection by remember { mutableIntStateOf(first) }
+            var selection by rememberSaveable { mutableIntStateOf(first) }
             AlertDialog(
                 onDismissRequest = onDismiss,
                 title = { Text(stringResource(MR.strings.tsz_anime_debug_episodes)) },
@@ -477,6 +480,7 @@ private fun EditTrackDialog(
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         WheelNumberPicker(
                             items = episodes,
+                            startIndex = (selection - first).coerceAtLeast(0),
                             onSelectionChanged = { index -> episodes.getOrNull(index)?.let { selection = it } },
                         )
                     }
@@ -500,7 +504,7 @@ private fun EditTrackDialog(
             val minimum = if (track.syncId == TrackerManager.KITSU) 2 else 0
             val scores = remember(steps, minimum) { (minimum..10 * steps).map { it.toDouble() / steps } }
             val labels = remember(scores) { listOf("—") + scores.map(::formatTrackNumber) }
-            var selection by remember {
+            var selection by rememberSaveable {
                 mutableStateOf(track.score.coerceIn(0.0, 10.0).takeIf { it > 0.0 }?.let(::formatTrackNumber) ?: "—")
             }
             TrackScoreSelector(
@@ -546,13 +550,13 @@ private fun AnimeTrackSearchDialog(
     tracking: AnimeTracking,
     onDismiss: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = rememberRetainedScope()
     val state = rememberTextFieldState(anime.title)
-    var results by remember { mutableStateOf<Result<List<TrackSearch>>?>(null) }
-    var choices by remember { mutableStateOf(emptyMap<Long, AnimeTrackSearch>()) }
-    var selected by remember { mutableStateOf<TrackSearch?>(null) }
-    var searchJob by remember { mutableStateOf<Job?>(null) }
-    var binding by remember { mutableStateOf(false) }
+    var results by retain { mutableStateOf<Result<List<TrackSearch>>?>(null) }
+    var choices by retain { mutableStateOf(emptyMap<Long, AnimeTrackSearch>()) }
+    var selected by retain { mutableStateOf<TrackSearch?>(null) }
+    var searchJob by retain { mutableStateOf<Job?>(null) }
+    var binding by retain { mutableStateOf(false) }
 
     fun search() {
         if (binding) return
@@ -582,7 +586,8 @@ private fun AnimeTrackSearchDialog(
         }
     }
 
-    LaunchedEffect(service.id) { search() }
+    // A turned screen keeps the search it already did.
+    LaunchedEffect(service.id) { if (searchJob == null) search() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         TsuzukiTrackerSearch(
             state = state,

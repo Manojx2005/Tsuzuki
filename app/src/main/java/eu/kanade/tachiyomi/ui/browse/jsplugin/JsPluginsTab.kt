@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +68,7 @@ fun jsPluginsTab(
     val state by screenModel.state.collectAsState()
     val updateCount = screenModel.getUpdateCount()
 
-    var showRepoDialog by remember { mutableStateOf(false) }
+    var showRepoDialog by rememberSaveable { mutableStateOf(false) }
 
     return TabContent(
         titleRes = MR.strings.label_extensions, // TODO: Add proper string resource
@@ -366,7 +367,7 @@ private fun ManageRepositoriesDialog(
     onToggleRepository: (eu.kanade.tachiyomi.jsplugin.model.JsPluginRepository) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -429,8 +430,8 @@ private fun AddRepositoryDialog(
     onAdd: (String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var url by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

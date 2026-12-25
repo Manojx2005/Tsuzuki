@@ -34,6 +34,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,7 +136,7 @@ fun TsuzukiLibraryQueriesScreen(onBack: () -> Unit) {
     val env = remember { QueryEnv() }
     val raw by env.store.preference.collectPrefAsState()
     val list = remember(raw) { LibraryQueryStore.decode(raw) }
-    var naming by remember { mutableStateOf<NameTarget?>(null) }
+    var naming by retain { mutableStateOf<NameTarget?>(null) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     LazyColumn(
@@ -357,7 +359,7 @@ private fun sortLabel(query: LibraryQuery): String {
 
 @Composable
 private fun NameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
+    var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = tsuzukiDialogColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh,

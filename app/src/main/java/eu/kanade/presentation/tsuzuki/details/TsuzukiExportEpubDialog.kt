@@ -39,6 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,8 +137,8 @@ private fun TsuzukiEpubExportForm(
 ) {
     val tokens = TsuzukiTheme.tokens
     val exportLabel = stringResource(TDMR.strings.action_export_epub)
-    var filename by remember(initialFilename) { mutableStateOf(initialFilename) }
-    var options by remember(initialOptions) { mutableStateOf(initialOptions) }
+    var filename by rememberSaveable(initialFilename) { mutableStateOf(initialFilename) }
+    var options by retain(initialOptions) { mutableStateOf(initialOptions) }
     val asZip = forceZip || epubExportUsesZip(options)
     val preview = documentName(filename, options, asZip)
     val launcher = rememberLauncherForActivityResult(

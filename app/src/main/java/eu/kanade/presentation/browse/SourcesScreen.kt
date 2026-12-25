@@ -35,6 +35,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.retain.retain
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -451,16 +453,16 @@ fun SourcePinGroupsDialog(
     onDismiss: () -> Unit,
 ) {
     val (initialGroups, initialSelections) = pinGroups
-    val groups = remember {
+    val groups = retain {
         mutableStateListOf<String>().apply { addAll(initialGroups) }
     }
-    val selectedIndices = remember {
+    val selectedIndices = retain {
         mutableStateListOf<Boolean>().apply { addAll(initialSelections) }
     }
-    var pinned by remember { mutableStateOf(isPinned) }
-    var newGroupName by remember { mutableStateOf("") }
-    var createNewGroup by remember { mutableStateOf(false) }
-    var groupPendingDelete by remember { mutableStateOf<String?>(null) }
+    var pinned by rememberSaveable { mutableStateOf(isPinned) }
+    var newGroupName by rememberSaveable { mutableStateOf("") }
+    var createNewGroup by rememberSaveable { mutableStateOf(false) }
+    var groupPendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
 
     groupPendingDelete?.let { group ->
         AlertDialog(

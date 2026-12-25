@@ -57,7 +57,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,8 +80,10 @@ import eu.kanade.presentation.library.components.EpubFileInfo
 import eu.kanade.presentation.library.components.ImportProgress
 import eu.kanade.presentation.library.components.ImportResult
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.tsuzuki.components.rememberRetainedScope
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.tsuzuki.launchOrToast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,27 +121,27 @@ class ImportEpubScreen(
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
-        val scope = rememberCoroutineScope()
+        val scope = rememberRetainedScope()
         val finishActivity = { (context as? Activity)?.finish() }
 
-        val snackbarHostState = remember { SnackbarHostState() }
+        val snackbarHostState = retain { SnackbarHostState() }
         val getCategories = remember { Injekt.get<GetCategories>() }
         val importEpub = remember { ImportEpub() }
         val parseEpubPreview = remember { ParseEpubPreview() }
 
-        val volumeGroups = remember { mutableStateListOf<VolumeGroupState>() }
-        val expandedTocByVolume = remember { mutableStateMapOf<String, Boolean>() }
+        val volumeGroups = retain { mutableStateListOf<VolumeGroupState>() }
+        val expandedTocByVolume = retain { mutableStateMapOf<String, Boolean>() }
 
         var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
-        var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+        var selectedCategoryId by retain { mutableStateOf<Long?>(null) }
         var categoryMenuExpanded by remember { mutableStateOf(false) }
-        var autoAddToLibrary by remember { mutableStateOf(true) }
-        var isParsing by remember { mutableStateOf(false) }
+        var autoAddToLibrary by retain { mutableStateOf(true) }
+        var isParsing by retain { mutableStateOf(false) }
 
-        var importProgress by remember { mutableStateOf<ImportProgress?>(null) }
-        var importResult by remember { mutableStateOf<ImportResult?>(null) }
-        var successfullyImportedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
-        var showDeleteImportedConfirm by remember { mutableStateOf(false) }
+        var importProgress by retain { mutableStateOf<ImportProgress?>(null) }
+        var importResult by retain { mutableStateOf<ImportResult?>(null) }
+        var successfullyImportedUris by retain { mutableStateOf<List<Uri>>(emptyList()) }
+        var showDeleteImportedConfirm by retain { mutableStateOf(false) }
 
         fun exitImportScreen() {
             if (closeActivityOnDone) {
@@ -177,7 +179,7 @@ class ImportEpubScreen(
             successfullyImportedUris = emptyList()
 
             val parsed = withContext(Dispatchers.IO) {
-                parseEpubPreview.parseSelected(context, uris)
+                parseEpubPreview.parseSelected(context.applicationContext, uris)
             }
 
             isParsing = false
@@ -220,10 +222,12 @@ class ImportEpubScreen(
 
         // Auto-load any URIs passed to the screen on first composition (intent-
         // delivered EPUBs from outside the app). Only fires once per instance.
+        var initialTaken by retain { mutableStateOf(false) }
         LaunchedEffect(initialUriStrings) {
-            if (initialUriStrings.isEmpty()) return@LaunchedEffect
+            if (initialUriStrings.isEmpty() || initialTaken) return@LaunchedEffect
+            initialTaken = true
             val initialUris = initialUriStrings.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() }
-            parseAndIngest(initialUris)
+            scope.launch { parseAndIngest(initialUris) }
         }
 
         val filePickerLauncher = rememberLauncherForActivityResult(
@@ -549,7 +553,7 @@ class ImportEpubScreen(
 
                                     try {
                                         val result = importEpub.execute(
-                                            context = context,
+                                            context = context.applicationContext,
                                             files = importFiles,
                                             customTitle = groupTitle.ifBlank { null },
                                             combineAsOne = combineAsOne,
@@ -577,6 +581,8 @@ class ImportEpubScreen(
                                         successCount += result.successCount
                                         errors += result.errors
                                         importedUris += result.importedUris
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Exception) {
                                         errors += "${groupTitle.ifBlank { "Novel" }}: ${e.message.orEmpty()}"
                                     }

@@ -120,13 +120,7 @@ private fun EpubReader.extractCoverUrl(manga: SManga, doc: org.jsoup.nodes.Docum
             }
         }
 
-        val pages = getPagesFromDocument(doc)
-        if (pages.isNotEmpty()) {
-            val coverImages = getImagesFromPages()
-            if (coverImages.isNotEmpty()) {
-                manga.thumbnail_url = coverImages.first()
-            }
-        }
+        getFirstImageFromPages()?.let { manga.thumbnail_url = it }
     } catch (e: Exception) {
     }
 }
