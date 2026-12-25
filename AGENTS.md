@@ -349,3 +349,4 @@ done
   its place on the screen, and its inputs are not compared when it is restored, so after Android closed the app item B gets item A's text.
   Labels of the tiles on the book and anime page: `shortTitle` of `MangaActionButton` (`MangaInfoHeader.kt`) for texts over 16 letters.
 - **G6 (2026-12-25):** `presentation/updates/UpdatesFilterDialog.kt`, `presentation/category/CategoryScreen.kt` (one line each). A text next to a switch needs `weight(1f)`.
+- **G7 (2026-12-25):** `BasePreferenceWidget.kt` (titles up to four lines), `PreferenceItem.kt` (line height of slider titles).

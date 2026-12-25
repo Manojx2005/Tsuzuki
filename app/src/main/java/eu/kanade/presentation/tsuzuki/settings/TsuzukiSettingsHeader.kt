@@ -6,8 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,7 +39,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 /** The Colour / Dot cards (Appearance and first run), each drawn in its own colours; picking one plays the circular reveal. */
 @Composable
 fun TsuzukiThemeCards(appTheme: AppTheme, onPickTheme: (AppTheme) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val colourClick = TsuzukiThemeReveal.click(appTheme, AppTheme.COLOUR) { onPickTheme(AppTheme.COLOUR) }
         val dotClick = TsuzukiThemeReveal.click(appTheme, AppTheme.DOT) { onPickTheme(AppTheme.DOT) }
         ThemeCard(
@@ -45,14 +47,14 @@ fun TsuzukiThemeCards(appTheme: AppTheme, onPickTheme: (AppTheme) -> Unit, modif
             name = stringResource(MR.strings.theme_lnr_colour),
             blurb = stringResource(MR.strings.tsz_theme_colour_sub),
             onClick = colourClick.onClick,
-            modifier = Modifier.weight(1f).then(colourClick.modifier),
+            modifier = Modifier.weight(1f).fillMaxHeight().then(colourClick.modifier),
         ) { ColourPreview() }
         ThemeCard(
             selected = appTheme == AppTheme.DOT,
             name = stringResource(MR.strings.theme_lnr_dot).uppercase(),
             blurb = stringResource(MR.strings.tsz_theme_dot_sub),
             onClick = dotClick.onClick,
-            modifier = Modifier.weight(1f).then(dotClick.modifier),
+            modifier = Modifier.weight(1f).fillMaxHeight().then(dotClick.modifier),
         ) { DotPreview() }
     }
 }
@@ -108,7 +110,7 @@ private fun ThemeCard(
         preview()
         Column(Modifier.padding(horizontal = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
-            Text(blurb, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text(blurb, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
