@@ -39,8 +39,10 @@ import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.reader.DeferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
+import eu.kanade.tachiyomi.tsuzuki.reader.deferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.novelCssColor
 import eu.kanade.tachiyomi.tsuzuki.reader.novelEntryProgress
@@ -92,6 +94,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -269,6 +272,12 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
     // Survives ttsController.stop() - set when TTS triggers a non-inf-scroll chapter load.
     private var pendingTtsAutoStartOnLoad = false
+
+    // The next chapter finished loading while listening was paused: Resume starts it.
+    private var startTtsOnResume = false
+
+    // Listening waits here for the next chapter to be appended.
+    private var ttsHandoffJob: Job? = null
 
     // Set when a reload stopped TTS, to start it again from the restored position.
     private var resumeTtsAfterRestore = false
@@ -590,7 +599,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             "TTS (WebView): Auto-loading next chapter ts=${System.currentTimeMillis()} ttsPlaybackChapterIndex=${ttsController.ttsPlaybackChapterIndex} ttsPlaybackChapterId=${ttsController.ttsPlaybackChapterId}"
         }
 
-        scope.launch {
+        ttsHandoffJob?.cancel()
+        ttsHandoffJob = scope.launch {
             // Paged mode never appends into the DOM (see loadNextChapter()'s JS-interface guard) -
             // always fall through to the full chapter-switch handoff below, same as infinite
             // scroll being off.
@@ -601,6 +611,11 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 // 30 s hard cap: if the fetch stalls (e.g. no-timeout HTTP client),
                 // stop TTS rather than leaving isTtsAutoPlay stuck true indefinitely.
                 val appended = withTimeoutOrNull(30_000L) { appendNextChapterIfAvailable(silent = true) }
+                // Stopped meanwhile: the chapter stays below, but the voice does not go on.
+                ensureActive()
+                // Paused: Resume repeats the last words and then goes on to the chapter below.
+                val start = deferredTtsStart(ttsController.isTtsAutoPlay, ttsController.isPaused())
+                if (appended == true && start != DeferredTtsStart.START) return@launch
                 if (appended == true) {
                     // Drive the handoff directly instead of waiting on a JS callback +
                     // watchdog timer. The DOM append and the unload-and-start JS are queued
@@ -682,7 +697,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             }
 
             clearWebViewTtsHighlight()
-            startTts()
+            if (ttsController.isTtsAutoPlay) startTts()
         }
     }
 
@@ -884,7 +899,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     dispatchLoadingChapter(false)
                     if (pendingTtsAutoStartOnLoad) {
                         pendingTtsAutoStartOnLoad = false
-                        startTts()
+                        val start = deferredTtsStart(ttsController.isTtsAutoPlay, ttsController.isPaused())
+                        startTtsOnResume = start == DeferredTtsStart.WAIT_FOR_RESUME
+                        if (start == DeferredTtsStart.START) startTts()
                     }
                     ttsController.pendingStartRequest?.let { request ->
                         ttsController.pendingStartRequest = null
@@ -2174,6 +2191,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // transition. ERROR keeps webChapterContentReady true (so a failed load can't block
         // infinite-scroll appends forever) while marking the body un-appendable.
         docState = DocState.ERROR
+        // Listening waited for this chapter, so nothing follows.
+        if (pendingTtsAutoStartOnLoad) stopTts()
         releasePagedChapterSwitchIfPending()
         if (isEditingMode) {
             // The error page replaces the edited document, so nothing is left to save.
@@ -3579,6 +3598,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
+        ttsController.ttsPaused = false
+        startTtsOnResume = false
         dispatchTtsState()
         if (!webChapterContentReady) {
             // Loading indicator still up; reading the body now would speak the placeholder
@@ -3620,6 +3641,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         }
         resumeTtsAfterRestore = false
         pendingTtsAutoStartOnLoad = false
+        startTtsOnResume = false
+        ttsHandoffJob?.cancel()
         // A chapter load in flight still has to finish setting up the reader, so docState stays as is.
         ttsController.stop()
         handoffState = TtsHandoffState.Idle
@@ -3647,11 +3670,18 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             "TTS (WebView): pauseTts called ts=${System.currentTimeMillis()} currentChapterIndex=$currentChapterIndex, ttsCurrentChunkIndex=${ttsController.ttsCurrentChunkIndex}, ttsResumeChunkIndex=${ttsController.ttsResumeChunkIndex}, ttsPlaybackChapterIndex=${ttsController.ttsPlaybackChapterIndex}, ttsPlaybackChapterId=${ttsController.ttsPlaybackChapterId}"
         }
         ttsController.pause()
+        // Nothing is spoken while the next chapter loads, but it must not start on its own then.
+        if (pendingTtsAutoStartOnLoad) ttsController.ttsPaused = true
         dispatchTtsState()
     }
 
     fun resumeTts() {
-        ttsController.resume()
+        when {
+            startTtsOnResume -> startTts()
+            // The chapter starts by itself once it is there.
+            pendingTtsAutoStartOnLoad -> ttsController.ttsPaused = false
+            else -> ttsController.resume()
+        }
         dispatchTtsState()
     }
 
@@ -3680,6 +3710,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     fun isTtsPaused(): Boolean = ttsController.isPaused()
 
     fun isTtsSpeaking(): Boolean = ttsController.isSpeaking()
+
+    /** Listening goes on in the next chapter, which is still loading. */
+    fun isTtsBetweenChapters(): Boolean =
+        !ttsController.isPaused() && (pendingTtsAutoStartOnLoad || ttsHandoffJob?.isActive == true)
 
     /**
      * High-level "TTS session active" flag for the background-notification
@@ -3716,6 +3750,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
+        ttsController.ttsPaused = false
+        startTtsOnResume = false
         dispatchTtsState()
         if (!webChapterContentReady) {
             // Still loading; defer so onPageFinished re-runs the viewport start once content is in.

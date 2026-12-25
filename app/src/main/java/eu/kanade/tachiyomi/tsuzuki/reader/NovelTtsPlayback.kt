@@ -16,6 +16,16 @@ internal fun ttsHandoffAnchorIndex(
     return if (index >= 0) index else fallbackIndex
 }
 
+/** What to do with a start of the voice that waited for its chapter to load. */
+internal enum class DeferredTtsStart { START, WAIT_FOR_RESUME, DROP }
+
+/** The listener may have stopped or paused, or the sleep timer run out, while the chapter was loading. */
+internal fun deferredTtsStart(sessionActive: Boolean, paused: Boolean): DeferredTtsStart = when {
+    !sessionActive -> DeferredTtsStart.DROP
+    paused -> DeferredTtsStart.WAIT_FOR_RESUME
+    else -> DeferredTtsStart.START
+}
+
 /** Chapter title for the Listen dock: the playing chapter while speech is active, else the viewport's. */
 internal fun listenDockChapterTitle(
     playbackChapterId: Long?,

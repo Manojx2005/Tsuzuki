@@ -35,11 +35,13 @@ import eu.kanade.presentation.tsuzuki.reader.NovelLinkHost
 import eu.kanade.presentation.tsuzuki.reader.createChapterEndCard
 import eu.kanade.presentation.tsuzuki.reader.createNovelRecapView
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.reader.DeferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelScrollView
+import eu.kanade.tachiyomi.tsuzuki.reader.deferredTtsStart
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictures
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
@@ -868,6 +870,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     // The prefetch completion retries the handoff.
     private var pendingTtsHandoffAfterPrefetch = false
 
+    // The next chapter finished loading while listening was paused: Resume starts it instead of repeating the last one.
+    private var startTtsOnResume = false
+
     @Volatile private var handoffState: TtsHandoffState<LoadedChapter> = TtsHandoffState.Idle
 
     private val ttsController = TtsController(
@@ -1161,7 +1166,12 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
                     if (pendingTtsHandoffAfterPrefetch) {
                         pendingTtsHandoffAfterPrefetch = false
-                        loadNextChapterForTts(currentChapterIndex)
+                        // Paused: Resume repeats the last words and then finds this chapter ready.
+                        if (deferredTtsStart(ttsController.isTtsAutoPlay, ttsController.isPaused()) ==
+                            DeferredTtsStart.START
+                        ) {
+                            loadNextChapterForTts(currentChapterIndex)
+                        }
                     }
                 }
             } finally {
@@ -1305,6 +1315,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
+        ttsController.ttsPaused = false
+        startTtsOnResume = false
         syncCurrentChapterIndexWithCurrentPage()
         val target = loadedChapters.getOrNull(currentChapterIndex) ?: loadedChapters.firstOrNull()
         val text = target?.block?.fullText
@@ -1351,6 +1363,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             "TTS: stopTts called ts=${System.currentTimeMillis()} currentChapterIndex=$currentChapterIndex ttsCurrentChunkIndex=${ttsController.ttsCurrentChunkIndex} ttsPlaybackChapterIndex=${ttsController.ttsPlaybackChapterIndex} ttsPlaybackChapterId=${ttsController.ttsPlaybackChapterId}"
         }
         pendingTtsAutoStart = false
+        startTtsOnResume = false
+        // Otherwise the prefetch still running would start the voice again.
+        pendingTtsHandoffAfterPrefetch = false
         handoffState = TtsHandoffState.Idle
         ttsController.stop()
     }
@@ -1372,10 +1387,17 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             "TTS: pauseTts called ts=${System.currentTimeMillis()} ttsCurrentChunkIndex=${ttsController.ttsCurrentChunkIndex}"
         }
         ttsController.pause()
+        // Nothing is spoken while the next chapter loads, but it must not start on its own then.
+        if (pendingTtsAutoStart) ttsController.ttsPaused = true
     }
 
     fun resumeTts() {
-        ttsController.resume()
+        when {
+            startTtsOnResume -> startTts()
+            // The chapter starts by itself once it is there.
+            pendingTtsAutoStart -> ttsController.ttsPaused = false
+            else -> ttsController.resume()
+        }
     }
 
     fun ttsNextParagraph() {
@@ -1388,6 +1410,10 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
     fun isTtsPaused(): Boolean = ttsController.isPaused()
     fun isTtsSpeaking(): Boolean = ttsController.isSpeaking()
+
+    /** Listening goes on in the next chapter, which is still loading. */
+    fun isTtsBetweenChapters(): Boolean =
+        !ttsController.isPaused() && (pendingTtsAutoStart || pendingTtsHandoffAfterPrefetch)
 
     /**
      * High-level "TTS session active" flag for the background-notification
@@ -1422,6 +1448,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
         ttsController.pendingStartRequest = null
         ttsController.isTtsAutoPlay = true
+        ttsController.ttsPaused = false
+        startTtsOnResume = false
         syncCurrentChapterIndexWithCurrentPage()
         val target = loadedChapters.getOrNull(currentChapterIndex) ?: loadedChapters.firstOrNull()
         val text = target?.block?.fullText
@@ -2213,6 +2241,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         )
     }
 
+    private fun takeDeferredTtsStart(): Boolean {
+        if (!pendingTtsAutoStart) return false
+        pendingTtsAutoStart = false
+        val start = deferredTtsStart(ttsController.isTtsAutoPlay, ttsController.isPaused())
+        startTtsOnResume = start == DeferredTtsStart.WAIT_FOR_RESUME
+        return start == DeferredTtsStart.START
+    }
+
     private fun onChapterTextSet(loaded: LoadedChapter) {
         if (loadedChapters.none { it === loaded }) return
         loaded.isTextSet = true
@@ -2246,8 +2282,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             scrollView.doOnPreDraw { if (generation == contentGeneration) land(loaded, landing) }
         }
 
-        if (pendingTtsAutoStart) {
-            pendingTtsAutoStart = false
+        if (takeDeferredTtsStart()) {
             val loadedIdx = loadedChapters.indexOf(loaded)
             if (loadedIdx >= 0) {
                 currentChapterIndex = loadedIdx

@@ -1242,7 +1242,7 @@ class ReaderActivity : BaseActivity() {
                     val viewer = state.viewer
                     when (viewer) {
                         is NovelViewer -> {
-                            if (viewer.isTtsSpeaking()) {
+                            if (viewer.isTtsSpeaking() || viewer.isTtsBetweenChapters()) {
                                 viewer.pauseTts()
                                 isTtsPaused = true
                                 syncBackgroundTtsState()
@@ -1260,7 +1260,7 @@ class ReaderActivity : BaseActivity() {
                             }
                         }
                         is NovelWebViewViewer -> {
-                            if (viewer.isTtsSpeaking()) {
+                            if (viewer.isTtsSpeaking() || viewer.isTtsBetweenChapters()) {
                                 viewer.pauseTts()
                                 isTtsPaused = true
                                 syncBackgroundTtsState()
@@ -1621,16 +1621,16 @@ class ReaderActivity : BaseActivity() {
 
     private fun stopAnyActiveNovelTts() {
         when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> if (viewer.isTtsSpeaking() || viewer.isTtsPaused()) viewer.stopTts()
-            is NovelWebViewViewer -> if (viewer.isTtsSpeaking() || viewer.isTtsPaused()) viewer.stopTts()
+            is NovelViewer -> if (viewer.isTtsActive()) viewer.stopTts()
+            is NovelWebViewViewer -> if (viewer.isTtsActive()) viewer.stopTts()
             else -> Unit
         }
     }
 
     private fun pauseTtsFromNotification() {
         when (val viewer = viewModel.state.value.viewer) {
-            is NovelViewer -> if (viewer.isTtsSpeaking()) viewer.pauseTts()
-            is NovelWebViewViewer -> if (viewer.isTtsSpeaking()) viewer.pauseTts()
+            is NovelViewer -> if (viewer.isTtsActive()) viewer.pauseTts()
+            is NovelWebViewViewer -> if (viewer.isTtsActive()) viewer.pauseTts()
             else -> Unit
         }
         syncBackgroundTtsState()
