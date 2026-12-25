@@ -258,6 +258,7 @@ class Downloader(
 
         internalClearQueue()
         queueControls.clearMangaPauses()
+        novel.clearPauses()
         notifier.dismissProgress()
     }
 

@@ -50,6 +50,8 @@ internal class NovelDownloadEngine(
 
     fun resume(mangaId: Long) = _pausedMangaIds.update { it - mangaId }
 
+    fun clearPauses() = _pausedMangaIds.update { emptySet() }
+
     fun parallelLimit(): Flow<Int> = preferences.parallelNovelDownloads().changes()
 
     /** Picks the novel downloads to run: one chapter per novel, up to [max] novels, skipping paused ones. */
