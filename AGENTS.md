@@ -348,3 +348,4 @@ done
   (`presentation/tsuzuki/components/`), or `key(item.id)` around it when it holds a date picker or text field state. `rememberSaveable` keeps a value under
   its place on the screen, and its inputs are not compared when it is restored, so after Android closed the app item B gets item A's text.
   Labels of the tiles on the book and anime page: `shortTitle` of `MangaActionButton` (`MangaInfoHeader.kt`) for texts over 16 letters.
+- **G6 (2026-12-25):** `presentation/updates/UpdatesFilterDialog.kt`, `presentation/category/CategoryScreen.kt` (one line each). A text next to a switch needs `weight(1f)`.
