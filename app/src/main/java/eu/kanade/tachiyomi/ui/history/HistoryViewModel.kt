@@ -81,7 +81,7 @@ class HistoryViewModel(
             state.map { ObserveParams(it.searchQuery, it.filter, it.groupByNovel, it.limit) }
                 .distinctUntilChanged()
                 .flatMapLatest { params ->
-                    // The database can't tell books apart, so a filtered page is cut after filtering, not before.
+                    // The query can't filter by kind of book, so a filtered page is cut after filtering, not before.
                     val limit = if (params.filter == HistoryFilter.ALL) params.limit else Long.MAX_VALUE
                     val historyFlow = if (params.groupByNovel) {
                         getHistory.subscribeGrouped(params.query ?: "", limit)

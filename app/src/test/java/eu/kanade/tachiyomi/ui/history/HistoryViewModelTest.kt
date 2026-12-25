@@ -112,7 +112,10 @@ class HistoryViewModelTest {
                 mockk<Source> { every { isNovelSource } returns novels }
             }
         },
-    )
+    ).also { viewModel ->
+        // The first list is loaded on another thread; a test that ends before it would leave that work behind.
+        runBlocking { withTimeout(5_000) { viewModel.state.first { it.list != null } } }
+    }
 
     private fun Long.toLimit() = coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
