@@ -2,7 +2,10 @@ package eu.kanade.tachiyomi.tsuzuki.reader
 
 import android.text.Spanned
 import android.text.style.URLSpan
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.updateLayoutParams
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.text.textview.ChapterTextBlock
 import kotlin.math.max
 import kotlin.math.min
@@ -24,6 +27,23 @@ internal fun ChapterTextBlock.lineTopOf(offset: Int): Int? {
     val layout = view.layout ?: return null
     val line = layout.getLineForOffset((offset - chunkStarts[index]).coerceIn(0, view.text.length))
     return view.top + view.totalPaddingTop + layout.getLineTop(line)
+}
+
+/**
+ * Makes the chunks read as one text. The margins above and below belong to the chapter, not to each chunk, and the line
+ * break that ends a chunk shows as one more empty line there.
+ */
+internal fun ChapterTextBlock.joinChunks(preferences: ReaderPreferences) {
+    val density = container.resources.displayMetrics.density
+    val top = (preferences.novelMarginTop.get() * density).toInt()
+    val bottom = (preferences.novelMarginBottom.get() * density).toInt()
+    chunkViews.forEachIndexed { index, view ->
+        val isLast = index == chunkViews.lastIndex
+        view.setPadding(view.paddingLeft, if (index == 0) top else 0, view.paddingRight, if (isLast) bottom else 0)
+        view.updateLayoutParams<LinearLayout.LayoutParams> {
+            bottomMargin = if (isLast) 0 else -view.paint.getFontMetricsInt(null)
+        }
+    }
 }
 
 /** Offsets of the pictures that did not load. */

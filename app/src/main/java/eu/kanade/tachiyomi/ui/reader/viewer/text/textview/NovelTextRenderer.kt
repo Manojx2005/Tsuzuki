@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelImageSpan
 import eu.kanade.tachiyomi.tsuzuki.reader.PICTURE_CHAR
 import eu.kanade.tachiyomi.tsuzuki.reader.centreOnlyPictures
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureLook
+import eu.kanade.tachiyomi.tsuzuki.reader.joinChunks
 import eu.kanade.tachiyomi.tsuzuki.reader.removeBlankLines
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.loader.PageLoader
@@ -102,6 +103,7 @@ internal class NovelTextRenderer(
 
             if (token != block.renderToken || !block.container.isAttachedToWindow) return@launch
             block.ensureChunkCount(chunks.size)
+            block.joinChunks(preferences)
 
             if (chunks.isEmpty()) {
                 block.chunkStarts = IntArray(0)

@@ -1613,7 +1613,8 @@ class ReaderViewModel @JvmOverloads constructor(
                     )
                 }
                 eventChannel.send(Event.SetOrientation(getMangaOrientation()))
-                eventChannel.send(Event.ReloadViewerChapters)
+                // The novel viewers stay as they are and keep the line at the top; a reload would only move it.
+                if (!manga.isNovel) eventChannel.send(Event.ReloadViewerChapters)
             }
         }
     }

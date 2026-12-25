@@ -39,9 +39,11 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelIllustrationTextView
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelPlace
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelReadingColumn
+import eu.kanade.tachiyomi.tsuzuki.reader.NovelScrollView
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureRetryAt
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictures
 import eu.kanade.tachiyomi.tsuzuki.reader.isOnChapterEndCard
+import eu.kanade.tachiyomi.tsuzuki.reader.joinChunks
 import eu.kanade.tachiyomi.tsuzuki.reader.keepGlyphOverhangVisible
 import eu.kanade.tachiyomi.tsuzuki.reader.leavesChapter
 import eu.kanade.tachiyomi.tsuzuki.reader.lineTopOf
@@ -50,6 +52,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.novelLinkAt
 import eu.kanade.tachiyomi.tsuzuki.reader.placeAt
 import eu.kanade.tachiyomi.tsuzuki.reader.scrollByVolumeKey
 import eu.kanade.tachiyomi.tsuzuki.reader.settleNovelEdgeEffects
+import eu.kanade.tachiyomi.tsuzuki.reader.stopMoving
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -285,7 +288,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     }
 
     private fun initViews() {
-        scrollView = object : NestedScrollView(activity) {
+        scrollView = object : NovelScrollView(activity, ::keepLineAtTop) {
             override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                     touchDownOnEndCard =
@@ -851,6 +854,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         loadedChapters.forEach { loaded ->
             if (loaded.isLoaded) {
                 loaded.block.chunkViews.forEach(::applyTextViewStyles)
+                loaded.block.joinChunks(preferences)
             }
         }
         applyBackgroundColor()
@@ -1533,16 +1537,11 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
     }
 
-    // Needs the old content still attached: NestedScrollView ignores a DOWN without children,
-    // and only a DOWN aborts a running fling.
     private fun resetScrollGestureState() {
-        val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
-        scrollView.onTouchEvent(down)
-        down.recycle()
+        scrollView.stopMoving()
         val cancel = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
         gestureDetector.onTouchEvent(cancel)
         scrollView.onInterceptTouchEvent(cancel)
-        scrollView.onTouchEvent(cancel)
         cancel.recycle()
         scrollView.stopNestedScroll(ViewCompat.TYPE_TOUCH)
         scrollView.stopNestedScroll(ViewCompat.TYPE_NON_TOUCH)
@@ -1933,17 +1932,34 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         override suspend fun hasAnchor(chapterId: Long, name: String): Boolean =
             loadedChapters.any { it.chapter.chapter.id == chapterId && name in it.block.anchors }
 
-        override suspend fun place(): NovelPlace? {
-            val loaded = loadedChapters.getOrNull(currentChapterIndex) ?: return null
-            val block = loaded.block
-            val y = scrollView.scrollY - block.container.top
-            val (offset, linePx) = block.placeAt(y) ?: return null
-            val fraction = y.toFloat() / block.container.height.coerceAtLeast(1)
-            return NovelPlace(loaded.chapter.chapter.id ?: return null, fraction.coerceIn(0f, 1f), offset, linePx)
-        }
+        override suspend fun place(): NovelPlace? = loadedChapters.getOrNull(currentChapterIndex)?.let(::placeIn)
 
         override fun land(chapterId: Long, landing: NovelLanding) {
             loadedChapters.firstOrNull { it.chapter.chapter.id == chapterId }?.let { land(it, landing) }
+        }
+    }
+
+    private fun placeIn(loaded: LoadedChapter): NovelPlace? {
+        val block = loaded.block
+        val y = scrollView.scrollY - block.container.top
+        val (offset, linePx) = block.placeAt(y) ?: return null
+        val fraction = y.toFloat() / block.container.height.coerceAtLeast(1)
+        return NovelPlace(loaded.chapter.chapter.id ?: return null, fraction.coerceIn(0f, 1f), offset, linePx)
+    }
+
+    private fun keepLineAtTop(): ((layout: () -> Unit) -> Unit)? {
+        val loaded = loadedChapters.getOrNull(currentChapterIndex)?.takeIf { it.isTextSet } ?: return null
+        val place = placeIn(loaded) ?: return null
+        if (progressSaveJob?.isActive == true) flushProgress()
+        return { layout ->
+            val entered = chapterEntryTime
+            // The scroll listener skips everything while this is recent: progress, chapter changes, loading the next.
+            chapterEntryTime = System.currentTimeMillis()
+            layout()
+            // NestedScrollView may have started to scroll to the text that has the focus.
+            scrollView.stopMoving()
+            land(loaded, NovelLanding(place = place))
+            chapterEntryTime = entered
         }
     }
 
