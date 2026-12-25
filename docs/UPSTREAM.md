@@ -66,6 +66,8 @@ git remote add mihon    https://github.com/mihonapp/mihon.git
 3. **Build and test**: `./gradlew :app:assembleDebug :app:testDebugUnitTest`. A clean textual pick can still fail
    to compile when it relies on a Mihon refactor (e.g. `download.manga`, the new `Chapter` model); revert those
    picks (`git revert`) and log them.
+   Every commit you settle, taken by hand or decided against, also goes into `docs/upstream-settled.txt`: the
+   report only recognises unchanged picks by itself. Leave postponed ones out, so they stay listed.
 4. **Check on a device**: the screens the picks touch, plus one novel and one manga download if download code moved.
 5. Merge the branch into `main` once the owner has committed main's work.
 

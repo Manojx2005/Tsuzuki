@@ -9,6 +9,7 @@
 #   T = touches a file Tsuzuki changed (check the design after picking; likely conflict)
 #   D = touches a file Tsundoku changed from Mihon (likely conflict; Mihon only)
 #   . = neither: usually picks cleanly
+# Commits in docs/upstream-settled.txt (taken by hand, or decided against) are only counted.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -34,6 +35,9 @@ git diff --name-only tsundoku/main...HEAD | sort -u > "$tmp/tsuzuki"
 mihon_base=$(git merge-base tsundoku/main mihon/main)
 git diff --name-only "$mihon_base" tsundoku/main | sort -u > "$tmp/tsundoku"
 
+# First nine characters of every settled commit.
+sed -n 's/^\([0-9a-f]\{9\}\) .*/\1/p' docs/upstream-settled.txt > "$tmp/settled"
+
 area_of() {
     case "$1" in
         *data/download/* | *DownloadPreferences* | *download*) echo download ;;
@@ -52,21 +56,32 @@ area_of() {
 }
 
 for remote in "${targets[@]}"; do
-    count=$(git rev-list --count --no-merges --cherry-pick --right-only "HEAD...$remote/main")
+    : > "$tmp/open"
+    settled=0
+    routine=0
+    git log --no-merges --cherry-pick --right-only --reverse --format='%H %ad %s' --date=short "HEAD...$remote/main" > "$tmp/log"
+    while read -r sha date subject; do
+        if grep -qxF "${sha:0:9}" "$tmp/settled"; then
+            settled=$((settled + 1))
+            continue
+        fi
+        # Dependency bumps and translation syncs are taken wholesale or not at all.
+        case "$subject" in
+            Update\ dependency* | Update\ *\ to\ v* | Translations\ update* | Bump\ * | Release\ v*)
+                routine=$((routine + 1))
+                continue
+                ;;
+        esac
+        files=$(git show --name-only --format= "$sha")
+        flags=""
+        grep -qxFf "$tmp/tsuzuki" <<<"$files" && flags+="T"
+        [ "$remote" = mihon ] && grep -qxFf "$tmp/tsundoku" <<<"$files" && flags+="D"
+        area=$(area_of "$(head -1 <<<"$files")")
+        printf '%-9s %-3s %s %s %s\n' "$area" "${flags:-.}" "${sha:0:9}" "$date" "$subject" >> "$tmp/open"
+    done < "$tmp/log"
     echo
-    echo "## $remote/main: $count commits not in Tsuzuki"
+    echo "## $remote/main: $(wc -l < "$tmp/open") commits to review"
+    echo "($settled already taken or decided against, $routine dependency and translation updates left out)"
     echo
-    git log --no-merges --cherry-pick --right-only --reverse --format='%h %ad %s' --date=short "HEAD...$remote/main" |
-        while read -r sha date subject; do
-            # Skip noise: dependency bumps and translation syncs are taken wholesale or not at all.
-            case "$subject" in
-                Update\ dependency* | Update\ *\ to\ v* | Translations\ update* | Bump\ * | Release\ v*) continue ;;
-            esac
-            files=$(git show --name-only --format= "$sha")
-            flags=""
-            grep -qxFf "$tmp/tsuzuki" <<<"$files" && flags+="T"
-            [ "$remote" = mihon ] && grep -qxFf "$tmp/tsundoku" <<<"$files" && flags+="D"
-            area=$(area_of "$(head -1 <<<"$files")")
-            printf '%-9s %-3s %s %s %s\n' "$area" "${flags:-.}" "$sha" "$date" "$subject"
-        done | sort -s -k1,1
+    sort -s -k1,1 "$tmp/open"
 done
