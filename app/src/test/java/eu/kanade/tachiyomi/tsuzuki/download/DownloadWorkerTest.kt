@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -40,5 +41,15 @@ class DownloadWorkerTest {
 
         advanceTimeBy(3.minutes)
         stuck.isCompleted shouldBe true
+    }
+
+    @Test
+    fun `downloads go on each time the network is back`() = runTest {
+        var resumed = 0
+
+        // Online, the switch from Wi-Fi to mobile data, online again with a changed signal, lost for good
+        flowOf(true, false, false, true, true, false).resumeWhenAllowed { resumed++ }
+
+        resumed shouldBe 2
     }
 }

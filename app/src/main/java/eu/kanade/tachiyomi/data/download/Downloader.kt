@@ -202,9 +202,11 @@ class Downloader(
      */
     fun stop(reason: String? = null) {
         cancelDownloaderJob()
+        // Tsuzuki: with a reason it only waits for the network, so nothing failed
+        val stoppedState = if (reason != null) Download.State.QUEUE else Download.State.ERROR
         queueState.value
             .filter { it.status == Download.State.DOWNLOADING }
-            .forEach { it.status = Download.State.ERROR }
+            .forEach { it.status = stoppedState }
 
         if (reason != null) {
             notifier.onWarning(reason)
@@ -220,6 +222,14 @@ class Downloader(
         isPaused = false
 
         DownloadJob.stop(context)
+    }
+
+    /**
+     * Tsuzuki: goes on after [stop] with a reason, once the network is back. Ends the worker when nothing is left.
+     */
+    fun resumeAfterNetworkLoss() {
+        if (isRunning || isPaused) return
+        if (!start(retryErrors = false)) stop()
     }
 
     /**

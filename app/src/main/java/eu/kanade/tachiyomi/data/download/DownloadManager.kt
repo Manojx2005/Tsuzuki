@@ -79,6 +79,7 @@ class DownloadManager(
 
     // For use by DownloadService only
     fun downloaderStart(retryErrors: Boolean = true) = downloader.start(retryErrors)
+    fun resumeAfterNetworkLoss() = downloader.resumeAfterNetworkLoss()
     suspend fun awaitRestoredQueue() = downloader.awaitRestoredQueue()
     fun downloaderStop(reason: String? = null) = downloader.stop(reason)
 
