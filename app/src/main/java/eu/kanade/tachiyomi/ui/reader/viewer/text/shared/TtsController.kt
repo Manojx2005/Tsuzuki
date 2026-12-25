@@ -204,6 +204,8 @@ class TtsController internal constructor(
                         if (playbackQueue == queue) {
                             // Nothing follows this chapter: end the queue so a later pause() has nothing to replay.
                             closePlaybackQueue()
+                            // Over, not playing on: the notification goes and scrolling saves progress again.
+                            isTtsAutoPlay = false
                             callbacks.onClearHighlights()
                         }
                     }

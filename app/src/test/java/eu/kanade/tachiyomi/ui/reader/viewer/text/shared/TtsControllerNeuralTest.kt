@@ -313,6 +313,21 @@ class TtsControllerNeuralTest {
     }
 
     @Test
+    fun `listening is over after the last chunk when the next chapter is not to follow`() = runTest {
+        val h = Harness(this)
+        h.neuralOn = false
+        h.controller.isTtsAutoPlay = true
+        h.controller.speak("p0\np1", chapterId = 9L)
+        val queued = h.spoken.toList()
+        h.phoneSpeaks(queued[0].third)
+        assertTrue(h.controller.isTtsAutoPlay)
+        h.phoneSpeaks(queued[1].third)
+        assertFalse(h.controller.isTtsAutoPlay)
+        assertFalse(h.controller.isStarting())
+        assertFalse(h.controller.isPaused())
+    }
+
+    @Test
     fun `a stale phone completion from an older queue does not resume neural`() = runTest {
         val h = Harness(this)
         h.controller.speak("p0\np1\np2", chapterId = 9L)
