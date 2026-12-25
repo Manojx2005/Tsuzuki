@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.text.webview
 
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ProcessedContent
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ThemeUtils
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -69,6 +70,12 @@ class NovelWebViewDocumentBuilderTest {
         val fragment = "<p>Just a paragraph</p>"
         val result = NovelWebViewDocumentBuilder.extractBodyOrFallback(fragment)
         assertTrue(result.contains("paragraph"))
+    }
+
+    @Test
+    fun `extractBodyOrFallback keeps the line breaks of preformatted text`() {
+        val poem = "<div style=\"white-space: pre-wrap\">First line\n    second line\n\nlast line</div>"
+        assertEquals(poem, NovelWebViewDocumentBuilder.extractBodyOrFallback(poem))
     }
 
     // ── assemble: structural checks ────────────────────────────────────────

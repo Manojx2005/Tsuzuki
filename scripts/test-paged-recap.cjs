@@ -292,6 +292,32 @@ frames.push({ width: 400, height: 400, source: continuousFixture() });
 for (const [width, height] of viewports) {
     frames.push({ width, height, source: viewportFixture(width, height) });
 }
+function editingFixture() {
+    return `<!doctype html><meta charset="utf-8">
+        <style>body{margin:16px;font:18px/1.55 sans-serif} ${css}</style>
+        <tsundoku-chapter>${story}</tsundoku-chapter>
+        <script>
+        window.Android = {};
+        addEventListener('load', async () => {
+            ${paging}
+            window.__tdPagedRestoreRatio(0, 1);
+            const wait = millis => new Promise(resolve => setTimeout(resolve, millis));
+            await wait(450);
+            const lefts = () => new Set([...document.querySelectorAll('tsundoku-chapter p')]
+                .map(paragraph => Math.round(paragraph.getBoundingClientRect().left))).size;
+            window.__tdPagedSetSuspended(true);
+            const upright = lefts();
+            frameElement.width = 850;
+            frameElement.height = 390;
+            await wait(450);
+            const turned = lefts();
+            window.__tdPagedSetSuspended(false);
+            await wait(450);
+            parent.postMessage({ editing: true, upright, turned, pages: window.__tdPaged.pageCount }, '*');
+        });
+        </script>`;
+}
+frames.push({ width: 390, height: 650, source: editingFixture() });
 function speechFixture() {
     const speech = fs.readFileSync(`${assets}/novel-speech.js`, 'utf8');
     const picture = 'data:image/svg+xml,' + encodeURIComponent(
@@ -375,6 +401,10 @@ try {
         unknown: 'One a.\nOne b.\nTwo a.\nTwo b.\nTwo c.', nextBelow: 0, past: 1, inside: 1,
     });
     console.log('WebView speech reads one chapter of a continuous page');
+    const editing = results.find(result => result.editing);
+    assert.deepEqual([editing.upright, editing.turned], [1, 1], 'Text being edited stays in one column after turning');
+    assert.ok(editing.pages > 1, 'The pages come back after editing');
+    console.log('Editing keeps one column after turning');
     const continuous = results.find(result => result.continuous);
     assert.ok(continuous.wasRetryVisible, 'An unfinished fast scroll reaches the failing next-chapter load');
     assert.equal(continuous.afterFailure.top, 920, 'A failed load does not move the scroll position');
@@ -383,7 +413,8 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters);
+    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters
+        && !result.editing);
     for (const result of paged) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
         assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);

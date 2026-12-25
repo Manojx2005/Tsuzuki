@@ -47,12 +47,15 @@ class ChapterLoader(
             return
         }
 
+        // Nothing shows pages of a loader that failed, and a waiting one keeps a thread
+        val failedLoader = chapter.pageLoader.takeIf { chapter.state is ReaderChapter.State.Error }
         chapter.state = ReaderChapter.State.Loading
         withIOContext {
             logcat { "Loading pages for ${chapter.chapter.name}${if (forceFromSource) " (from source)" else ""}" }
             try {
                 val loader = getPageLoader(chapter, forceFromSource)
                 chapter.pageLoader = loader
+                failedLoader?.recycle()
 
                 val pages = loader.getPages()
                     .onEach { it.chapter = chapter }

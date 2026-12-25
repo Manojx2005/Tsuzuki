@@ -8,7 +8,7 @@ import java.nio.ByteBuffer
 import kotlin.concurrent.Volatile
 import mihon.core.archive.ArchiveEntry as MihonArchiveEntry
 
-internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
+internal class ArchiveInputStream(buffer: Long, size: Long, private val onClosed: () -> Unit) : InputStream() {
     private val lock = Any()
 
     @Volatile
@@ -53,7 +53,11 @@ internal class ArchiveInputStream(buffer: Long, size: Long) : InputStream() {
             isClosed = true
         }
 
-        Archive.readFree(archive)
+        try {
+            Archive.readFree(archive)
+        } finally {
+            onClosed()
+        }
     }
 
     fun getNextEntry(): MihonArchiveEntry? {
