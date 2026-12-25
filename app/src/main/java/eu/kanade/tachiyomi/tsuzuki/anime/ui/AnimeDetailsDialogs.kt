@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.tsuzuki.anime.AnimeTrackingSheet
+import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.presentation.tsuzuki.details.TsuzukiEditAnimeDialog
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -19,6 +20,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeVideoChoice
 import eu.kanade.tachiyomi.tsuzuki.anime.episodesBeforeLastWatched
 import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
+import eu.kanade.tachiyomi.tsuzuki.error.ErrorCopy
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,12 +63,12 @@ internal fun AnimeDetailsLibraryDialogs(
     shelfSelectionState: MutableState<Set<Long>?>,
     coverState: MutableState<Boolean>,
     editingNotesState: MutableState<Boolean>,
-    notesSaveErrorState: MutableState<Boolean>,
+    notesSaveErrorState: MutableState<ErrorCopy?>,
     editingInfoState: MutableState<Boolean>,
     library: AnimeLibraryStore,
     model: AnimeDetailsScreenModel,
     mutate: (suspend () -> Unit) -> Unit,
-    mutateNotes: (() -> Unit, suspend () -> Unit) -> Unit,
+    mutateNotes: ((ErrorCopy) -> Unit, suspend () -> Unit) -> Unit,
     addToDefaultShelfOrAsk: suspend (Long) -> Unit,
     addToShelves: suspend (Set<Long>) -> Unit,
     openDetails: (Long) -> Unit,
@@ -117,14 +119,14 @@ internal fun AnimeDetailsLibraryDialogs(
         AnimeNotesDialog(
             initial = notes,
             saving = ui.saving,
-            saveError = notesSaveError,
+            saveError = notesSaveError?.let(context::errorHeading),
             onDismiss = {
-                notesSaveError = false
+                notesSaveError = null
                 editingNotes = false
             },
         ) { text ->
-            notesSaveError = false
-            mutateNotes({ notesSaveError = true }) {
+            notesSaveError = null
+            mutateNotes({ notesSaveError = it }) {
                 withContext(Dispatchers.IO) { library.setNotes(saved.id, text) }
                 editingNotes = false
             }

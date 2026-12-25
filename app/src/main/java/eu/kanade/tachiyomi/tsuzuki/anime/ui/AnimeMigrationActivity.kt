@@ -55,23 +55,24 @@ import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearchResults
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeBrowseSources
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeSourceStubs
+import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.presentation.tsuzuki.migration.TsuzukiMigrationPreviewTile
 import eu.kanade.presentation.tsuzuki.migration.TsuzukiMigrationPrimaryAction
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeMigrationMode
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.matchAnimeEpisodes
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
+import eu.kanade.tachiyomi.tsuzuki.error.errorCopyForUi
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import logcat.LogPriority
-import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
@@ -193,7 +194,6 @@ class AnimeMigrationActivity : BaseActivity() {
         var applying by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         val snackbars = remember { SnackbarHostState() }
-        val error = stringResource(MR.strings.unknown_error)
         val tokens = TsuzukiTheme.tokens
         val targetId = intent.getLongExtra(TARGET, -1)
         var suggestedTargetOpened by remember { mutableStateOf(targetId == -1L) }
@@ -212,8 +212,8 @@ class AnimeMigrationActivity : BaseActivity() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    logcat(LogPriority.WARN, e) { "Could not prepare anime migration" }
-                    snackbars.showSnackbar(error)
+                    AnimeLog.w("Could not prepare anime migration", e)
+                    snackbars.showSnackbar(errorHeading(errorCopyForUi(e)))
                 } finally {
                     preparing = false
                 }
@@ -265,9 +265,9 @@ class AnimeMigrationActivity : BaseActivity() {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            logcat(LogPriority.WARN, e) { "Could not migrate anime" }
+                            AnimeLog.w("Could not migrate anime", e)
                             candidate = null
-                            snackbars.showSnackbar(error)
+                            snackbars.showSnackbar(errorHeading(errorCopyForUi(e)))
                         } finally {
                             applying = false
                         }
