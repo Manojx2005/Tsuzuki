@@ -7,16 +7,18 @@ import me.zhanghai.android.libarchive.ArchiveException
 import java.io.Closeable
 import java.io.InputStream
 
+/** Streams still open when this is closed can be read to their end: the file stays in memory until then. */
 class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
     private val size = pfd.statSize
     private val address = Os.mmap(0, size, OsConstants.PROT_READ, OsConstants.MAP_PRIVATE, pfd.fileDescriptor, 0)
+    private val mapping = SharedMapping { Os.munmap(address, size) }
 
-    fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T = ArchiveInputStream(address, size).use {
+    fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T = openArchive().use {
         block(generateSequence { it.getNextEntry() })
     }
 
     fun getInputStream(entryName: String): InputStream? {
-        val archive = ArchiveInputStream(address, size)
+        val archive = openArchive()
         try {
             while (true) {
                 val entry = archive.getNextEntry() ?: break
@@ -32,7 +34,10 @@ class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
         return null
     }
 
-    override fun close() {
-        Os.munmap(address, size)
+    private fun openArchive(): ArchiveInputStream {
+        mapping.acquire()
+        return ArchiveInputStream(address, size, mapping::release)
     }
+
+    override fun close() = mapping.close()
 }
