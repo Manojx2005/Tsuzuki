@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.items.episode.model.Episode
+import kotlin.random.Random
 
 class AnimeLibraryOptionsTest {
     private fun anime(id: Long, title: String, total: Long, seen: Long, added: Long = id) =
@@ -118,5 +120,36 @@ class AnimeLibraryOptionsTest {
         assertEquals(setOf(1L, 4L), filter(10L to TriState.DISABLED, 20L to TriState.ENABLED_NOT))
         assertTrue(AnimeLibraryOptions(trackers = mapOf(10L to TriState.ENABLED_NOT)).hasFilters)
         assertFalse(AnimeLibraryOptions(trackers = mapOf(10L to TriState.DISABLED)).hasFilters)
+    }
+
+    @Test
+    fun randomSortKeepsItsOrderForTwoThousandAnimeWithFiftyThousandEpisodes() {
+        val episodes = List(50_000) { index ->
+            Episode(id = index.toLong(), animeId = (index % 2000).toLong(), url = "/$index", name = "Episode $index")
+        }.groupingBy { it.animeId }.eachCount()
+        val shows = List(2000) { index ->
+            val id = index.toLong()
+            anime(id, "Show $id", episodes.getValue(id).toLong(), seen = 0)
+        }
+        val seed = 7
+        var oldKeys = 0
+        val beforeStart = System.nanoTime()
+        val before = shows.sortedBy {
+            oldKeys++
+            Random(seed * 1_000_003L + it.id).nextLong()
+        }
+        val beforeMs = (System.nanoTime() - beforeStart) / 1_000_000.0
+        val afterStart = System.nanoTime()
+        val after = applyAnimeLibraryOptions(
+            shows,
+            AnimeLibraryOptions(sort = AnimeLibrarySort.RANDOM, randomSeed = seed),
+            emptySet(),
+        )
+        val afterMs = (System.nanoTime() - afterStart) / 1_000_000.0
+
+        assertEquals(before, after)
+        assertEquals(50_000L, after.sumOf { it.totalCount })
+        assertTrue(oldKeys > shows.size)
+        println("2000 anime random sort: $oldKeys -> ${shows.size} keys, $beforeMs ms -> $afterMs ms")
     }
 }

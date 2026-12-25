@@ -60,26 +60,38 @@ class FindDuplicateNovels(
 
         val normalized = favorites.map { (id, title) ->
             Triple(id, title, title.lowercase().trim())
-        }.filter { it.third.isNotEmpty() }
-            .sortedBy { it.third.length } // Sort by length so shorter titles are checked first
+        }.filter { it.third.length >= 3 }
+            .sortedBy { it.third.length }
 
-        val pairs = mutableListOf<DuplicatePair>()
-        for (i in normalized.indices) {
+        val shorterByPrefix = mutableMapOf<String, MutableList<Int>>()
+        val matchesByShorter = mutableMapOf<Int, MutableList<DuplicatePair>>()
+        var nextShorter = 0
+        for ((longer, book) in normalized.withIndex()) {
             currentCoroutineContext().ensureActive()
-            val (idA, titleA, normA) = normalized[i]
-            for (j in i + 1 until normalized.size) {
-                val (idB, titleB, normB) = normalized[j]
-                // Since sorted by length, normB.length >= normA.length
-                // "Contains" only makes sense when lengths differ significantly
-                if (normA.length >= normB.length * 0.8) continue
-                // Short title must be at least 3 chars to avoid false positives
-                if (normA.length < 3) continue
-                if (normB.contains(normA)) {
-                    pairs.add(DuplicatePair(idA, titleA, idB, titleB))
+            val (idB, titleB, normB) = book
+            // Sorted lengths let us add eligible shorter titles once and keep them eligible for later titles.
+            while (nextShorter < longer && normalized[nextShorter].third.length < normB.length * 0.8) {
+                val prefix = normalized[nextShorter].third.take(3)
+                shorterByPrefix.getOrPut(prefix, ::mutableListOf).add(nextShorter++)
+            }
+            if (shorterByPrefix.isEmpty()) continue
+
+            val checkedPrefixes = hashSetOf<String>()
+            for (offset in 0..normB.length - 3) {
+                val prefix = normB.substring(offset, offset + 3)
+                val candidates = shorterByPrefix[prefix] ?: continue
+                if (!checkedPrefixes.add(prefix)) continue
+                for (shorter in candidates) {
+                    val (idA, titleA, normA) = normalized[shorter]
+                    if (normB.contains(normA)) {
+                        matchesByShorter.getOrPut(shorter, ::mutableListOf).add(DuplicatePair(idA, titleA, idB, titleB))
+                    }
                 }
             }
         }
-        return pairs
+
+        // Preserve the shorter-title order and the encounter order within each group.
+        return normalized.indices.flatMap { matchesByShorter[it].orEmpty() }
     }
 
     /**

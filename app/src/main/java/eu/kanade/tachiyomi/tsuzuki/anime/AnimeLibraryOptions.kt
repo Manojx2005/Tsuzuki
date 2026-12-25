@@ -104,7 +104,10 @@ internal fun applyAnimeLibraryOptions(
         AnimeLibrarySort.NEXT_AIRING -> compareBy { extras.nextAiring[it.id] }
         AnimeLibrarySort.TRACKER_SCORE -> compareBy { extras.scores[it.id] }
         // A number per show rather than a shuffled list, so filtering or searching never deals the rest again.
-        AnimeLibrarySort.RANDOM -> compareBy { Random(options.randomSeed * 1_000_003L + it.id).nextLong() }
+        AnimeLibrarySort.RANDOM -> {
+            val keys = filtered.associate { it.id to Random(options.randomSeed * 1_000_003L + it.id).nextLong() }
+            compareBy { keys.getValue(it.id) }
+        }
     }
     val ordered = if (options.descending && options.sort != AnimeLibrarySort.RANDOM) primary.reversed() else primary
     val missingLast = compareBy<Anime> {
