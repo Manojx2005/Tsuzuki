@@ -1077,7 +1077,7 @@
     <string name="tsz_updates_saved">Salvos</string>
     <string name="tsz_about_source_code">Código-fonte</string>
     <string name="tsz_about_built_on">Baseado em</string>
-    <string name="tsz_category_new_shelf">Nova estante</string>
+    <string name="tsz_category_new_shelf">Nova categoria</string>
     <string name="tsz_repo_sources">%1$d fontes</string>
     <string name="tsz_repo_extensions">%1$d extensões</string>
     <string name="tsz_source_priority_subtitle">Qual cópia vence em duplicatas e migrações</string>
@@ -1325,7 +1325,7 @@
     <string name="tsz_q11_bottom">Inferior</string>
     <string name="tsz_q11_status_position">Posição da barra de status</string>
     <string name="tsz_q9_loading_updates">Carregando atualizações…</string>
-    <string name="tsz_q9_shelf">Estante</string>
+    <string name="tsz_q9_shelf">Categoria</string>
     <string name="tsz_q9_advanced_options">Opções avançadas</string>
     <string name="tsz_q9_pending_mark_read">Os capítulos serão marcados como lidos</string>
     <string name="tsz_q9_pending_delete_downloads">Os downloads serão excluídos</string>
@@ -1382,7 +1382,7 @@
     <string name="tsz_backup_retention">Backups automáticos a manter</string>
     <string name="tsz_backup_contents">Conteúdo do backup</string>
     <string name="tsz_backup_books">Livros</string>
-    <string name="tsz_backup_shelves">Prateleiras</string>
+    <string name="tsz_backup_shelves">Categorias</string>
     <string name="tsz_backup_history_entries">Entradas do histórico</string>
     <string name="tsz_backup_checking">Verificando backup…</string>
     <string name="tsz_backup_unreadable">Não foi possível abrir o arquivo. Confira se ele está disponível e selecione-o novamente.</string>
