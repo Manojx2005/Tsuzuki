@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
+import eu.kanade.tachiyomi.tsuzuki.extension.stagingFileFor
 import eu.kanade.tachiyomi.util.storage.copyAndSetReadOnlyTo
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +100,7 @@ internal object ExtensionLoader {
 
         val target = File(getPrivateExtensionDir(context), "${extension.packageName}.$PRIVATE_EXTENSION_EXTENSION")
         return try {
-            val staged = File.createTempFile(target.name, ".part", target.parentFile)
+            val staged = stagingFileFor(target)
             try {
                 file.copyAndSetReadOnlyTo(staged, overwrite = true)
                 check(staged.renameTo(target)) { "Unable to replace ${target.name}" }
