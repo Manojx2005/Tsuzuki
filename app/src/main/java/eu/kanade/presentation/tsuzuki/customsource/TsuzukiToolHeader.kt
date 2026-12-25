@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.customsource
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -46,8 +45,7 @@ internal fun TsuzukiToolHeader(
             onClick = onBack,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(tokens.tile)
-                .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier),
+                .then(tileFill(tokens, CircleShape)),
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.ArrowBack,

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.novel.ContentsBody
 import eu.kanade.presentation.tsuzuki.novel.TsuzukiTocEntry
 import eu.kanade.presentation.tsuzuki.novel.loadToc
@@ -185,8 +186,7 @@ private fun QuotesList(manga: Manga, loadQuotes: () -> List<Quote>) {
         items(list, key = { it.id }, contentType = { "quote" }) { quote ->
             val shape = RoundedCornerShape(16.dp)
             Column(
-                Modifier.fillMaxWidth().clip(shape).background(tokens.tile)
-                    .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                Modifier.fillMaxWidth().clip(shape).then(tileFill(tokens, shape))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {

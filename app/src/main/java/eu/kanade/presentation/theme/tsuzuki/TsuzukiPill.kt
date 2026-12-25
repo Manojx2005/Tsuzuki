@@ -1,7 +1,6 @@
 package eu.kanade.presentation.theme.tsuzuki
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,8 +76,7 @@ fun TsuzukiPill(
                     Modifier.background(t.accent)
                 } else {
                     Modifier
-                        .background(t.tile)
-                        .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                        .then(tileFill(t, shape))
                 },
             )
             .selectable(
@@ -93,7 +91,7 @@ fun TsuzukiPill(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Text(
-            text = if (t.isDot) text.uppercase() else text,
+            text = t.case(text),
             color = ink,
             style = labelStyle,
             fontWeight = FontWeight.ExtraBold,

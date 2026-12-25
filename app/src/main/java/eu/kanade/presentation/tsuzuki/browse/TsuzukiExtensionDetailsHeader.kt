@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.ExtensionIcon
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -52,7 +54,6 @@ fun TsuzukiExtensionDetailsHeader(
     onIncognitoChange: (Boolean) -> Unit,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val context = LocalContext.current
     val tileShape = RoundedCornerShape(28.dp)
@@ -71,8 +72,7 @@ fun TsuzukiExtensionDetailsHeader(
                 Modifier
                     .size(96.dp)
                     .clip(tileShape)
-                    .background(t.tile)
-                    .then(t.tileBorder?.let { Modifier.border(1.dp, it, tileShape) } ?: Modifier),
+                    .then(tileFill(t, tileShape)),
                 contentAlignment = Alignment.Center,
             ) {
                 ExtensionIcon(
@@ -83,7 +83,7 @@ fun TsuzukiExtensionDetailsHeader(
             }
             Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    up(extension.name),
+                    t.case(extension.name),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 38.sp),
                     color = Color.White,
@@ -95,14 +95,14 @@ fun TsuzukiExtensionDetailsHeader(
                     if (siteCount > 1) add("$siteCount ${stringResource(MR.strings.label_sources).lowercase()}")
                 }
                 Text(
-                    up(parts.joinToString(" · ")),
+                    t.case(parts.joinToString(" · ")),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = muted,
                 )
                 val warningLabel = extension.contentWarning.label
                 if (warningLabel != null) {
                     Text(
-                        up(stringResource(warningLabel.title)) + " ⓘ",
+                        t.case(stringResource(warningLabel.title)) + " ⓘ",
                         modifier = Modifier.clickable(role = Role.Button, onClick = onClickAgeRating),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 13.sp,
@@ -185,7 +185,7 @@ private fun DetailsButton(label: String, filled: Boolean, onClick: () -> Unit, m
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            if (t.isDot) label.uppercase() else label,
+            t.case(label),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
             color = if (filled) t.onAccent else t.accent,
         )

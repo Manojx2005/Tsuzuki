@@ -3,7 +3,6 @@ package eu.kanade.presentation.tsuzuki.settings
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hippo.unifile.UniFile
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
@@ -185,8 +186,7 @@ private fun StorageCard(b: StorageBreakdown) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -248,8 +248,7 @@ private fun StatTile(value: Long?, label: String, modifier: Modifier) {
     Column(
         modifier
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -269,4 +268,4 @@ private fun StatTile(value: Long?, label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun caseFor(text: String): String = if (TsuzukiTheme.tokens.isDot) text.uppercase() else text
+private fun caseFor(text: String): String = TsuzukiTheme.tokens.case(text)

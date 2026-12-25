@@ -66,6 +66,7 @@ import eu.kanade.presentation.reader.settings.NovelTtsTab
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.font.FontManager
@@ -122,7 +123,7 @@ internal fun TsuzukiAllReaderSettings(viewModel: ReaderSettingsViewModel, onBack
                     selected = tab.ordinal,
                     onSelect = { tab = NovelSettingsTab.entries[it] },
                 )
-                val labelTransform: (String) -> String = { if (tokens.isDot) it.uppercase() else it }
+                val labelTransform: (String) -> String = { tokens.case(it) }
                 CompositionLocalProvider(LocalStackedSettingsLabel provides labelTransform) {
                     key(tab) {
                         Column(

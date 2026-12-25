@@ -60,6 +60,7 @@ import eu.kanade.presentation.manga.components.MangaActionButton
 import eu.kanade.presentation.manga.components.MangaSummary
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
@@ -169,7 +170,7 @@ private fun ColumnScope.AnimeContentInfo(
     val title = anime.title
     val shownTitle = title.ifBlank { stringResource(MR.strings.unknown_title) }
     Text(
-        text = if (tokens.isDot) shownTitle.uppercase() else shownTitle,
+        text = tokens.case(shownTitle),
         style = if (tokens.style != TsuzukiStyle.NONE) {
             MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 34.sp)
         } else {

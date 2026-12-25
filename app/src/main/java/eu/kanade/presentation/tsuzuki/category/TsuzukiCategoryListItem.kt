@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.category
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -43,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
@@ -70,7 +70,6 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
     libraryPreferences: LibraryPreferences = remember { Injekt.get() },
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val defaultCategory by libraryPreferences.defaultCategory.collectAsState()
     val include by libraryPreferences.updateCategories.collectAsState()
@@ -86,8 +85,7 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
             .tsuzukiPress(press)
             .fillMaxWidth()
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onRename)
             .padding(start = 6.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +111,7 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
         }
         Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
             Text(
-                up(category.name),
+                t.case(category.name),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
                 color = Color.White,
                 maxLines = 1,
@@ -130,7 +128,7 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
                 type
             }
             Text(
-                up(sub),
+                t.case(sub),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = muted,
                 maxLines = 2,

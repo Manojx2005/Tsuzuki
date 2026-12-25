@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import tachiyomi.i18n.MR
@@ -58,7 +59,7 @@ fun TsuzukiCategoryCreateBar(onCreate: () -> Unit) {
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null, tint = tokens.onAccent)
             Text(
-                text = if (tokens.isDot) label.uppercase() else label,
+                text = tokens.case(label),
                 color = tokens.onAccent,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,

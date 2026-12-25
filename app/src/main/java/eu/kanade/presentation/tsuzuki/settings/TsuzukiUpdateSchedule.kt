@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -163,7 +164,7 @@ private fun Preference.PreferenceItem.TextPreference.withCategorySummary(): Pref
         widget = {
             val tokens = TsuzukiTheme.tokens
             Text(
-                text = if (tokens.isDot) selection.uppercase() else selection,
+                text = tokens.case(selection),
                 modifier = Modifier.widthIn(max = 144.dp),
                 style = MaterialTheme.typography.labelLarge,
                 color = tokens.accent,

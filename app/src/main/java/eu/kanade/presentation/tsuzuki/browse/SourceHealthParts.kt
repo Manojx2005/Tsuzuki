@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.settings.TsuzukiSettingsTitle
@@ -110,8 +111,7 @@ internal fun SourceRoundButton(
 ) {
     val tokens = TsuzukiTheme.tokens
     Box(
-        modifier.size(48.dp).clip(CircleShape).background(tokens.tile)
-            .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
+        modifier.size(48.dp).clip(CircleShape).then(tileFill(tokens, CircleShape))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

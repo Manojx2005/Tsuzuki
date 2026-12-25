@@ -40,6 +40,7 @@ import eu.kanade.presentation.library.components.loadMoreSentinel
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibrarySelection
 import eu.kanade.presentation.tsuzuki.anime.allPageAnimeSection
@@ -180,7 +181,7 @@ internal fun TsuzukiMixedLibraryGrid(
                 }
                 if (showTitle) {
                     Text(
-                        text = if (tokens.isDot) manga.title.uppercase() else manga.title,
+                        text = tokens.case(manga.title),
                         modifier = Modifier.padding(horizontal = 2.dp),
                         style = MaterialTheme.typography.titleSmall,
                         fontSize = 12.sp,

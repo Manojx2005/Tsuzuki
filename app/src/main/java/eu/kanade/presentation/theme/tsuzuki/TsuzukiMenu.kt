@@ -119,7 +119,7 @@ fun tsuzukiMenuRadio(checked: Boolean): (@Composable () -> Unit)? {
 
 /** A menu item's label: uppercase in Dot (board "Menus"), unchanged elsewhere. */
 @Composable
-fun tsuzukiMenuLabel(text: String): String = if (TsuzukiTheme.tokens.isDot) text.uppercase() else text
+fun tsuzukiMenuLabel(text: String): String = TsuzukiTheme.tokens.case(text)
 
 /** Menu labels are bold in the Tsuzuki themes; null keeps the stock weight. */
 @Composable

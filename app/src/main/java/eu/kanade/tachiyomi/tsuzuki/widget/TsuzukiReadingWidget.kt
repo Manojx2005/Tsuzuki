@@ -51,6 +51,7 @@ import coil3.request.allowHardware
 import coil3.toBitmap
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
 import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
@@ -196,7 +197,7 @@ private fun ReadingWidgetContent(
     val compact = height < 140.dp
     val coverHeight = if (compact) 72.dp else 100.dp
     val face = if (tokens.isDot) FontFamily.Monospace else FontFamily.SansSerif
-    fun up(s: String) = if (tokens.isDot) s.uppercase() else s
+    fun up(s: String) = tokens.case(s)
     val open = book?.let { actionStartActivityIntent(it.destination) } ?: actionStartActivity<MainActivity>()
 
     Column(

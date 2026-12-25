@@ -145,6 +145,8 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
 - **Known:** the web view doesn't say "Picture".
+- **C3** (`tsuzuki/one-case`, self-reviewed): Dot's capitals and the tile background come from `TsuzukiStyleHelpers.kt` everywhere in our
+  own files. 2,333 tests, 0 failed; the five tabs on the S22 are pixel-identical before and after, Dot and Colour.
 - **Small leftovers** (`tsuzuki/updates-names`, self-reviewed): Updates names a chapter without a name ("Chapter 12"; list view checked on
   the S22 in Colour; not in Dot or on the tablet). **C5 looked at:** most of our silent catches already show an error; the four that lost
   the reason now log it under `TsuzukiAnime` (addresses shortened; for trackers only the kind of error). 2,333 tests, 0 failed.

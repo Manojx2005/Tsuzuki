@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 
 /** Compact body-face reader chrome from the Reader and MangaPaged boards. */
 @Composable
@@ -30,7 +31,7 @@ fun TsuzukiReaderTitle(
     Column {
         title?.let {
             Text(
-                text = if (tokens.isDot) it.uppercase() else it,
+                text = tokens.case(it),
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = if (novel) FontWeight.ExtraBold else FontWeight.Bold,
                 ),
@@ -40,7 +41,7 @@ fun TsuzukiReaderTitle(
         }
         subtitle?.let {
             Text(
-                text = if (tokens.isDot) it.uppercase() else it,
+                text = tokens.case(it),
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = if (novel) 11.sp else 12.sp,
                     lineHeight = if (novel) 15.sp else 16.sp,

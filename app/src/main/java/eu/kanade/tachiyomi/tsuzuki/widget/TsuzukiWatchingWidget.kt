@@ -54,6 +54,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.tsuzuki.anime.RESUME_ANIME_EPISODE_ID
 import eu.kanade.presentation.tsuzuki.anime.SAVED_ANIME_ID
 import eu.kanade.tachiyomi.R
@@ -322,7 +323,7 @@ private fun WatchingWidgetRow(
     }
 }
 
-private fun TsuzukiTokens.widgetCase(text: String): String = if (isDot) text.uppercase() else text
+private fun TsuzukiTokens.widgetCase(text: String): String = case(text)
 
 private fun TsuzukiTokens.watchingText(color: Color, size: Int, bold: Boolean = false) = TextStyle(
     color = ColorProvider(color),

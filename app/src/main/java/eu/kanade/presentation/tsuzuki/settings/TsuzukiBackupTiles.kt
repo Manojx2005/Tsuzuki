@@ -3,7 +3,6 @@ package eu.kanade.presentation.tsuzuki.settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.tachiyomi.tsuzuki.backup.BackupExport
 import eu.kanade.tachiyomi.tsuzuki.backup.TsuzukiBackupPreferences
@@ -111,7 +112,7 @@ private fun BackupStatusTile(export: BackupExport?) {
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    if (tokens.isDot) title.uppercase() else title,
+                    tokens.case(title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = tokens.dotOn,
                     fontWeight = FontWeight.ExtraBold,
@@ -132,15 +133,14 @@ private fun BackupTile(icon: ImageVector, label: String, modifier: Modifier, onC
             .tsuzukiPress(press)
             .heightIn(min = 112.dp)
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
         Icon(icon, contentDescription = null, tint = t.dotOn, modifier = Modifier.size(24.dp))
         Spacer(Modifier.weight(1f))
         Text(
-            if (t.isDot) label.uppercase() else label,
+            t.case(label),
             modifier = Modifier.padding(top = 8.dp),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
             color = t.dotOn,

@@ -70,6 +70,7 @@ import eu.kanade.presentation.theme.tsuzuki.LocalTsuzukiTokens
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
@@ -118,8 +119,7 @@ internal fun TsuzukiTrackerSearch(
                 onClick = onDismissRequest,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(tokens.tile)
-                    .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier),
+                    .then(tileFill(tokens, CircleShape)),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,

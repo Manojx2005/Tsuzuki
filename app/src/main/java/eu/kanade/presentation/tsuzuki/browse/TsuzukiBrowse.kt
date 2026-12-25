@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.browse
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
@@ -50,8 +51,7 @@ fun TsuzukiGlobalSearchTile(sourceCount: Int, onClick: () -> Unit, modifier: Mod
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(
                 interactionSource = press,
                 indication = androidx.compose.material3.ripple(),
@@ -65,7 +65,7 @@ fun TsuzukiGlobalSearchTile(sourceCount: Int, onClick: () -> Unit, modifier: Mod
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Icon(Icons.Outlined.Search, contentDescription = null, tint = muted, modifier = Modifier.size(18.dp))
         Text(
-            if (t.isDot) text.uppercase() else text,
+            t.case(text),
             color = muted,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
@@ -124,8 +124,7 @@ fun TsuzukiPinnedSources(
                             .weight(1f)
                             .heightIn(min = 128.dp)
                             .clip(shape)
-                            .background(t.tile)
-                            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                            .then(tileFill(t, shape))
                             .tsuzukiSelectedSource(source.id == selectedId, shape)
                             .tsuzukiClickable(
                                 role = Role.Button,
@@ -168,7 +167,7 @@ fun TsuzukiPinnedSources(
                             eu.kanade.tachiyomi.util.system.LocaleHelper.getSourceDisplayName(source.lang, context)
                         }
                         Text(
-                            if (t.isDot) lang.uppercase() else lang,
+                            t.case(lang),
                             fontSize = 11.sp,
                             maxLines = 1,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -271,7 +270,7 @@ fun TsuzukiInLibraryBadge() {
     val t = eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens
     val label = tachiyomi.presentation.core.i18n.stringResource(tachiyomi.i18n.MR.strings.in_library)
     androidx.compose.material3.Text(
-        if (t.isDot) label.uppercase() else label,
+        t.case(label),
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
             .background(t.accent)

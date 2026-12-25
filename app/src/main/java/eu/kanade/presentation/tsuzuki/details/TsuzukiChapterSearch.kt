@@ -58,6 +58,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
@@ -195,8 +196,7 @@ private fun ChapterSearchField(query: String, onQueryChange: (String) -> Unit, o
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(CircleShape)
-            .background(tokens.tile)
-            .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier),
+            .then(tileFill(tokens, CircleShape)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = submit, enabled = query.isNotBlank()) {

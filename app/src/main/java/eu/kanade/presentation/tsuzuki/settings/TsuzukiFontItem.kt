@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -63,7 +64,7 @@ fun TsuzukiFontItem(name: String, kind: String, isSelected: Boolean, onClick: ()
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (t.isDot) kind.uppercase() else kind,
+                t.case(kind),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = muted,
             )

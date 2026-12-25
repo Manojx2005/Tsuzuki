@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -60,8 +60,7 @@ fun TsuzukiDownloadQueueHeader(
                 Column(
                     Modifier
                         .clip(shape)
-                        .background(t.tile)
-                        .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                        .then(tileFill(t, shape))
                         .padding(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text(
@@ -82,14 +81,13 @@ fun TsuzukiDownloadQueueHeader(
                         Modifier
                             .height(38.dp)
                             .clip(wifiShape)
-                            .background(t.tile)
-                            .then(t.tileBorder?.let { Modifier.border(1.dp, it, wifiShape) } ?: Modifier)
+                            .then(tileFill(t, wifiShape))
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         val label = stringResource(MR.strings.connected_to_wifi)
                         Text(
-                            if (t.isDot) label.uppercase() else label,
+                            t.case(label),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,

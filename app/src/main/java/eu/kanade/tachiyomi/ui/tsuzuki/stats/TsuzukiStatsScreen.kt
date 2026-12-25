@@ -49,6 +49,8 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressRing
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.anime.TsuzukiWatchStats
 import eu.kanade.presentation.util.Screen
@@ -114,7 +116,7 @@ class TsuzukiStatsScreen : Screen() {
         }
         val todayMinutes = (days[today] ?: 0L) / 60_000L
         val tokens = TsuzukiTheme.tokens
-        fun cased(s: String) = if (tokens.isDot) s.uppercase() else s
+        fun cased(s: String) = tokens.case(s)
 
         Scaffold(
             topBar = { scrollBehavior ->
@@ -260,7 +262,7 @@ private fun ListeningTile(listening: ReadingDays.ListeningSummary) {
     Tile {
         val title = stringResource(MR.strings.tsz_stats_listening)
         Text(
-            text = if (tokens.isDot) title.uppercase() else title,
+            text = tokens.case(title),
             style = MaterialTheme.typography.labelLarge,
             color = tokens.mutedText,
         )
@@ -270,7 +272,7 @@ private fun ListeningTile(listening: ReadingDays.ListeningSummary) {
                 Column(Modifier.weight(1f)) {
                     Text(value, style = MaterialTheme.typography.titleLarge, color = tokens.dotOn)
                     Text(
-                        text = if (tokens.isDot) label.uppercase() else label,
+                        text = tokens.case(label),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.mutedText,
                     )
@@ -285,8 +287,7 @@ private fun Tile(content: @Composable () -> Unit) {
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(t.tileRadius)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+        Modifier.fillMaxWidth().clip(shape).then(tileFill(t, shape))
             .padding(20.dp),
     ) { content() }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -62,7 +63,7 @@ private fun CountPill(text: String, accent: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            if (t.isDot) text.uppercase() else text,
+            t.case(text),
             fontSize = 13.sp,
             fontWeight = FontWeight.ExtraBold,
             color = if (accent) t.onAccent else Color.White,

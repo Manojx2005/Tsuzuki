@@ -59,6 +59,8 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
 import eu.kanade.presentation.updates.UpdatesUiModel
@@ -309,8 +311,7 @@ internal fun TsuzukiUpdatesTwoPane(
                 .weight(0.54f)
                 .fillMaxSize()
                 .clip(shape)
-                .background(t.tile)
-                .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier),
+                .then(tileFill(t, shape)),
         ) {
             when {
                 selectedItem != null -> ChapterPreview(
@@ -390,7 +391,6 @@ private fun UpdateRow(
     onLongClick: (() -> Unit)?,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val shape = RoundedCornerShape(22.dp)
     val press = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
@@ -428,14 +428,14 @@ private fun UpdateRow(
         MangaCover.Book(data = cover, modifier = Modifier.width(44.dp).height(62.dp), generatedTitle = title)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
-                up(title),
+                t.case(title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                up(subtitle),
+                t.case(subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -443,10 +443,10 @@ private fun UpdateRow(
             )
         }
         when {
-            !read -> StatusPill(up(stringResource(MR.strings.tsz_updates_new)), filled = true)
-            saved -> StatusPill(up(stringResource(MR.strings.tsz_updates_saved)), filled = false)
+            !read -> StatusPill(t.case(stringResource(MR.strings.tsz_updates_new)), filled = true)
+            saved -> StatusPill(t.case(stringResource(MR.strings.tsz_updates_saved)), filled = false)
             else -> Text(
-                up(stringResource(MR.strings.tsz_read)),
+                t.case(stringResource(MR.strings.tsz_read)),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -494,7 +494,6 @@ private fun ChapterPreview(
     onOpenBook: () -> Unit,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val update = item.update
     val sourceName = remember(update.sourceId) { Injekt.get<SourceManager>().getOrStub(update.sourceId).name }
     val downloadState = item.downloadStateProvider()
@@ -513,17 +512,17 @@ private fun ChapterPreview(
                     onClick = onOpenBook,
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    PreviewLabel(up(stringResource(MR.strings.tsz_updates_preview, update.mangaTitle)))
+                    PreviewLabel(t.case(stringResource(MR.strings.tsz_updates_preview, update.mangaTitle)))
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        up(update.shownChapterName()),
+                        t.case(update.shownChapterName()),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        up(
+                        t.case(
                             listOfNotNull(
                                 relativeTimeSpanString(update.dateFetch),
                                 sourceName,
@@ -537,7 +536,7 @@ private fun ChapterPreview(
             }
             if (others.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
-                PreviewLabel(up(stringResource(MR.strings.tsz_updates_more_new, others.size)))
+                PreviewLabel(t.case(stringResource(MR.strings.tsz_updates_more_new, others.size)))
                 Spacer(Modifier.height(4.dp))
                 others.forEach { other -> OtherChapterRow(other, onClick = { onSelectOther(other) }) }
             }
@@ -548,13 +547,13 @@ private fun ChapterPreview(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ActionPill(
-                text = up(stringResource(MR.strings.tsz_updates_read_chapter)),
+                text = t.case(stringResource(MR.strings.tsz_updates_read_chapter)),
                 primary = true,
                 icon = true,
                 onClick = onRead,
             )
             ActionPill(
-                text = up(
+                text = t.case(
                     stringResource(
                         if (update.read) MR.strings.action_mark_as_unread else MR.strings.action_mark_as_read,
                     ),
@@ -563,17 +562,17 @@ private fun ChapterPreview(
             )
             when (downloadState) {
                 Download.State.DOWNLOADED -> ActionPill(
-                    text = up(stringResource(MR.strings.tsz_updates_saved)),
+                    text = t.case(stringResource(MR.strings.tsz_updates_saved)),
                     onClick = {},
                     enabled = false,
                 )
                 Download.State.NOT_DOWNLOADED, Download.State.ERROR -> ActionPill(
-                    text = up(stringResource(MR.strings.action_download)),
+                    text = t.case(stringResource(MR.strings.action_download)),
                     onClick = onDownload,
                 )
                 else -> Unit
             }
-            ActionPill(text = up(stringResource(MR.strings.tsz_updates_open_book)), onClick = onOpenBook)
+            ActionPill(text = t.case(stringResource(MR.strings.tsz_updates_open_book)), onClick = onOpenBook)
         }
     }
 }
@@ -588,7 +587,6 @@ private fun GroupPreview(
     onSaveAll: () -> Unit,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val toSave = group.chapters.any { it.downloadStateProvider() == Download.State.NOT_DOWNLOADED }
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -606,24 +604,24 @@ private fun GroupPreview(
                     generatedTitle = group.mangaTitle,
                 )
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    PreviewLabel(up(stringResource(MR.strings.tsz_updates_preview, group.mangaTitle)))
+                    PreviewLabel(t.case(stringResource(MR.strings.tsz_updates_preview, group.mangaTitle)))
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        up(group.mangaTitle),
+                        t.case(group.mangaTitle),
                         style = MaterialTheme.typography.headlineSmall,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        up(stringResource(MR.strings.tsz_updates_new_count, group.chapterCount)),
+                        t.case(stringResource(MR.strings.tsz_updates_new_count, group.chapterCount)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             Spacer(Modifier.height(24.dp))
-            PreviewLabel(up(stringResource(MR.strings.tsz_chapters)))
+            PreviewLabel(t.case(stringResource(MR.strings.tsz_chapters)))
             Spacer(Modifier.height(4.dp))
             group.chapters.forEach { OtherChapterRow(it, onClick = { onOpenChapter(it) }) }
         }
@@ -633,16 +631,16 @@ private fun GroupPreview(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ActionPill(
-                text = up(stringResource(MR.strings.tsz_updates_open_book)),
+                text = t.case(stringResource(MR.strings.tsz_updates_open_book)),
                 primary = true,
                 icon = true,
                 onClick = onOpenBook,
             )
             if (group.hasUnreadChapters) {
-                ActionPill(text = up(stringResource(MR.strings.action_mark_as_read)), onClick = onMarkAllRead)
+                ActionPill(text = t.case(stringResource(MR.strings.action_mark_as_read)), onClick = onMarkAllRead)
             }
             if (toSave) {
-                ActionPill(text = up(stringResource(MR.strings.action_download)), onClick = onSaveAll)
+                ActionPill(text = t.case(stringResource(MR.strings.action_download)), onClick = onSaveAll)
             }
         }
     }
@@ -674,7 +672,7 @@ private fun OtherChapterRow(item: UpdatesItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (t.isDot) update.shownChapterName().uppercase() else update.shownChapterName(),
+            t.case(update.shownChapterName()),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (update.read) 0.55f else 1f),

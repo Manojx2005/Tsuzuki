@@ -53,6 +53,8 @@ import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiNavItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiRail
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -87,8 +89,7 @@ fun TsuzukiSettingsTitle(
                 Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(t.tile)
-                    .then(t.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
+                    .then(tileFill(t, CircleShape))
                     .clickable(role = Role.Button, onClick = onBack),
                 contentAlignment = Alignment.Center,
             ) {
@@ -101,7 +102,7 @@ fun TsuzukiSettingsTitle(
         }
         Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
             Text(
-                if (t.isDot) title.uppercase() else title,
+                t.case(title),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.displaySmall.copy(lineHeight = 40.sp),
                 color = Color.White,
@@ -165,7 +166,7 @@ fun TsuzukiSettingsSectionRow(
     ) {
         Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
         Text(
-            if (t.isDot) title.uppercase() else title,
+            t.case(title),
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold),
             color = Color.White,

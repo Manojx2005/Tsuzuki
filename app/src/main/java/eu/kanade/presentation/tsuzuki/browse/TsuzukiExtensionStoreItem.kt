@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.browse
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import mihon.domain.extension.model.ExtensionStore
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -61,7 +62,6 @@ fun TsuzukiExtensionStoreItem(
     counts: TsuzukiRepoCounts? = null,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val shape = RoundedCornerShape(24.dp)
     var menu by remember { mutableStateOf(false) }
@@ -70,8 +70,7 @@ fun TsuzukiExtensionStoreItem(
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -92,7 +91,7 @@ fun TsuzukiExtensionStoreItem(
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    up(store.name),
+                    t.case(store.name),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -152,14 +151,16 @@ fun TsuzukiExtensionStoreItem(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            store.badgeLabel.takeIf { it.isNotBlank() }?.let { StorePill(up(it)) }
-            StorePill(up(stringResource(if (store.isNovel) TDMR.strings.label_novels else TDMR.strings.label_manga)))
+            store.badgeLabel.takeIf { it.isNotBlank() }?.let { StorePill(t.case(it)) }
+            StorePill(
+                t.case(stringResource(if (store.isNovel) TDMR.strings.label_novels else TDMR.strings.label_manga)),
+            )
             // Unknown until the index has loaded (or while the repository is disabled): show nothing.
             counts?.let {
                 if (it.sources > 0) {
-                    StorePill(up(stringResource(MR.strings.tsz_repo_sources, it.sources)))
+                    StorePill(t.case(stringResource(MR.strings.tsz_repo_sources, it.sources)))
                 } else if (it.extensions > 0) {
-                    StorePill(up(stringResource(MR.strings.tsz_repo_extensions, it.extensions)))
+                    StorePill(t.case(stringResource(MR.strings.tsz_repo_extensions, it.extensions)))
                 }
             }
         }

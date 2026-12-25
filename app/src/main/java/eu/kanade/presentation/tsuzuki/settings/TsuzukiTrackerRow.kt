@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
 import tachiyomi.i18n.MR
@@ -37,7 +38,6 @@ fun TsuzukiTrackerRow(
     onClick: (() -> Unit)?,
 ) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     Row(
         Modifier
             .fillMaxWidth()
@@ -62,7 +62,7 @@ fun TsuzukiTrackerRow(
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
-                up(tracker.name),
+                t.case(tracker.name),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
                 color = t.dotOn,
                 maxLines = 1,
@@ -76,7 +76,7 @@ fun TsuzukiTrackerRow(
                 stringResource(MR.strings.tsz_tracker_signed_out)
             }
             Text(
-                up(status),
+                t.case(status),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = t.mutedText,
                 maxLines = 1,
@@ -85,7 +85,7 @@ fun TsuzukiTrackerRow(
         }
         if (isLoggedIn && linkedCount != null) {
             Text(
-                up(stringResource(MR.strings.tsz_tracker_linked_count, linkedCount)),
+                t.case(stringResource(MR.strings.tsz_tracker_linked_count, linkedCount)),
                 style = MaterialTheme.typography.labelLarge,
                 color = t.accent,
                 maxLines = 1,
@@ -99,7 +99,7 @@ fun TsuzukiTrackerRow(
             )
         } else {
             Text(
-                up(stringResource(MR.strings.login)),
+                t.case(stringResource(MR.strings.login)),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,

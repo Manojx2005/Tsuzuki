@@ -44,6 +44,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsNowPlaying
 import eu.kanade.tachiyomi.tsuzuki.tts.TtsNowPlayingState
@@ -137,7 +138,6 @@ private fun ListeningWidgetContent(
 ) {
     val compact = LocalSize.current.height < 100.dp
     val face = if (tokens.isDot) FontFamily.Monospace else FontFamily.SansSerif
-    fun up(s: String) = if (tokens.isDot) s.uppercase() else s
     val active = now.isActive
     val playing = now.status == TtsStatus.PLAYING
     val open = if (active && now.mangaId > 0 && now.chapterId > 0) {
@@ -181,15 +181,15 @@ private fun ListeningWidgetContent(
                 Spacer(GlanceModifier.width(12.dp))
             }
             Column(GlanceModifier.defaultWeight()) {
-                Text(up(labels.listening), maxLines = 1, style = small(tokens.mutedText, face))
+                Text(tokens.case(labels.listening), maxLines = 1, style = small(tokens.mutedText, face))
                 Text(
-                    up(if (active) now.bookTitle else labels.nothing),
+                    tokens.case(if (active) now.bookTitle else labels.nothing),
                     maxLines = if (compact) 1 else 2,
                     style = titleStyle,
                 )
                 if (active && now.chapterName.isNotBlank()) {
                     Text(
-                        up(now.chapterName),
+                        tokens.case(now.chapterName),
                         maxLines = 1,
                         style = TextStyle(color = ColorProvider(tokens.mutedText), fontSize = 12.sp, fontFamily = face),
                     )

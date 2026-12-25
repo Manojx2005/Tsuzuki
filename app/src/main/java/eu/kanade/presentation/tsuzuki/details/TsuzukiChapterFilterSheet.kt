@@ -56,6 +56,8 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiAdaptiveSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -330,8 +332,7 @@ private fun FilterGroup(content: @Composable () -> Unit) {
     val tokens = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(24.dp)
     Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).background(tokens.tile)
-            .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(shape).then(tileFill(tokens, shape))
             .padding(vertical = 4.dp),
     ) { content() }
 }
@@ -402,4 +403,4 @@ private fun FilterRow(label: String, value: TriState, onChange: ((TriState) -> U
 }
 
 @Composable
-private fun themedText(text: String): String = if (TsuzukiTheme.tokens.isDot) text.uppercase() else text
+private fun themedText(text: String): String = TsuzukiTheme.tokens.case(text)

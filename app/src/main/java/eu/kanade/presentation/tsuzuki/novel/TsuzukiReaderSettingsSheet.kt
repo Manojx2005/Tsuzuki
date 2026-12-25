@@ -52,6 +52,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -281,4 +282,4 @@ internal fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolea
 }
 
 @Composable
-private fun cased(text: String): String = if (TsuzukiTheme.tokens.isDot) text.uppercase() else text
+private fun cased(text: String): String = TsuzukiTheme.tokens.case(text)

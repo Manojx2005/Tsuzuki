@@ -72,6 +72,7 @@ import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.theme.tsuzuki.ColourTokens
 import eu.kanade.presentation.theme.tsuzuki.DotTokens
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -205,8 +206,7 @@ private fun SearchButton(onClick: () -> Unit) {
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
+            .then(tileFill(t, CircleShape))
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

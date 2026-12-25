@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +59,7 @@ import eu.kanade.presentation.more.settings.widget.highlightBackground
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.browse.tsuzukiGroupedTile
 import eu.kanade.presentation.util.LocalBackPress
 import kotlinx.coroutines.delay
@@ -198,8 +197,7 @@ private fun AdvancedOptionsRow(hint: String, expanded: Boolean, onClick: () -> U
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { stateDescription = state }
             .padding(horizontal = 16.dp, vertical = 6.dp),

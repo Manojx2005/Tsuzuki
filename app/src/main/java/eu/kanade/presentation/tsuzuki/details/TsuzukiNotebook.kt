@@ -3,7 +3,6 @@ package eu.kanade.presentation.tsuzuki.details
 import android.content.Intent
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReadingTypography
@@ -339,8 +339,7 @@ private fun CircleButton(
         Modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
+            .then(tileFill(t, CircleShape))
             .tsuzukiClickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

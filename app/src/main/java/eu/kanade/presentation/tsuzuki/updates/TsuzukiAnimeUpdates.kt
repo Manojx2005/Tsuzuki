@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.updates
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +45,7 @@ import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiCoverFilter
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
@@ -260,8 +260,7 @@ internal fun TsuzukiAnimeUpdates(
                     .weight(0.54f)
                     .fillMaxSize()
                     .clip(shape)
-                    .background(tokens.tile)
-                    .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier),
+                    .then(tileFill(tokens, shape)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (previewed == null) {

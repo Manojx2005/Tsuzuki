@@ -54,6 +54,8 @@ Nothing else starts in the main folder before P0.2, because the branch holds wor
 
 ## Phase 1 — fix what is broken, make updates safe
 
+**All cards built, 2026-12-24 and 2026-12-25.** Open: signing in to Shikimori and Bangumi, which needs the owner.
+
 **State 2026-12-24:** P1.1 to P1.8 are done by Claude (results in `HANDOFF.md`). From P1.5, the message for a failed
 image is now its own card, P1.5b, and needs a drawing first. C3, C4 and C7 went with P1.8.
 
@@ -131,11 +133,11 @@ large files from Mihon and Tsundoku stay as they are, because splitting them mak
 |---|---|---|
 | **C1** | Split `AnimePlayerModel.kt` (about 1,450 lines) and `AnimePlayerContent.kt` (about 1,070) by job: playback, tracks, gestures, sleep timer | Most new anime work lands here. **Done 2026-12-25** (Codex) |
 | **C2** | Split `AnimeDetailsScreen.kt` (about 930) and `TsuzukiHomeScreen.kt` (about 1,170) into sections | Needed before P2.7 |
-| **C3** | One shared copy of small style helpers. `case()` alone is written again in 8 files | Theme changes in one place |
+| **C3** | One shared copy of small style helpers. `case()` alone is written again in 8 files | Theme changes in one place. **Done 2026-12-25** (`case()` and `tileFill()`; five tabs pixel-identical before and after in both themes) |
 | **C4** | Tests for Home, More and downloads screens, which have none | Phase 2 changes exactly these |
 | **C5** | Look at the 22 places in our code that ignore an error silently; log or show the ones that matter | Problems become visible. **Done 2026-12-25** |
 | **C6** | One shared list of rules where books and anime do the same thing (shelf include/exclude, what may be deleted, next unread) | Stops the two from drifting apart again |
-| **C7** | Shorten `HANDOFF.md` (about 920 KB): keep current state, decisions and open cards; move the rest to `docs/archive/` | Every session starts faster |
+| **C7** | Shorten `HANDOFF.md` (about 920 KB): keep current state, decisions and open cards; move the rest to `docs/archive/` | Every session starts faster. **Done 2026-12-24** |
 | **C8** | List old logs and screenshots in the main folder (about 320 untracked items), 64 worktree folders and about 330 branches, then delete only what the owner approves | Clearer folder, more disk space |
 | **C9** | Weekly: run `upstream-report.sh`, pick a few safe fixes, note them in `UPSTREAM.md` | Never fall 200 conflicts behind again |
 

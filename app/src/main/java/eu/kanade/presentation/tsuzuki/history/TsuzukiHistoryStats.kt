@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.history
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
 import tachiyomi.domain.history.anime.model.AnimeHistoryDisplay
@@ -159,14 +159,12 @@ private fun StatTilesRow(modifier: Modifier, content: @Composable FlowRowScope.(
 private fun StatTile(label: String, value: Int, unit: String, modifier: Modifier) {
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(18.dp)
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     Column(
-        modifier.heightIn(min = 104.dp).clip(shape).background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+        modifier.heightIn(min = 104.dp).clip(shape).then(tileFill(t, shape))
             .padding(14.dp),
     ) {
         Text(
-            up(label),
+            t.case(label),
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.sp,
@@ -180,7 +178,7 @@ private fun StatTile(label: String, value: Int, unit: String, modifier: Modifier
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                up(unit),
+                t.case(unit),
                 modifier = Modifier.align(Alignment.Bottom).padding(bottom = 3.dp),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

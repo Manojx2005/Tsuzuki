@@ -1,7 +1,6 @@
 package eu.kanade.presentation.tsuzuki.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.TsuzukiReadingEstimateLabel
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
@@ -86,8 +87,7 @@ fun TsuzukiResumeTile(
             .fillMaxWidth()
             .heightIn(min = 88.dp)
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -109,14 +109,14 @@ fun TsuzukiResumeTile(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (t.isDot) label.uppercase() else label,
+                text = t.case(label),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold),
                 color = ink,
                 maxLines = 1,
             )
             nextChapter?.let {
                 Text(
-                    text = if (t.isDot) it.uppercase() else it,
+                    text = t.case(it),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                     color = ink.copy(alpha = 0.75f),
                     maxLines = 1,

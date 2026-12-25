@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import tachiyomi.domain.history.model.HistoryWithRelations
@@ -61,7 +62,6 @@ fun TsuzukiHistoryItem(
     val t = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(18.dp)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    fun up(s: String) = if (t.isDot) s.uppercase() else s
 
     // Novels store scroll progress as a percent; manga store a page index we can't turn into a
     // fraction here, so they only show a full bar once read.
@@ -107,14 +107,14 @@ fun TsuzukiHistoryItem(
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = up(history.title),
+                text = t.case(history.title),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = up(listOfNotNull(chapter, readAt.takeIf { it.isNotEmpty() }).joinToString(" · ")),
+                text = t.case(listOfNotNull(chapter, readAt.takeIf { it.isNotEmpty() }).joinToString(" · ")),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = muted,
                 maxLines = 2,

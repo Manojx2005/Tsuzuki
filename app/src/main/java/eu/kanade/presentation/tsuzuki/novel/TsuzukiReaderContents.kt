@@ -67,7 +67,9 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.rememberReduceMotion
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -197,7 +199,7 @@ internal fun ContentsBody(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp),
         )
         Text(
-            stringResource(MR.strings.tsz_reader_contents).let { if (tokens.isDot) it.uppercase() else it },
+            stringResource(MR.strings.tsz_reader_contents).let { tokens.case(it) },
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).semantics { heading() },
             style = MaterialTheme.typography.headlineLarge,
             fontSize = 34.sp,
@@ -238,8 +240,7 @@ private fun JumpField(query: String, onQueryChange: (String) -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
     Row(
         Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(44.dp).clip(shape)
-            .background(tokens.tile)
-            .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(tokens, shape))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -288,7 +289,7 @@ private fun ChapterRow(entry: TsuzukiTocEntry, current: Boolean, onClick: () -> 
         )
         Text(
             chapterTitleOrNumber(entry.chapter.name, entry.chapter.chapterNumber)
-                .let { if (tokens.isDot) it.uppercase() else it },
+                .let { tokens.case(it) },
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 13.sp,

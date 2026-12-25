@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -49,7 +50,6 @@ fun TsuzukiUpdatesTiles(
     val tile = Modifier
         .heightIn(min = 104.dp)
         .clip(shape)
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
     val border = t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier
     FlowRow(
         modifier
@@ -67,7 +67,7 @@ fun TsuzukiUpdatesTiles(
                 .padding(14.dp),
         ) {
             Text(
-                up(stringResource(MR.strings.tsz_new)),
+                t.case(stringResource(MR.strings.tsz_new)),
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
@@ -81,7 +81,7 @@ fun TsuzukiUpdatesTiles(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    up(unit ?: stringResource(MR.strings.tsz_ch)),
+                    t.case(unit ?: stringResource(MR.strings.tsz_ch)),
                     modifier = Modifier.align(Alignment.Bottom).padding(bottom = 3.dp),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -106,13 +106,13 @@ fun TsuzukiUpdatesTiles(
             )
             Column {
                 Text(
-                    up(stringResource(MR.strings.tsz_save_all)),
+                    t.case(stringResource(MR.strings.tsz_save_all)),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = ink,
                 )
                 Text(
-                    up(
+                    t.case(
                         if (enabled) {
                             stringResource(MR.strings.tsz_to_save, toSave)
                         } else {

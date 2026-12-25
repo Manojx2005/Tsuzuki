@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiTokensFor
 import eu.kanade.presentation.tsuzuki.novel.rememberNovelFontFamily
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelRecap
@@ -171,14 +172,14 @@ private fun NovelRecapCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (tokens.isDot) title.uppercase() else title,
+                tokens.case(title),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (tokens.isDot) tokens.mutedText else ink,
             )
             TextButton(onClick = onDismiss) {
                 Text(
-                    if (tokens.isDot) dismiss.uppercase() else dismiss,
+                    tokens.case(dismiss),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (tokens.isDot) tokens.accent else ink,
                 )

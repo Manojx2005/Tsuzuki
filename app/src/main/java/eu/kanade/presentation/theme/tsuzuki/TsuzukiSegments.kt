@@ -1,7 +1,6 @@
 package eu.kanade.presentation.theme.tsuzuki
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,8 +74,7 @@ fun TsuzukiSegments(
     }
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier.fillMaxWidth().clip(shape)
-            .background(tokens.tile)
-            .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(tokens, shape))
             .padding(horizontal = 4.dp, vertical = if (compact) 0.dp else 4.dp),
     ) {
         val segmentWidth = maxWidth / labels.size.coerceAtLeast(1)
@@ -108,7 +106,7 @@ fun TsuzukiSegments(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (tokens.isDot) label.uppercase() else label,
+                        tokens.case(label),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center,

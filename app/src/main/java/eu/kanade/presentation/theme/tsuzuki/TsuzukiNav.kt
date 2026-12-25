@@ -300,7 +300,7 @@ fun TsuzukiRail(
         val textMeasurer = rememberTextMeasurer()
         val labelHeightPx = items.maxOfOrNull {
             textMeasurer.measure(
-                text = AnnotatedString(if (t.isDot) it.label.uppercase() else it.label),
+                text = AnnotatedString(t.case(it.label)),
                 style = labelStyle,
                 maxLines = 1,
             ).size.height
@@ -371,7 +371,7 @@ private fun RailItem(item: TsuzukiNavItem, highlighted: Boolean, cellHeight: Dp,
             BadgedIcon(item, if (highlighted) t.onAccent else labelColor, size = 22)
         }
         Text(
-            text = if (t.isDot) item.label.uppercase() else item.label,
+            text = t.case(item.label),
             style = labelStyle,
             color = labelColor,
             maxLines = 1,

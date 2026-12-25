@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,7 +45,7 @@ internal fun TsuzukiRestorePreview(contents: BackupFileValidator.Contents) {
     TsuzukiTile(Modifier.fillMaxWidth(), padding = 16.dp) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(
-                text = if (tokens.isDot) heading.uppercase() else heading,
+                text = tokens.case(heading),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = tokens.dotOn,
@@ -80,7 +81,7 @@ private fun CountRow(counts: List<Pair<Long, String>>, format: NumberFormat) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(format.format(count), style = MaterialTheme.typography.titleLarge, color = tokens.dotOn)
                 Text(
-                    text = if (tokens.isDot) label.uppercase() else label,
+                    text = tokens.case(label),
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.mutedText,
                 )

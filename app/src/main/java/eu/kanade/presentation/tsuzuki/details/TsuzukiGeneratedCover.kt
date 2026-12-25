@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -57,7 +58,7 @@ internal fun rememberTsuzukiGeneratedCover(title: String): Painter {
             design.palette
         }
         GeneratedCoverPainter(
-            title = AnnotatedString(if (tokens.isDot) title.trim().uppercase() else title.trim()),
+            title = AnnotatedString(tokens.case(title.trim())),
             design = design.copy(palette = palette),
             marker = if (tokens.isDot) tokens.dotHere else null,
             measurer = measurer,

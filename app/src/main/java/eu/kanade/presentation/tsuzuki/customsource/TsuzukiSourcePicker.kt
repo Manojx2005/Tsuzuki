@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.customsource
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,6 +50,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
@@ -95,8 +94,7 @@ fun TsuzukiPickerAppBar(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(tokens.tile)
-                    .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier),
+                    .then(tileFill(tokens, CircleShape)),
                 verticalAlignment = Alignment.CenterVertically,
             ) { actions() }
         },
@@ -251,8 +249,7 @@ internal fun TsuzukiStepNavigationBar(
             modifier = Modifier
                 .heightIn(min = 56.dp)
                 .clip(CircleShape)
-                .background(tokens.tile)
-                .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier)
+                .then(tileFill(tokens, CircleShape))
                 .alpha(if (isFirstStep) 0.4f else 1f)
                 .tsuzukiClickable(enabled = !isFirstStep, role = Role.Button, onClick = onPrevious)
                 .padding(horizontal = 20.dp),
@@ -333,8 +330,7 @@ internal fun TsuzukiPickerUrlBar(
                 .weight(1f)
                 .heightIn(min = 44.dp)
                 .clip(shape)
-                .background(tokens.tile)
-                .then(tokens.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                .then(tileFill(tokens, shape))
                 .padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

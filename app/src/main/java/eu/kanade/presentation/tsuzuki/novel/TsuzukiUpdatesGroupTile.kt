@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
 import eu.kanade.presentation.tsuzuki.updates.shownChapterName
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -41,7 +43,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 @Composable
 fun TsuzukiUpdatesGroupTile(group: UpdatesNovelGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val t = TsuzukiTheme.tokens
-    val up: (String) -> String = { if (t.isDot) it.uppercase() else it }
+    val up: (String) -> String = { t.case(it) }
     val shape = RoundedCornerShape(22.dp)
     val press = remember { MutableInteractionSource() }
     val latest = group.chapters.maxByOrNull { it.update.dateFetch }?.update?.shownChapterName()
@@ -53,8 +55,7 @@ fun TsuzukiUpdatesGroupTile(group: UpdatesNovelGroup, onClick: () -> Unit, modif
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(t.tile)
-            .then(t.tileBorder?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+            .then(tileFill(t, shape))
             .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
