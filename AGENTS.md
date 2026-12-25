@@ -313,6 +313,9 @@ done
 - **Damaged entries in backups (E2, 2026-12-25):** `data/backup/restore/{BackupRestorer,LNReaderBackupImporter}.kt` skip and report a book that can't be read.
   `data/backup/BackupFileValidator.kt`: `skipDamaged` is only for the restore screen; the check of a backup just written stays strict.
 - **Tall pictures in page mode (E3, 2026-12-25):** `webview/NovelWebViewDocumentBuilder.kt` and `paged-reader.js` (`--tsz-page-height`: a page can't scroll).
+- **Kept when the screen turns (F2, 2026-12-25):** the translation of a book's details runs in `MangaViewModel.kt` (logic in
+  `data/translation/MangaDetailsTranslationPreview.kt`), not in the dialog. Dialogs keep ids and typed text with `rememberSaveable`,
+  **never passwords or long lists** (the saved state has a size limit). "Edit info" saves on Close and Back, for books and anime.
 - **Listening in the web view (E4, 2026-12-25):** `assets/novel-reader/novel-speech.js` is the only place that decides which paragraphs and
   pictures are read; `NovelWebViewViewer.kt` highlights by its `elements()`. The translation engines return an empty message when they
   have none, and the screens show `tsz_translation_failed`.
