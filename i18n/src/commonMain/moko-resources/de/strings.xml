@@ -2111,4 +2111,5 @@
     <string name="tsz_translator_language">Dieser Übersetzer unterstützt die Sprache nicht</string>
     <string name="tsz_translator_no_text">Dieses Kapitel hat keinen Text zum Übersetzen</string>
     <string name="tsz_duplicate_one_stays">Von jedem Buch bleibt ein Exemplar unverändert in der Bibliothek.</string>
+    <string name="tsz_epub_other_file">Keine EPUB-Datei: %1$s</string>
 </resources>

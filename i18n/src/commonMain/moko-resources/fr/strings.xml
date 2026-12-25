@@ -2109,4 +2109,5 @@
     <string name="tsz_translator_language">Ce traducteur ne prend pas en charge la langue</string>
     <string name="tsz_translator_no_text">Ce chapitre n\'a pas de texte à traduire</string>
     <string name="tsz_duplicate_one_stays">Un exemplaire de chaque livre reste dans la bibliothèque, inchangé.</string>
+    <string name="tsz_epub_other_file">Ce n\'est pas un fichier EPUB : %1$s</string>
 </resources>
