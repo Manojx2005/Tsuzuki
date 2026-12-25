@@ -25,6 +25,17 @@ internal class NovelIllustration : Drawable() {
     /** Set while the picture's box says it didn't load. */
     val failure: FailedPictureDrawable? get() = image as? FailedPictureDrawable
 
+    private var fullWidth = 0
+
+    /**
+     * Shrinks a picture that is too wide, and lets it grow back to the width it had. While the phone is turned the text
+     * is measured at widths in between, and the picture must not keep one of those.
+     */
+    fun shrinkInto(availableWidth: Int) {
+        fullWidth = maxOf(fullWidth, bounds.width())
+        fitToWidth(minOf(fullWidth, availableWidth))
+    }
+
     fun fitToWidth(width: Int) {
         val drawable = image ?: return
         val height = if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
@@ -118,13 +129,14 @@ internal class NovelIllustrationTextView(context: Context) : TextView(context) {
                 usesNovelReadingColumn(resources.configuration.smallestScreenWidthDp)
             val spanned = text as? Spanned
             spanned?.getSpans(0, spanned.length, ImageSpan::class.java)?.forEach { span ->
-                (span.drawable as? NovelIllustration)?.lineScale = lineSpacingMultiplier
-                // The picture can be measured before the text has its margins, and would then be cut at both sides.
-                (span.drawable as? NovelIllustration)?.takeIf {
-                    refit || it.failure != null || it.bounds.width() > availableWidth
-                }?.let {
-                    it.fitToWidth(availableWidth)
+                val picture = span.drawable as? NovelIllustration ?: return@forEach
+                picture.lineScale = lineSpacingMultiplier
+                if (refit || picture.failure != null) {
+                    picture.fitToWidth(availableWidth)
                     if (refit) fittedIllustrations = true
+                } else {
+                    // The picture can be measured before the text has its margins, and would then be cut at both sides.
+                    picture.shrinkInto(availableWidth)
                 }
             }
         }

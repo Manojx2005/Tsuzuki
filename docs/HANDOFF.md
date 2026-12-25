@@ -149,8 +149,7 @@ over the old version on the S22: the database upgrade kept everything, no crash.
   of each page lay under the listening bar and could not be reached. Pages now end above it (`reader-chrome.js` reports the bar's height
   while the menu is hidden). Found on the way in `paged-reader.js`: with a top margin, any reflow jumped to page 1, and each reflow moved
   a little further back. S22: bar open, menu twice, bar closed gives the exact page again; two turns to landscape in mid-chapter too.
-  Not checked: that a picture that loads late keeps the page (same code, not tried), and pictures in the text view after a turn, now
-  that the chapter is no longer reloaded.
+  Not checked: that a picture that loads late keeps the page (same code, not tried).
   Also: "Quote saved" and "No text selected" are translated.
 - **Turning the phone in a novel** (`tsuzuki/keep-line-on-rotation`, self-reviewed): in the text view, turning the phone past the middle of a
   chapter saved 100 %, marked the chapter read and loaded the next one, because the old pixel position is the end of the shorter landscape
@@ -158,7 +157,8 @@ over the old version on the S22: the database upgrade kept everything, no crash.
   scroll listener seeing it. The same view no longer jumps when a tap gives a paragraph the focus (821 px in one case). Changing the
   orientation in the reader no longer reloads the chapter. Also gone: the blank gap about every 6,000 characters (`joinChunks`).
   S22, text view: three round trips hold the passage (up to two lines earlier); web view: pixel-exact. Not checked: turning during a
-  look-up, foldables, the tablet. Checked later: while listening, opened in landscape, and web view page mode.
+  look-up in the web view, foldables, the tablet. Checked later: a look-up in the text view, while listening, opened in landscape, web view
+  page mode, and pictures: they shrank a little with each turn (Android measures at widths in between) and now grow back.
 - **Long words** (`tsuzuki/long-labels`, self-reviewed): checked de, fr, es and pt-BR on the S22 (five tabs, reader, Settings; book page in de
   and fr) in Dot, partly in Colour. Fixed cut-off words in the bottom bar (`tsz_nav_library`, `tsz_nav_updates`), screen titles, the Home
   date and tiles, the search hint, Settings rows and the reader's time left. `OneLineAutoSize` now checks its own answer. Not looked at in
