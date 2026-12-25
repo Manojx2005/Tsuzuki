@@ -75,6 +75,12 @@ BEGIN
     );
 END;
 
+-- A restore marks the book so its own writes do not count as changes; without this later changes would not count.
+finishRestore:
+UPDATE mangas
+SET is_syncing = 0
+WHERE _id = :id AND is_syncing != 0;
+
 getMangaById:
 SELECT *
 FROM mangas

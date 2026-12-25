@@ -333,3 +333,7 @@ done
   `QuotesSheet.kt`, `ReaderBottomBarEditorSheet.kt`, `TrackerSearch.kt`, `MigrateMangaScreen.kt`, `LibraryExportJob.kt`, `MassImportJob.kt`, `LibraryUpdateJob.kt`,
   `LibraryViewModel.kt`, `UpdatesViewModel.kt`, `DownloadQueueViewModel.kt`, `CrashLogUtil.kt`, `SourceTrackerDispatcher.kt`, `Notifications.kt`,
   `TtsPlaybackService.kt`, `ImportEpub.kt`, `LibrarySettingsDialog.kt`, presentation-core `SettingsItems.kt`.
+- **Restoring a backup (G3, 2026-12-25):** `data/backup/restore/{BackupRestorer,LNReaderBackupImporter}.kt`, `restorers/{MangaRestorer,PreferenceRestorer}.kt`,
+  data `mangas.sq` (`finishRestore`). The higher `version` wins, but a book not in the library here takes the
+  backup's values; the other one only fills what is empty; progress never goes down. **Every restore of a book ends with `finishRestore`**, or later
+  changes to it do not raise its version. A category is found by name **and** kind (books or manga).

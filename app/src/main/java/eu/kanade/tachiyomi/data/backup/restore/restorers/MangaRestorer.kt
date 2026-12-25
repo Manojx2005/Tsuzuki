@@ -81,6 +81,7 @@ class MangaRestorer(
                 excludedScanlators = backupManga.excludedScanlators,
             )
             mangaId = restoredManga.id
+            database.mangasQueries.finishRestore(mangaId)
         }
         return mangaId
     }
@@ -97,13 +98,15 @@ class MangaRestorer(
         database.transaction {
             // an existing row may be a non-favorite leftover (e.g. from browse/search)
             if (!existingManga.favorite && backupManga.favorite) {
-                updateManga(existingManga.copy(favorite = true))
+                val dateAdded = existingManga.dateAddedWith(backupManga.dateAdded)
+                updateManga(existingManga.copy(favorite = true, dateAdded = dateAdded))
             }
             restoreChapters(existingManga, backupManga.chapters)
             restoreHistory(existingManga, backupManga.history)
             if (backupManga.categories.isNotEmpty()) {
                 restoreCategories(existingManga, backupManga.categories, backupCategories)
             }
+            database.mangasQueries.finishRestore(existingManga.id)
         }
     }
 
@@ -112,16 +115,19 @@ class MangaRestorer(
     }
 
     private suspend fun restoreExistingManga(manga: Manga, dbManga: Manga): Manga {
-        return if (manga.version > dbManga.version) {
+        // A book that is not in the library here, only seen in Browse or removed, comes back as the backup has it.
+        val notInLibraryHere = manga.favorite && !dbManga.favorite
+        return if (manga.version > dbManga.version || notInLibraryHere) {
             updateManga(dbManga.copyFrom(manga).copy(id = dbManga.id).withLocalSchedule(dbManga, manga))
         } else {
-            updateManga(manga.copyFrom(dbManga).copy(id = dbManga.id).withLocalSchedule(dbManga, manga))
+            updateManga(dbManga.filledFrom(manga).withLocalSchedule(dbManga, manga))
         }
     }
 
     private fun Manga.copyFrom(newer: Manga): Manga {
         return this.copy(
             favorite = this.favorite || newer.favorite,
+            dateAdded = dateAddedWith(newer.dateAdded),
             author = newer.author,
             artist = newer.artist,
             description = newer.description,
@@ -129,9 +135,32 @@ class MangaRestorer(
             thumbnailUrl = newer.thumbnailUrl,
             status = newer.status,
             initialized = this.initialized || newer.initialized,
-            version = newer.version,
+            version = max(this.version, newer.version),
+            title = newer.title.ifBlank { this.title },
+            alternativeTitles = newer.alternativeTitles.ifEmpty { this.alternativeTitles },
+            notes = newer.notes.ifBlank { this.notes },
+            viewerFlags = newer.viewerFlags,
+            chapterFlags = newer.chapterFlags,
         )
     }
+
+    /** A book already in the library keeps its date; one that a restore adds takes the [backup]'s. */
+    private fun Manga.dateAddedWith(backup: Long): Long = if (favorite || backup == 0L) dateAdded else backup
+
+    /** A book changed here since the backup stays as it is; the [older] backup only fills in what is missing. */
+    private fun Manga.filledFrom(older: Manga): Manga = copy(
+        favorite = favorite || older.favorite,
+        author = author ?: older.author,
+        artist = artist ?: older.artist,
+        description = description ?: older.description,
+        genre = genre ?: older.genre,
+        status = status.takeUnless { it == 0L } ?: older.status,
+        thumbnailUrl = thumbnailUrl ?: older.thumbnailUrl,
+        initialized = initialized || older.initialized,
+        title = title.ifBlank { older.title },
+        alternativeTitles = alternativeTitles.ifEmpty { older.alternativeTitles },
+        notes = notes.ifBlank { older.notes },
+    )
 
     private suspend fun updateManga(manga: Manga): Manga {
         database.mangasQueries.update(
@@ -198,15 +227,16 @@ class MangaRestorer(
                     .copy(
                         id = dbChapter.id,
                         bookmark = chapter.bookmark || dbChapter.bookmark,
+                        version = max(chapter.version, dbChapter.version),
                     )
                 if (dbChapter.read && !updatedChapter.read) {
                     updatedChapter = updatedChapter.copy(
                         read = true,
                         lastPageRead = dbChapter.lastPageRead,
                     )
-                } else if (updatedChapter.lastPageRead == 0L && dbChapter.lastPageRead != 0L) {
+                } else {
                     updatedChapter = updatedChapter.copy(
-                        lastPageRead = dbChapter.lastPageRead,
+                        lastPageRead = max(updatedChapter.lastPageRead, dbChapter.lastPageRead),
                     )
                 }
                 updatedChapter

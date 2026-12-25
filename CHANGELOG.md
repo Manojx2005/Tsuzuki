@@ -60,6 +60,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Texts that were always in English are now translated: going to a page, adding repositories, signing in to NovelUpdates,
   the buttons of the listening notification, exports, link imports and EPUB import errors. Choices that had the same
   word in German, French, Japanese, Korean, Chinese or Spanish now differ.
+- Restoring a backup over books you already have: an older backup no longer brings back old notes, titles and view
+  settings or lowers the page you reached, and a newer one now brings its notes and settings. Category settings go to
+  the right category when books and manga have one with the same name.
+- LNReader import: a damaged book no longer hides a good one with the same file name.
 - Library: a search opens the first category with a match when the open one has none.
 - Finding duplicate books and the random order of a large anime library are quicker.
 - Anime: errors say what went wrong (no connection, blocked, server error) instead of "Unknown error".
