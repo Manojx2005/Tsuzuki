@@ -5,7 +5,6 @@ import android.net.Uri
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import java.io.IOException
 import logcat.LogPriority
 import mihon.core.archive.EpubReader
 import mihon.core.archive.epubReader
@@ -16,6 +15,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.source.local.metadata.fillMetadata
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
