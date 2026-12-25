@@ -40,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.retain.retain
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +58,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.tachiyomi.util.epub.EpubExportNaming
 import tachiyomi.domain.chapter.model.Chapter
@@ -137,7 +137,7 @@ private fun TsuzukiEpubExportForm(
 ) {
     val tokens = TsuzukiTheme.tokens
     val exportLabel = stringResource(TDMR.strings.action_export_epub)
-    var filename by rememberSaveable(initialFilename) { mutableStateOf(initialFilename) }
+    var filename by rememberSavedFor(initialFilename) { initialFilename }
     var options by retain(initialOptions) { mutableStateOf(initialOptions) }
     val asZip = forceZip || epubExportUsesZip(options)
     val preview = documentName(filename, options, asZip)

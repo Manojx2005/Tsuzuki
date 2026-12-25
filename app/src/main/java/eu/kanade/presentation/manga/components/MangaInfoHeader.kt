@@ -77,6 +77,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +101,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
+import eu.kanade.presentation.theme.tsuzuki.tileLabel
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
 import eu.kanade.presentation.tsuzuki.details.tidyPeopleNames
@@ -238,6 +241,7 @@ fun MangaActionRow(
             color = if (favorite) activeActionButtonColor else defaultActionButtonColor,
             onClick = onAddToLibraryClicked,
             onLongClick = onEditCategory,
+            shortTitle = stringResource(MR.strings.action_add).takeUnless { favorite },
         )
         if (!isTsuzuki || nextUpdateDays != null) {
             MangaActionButton(
@@ -868,6 +872,7 @@ internal fun RowScope.MangaActionButton(
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    shortTitle: String? = null,
 ) {
     // Tsuzuki themes: each action is a tile (board "NovelDetails").
     val tokens = eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens
@@ -912,8 +917,10 @@ internal fun RowScope.MangaActionButton(
             )
             Spacer(Modifier.height(4.dp))
             val fontSize = if (themed) 11.sp else 12.sp
+            val shown = if (themed) tileLabel(title, shortTitle) else title
             Text(
-                text = tsuzukiMenuLabel(title),
+                text = tsuzukiMenuLabel(shown),
+                modifier = if (shown == title) Modifier else Modifier.semantics { contentDescription = title },
                 color = color,
                 fontSize = fontSize,
                 lineHeight = 1.18.em,

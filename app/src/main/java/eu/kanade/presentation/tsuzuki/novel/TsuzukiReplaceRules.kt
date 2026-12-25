@@ -46,6 +46,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
+import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
 import tachiyomi.core.common.preference.Preference
@@ -232,14 +233,14 @@ internal fun TsuzukiReplaceRuleDialog(
     onDelete: (() -> Unit)? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
-    var title by rememberSaveable { mutableStateOf(initialRule?.title ?: "") }
-    var pattern by rememberSaveable { mutableStateOf(initialRule?.pattern ?: "") }
-    var replacement by rememberSaveable { mutableStateOf(initialRule?.replacement ?: "") }
-    var isRegex by rememberSaveable { mutableStateOf(initialRule?.isRegex ?: true) }
-    var wholeWord by rememberSaveable { mutableStateOf(initialRule?.matchWholeWord ?: false) }
-    var caseSensitive by rememberSaveable { mutableStateOf(initialRule?.caseSensitive ?: false) }
-    var sample by rememberSaveable { mutableStateOf("") }
-    var tried by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSavedFor(initialRule?.id) { initialRule?.title ?: "" }
+    var pattern by rememberSavedFor(initialRule?.id) { initialRule?.pattern ?: "" }
+    var replacement by rememberSavedFor(initialRule?.id) { initialRule?.replacement ?: "" }
+    var isRegex by rememberSavedFor(initialRule?.id) { initialRule?.isRegex ?: true }
+    var wholeWord by rememberSavedFor(initialRule?.id) { initialRule?.matchWholeWord ?: false }
+    var caseSensitive by rememberSavedFor(initialRule?.id) { initialRule?.caseSensitive ?: false }
+    var sample by rememberSavedFor(initialRule?.id) { "" }
+    var tried by rememberSavedFor(initialRule?.id) { false }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val problem = ReplaceRulesLogic.validate(title, pattern, isRegex)

@@ -210,9 +210,11 @@ internal fun AnimeTrackingSheet(anime: Anime, onDismiss: () -> Unit) {
         )
     }
     edit?.let { (track, field) ->
-        EditTrackDialog(track, field, onDismiss = { edit = null }) { changes ->
-            edit = null
-            runTask { tracking.edit(track, changes) }
+        key(track.id, field) {
+            EditTrackDialog(track, field, onDismiss = { edit = null }) { changes ->
+                edit = null
+                runTask { tracking.edit(track, changes) }
+            }
         }
     }
     unlink?.let { track ->

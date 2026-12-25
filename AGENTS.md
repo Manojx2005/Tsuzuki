@@ -344,3 +344,7 @@ done
   first. After changing `ELEMENT_SELECTOR_JS` run `node scripts/test-source-picker.cjs`. The progress of `KokoroPrepareJob` is for one book: compare `mangaId`.
 - **Fading a tile:** use `fadedWhile()` (`TsuzukiStyleHelpers.kt`), not `alpha(if (x) 0.5f else 1f)` behind a background: when alpha gets back to 1, Compose
   drops the layer and the background is gone.
+- **Text typed for one item (V4, 2026-12-25):** in a dialog that can open for different items, use `rememberSavedFor(item.id) { … }`
+  (`presentation/tsuzuki/components/`), or `key(item.id)` around it when it holds a date picker or text field state. `rememberSaveable` keeps a value under
+  its place on the screen, and its inputs are not compared when it is restored, so after Android closed the app item B gets item A's text.
+  Labels of the tiles on the book and anime page: `shortTitle` of `MangaActionButton` (`MangaInfoHeader.kt`) for texts over 16 letters.

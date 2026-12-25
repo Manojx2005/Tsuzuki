@@ -51,6 +51,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- When Android closed the app while you were editing, the next replace rule, category, snippet or source you opened could
+  show the text of the one before.
+- The button that adds a book or show to the library is no longer cut off in German, French and Spanish.
 - Own sources: finding the chapters automatically finds all of them, and the setup sees by itself whether the oldest or
   the newest comes first. The switch for the order said the opposite of what it does. A source that starts at a page
   such as `/novels` no longer fails to open its chapters.
