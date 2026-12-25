@@ -462,7 +462,7 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
                         }
 
                         textEntries.joinToString("\n\n") { entry ->
-                            val text = reader.getInputStream(entry.name)?.bufferedReader()?.readText() ?: ""
+                            val text = reader.getInputStream(entry.name)?.bufferedReader()?.use { it.readText() } ?: ""
                             val baseDir = entry.name.substringBeforeLast('/', "")
                             val ext = entry.name.substringAfterLast('.', "")
                             NovelAssetRewriter.rewrite(text, ext) { NovelAssetRewriter.archiveScheme(baseDir, it) }
@@ -499,12 +499,13 @@ class LocalNovelSource : CatalogueSource, UnmeteredSource {
                 }
                 chapterFile.extension.equals("epub", true) -> {
                     chapterFile.epubReader(context).use { epub ->
-                        epub.getInputStream(imagePath)?.readBytes()?.let { java.io.ByteArrayInputStream(it) }
+                        epub.getInputStream(imagePath)?.use { it.readBytes() }?.let { java.io.ByteArrayInputStream(it) }
                     }
                 }
                 isArchiveSupported(chapterFile) -> {
                     chapterFile.archiveReader(context).use { reader ->
-                        reader.getInputStream(imagePath)?.readBytes()?.let { java.io.ByteArrayInputStream(it) }
+                        reader.getInputStream(imagePath)?.use { it.readBytes() }
+                            ?.let { java.io.ByteArrayInputStream(it) }
                     }
                 }
                 chapterFile.isFile -> {
