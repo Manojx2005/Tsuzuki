@@ -3619,6 +3619,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 preFetchAfterTtsStart()
             } else {
                 logcat(LogPriority.WARN) { "TTS (WebView): No text to speak" }
+                stopTts()
             }
         }
     }
@@ -3771,6 +3772,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 preFetchAfterTtsStart()
             } else {
                 logcat(LogPriority.WARN) { "TTS (WebView): No text available for viewport start" }
+                stopTts()
             }
         }
     }
