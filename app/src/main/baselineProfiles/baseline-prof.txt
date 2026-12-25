@@ -43695,8 +43695,8 @@ SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsHeaderKt;->AnimeDetailsHeade
 SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsHeaderKt;->AnimeDetailsHeader__b7W0Lw$lambda$0$0$0(Ljava/util/List;Landroidx/compose/ui/graphics/drawscope/ContentDrawScope;)Lkotlin/Unit;
 SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsHeaderKt;->AnimeDetailsHeader__b7W0Lw$lambda$0$1(Leu/kanade/tachiyomi/animesource/model/SAnime;Ljava/lang/String;ZFLeu/kanade/tachiyomi/animesource/AnimeSource;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/Unit;
 Leu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsScreenKt;
-SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsScreenKt;->AnimeCover(Leu/kanade/tachiyomi/animesource/AnimeSource;Leu/kanade/tachiyomi/animesource/model/SAnime;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
-SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsScreenKt;->rememberAnimeImage(Leu/kanade/tachiyomi/animesource/AnimeSource;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lcoil3/request/ImageRequest;
+SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsPartsKt;->AnimeCover(Leu/kanade/tachiyomi/animesource/AnimeSource;Leu/kanade/tachiyomi/animesource/model/SAnime;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function0;Ljava/lang/String;Landroidx/compose/runtime/Composer;II)V
+SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeDetailsPartsKt;->rememberAnimeImage(Leu/kanade/tachiyomi/animesource/AnimeSource;Ljava/lang/String;Landroidx/compose/runtime/Composer;I)Lcoil3/request/ImageRequest;
 Leu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeOpenedDetails$$ExternalSyntheticLambda0;
 SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeOpenedDetails$$ExternalSyntheticLambda0;-><init>()V
 SPLeu/kanade/tachiyomi/tsuzuki/anime/ui/AnimeOpenedDetails$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;

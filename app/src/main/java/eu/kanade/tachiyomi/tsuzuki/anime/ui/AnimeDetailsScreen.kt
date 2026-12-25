@@ -14,26 +14,15 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -54,17 +43,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import cafe.adriel.voyager.navigator.LocalNavigator
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
-import coil3.request.ImageRequest
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
-import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
@@ -73,16 +54,13 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeTrackingSheet
 import eu.kanade.presentation.tsuzuki.anime.animeDownloadsToDelete
-import eu.kanade.presentation.tsuzuki.anime.displayName
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.openAnimeCatalogue
 import eu.kanade.presentation.tsuzuki.details.TsuzukiEditAnimeDialog
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
-import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodeSort
@@ -101,12 +79,10 @@ import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
 import eu.kanade.tachiyomi.tsuzuki.anime.track.upcoming
 import eu.kanade.tachiyomi.tsuzuki.anime.withUserEdits
-import eu.kanade.tachiyomi.tsuzuki.startActivityOrToast
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -117,7 +93,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import tachiyomi.core.common.util.system.logcat
-import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -363,99 +338,24 @@ internal fun AnimeDetailsScreen(
         modifier = Modifier.tsuzukiBackground(tokens),
         containerColor = Color.Transparent,
         topBar = {
-            AppBar(
-                title = null,
-                navigateUp = onBack,
-                actions = {
-                    // P2.6: the book details' menu order, names and icons.
-                    val filtering = details.episodeDisplay.hasFilters || excludedGroups.isNotEmpty()
-                    AppBarActions(
-                        listOfNotNull(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_filter),
-                                icon = Icons.Outlined.FilterList,
-                                iconTint = if (filtering) {
-                                    MaterialTheme.colorScheme.active
-                                } else {
-                                    LocalContentColor.current
-                                },
-                                onClick = { showFilter = true },
-                                enabled = saved != null && !saving,
-                            ),
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_webview_refresh),
-                                onClick = model::refresh,
-                                icon = TsuzukiMenuIcons.refresh,
-                            ),
-                            favorite?.let {
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_edit_categories),
-                                    onClick = { editShelves(it.id) },
-                                    icon = TsuzukiMenuIcons.categories,
-                                )
-                            },
-                            favorite?.let {
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_migrate),
-                                    onClick = { migrate.launch(AnimeMigrationActivity.fromAnime(context, it.id)) },
-                                    icon = TsuzukiMenuIcons.migrate,
-                                )
-                            },
-                            AppBar.OverflowAction(
-                                title = androidStringResource(R.string.tsz_anime_more_related),
-                                onClick = { showRelated = true },
-                                icon = TsuzukiMenuIcons.similar,
-                            ).takeIf { offersRelated },
-                            favorite?.let {
-                                // AP7-EDIT: the edits survive source refreshes.
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_edit),
-                                    onClick = { editingInfo = true },
-                                    icon = TsuzukiMenuIcons.edit,
-                                )
-                            },
-                            externalUrl?.let { url ->
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_share),
-                                    onClick = {
-                                        context.startActivityOrToast(
-                                            url.toUri().toShareIntent(context, type = "text/plain"),
-                                        )
-                                    },
-                                    icon = TsuzukiMenuIcons.share,
-                                )
-                            },
-                            favorite?.let {
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_notes),
-                                    onClick = { editingNotes = true },
-                                    icon = TsuzukiMenuIcons.notes,
-                                )
-                            },
-                        ),
-                    )
-                },
-                actionModeCounter = selected.size,
-                onCancelActionMode = { selection = longArrayOf() },
-                actionModeActions = {
-                    // AP6: as in the book chapter list, the top bar only selects; the actions are in the bottom bar.
-                    AppBarActions(
-                        listOf(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_select_all),
-                                icon = Icons.Outlined.SelectAll,
-                                onClick = { selection = filtered.map(Episode::id).toLongArray() },
-                            ),
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_select_inverse),
-                                icon = Icons.Outlined.FlipToBack,
-                                onClick = {
-                                    val chosen = selection.toSet()
-                                    selection = filtered.map(Episode::id).filterNot { it in chosen }.toLongArray()
-                                },
-                            ),
-                        ),
-                    )
+            AnimeDetailsTopBar(
+                onBack = onBack,
+                filtering = details.episodeDisplay.hasFilters || excludedGroups.isNotEmpty(),
+                canFilter = saved != null && !saving,
+                onFilter = { showFilter = true },
+                onRefresh = model::refresh,
+                onEditShelves = favorite?.let { { editShelves(it.id) } },
+                onMigrate = favorite?.let { { migrate.launch(AnimeMigrationActivity.fromAnime(context, it.id)) } },
+                onRelated = { showRelated = true }.takeIf { offersRelated },
+                onEdit = favorite?.let { { editingInfo = true } },
+                shareUrl = externalUrl,
+                onNotes = favorite?.let { { editingNotes = true } },
+                selectedCount = selected.size,
+                onCancelSelection = { selection = longArrayOf() },
+                onSelectAll = { selection = filtered.map(Episode::id).toLongArray() },
+                onSelectInverse = {
+                    val chosen = selection.toSet()
+                    selection = filtered.map(Episode::id).filterNot { it in chosen }.toLongArray()
                 },
             )
         },
@@ -898,107 +798,6 @@ internal fun AnimeDetailsScreen(
 }
 
 private data class AnimeDuplicateMatch(val existing: Anime, val adding: Anime)
-
-/** The book details' remove question (RemoveMangaDialog). */
-@Composable
-private fun AnimeRemoveDialog(title: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = tsuzukiDialogColor() ?: AlertDialogDefaults.containerColor,
-        title = { Text(stringResource(MR.strings.are_you_sure)) },
-        text = { Text(stringResource(MR.strings.remove_manga, title)) },
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                onConfirm()
-            }) { Text(stringResource(MR.strings.action_remove)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
-        },
-    )
-}
-
-@Composable
-internal fun AnimeShelfPicker(
-    shelves: List<AnimeCategory>,
-    initial: Set<Long>,
-    onDismiss: () -> Unit,
-    onSave: (Set<Long>) -> Unit,
-) {
-    var selection by remember(initial) { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tsuzukiMenuLabel(stringResource(MR.strings.action_move_category))) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                items(shelves, key = { it.id }) { shelf ->
-                    val selected = shelf.id in selection
-                    Row(
-                        modifier = Modifier.fillMaxWidth().toggleable(selected, role = Role.Checkbox) {
-                            selection = when {
-                                shelf.isSystem -> setOf(0L)
-                                selected -> (selection - shelf.id).ifEmpty { setOf(0L) }
-                                else -> (selection - 0L) + shelf.id
-                            }
-                        }.padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Checkbox(selected, onCheckedChange = null)
-                        Text(tsuzukiMenuLabel(shelf.displayName()))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(selection) }) { Text(stringResource(MR.strings.action_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
-        },
-    )
-}
-
-@Composable
-internal fun AnimeCover(
-    source: AnimeSource?,
-    anime: SAnime,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    contentDescription: String = "",
-    coverUrl: String? = anime.thumbnail_url,
-) {
-    MangaCover.Book(
-        rememberAnimeImage(source, coverUrl),
-        modifier = modifier,
-        contentDescription = contentDescription,
-        onClick = onClick,
-        generatedTitle = anime.title,
-    )
-}
-
-@Composable
-internal fun rememberAnimeImage(source: AnimeSource?, url: String?): ImageRequest {
-    val context = LocalContext.current
-    return remember(context, source, url) {
-        val httpSource = source as? AnimeHttpSource
-        val urlHost = url?.toHttpUrlOrNull()?.host
-        ImageRequest.Builder(context).data(url).apply {
-            if (httpSource != null && urlHost != null && urlHost == httpSource.baseUrl.toHttpUrlOrNull()?.host) {
-                val headers = NetworkHeaders.Builder().apply {
-                    httpSource.headers.forEach { (name, value) -> add(name, value) }
-                }.build()
-                httpHeaders(headers)
-            }
-        }.build()
-    }
-}
-
-/** Days until the earliest episode the source dates in the future (0 = within a day), or null when none is. */
-internal fun nextAiringDays(episodes: List<Episode>, now: Long): Int? =
-    episodes.asSequence().map { it.dateUpload }.filter { it > now }.minOrNull()
-        ?.let { ((it - now) / java.util.concurrent.TimeUnit.DAYS.toMillis(1)).toInt() }
 
 /** Episode rows that arrive after the details screen fade in over this long. */
 private const val EPISODE_FADE_IN_MS = 150

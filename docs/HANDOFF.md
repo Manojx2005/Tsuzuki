@@ -145,6 +145,9 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
 - **Known:** the web view doesn't say "Picture".
+- **C2, first part** (`tsuzuki/split-anime-details`, self-reviewed): the top bar and the small parts of the anime details moved to
+  `AnimeDetailsTopBar.kt` and `AnimeDetailsParts.kt`; code moved only. Left: the sheets and the episode list, which share the screen's state
+  and need a state holder first, and `TsuzukiHomeScreen.kt`.
 - **Page mode and the listening bar** (`tsuzuki/reader-small-texts`, self-reviewed): in the web view's page mode the last two or three lines
   of each page lay under the listening bar and could not be reached. Pages now end above it (`reader-chrome.js` reports the bar's height
   while the menu is hidden). Found on the way in `paged-reader.js`: with a top margin, any reflow jumped to page 1, and each reflow moved
