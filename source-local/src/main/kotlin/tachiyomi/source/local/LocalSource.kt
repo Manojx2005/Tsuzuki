@@ -270,7 +270,12 @@ class LocalSource(
     // Chapters
     @Suppress("OVERRIDE_DEPRECATION")
     override suspend fun getChapterList(manga: SManga): List<SChapter> = withIOContext {
-        val chapters = fileSystem.getFilesInMangaDirectory(manga.url)
+        // Tsuzuki: a folder that can't be read (SD card removed, storage no longer allowed) must not look like an empty
+        // one, or the refresh deletes every chapter with what was read
+        val files = fileSystem.getMangaDirectory(manga.url)?.listFiles()
+            ?: throw Exception(context.stringResource(MR.strings.invalid_location, manga.url))
+
+        val chapters = files.toList()
             // Only keep supported formats
             .filterNot { it.name.orEmpty().startsWith('.') }
             .filter { it.isDirectory || Archive.isSupported(it) || it.extension.equals("epub", true) }
