@@ -535,7 +535,12 @@
         if (!enabled) return;
         if (suspended) {
             document.documentElement.classList.remove(PAGED_CLASS);
-            container().style.transform = '';
+            var el = container();
+            el.style.transform = '';
+            // A column as wide as the upright page fits twice once the device is turned
+            el.style.columnWidth = '';
+            el.style.MozColumnWidth = '';
+            el.style.webkitColumnWidth = '';
             document.body.style.width = '';
             document.body.style.height = '';
         } else {
