@@ -80,6 +80,12 @@ class TsuzukiReplaceRulesLogicTest {
     }
 
     @Test
+    fun `special characters in a plain replacement stay as typed`() {
+        assertEquals("$5 a\\b", ReplaceRulesLogic.test("five", "five", "$5 a\\b", false, false, false).getOrThrow())
+        assertEquals("b-a", ReplaceRulesLogic.test("a-b", "(a)-(b)", "$2-$1", true, false, false).getOrThrow())
+    }
+
+    @Test
     fun `whole word does not touch longer words`() {
         assertEquals("x cats", ReplaceRulesLogic.test("cat cats", "cat", "x", false, true, false).getOrThrow())
     }
