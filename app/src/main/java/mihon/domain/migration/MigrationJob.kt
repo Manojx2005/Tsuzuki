@@ -10,6 +10,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.tsuzuki.migration.isMigrated
+import eu.kanade.tachiyomi.tsuzuki.update.deleteOldJobFiles
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.notificationBuilder
@@ -99,6 +101,8 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
             }
         }
 
+        var cancelled = false
+
         return try {
             coroutineScope {
                 // Matches the concurrency the old in-ViewModel loop used - each migration
@@ -110,7 +114,7 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
                             try {
                                 val current = getManga.await(currentIds[i])
                                 val target = getManga.await(targetIds[i])
-                                if (current != null && target != null) {
+                                if (current != null && target != null && !isMigrated(current, target, replace)) {
                                     migrateManga(current = current, target = target, replace = replace)
                                 }
                             } catch (e: CancellationException) {
@@ -136,6 +140,7 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
 
             Result.success()
         } catch (e: CancellationException) {
+            cancelled = true
             Result.success()
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Migration job failed" }
@@ -148,12 +153,14 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
             Result.failure()
         } finally {
             context.cancelNotification(Notifications.ID_MIGRATION_PROGRESS)
-            clearActiveIds(context)
-            // Only deleted once the run has actually finished (success, definitive failure, or
-            // cancellation) - not right after being read - so a WorkManager retry after process
-            // death (this finally block never runs if the process is killed mid-migration) can
-            // still find the file and resume instead of failing outright with no data to work from.
-            dataFile.delete()
+            // Only deleted once the run has actually finished (success or definitive failure) - not
+            // right after being read, nor when it's cancelled, as that is also how Android stops a
+            // job it runs again later - so that run can still find the file and resume instead of
+            // failing outright with no data to work from. start() removes what a cancelled job left.
+            if (!cancelled) {
+                clearActiveIds(context)
+                dataFile.delete()
+            }
         }
     }
 
@@ -234,6 +241,7 @@ class MigrationJob(private val context: Context, workerParams: WorkerParameters)
                 dataFile.delete()
                 return false
             }
+            deleteOldJobFiles(context.cacheDir, "migration_job_", keep = dataFile)
             // Persisted separately from the WorkManager Data above (which is deleted off the
             // cache file once doWork() reads it) so a freshly (re)created ViewModel can tell
             // whether an already-running job is for its own manga set - see isRunningFor().
