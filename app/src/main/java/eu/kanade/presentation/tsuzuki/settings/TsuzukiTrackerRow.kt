@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.track.components.TrackLogoIcon
@@ -65,6 +66,7 @@ fun TsuzukiTrackerRow(
                 t.case(tracker.name),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
                 color = t.dotOn,
+                autoSize = OneLineAutoSize(min = 12.sp, max = 16.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

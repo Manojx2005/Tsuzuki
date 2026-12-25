@@ -215,7 +215,7 @@ private fun AdvancedOptionsRow(hint: String, expanded: Boolean, onClick: () -> U
                 tsuzukiCase(hint) ?: hint,
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
                 color = t.mutedText,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

@@ -99,7 +99,10 @@ internal fun PreferenceItem(
                             item.onValueChanged(it)
                         }
                     },
-                    titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = TitleFontSize),
+                    titleStyle = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = TitleFontSize,
+                        lineHeight = eu.kanade.presentation.tsuzuki.settings.PreferenceTitleLineHeight,
+                    ),
                     modifier = Modifier.padding(
                         horizontal = PrefsHorizontalPadding,
                         vertical = PrefsVerticalPadding,

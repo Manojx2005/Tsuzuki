@@ -69,7 +69,7 @@ internal fun BasePreferenceWidget(
                     modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
                     text = eu.kanade.presentation.tsuzuki.settings.tsuzukiCase(title) ?: title,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
+                    maxLines = 4,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = eu.kanade.presentation.tsuzuki.settings.preferenceTitleSize(),
                     lineHeight = eu.kanade.presentation.tsuzuki.settings.PreferenceTitleLineHeight,

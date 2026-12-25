@@ -46,7 +46,7 @@
     <string name="action_sort">Trier</string>
     <string name="action_install">Installer</string>
     <string name="action_share">Partager</string>
-    <string name="action_save">Télécharger la page</string>
+    <string name="action_save">Enregistrer</string>
     <string name="action_reset">Réinitialiser</string>
     <string name="loading">Chargement…</string>
     <string name="pref_category_general">Général</string>
@@ -822,7 +822,7 @@
     <string name="artist">Artiste</string>
     <string name="pref_behavior">Comportement</string>
     <string name="export">Export</string>
-    <string name="library_list">Liste des librairies</string>
+    <string name="library_list">Liste de la bibliothèque</string>
     <string name="tracked_privately">Suivi privé</string>
     <string name="author">Auteur</string>
     <string name="pref_mark_duplicate_read_chapter_read">Marquer un chapitre dupliqué comme lu</string>
