@@ -29,6 +29,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.translation.model.TranslationResult
 import tachiyomi.domain.translation.service.TranslationPreferences
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -65,6 +66,9 @@ fun TranslateMangaDetailsDialog(
     var translateGenres by remember { mutableStateOf(true) }
     var mergeGenres by remember { mutableStateOf(true) } // Default to merge (add to existing)
 
+    val failed = stringResource(MR.strings.tsz_translation_failed)
+    val noService = stringResource(MR.strings.tsz_translation_no_service)
+
     // Start translation on dialog open
     LaunchedEffect(Unit) {
         isTranslating = true
@@ -73,7 +77,7 @@ fun TranslateMangaDetailsDialog(
         try {
             val engine = translationEngineManager.getSelectedEngine()
             if (engine == null) {
-                error = "No translation engine configured. Please configure one in Settings > Translation."
+                error = noService
                 isTranslating = false
                 return@LaunchedEffect
             }
@@ -92,7 +96,7 @@ fun TranslateMangaDetailsDialog(
                     translatedTitle = titleResult.translatedTexts.firstOrNull()
                 }
                 is TranslationResult.Error -> {
-                    error = "Failed to translate title: ${titleResult.message}"
+                    error = "$failed: ${titleResult.message}"
                     logcat { "Title translation error: ${titleResult.message}" }
                 }
             }
@@ -132,7 +136,7 @@ fun TranslateMangaDetailsDialog(
                 }
             }
         } catch (e: Exception) {
-            error = "Translation failed: ${e.message}"
+            error = listOfNotNull(failed, e.message).joinToString(": ")
         } finally {
             isTranslating = false
         }
@@ -341,12 +345,12 @@ fun TranslateMangaDetailsDialog(
                 !isTranslating &&
                     (translatedTitle != null || translatedDescription != null || translatedGenres != null),
             ) {
-                Text("Save")
+                Text(stringResource(MR.strings.action_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
+                Text(stringResource(MR.strings.action_cancel))
             }
         },
     )

@@ -147,7 +147,9 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - **Known:** the web view doesn't say "Picture".
 - **C2, first part** (`tsuzuki/split-anime-details`, self-reviewed): the top bar and the small parts of the anime details moved to
   `AnimeDetailsTopBar.kt` and `AnimeDetailsParts.kt`; code moved only. Left: the sheets and the episode list, which share the screen's state
-  and need a state holder first, and `TsuzukiHomeScreen.kt`.
+  and need a state holder first. (`TsuzukiHomeScreen.kt` was split earlier.)
+- **Translate details dialog** (`tsuzuki/translation-failed-text`, self-reviewed): its errors, Save and Cancel are translated. The
+  translation engines' own fallback text is still English (they have no access to the app's texts).
 - **Page mode and the listening bar** (`tsuzuki/reader-small-texts`, self-reviewed): in the web view's page mode the last two or three lines
   of each page lay under the listening bar and could not be reached. Pages now end above it (`reader-chrome.js` reports the bar's height
   while the menu is hidden). Found on the way in `paged-reader.js`: with a top margin, any reflow jumped to page 1, and each reflow moved

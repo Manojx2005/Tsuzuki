@@ -130,7 +130,7 @@ large files from Mihon and Tsundoku stay as they are, because splitting them mak
 | Card | What | Why |
 |---|---|---|
 | **C1** | Split `AnimePlayerModel.kt` (about 1,450 lines) and `AnimePlayerContent.kt` (about 1,070) by job: playback, tracks, gestures, sleep timer | Most new anime work lands here. **Done 2026-12-25** (Codex) |
-| **C2** | Split `AnimeDetailsScreen.kt` (about 930) and `TsuzukiHomeScreen.kt` (about 1,170) into sections | Needed before P2.7 |
+| **C2** (Home done; anime: top bar and small parts done, sheets and episode list left) | Split `AnimeDetailsScreen.kt` (about 930) and `TsuzukiHomeScreen.kt` (about 1,170) into sections | Needed before P2.7 |
 | **C3** | One shared copy of small style helpers. `case()` alone is written again in 8 files | Theme changes in one place. **Done 2026-12-25** (`case()` and `tileFill()`; five tabs pixel-identical before and after in both themes) |
 | **C4** | Tests for Home, More and downloads screens, which have none | Phase 2 changes exactly these |
 | **C5** | Look at the 22 places in our code that ignore an error silently; log or show the ones that matter | Problems become visible. **Done 2026-12-25** |

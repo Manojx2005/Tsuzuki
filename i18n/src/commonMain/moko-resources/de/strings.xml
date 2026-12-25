@@ -2000,4 +2000,6 @@
     <string name="tsz_nav_updates">Neues</string>
     <string name="tsz_reader_quote_saved">Zitat gespeichert</string>
     <string name="tsz_reader_no_text_selected">Kein Text ausgewählt</string>
+    <string name="tsz_translation_failed">Übersetzung fehlgeschlagen</string>
+    <string name="tsz_translation_no_service">Wähle zuerst unter Einstellungen › Übersetzung einen Dienst aus</string>
 </resources>

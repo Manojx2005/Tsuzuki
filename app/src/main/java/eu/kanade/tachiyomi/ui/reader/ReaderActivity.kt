@@ -2046,7 +2046,7 @@ class ReaderActivity : BaseActivity() {
             logcat(LogPriority.ERROR, e) { "Translation failed" }
             runOnUiThread {
                 viewModel.disableTranslation()
-                toast(e.message ?: "Translation failed")
+                toast(e.message ?: stringResource(MR.strings.tsz_translation_failed))
             }
             content
         }

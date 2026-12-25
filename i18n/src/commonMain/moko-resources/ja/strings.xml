@@ -2036,4 +2036,6 @@
     <string name="tsz_nav_updates">新着</string>
     <string name="tsz_reader_quote_saved">引用を保存しました</string>
     <string name="tsz_reader_no_text_selected">テキストが選択されていません</string>
+    <string name="tsz_translation_failed">翻訳できませんでした</string>
+    <string name="tsz_translation_no_service">先に「設定 › 翻訳」で翻訳サービスを選んでください</string>
 </resources>

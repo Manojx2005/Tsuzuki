@@ -2197,4 +2197,6 @@
     <string name="tsz_nav_updates">Updates</string>
     <string name="tsz_reader_quote_saved">Quote saved</string>
     <string name="tsz_reader_no_text_selected">No text selected</string>
+    <string name="tsz_translation_failed">Translation failed</string>
+    <string name="tsz_translation_no_service">Choose a translation service first in Settings › Translation</string>
 </resources>
