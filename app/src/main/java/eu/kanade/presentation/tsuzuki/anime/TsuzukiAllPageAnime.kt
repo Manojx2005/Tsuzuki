@@ -52,27 +52,42 @@ internal fun rememberAllPageAnime(searchQuery: String? = null): List<Anime> {
     val library by remember { store.observeLibrary() }.collectAsState(emptyList())
     val downloadedOnly by remember { Injekt.get<BasePreferences>().downloadedOnly }.collectAsState()
     val downloads by remember { Injekt.get<AnimeDownloads>().state }.collectAsState()
-    return remember(library, downloadedOnly, downloads, searchQuery) {
-        allPageAnime(library.map { it.anime }, downloadedOnly, downloads.savedAnimeIds(), searchQuery)
+    val preferences = remember { Injekt.get<LibraryPreferences>() }
+    val useRegex by preferences.useRegexSearch.collectAsState()
+    val searchByUrl by preferences.searchByUrl.collectAsState()
+    val alternativeTitles by preferences.searchAlternativeTitles.collectAsState()
+    return remember(library, downloadedOnly, downloads, searchQuery, useRegex, searchByUrl, alternativeTitles) {
+        allPageAnime(
+            library.map { it.anime },
+            downloadedOnly,
+            downloads.savedAnimeIds(),
+            searchQuery,
+            useRegex,
+            searchByUrl,
+            alternativeTitles,
+        )
     }
 }
 
 /**
  * The anime shown on Library › All: alphabetical, only downloaded ones while Downloaded only is on, and only those
- * matching [searchQuery] by the book search's rules while the library is searched (source names are matched on the
- * Anime page only).
+ * matching [searchQuery] by the book search's rules and options while the library is searched (source names are
+ * matched on the Anime page only).
  */
 internal fun allPageAnime(
     library: List<Anime>,
     downloadedOnly: Boolean,
     savedAnimeIds: Set<Long>,
     searchQuery: String? = null,
+    useRegex: Boolean = false,
+    searchByUrl: Boolean = false,
+    alternativeTitles: Boolean = true,
 ): List<Anime> {
     val search = searchQuery?.trim()?.takeIf(String::isNotEmpty)
-        ?.let { LibrarySearchSpec.parse(it, useRegex = false, searchByUrl = false) }
+        ?.let { LibrarySearchSpec.parse(it, useRegex, searchByUrl) }
     return library.asSequence()
         .filter { !downloadedOnly || it.id in savedAnimeIds }
-        .filter { search == null || matchesAnimeSearch(it, search) }
+        .filter { search == null || matchesAnimeSearch(it, search, alternativeTitles = alternativeTitles) }
         .distinctBy { it.id }
         .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         .toList()

@@ -29,6 +29,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
+import eu.kanade.tachiyomi.tsuzuki.currentDays
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
@@ -52,7 +53,7 @@ internal fun WatchActivityTiles(store: AnimeLibraryStore, modifier: Modifier = M
         Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()).toEpochMilliseconds()
     }
     val updates by remember(store, since) { store.observeNewEpisodes(since) }.collectAsState(emptyList())
-    val today = LocalDate.now()
+    val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
     val watchDays by remember(today) { Injekt.get<AnimeHistoryRepository>().subscribeWatchDays(today, today) }
         .collectAsState(emptyMap())
     val (newEpisodes, shows) = newEpisodeSummary(updates)

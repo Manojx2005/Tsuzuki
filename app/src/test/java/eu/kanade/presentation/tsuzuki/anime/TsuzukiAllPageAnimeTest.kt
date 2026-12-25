@@ -35,6 +35,24 @@ class TsuzukiAllPageAnimeTest {
     }
 
     @Test
+    fun `library search follows the options of the book search`() {
+        val library = listOf(
+            anime(1, "Bleach"),
+            anime(2, "Naruto"),
+            anime(3, "One Piece").copy(alternativeTitles = listOf("Wan Pisu")),
+        )
+        fun found(query: String, regex: Boolean = false, url: Boolean = false, titles: Boolean = true) =
+            allPageAnime(library, false, emptySet(), query, regex, url, titles).map { it.id }
+
+        assertEquals(listOf(1L, 2L), found("bleach|naruto", regex = true))
+        assertEquals(emptyList<Long>(), found("bleach|naruto"))
+        assertEquals(listOf(2L), found("/2", url = true))
+        assertEquals(emptyList<Long>(), found("/2"))
+        assertEquals(listOf(3L), found("wan pisu"))
+        assertEquals(emptyList<Long>(), found("wan pisu", titles = false))
+    }
+
+    @Test
     fun `an anime-only library keeps one shelf page for the anime section`() {
         val default = Category(id = 0, name = "Default", order = 0, flags = 0)
         val reading = Category(id = 5, name = "Reading", order = 1, flags = 0)

@@ -25,6 +25,8 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.source.hostsWithPath
+import eu.kanade.tachiyomi.tsuzuki.source.isSharedByPath
 import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
@@ -397,6 +399,10 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
         }
 
         val sourceCache = hostSourceCache
+        // Two sources can share a host (site.com/en and site.com/fr): there each link is matched on its own.
+        val partHosts = hostsWithPath(
+            importSources.map { runCatching { massImportInteractor.getSourceBaseUrl(it) }.getOrDefault("") },
+        )
         fun getCachedSource(url: String): CatalogueSource? {
             val host = try {
                 URI(url).host?.lowercase()?.removePrefix("www.")
@@ -408,12 +414,16 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
             // example.com also excludes mirror.example.com.
             if (excludedHosts.any { host == it || host.endsWith(".$it") }) return null
 
-            sourceCache[host]?.let { return it }
-            if (host in missingSourceHosts) return null
+            val sharedHost = isSharedByPath(host, partHosts)
+            if (!sharedHost) {
+                sourceCache[host]?.let { return it }
+                if (host in missingSourceHosts) return null
+            }
 
             val matched = runCatching {
                 massImportInteractor.findMatchingSource(url, importSources, preferredSourceId)
             }.getOrNull()
+            if (sharedHost) return matched
             if (matched != null) {
                 sourceCache[host] = matched
             } else {

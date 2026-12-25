@@ -28,6 +28,8 @@ import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
+import eu.kanade.tachiyomi.tsuzuki.currentDays
+import eu.kanade.tachiyomi.tsuzuki.minutesOn
 import tachiyomi.domain.history.anime.model.AnimeHistoryDisplay
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.history.interactor.GetHistory
@@ -40,21 +42,22 @@ import java.time.LocalDate
 import java.util.Calendar
 import androidx.compose.ui.res.stringResource as androidStringResource
 
-/** What the History board's stat tiles show, from the history table. */
+/** What the History board's stat tiles show. */
 internal data class HistoryStats(val todayMinutes: Int, val chaptersToday: Int)
 
 /**
- * Today's reading from history rows. Each row holds a chapter's last read time and its total time read, so
- * "today" is chapters last read today and their time (the same measure as Home's Today tile). A streak would
- * need per-day sessions, which history overwrites, so it isn't shown.
+ * Today's reading: the time from [readingMs] (milliseconds per day, as on Home and in Statistics) and the chapters last
+ * read today. A history row holds the time of its chapter over all days, so it can't tell how long today was.
  */
-internal fun historyStats(history: List<HistoryWithRelations>, startOfToday: Long): HistoryStats {
-    val today = history.filter { (it.readAt?.time ?: 0L) >= startOfToday }
-    return HistoryStats(
-        todayMinutes = (today.sumOf { it.readDuration } / 60_000L).toInt(),
-        chaptersToday = today.distinctBy { it.chapterId }.size,
-    )
-}
+internal fun historyStats(
+    history: List<HistoryWithRelations>,
+    readingMs: Map<LocalDate, Long>,
+    today: LocalDate,
+    startOfToday: Long,
+): HistoryStats = HistoryStats(
+    todayMinutes = readingMs.minutesOn(today),
+    chaptersToday = history.filter { (it.readAt?.time ?: 0L) >= startOfToday }.distinctBy { it.chapterId }.size,
+)
 
 internal fun startOfToday(): Long = Calendar.getInstance().apply {
     set(Calendar.HOUR_OF_DAY, 0)
@@ -68,12 +71,12 @@ internal fun startOfToday(): Long = Calendar.getInstance().apply {
 fun TsuzukiHistoryStatsTiles(modifier: Modifier = Modifier) {
     val history by remember { Injekt.get<GetHistory>().subscribe(query = "", limit = 500) }
         .collectAsState(initial = emptyList())
-    val stats = remember(history) { historyStats(history, startOfToday()) }
+    val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
     val readingDays = remember { Injekt.get<ReadingDays>() }
     val daysRaw by remember { readingDays.changes() }.collectAsState(initial = "")
-    val streak = remember(daysRaw) {
-        ReadingDays.streak(readingDays.days(), LocalDate.now())
-    }
+    val days = remember(daysRaw) { readingDays.days() }
+    val stats = remember(history, days, today) { historyStats(history, days, today, startOfToday()) }
+    val streak = remember(days, today) { ReadingDays.streak(days, today) }
     StatTilesRow(modifier) {
         StatTile(
             stringResource(MR.strings.tsz_today),
@@ -117,7 +120,7 @@ private const val ANIME_STREAK_WINDOW_DAYS = 366L
 /** The book History tiles for the Anime pill: Today, Episodes and Streak, from watch time and anime history. */
 @Composable
 internal fun TsuzukiAnimeHistoryStatsTiles(rows: List<AnimeHistoryDisplay>, modifier: Modifier = Modifier) {
-    val today = remember { LocalDate.now() }
+    val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
     val watchDays by remember(today) {
         Injekt.get<AnimeHistoryRepository>().subscribeWatchDays(today.minusDays(ANIME_STREAK_WINDOW_DAYS), today)
     }.collectAsState(initial = emptyMap())
