@@ -279,11 +279,16 @@ internal class AnimeLibraryStore(
         val original = checkNotNull(anime.awaitById(originalId))
         val target = checkNotNull(anime.awaitById(targetId))
         require(original.favorite && original.source != target.source)
-        for ((old, new) in matchAnimeEpisodes(getEpisodes(originalId), getEpisodes(targetId))) {
+        val originalEpisodes = getEpisodes(originalId)
+        val targetEpisodes = getEpisodes(targetId)
+        for ((old, new) in matchAnimeEpisodes(originalEpisodes, targetEpisodes)) {
             val updated = new.withMigratedProgress(old)
             if (updated != new) {
                 episodes.updateProgress(updated.id, updated.seen, updated.lastSecondSeen, updated.totalSeconds)
             }
+        }
+        for ((_, new) in matchAnimeEpisodes(originalEpisodes.filter(Episode::bookmark), targetEpisodes)) {
+            if (!new.bookmark) episodes.setBookmark(new.id, true)
         }
         val existingTrackers = tracks.awaitByAnimeId(targetId).mapTo(mutableSetOf()) { it.syncId }
         tracks.awaitByAnimeId(originalId).filterNot { it.syncId in existingTrackers }.forEach {
@@ -299,6 +304,7 @@ internal class AnimeLibraryStore(
             target.copy(
                 favorite = true,
                 dateAdded = added,
+                notes = target.notes.ifBlank { original.notes },
                 memo = target.memo.withExcludedAnimeGroups(
                     target.memo.excludedAnimeGroups() + original.memo.excludedAnimeGroups(),
                 ).withFallbackUserEdits(original.memo),

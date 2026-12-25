@@ -972,6 +972,9 @@ class AnimeDatabaseTest {
             store.syncEpisodes(12, replacement, listOf(release("new-episode")))
             val originalEpisode = store.getEpisodes(originalId).single()
             episodes.updateProgress(originalEpisode.id, true, 45, 120)
+            episodes.setBookmark(originalEpisode.id, true)
+            store.setNotes(originalId, "Old note")
+            store.setNotes(replacementId, "New note")
             store.setEpisodeDisplay(originalId, AnimeEpisodeDisplay(), setOf("Old group"))
             store.setEpisodeDisplay(replacementId, AnimeEpisodeDisplay(), setOf("New group"))
             tracks.upsert(AnimeTrack(originalId, 2, 101, "Old binding", "https://example.com/101"))
@@ -987,6 +990,8 @@ class AnimeDatabaseTest {
             assertTrue(copiedEpisode.seen)
             assertEquals(45L, copiedEpisode.lastSecondSeen)
             assertEquals(120L, copiedEpisode.totalSeconds)
+            assertTrue(copiedEpisode.bookmark)
+            assertEquals("Old note", repository.awaitById(copyId)?.notes)
 
             store.migrateFavorite(originalId, replacementId, AnimeMigrationMode.REPLACE, tracks)
             assertFalse(checkNotNull(repository.awaitById(originalId)).favorite)
@@ -995,6 +1000,8 @@ class AnimeDatabaseTest {
             assertEquals(setOf("Old group", "New group"), store.observeExcludedGroups(replacementId).first())
             assertEquals(102L, tracks.awaitByAnimeId(replacementId).single().remoteId)
             assertTrue(store.getEpisodes(replacementId).single().seen)
+            assertTrue(store.getEpisodes(replacementId).single().bookmark)
+            assertEquals("New note", repository.awaitById(replacementId)?.notes)
             assertEquals(45L, store.getEpisodes(originalId).single().lastSecondSeen)
             assertEquals(101L, tracks.awaitByAnimeId(originalId).single().remoteId)
         }
