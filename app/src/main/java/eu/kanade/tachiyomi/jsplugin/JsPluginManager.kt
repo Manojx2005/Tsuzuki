@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.tsuzuki.update.pluginsOfFailedRepositories
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -156,6 +157,7 @@ class JsPluginManager(
                 }
 
                 val allPlugins = mutableListOf<JsPlugin>()
+                val failedUrls = mutableSetOf<String>()
 
                 for (repo in _repositories.value.filter { it.enabled }) {
                     try {
@@ -165,8 +167,10 @@ class JsPluginManager(
                         logcat(LogPriority.DEBUG) { "Loaded ${plugins.size} plugins from ${repo.name}" }
                     } catch (e: Exception) {
                         logcat(LogPriority.ERROR, e) { "Failed to fetch plugins from ${repo.name}" }
+                        failedUrls += repo.url
                     }
                 }
+                allPlugins += pluginsOfFailedRepositories(_availablePlugins.value, failedUrls)
 
                 val dedupedPlugins = allPlugins
                     .groupBy { it.id }
@@ -211,30 +215,18 @@ class JsPluginManager(
     }
 
     /**
-     * Fetch plugin list from a repository URL
+     * Fetch plugin list from a repository URL. Throws when there is no readable list.
      */
     private suspend fun fetchPluginList(url: String): List<JsPlugin> = withContext(Dispatchers.IO) {
-        try {
-            // Use URL as is, do not append index or modify
-            val response = client.newCall(GET(url)).execute()
-            val body = response.use { resp ->
-                if (!resp.isSuccessful) {
-                    throw Exception("HTTP ${resp.code}")
-                }
-                resp.body?.string() ?: return@withContext emptyList()
+        // Use URL as is, do not append index or modify
+        val response = client.newCall(GET(url)).execute()
+        val body = response.use { resp ->
+            if (!resp.isSuccessful) {
+                throw Exception("HTTP ${resp.code}")
             }
-            try {
-                json.decodeFromString<List<JsPlugin>>(body)
-            } catch (e: kotlinx.serialization.SerializationException) {
-                logcat(LogPriority.WARN) {
-                    "Failed to parse $url as JS plugin list: ${e.message}"
-                }
-                emptyList()
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to fetch plugin list from $url" }
-            emptyList()
+            resp.body.string()
         }
+        json.decodeFromString<List<JsPlugin>>(body)
     }
 
     /**
