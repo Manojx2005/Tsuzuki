@@ -10,7 +10,7 @@
         <item quantity="other">残り %1$s 件</item>
     </plurals>
     <plurals name="restore_completed_message">
-        <item quantity="other">%1$s が完了しましたが、%2$s 件のエラーが発生しました</item>
+        <item quantity="other">%1$s で完了しました（エラー %2$s 件）</item>
     </plurals>
     <plurals name="num_categories">
         <item quantity="other">%d 件のカテゴリー</item>

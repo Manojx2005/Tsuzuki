@@ -1073,7 +1073,7 @@
     <string name="tsz_updates_saved">Enregistrés</string>
     <string name="tsz_about_source_code">Code source</string>
     <string name="tsz_about_built_on">Basé sur</string>
-    <string name="tsz_category_new_shelf">Nouvelle étagère</string>
+    <string name="tsz_category_new_shelf">Nouvelle catégorie</string>
     <string name="tsz_repo_sources">%1$d sources</string>
     <string name="tsz_repo_extensions">%1$d extensions</string>
     <string name="tsz_source_priority_subtitle">Quelle copie l\'emporte pour les doublons et les migrations</string>
@@ -1321,7 +1321,7 @@
     <string name="tsz_q11_bottom">Bas</string>
     <string name="tsz_q11_status_position">Position de la barre d’état</string>
     <string name="tsz_q9_loading_updates">Chargement des mises à jour…</string>
-    <string name="tsz_q9_shelf">Étagère</string>
+    <string name="tsz_q9_shelf">Catégorie</string>
     <string name="tsz_q9_advanced_options">Options avancées</string>
     <string name="tsz_q9_pending_mark_read">Les chapitres seront marqués comme lus</string>
     <string name="tsz_q9_pending_delete_downloads">Les téléchargements seront supprimés</string>
@@ -1378,7 +1378,7 @@
     <string name="tsz_backup_retention">Sauvegardes automatiques à conserver</string>
     <string name="tsz_backup_contents">Contenu de la sauvegarde</string>
     <string name="tsz_backup_books">Livres</string>
-    <string name="tsz_backup_shelves">Étagères</string>
+    <string name="tsz_backup_shelves">Catégories</string>
     <string name="tsz_backup_history_entries">Entrées de l’historique</string>
     <string name="tsz_backup_checking">Vérification de la sauvegarde…</string>
     <string name="tsz_backup_unreadable">Impossible d’ouvrir ce fichier. Vérifiez qu’il est disponible, puis sélectionnez-le de nouveau.</string>
