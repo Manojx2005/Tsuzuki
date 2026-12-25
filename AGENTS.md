@@ -378,3 +378,4 @@ done
 - **O2 (2026-12-26):** `MangaViewModel.kt` (one shared read of book and chapters), `DownloadManager.kt`, `Downloader.kt` (`putBack`), `UpdateManga.kt`. Anything that changes the title of a book goes through
   `RenameBook` (`tsuzuki/library/`, O3): chapters, quotes and translations are stored under the title.
 - **S22 (owner 2026-12-26):** keep its screen on (`svc power stayon true`, it charges without a computer) and **never send the sleep key**: only the owner can unlock it.
+- **O4 (2026-12-26):** `QuickMigrateJob.kt`, `DownloadManager.kt` (`putBack`). Moving the files of a book empties its queue: remember it first and put it back after the book is saved.

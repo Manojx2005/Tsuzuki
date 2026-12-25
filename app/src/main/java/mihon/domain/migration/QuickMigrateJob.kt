@@ -15,8 +15,10 @@ import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
+import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.tsuzuki.migration.PendingSourceChanges
+import eu.kanade.tachiyomi.tsuzuki.migration.WaitingDownloads
 import eu.kanade.tachiyomi.tsuzuki.migration.splitQuickMigration
 import eu.kanade.tachiyomi.tsuzuki.update.deleteOldJobFiles
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
@@ -119,9 +121,15 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
         setForegroundSafely()
 
         val migratedIds = mutableListOf<Long>()
+        val downloadsRunning = downloadManager.isDownloaderRunning.first()
+        val waitingDownloads = WaitingDownloads(
+            queue = { downloadManager.queueState.value },
+            putBack = { downloadManager.putBack(it, start = downloadsRunning) },
+        )
         val pendingChanges = PendingSourceChanges(UPDATE_CHUNK_SIZE) { chunk ->
             if (updateManga.awaitAll(chunk)) {
                 migratedIds.addAll(chunk.map { it.id })
+                waitingDownloads.moved(chunk.map { it.id }, sourceManager.get(targetSourceId) as? CatalogueSource)
             } else {
                 logcat(LogPriority.ERROR) {
                     "Quick migrate: failed to write a chunk of ${chunk.size} entries"
@@ -220,6 +228,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                         (downloadCounts[manga.id] ?: 0) > 0 ||
                         manga.id in queuedMangaIds
                     if (hasDownloads) attemptedDownloadMove = true
+                    waitingDownloads.remember(manga.id)
                     val downloadsMoved = !hasDownloads || runCatching {
                         downloadManager.moveMangaToNewSource(manga, oldSource, newSource, invalidateCache = false)
                     }.onFailure {
@@ -335,6 +344,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
         } finally {
             // Tsuzuki: the files of these books are already in the new source's folders
             pendingChanges.flush()
+            waitingDownloads.restoreRest()
             if (attemptedDownloadMove) downloadManager.invalidateDownloadCache()
             context.cancelNotification(Notifications.ID_QUICK_MIGRATE_PROGRESS)
             // Only deleted once the run has actually finished (success or definitive failure) - not

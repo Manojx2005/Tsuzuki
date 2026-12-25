@@ -489,6 +489,9 @@ class DownloadManager(
         }
     }
 
+    /** Puts back [downloads] that were taken out of the queue, and starts it when it was running before. */
+    fun putBack(downloads: List<Download>, start: Boolean) = downloader.putBack(downloads, start)
+
     /**
      * Renames manga download folder
      *
