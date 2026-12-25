@@ -93,13 +93,13 @@
     <string name="ext_untrusted">신뢰되지않음</string>
     <string name="ext_uninstall">삭제</string>
     <string name="untrusted_extension">신뢰할 수 없는 확장 앱</string>
-    <string name="untrusted_extension_message">일부 악의적인 확장 앱은 Tsundoku에 저장된 로그인 정보를 읽거나 임의의 코드를 실행할 수도 있습니다.
+    <string name="untrusted_extension_message">일부 악의적인 확장 앱은 저장된 로그인 정보를 읽거나 임의의 코드를 실행할 수도 있습니다.
 \n
 \n이 확장 앱을 신뢰하면 이러한 위험에 노출될 수 있습니다.</string>
     <string name="pref_fullscreen">전체화면</string>
     <string name="pref_double_tap_anim_speed">더블 탭 애니메이션 속도</string>
     <string name="pref_show_page_number">페이지 번호 표시</string>
-    <string name="pref_crop_borders">모서리 자르기</string>
+    <string name="pref_crop_borders">테두리 자르기</string>
     <string name="pref_custom_brightness">밝기 변경</string>
     <string name="pref_custom_color_filter">컬러 필터 사용</string>
     <string name="pref_keep_screen_on">화면 켜짐 유지</string>
@@ -129,7 +129,7 @@
     <string name="pref_remove_after_marked_as_read">수동으로 읽음 표시 될 경우 삭제</string>
     <string name="pref_remove_after_read">읽은 후 자동으로 삭제</string>
     <string name="disabled">끄기</string>
-    <string name="last_read_chapter">마지막 회차</string>
+    <string name="last_read_chapter">마지막으로 읽은 회차</string>
     <string name="pref_download_new">새로운 화 다운로드</string>
     <string name="services">트래킹 서비스</string>
     <string name="pref_create_backup">백업 생성</string>
@@ -229,7 +229,7 @@
     <string name="pref_reader_theme">배경 색상</string>
     <string name="white_background">흰색</string>
     <string name="black_background">검은색</string>
-    <string name="pager_viewer">페이지 설정</string>
+    <string name="pager_viewer">페이지 방식</string>
     <string name="pref_image_scale_type">배율 설정</string>
     <string name="scale_type_fit_screen">화면 맞춤</string>
     <string name="scale_type_smart_fit">자동 맞춤</string>
@@ -237,13 +237,13 @@
     <string name="color_filter_g_value">녹색</string>
     <string name="color_filter_b_value">청색</string>
     <string name="color_filter_a_value">알파</string>
-    <string name="second_to_last">끝에서 두번째 회차</string>
-    <string name="third_to_last">끝에서 세번째 회차</string>
-    <string name="fourth_to_last">끝에서 네번째 회차</string>
-    <string name="fifth_to_last">끝에서 다섯번째 회차</string>
+    <string name="second_to_last">끝에서 두 번째로 읽은 회차</string>
+    <string name="third_to_last">끝에서 세 번째로 읽은 회차</string>
+    <string name="fourth_to_last">끝에서 네 번째로 읽은 회차</string>
+    <string name="fifth_to_last">끝에서 다섯 번째로 읽은 회차</string>
     <string name="backup_choice">어떤 항목들을 백업하겠습니까?</string>
     <string name="clear_database_completed">항목 삭제됨</string>
-    <string name="local_source">로컬 저장소</string>
+    <string name="local_source">로컬 소스</string>
     <string name="other_source">기타</string>
     <string name="browse">찾아보기</string>
     <string name="licensed">정식 발매</string>
@@ -340,7 +340,7 @@
     <string name="confirm_lock_change">변경 확인을 위해 인증이 필요합니다</string>
     <string name="label_default">기본값</string>
     <string name="action_select_inverse">선택 반전</string>
-    <string name="action_search_settings">검색 설정</string>
+    <string name="action_search_settings">설정 검색</string>
     <string name="action_sort_date_added">서재에 추가한 날짜순</string>
     <string name="action_sort_latest_chapter">최신 화가 올라온 날짜순</string>
     <string name="l_nav">L자 모양</string>
@@ -348,7 +348,7 @@
     <string name="tapping_inverted_none">없음</string>
     <string name="automatic_background">자동</string>
     <string name="kindlish_nav">Kindle식</string>
-    <string name="pref_cutout_short">빈 공간 채우기</string>
+    <string name="pref_cutout_short">컷아웃 영역에 콘텐츠 표시</string>
     <string name="pref_always_show_chapter_transition">회차 변경 항상 표시</string>
     <string name="unknown_author">작가 미상</string>
     <string name="pref_category_reading_mode">읽기 모드</string>
@@ -365,7 +365,7 @@
     <string name="pref_category_for_this_series">현재 만화에만 적용</string>
     <string name="viewer">읽기 모드</string>
     <string name="downloaded_only_summary">서재의 모든 항목에 적용됩니다</string>
-    <string name="pref_webtoon_side_padding">모서리 여백</string>
+    <string name="pref_webtoon_side_padding">좌우 여백</string>
     <string name="ext_app_info">앱 정보</string>
     <string name="getting_started_guide">초기 설정 도움말</string>
     <string name="pref_incognito_mode_summary">읽은 내역의 기록을 일시 정지합니다</string>
@@ -444,7 +444,7 @@
     <string name="tabs_header">탭</string>
     <string name="pinned_sources">핀 설정됨</string>
     <string name="action_global_search_query">\"%1$s\"를 전체 검색합니다</string>
-    <string name="local_source_help_guide">로컬 저장소 사용법</string>
+    <string name="local_source_help_guide">로컬 소스 사용법</string>
     <string name="no_pinned_sources">핀 설정된 소스가 없습니다</string>
     <string name="local_invalid_format">잘못된 챕터형식</string>
     <string name="unknown_status">알 수 없는 상태</string>
@@ -460,7 +460,7 @@
     <string name="pref_clear_history">내역 삭제</string>
     <string name="clear_history_completed">기록이 삭제되었습니다</string>
     <string name="download_insufficient_space">저장 공간이 부족하여 회차를 다운로드 할 수 없습니다</string>
-    <string name="download_queue_size_warning">경고: 대량 다운로드는 원본 속도에 영향을 미치거나 %s을 차단할 수 있습니다. 탭하여 자세히 알아보기.</string>
+    <string name="download_queue_size_warning">경고: 대량 다운로드로 인해 소스가 느려지거나 소스에서 %s을(를) 차단할 수 있습니다. 탭하여 자세히 알아보기.</string>
     <string name="notification_size_warning">대규모 업데이트는 소스에 피해를 입히고 업데이트가 느려지고 배터리 사용량이 증가할 수 있습니다. 탭하여 자세히 알아보기.</string>
     <string name="notification_chapters_single">%1$s화</string>
     <string name="library_errors_help">서재 업데이트 오류를 해결하려면 %1$s를 참조하세요</string>
@@ -468,7 +468,7 @@
     <string name="skipped_reason_not_started">읽지 않은 만화를 건너 뛰었습니다</string>
     <string name="update_check_eol">이 안드로이드 버전은 더이상 지원되지 않습니다</string>
     <string name="information_cloudflare_bypass_failure">Cloudflare를 통과하지 못했습니다</string>
-    <string name="information_webview_required">Tsundoku 앱의 기능을 사용하려면 WebView가 필요합니다</string>
+    <string name="information_webview_required">앱을 사용하려면 WebView가 필요합니다</string>
     <string name="information_webview_outdated">호환성을 위해 WebView 어플리케이션을 업데이트 해 주세요</string>
     <string name="pref_navigate_pan">넓은 이미지 이동</string>
     <string name="obsolete_extension_message">이 확장 프로그램은 어떤 스토어와도 연결되어 있지 않습니다. 업데이트되지 않으며, 제대로 작동하지 않을 수 있고, 앱에 문제가 발생할 수 있습니다. 제거하는 것을 권장합니다.</string>
@@ -526,7 +526,7 @@
     <string name="enhanced_tracking_info">특정 소스에 대해 향상된 기능을 제공합니다. 서재에 항목이 추가될 시 자동으로 트래킹 됩니다.</string>
     <string name="backup_restore_content_full">복구 완료 후 없어진 소스를 다시 설치하고 트래킹 서비스에 로그인 해야 합니다.</string>
     <string name="backup_info">백업 파일은 복사하여 다른 장소에 나눠 보관하세요. 백업 파일에는 비밀번호 등의 민감한 정보가 포함될 수 있습니다. 백업 파일 공유시 주의하세요.</string>
-    <string name="pref_disable_battery_optimization_summary">백그라운드 서재 업데이트와 라이브러리 업데이트를 도울 수 있습니다</string>
+    <string name="pref_disable_battery_optimization_summary">백그라운드 서재 업데이트와 백업에 도움이 됩니다</string>
     <string name="pref_verbose_logging">자세한 로그</string>
     <string name="pref_verbose_logging_summary">자세한 로그를 시스템 로그에 기록 (성능이 하락할 수 있습니다)</string>
     <string name="date">날짜</string>
@@ -572,7 +572,7 @@
     <string name="update_check_skip_title">%s을(를) 건너뛸까요?</string>
     <string name="update_check_skip_message">업데이트에는 버그 수정과 보안 개선이 포함되는 경우가 많습니다. 이 버전에 대해서는 다시 알리지 않지만, 더 새로운 버전이 나오면 알려 드립니다.</string>
     <string name="error_saving_picture">이미지 저장 오류</string>
-    <string name="source_empty_screen">출처를 찾을 수 없습니다</string>
+    <string name="source_empty_screen">소스를 찾을 수 없습니다</string>
     <string name="source_filter_empty_screen">설치된 소스를 찾을 수 없습니다</string>
     <string name="action_sort_last_manga_update">마지막으로 업데이트한 날짜순</string>
     <string name="action_sort_unread_count">읽지 않은 항목 개수순</string>
@@ -582,7 +582,7 @@
     <string name="split_tall_images_summary">리더 성능 향상</string>
     <string name="ext_info_version">버전</string>
     <string name="ext_info_language">언어</string>
-    <string name="reading_list">읽을 목록</string>
+    <string name="reading_list">읽는 중 목록</string>
     <string name="wish_list">위시리스트</string>
     <string name="pref_reset_viewer_flags_summary">모든 시리즈의 읽기 모드와 화면 방향 초기화</string>
     <string name="pref_app_language">앱 언어</string>
@@ -628,7 +628,7 @@
     <string name="pref_reader_summary">읽기 모드, 디스플레이, 탐색</string>
     <string name="pref_tracking_summary">단방향 진행 동기화, 향상된 동기화</string>
     <string name="pref_browse_summary">소스, 확장 기능, 전체 검색</string>
-    <string name="pref_backup_summary">수동 및 자동 백업</string>
+    <string name="pref_backup_summary">수동 및 자동 백업, 저장공간</string>
     <string name="pref_security_summary">앱 잠금, 화면 보안</string>
     <string name="pref_advanced_summary">오류 로그 덤프, 배터리 최적화</string>
     <string name="pref_appearance_summary">테마, 날짜 및 시간 형식</string>
@@ -685,10 +685,10 @@
     <string name="split_tall_images">긴 이미지 분할</string>
     <string name="overlay_header">오버레이</string>
     <string name="pref_page_rotate">화면에 맞게 넓은 페이지 회전</string>
-    <string name="pref_page_rotate_invert">회전된 넓은 페이지의 회전 방향</string>
+    <string name="pref_page_rotate_invert">회전된 넓은 페이지의 방향 반전</string>
     <string name="pref_debug_info">디버그 정보</string>
-    <string name="pref_chapter_swipe_start">왼쪽으로 스와이프하는 챕터</string>
-    <string name="pref_chapter_swipe_end">오른쪽으로 스와이프하는 챕터</string>
+    <string name="pref_chapter_swipe_start">챕터를 왼쪽으로 스와이프할 때</string>
+    <string name="pref_chapter_swipe_end">챕터를 오른쪽으로 스와이프할 때</string>
     <string name="pref_double_tap_zoom">두 번 탭하여 줌</string>
     <string name="action_set_interval">간격 설정</string>
     <string name="action_filter_interval_custom">사용자 설정 업데이트 빈도</string>
@@ -721,7 +721,7 @@
     <string name="onboarding_permission_install_apps_description">확장 앱 설치를 위해 필요합니다.</string>
     <string name="onboarding_permission_notifications_description">서재 업데이트 등의 알림을 보냅니다.</string>
     <string name="invalid_backup_file_error">오류 전체 보기:</string>
-    <string name="private_settings">민감한 설정 포함(예시: 트래커 로그인 토큰)</string>
+    <string name="private_settings">민감한 설정 포함(예시: 트래커 로그인 토큰, 번역 API 키 및 서버 URL)</string>
     <string name="manga_interval_expected_update">새 회차는 약 %1$s 후에 출시될 것으로 예상되며, 매 %2$s마다 확인됩니다.</string>
     <string name="no_scanlators_found">스캔레이터가 발견되지 않았습니다</string>
     <string name="onboarding_permission_notifications">알림 권한</string>
@@ -738,7 +738,7 @@
     <string name="onboarding_storage_help_action">저장공간 가이드</string>
     <string name="ext_permission_install_apps_warning">확장 앱을 설치하려면 권한이 필요합니다. 부가하려면 여기를 탭하세요.</string>
     <string name="pref_storage_location">저장공간 위치</string>
-    <string name="onboarding_permission_install_apps">앱 다운로드 권한</string>
+    <string name="onboarding_permission_install_apps">앱 설치 권한</string>
     <string name="ext_revoke_trust">신뢰한 알수없는 확장 앱 신뢰 취소</string>
     <string name="pref_storage_location_info">자동 백업, 챕터 다운로드 및 로컬 소스에 사용됩니다.</string>
     <string name="manga_interval_custom_amount">사용자 지정 업데이트 빈도:</string>
@@ -751,7 +751,7 @@
 \n앱 전용폴더를 추천합니다.
 \n
 \n선택된 폴더: %2$s</string>
-    <string name="onboarding_guides_returning_user">%s를 재설치 하시겠습니까?</string>
+    <string name="onboarding_guides_returning_user">%s를 재설치하셨나요?</string>
     <string name="scanlator">스캔레이터</string>
     <string name="file_null_uri_error">선택된 파일 없음</string>
     <string name="action_apply">적용</string>
@@ -794,7 +794,7 @@
     <string name="pref_security">보안</string>
     <string name="pref_firebase">분석 및 크래시 로그</string>
     <string name="firebase_summary">크래시 로그와 분석 데이터를 전송하면, 문제를 식별 및 해결하며, 성능을 개선하고, 향후 업데이트를 사용자 요구사항에 더 적합하게 만들 수 있습니다</string>
-    <string name="pref_behavior">행동</string>
+    <string name="pref_behavior">동작</string>
     <string name="pref_mark_duplicate_read_chapter_read">중복된 읽은 챕터를 읽은 것으로 표시</string>
     <string name="pref_mark_duplicate_read_chapter_read_existing">챕터를 읽은 후</string>
     <string name="pref_mark_duplicate_read_chapter_read_new">새 챕터를 가져온 후</string>
@@ -823,16 +823,16 @@
     <string name="library_list">라이브러리 목록</string>
     <string name="library_exported">라이브러리 내보냄</string>
     <string name="clear_database_text">데이터베이스에서 항목을 삭제하려 합니다</string>
-    <string name="clear_database_history_warning">읽은 챕터와 라이브러리 항목에 없는 진행상황이 삭제됩니다</string>
+    <string name="clear_database_history_warning">서재에 없는 항목의 읽은 챕터와 진행 상황이 삭제됩니다</string>
     <string name="clear_db_exclude_read">읽은 챕터가 있는 항목을 유지</string>
-    <string name="pref_update_library_manga_titles">라이브러리 만화 타이틀을 원본과 일치하도록 업데이트</string>
+    <string name="pref_update_library_manga_titles">서재의 만화 제목을 소스와 일치하도록 업데이트</string>
     <string name="pref_update_library_manga_titles_summary">경고: 만화의 이름이 변경될 경우 다운로드 대기열에서 (존재할 경우) 제거됩니다.</string>
     <string name="pref_incognito_mode_extension_summary">확장 앱 읽기 기록 중지</string>
-    <string name="logging_in">로그 기록 중…</string>
+    <string name="logging_in">로그인 중…</string>
     <string name="author">저자</string>
     <string name="artist">아티스트</string>
-    <string name="possible_duplicates_title">중복 가능</string>
-    <string name="possible_duplicates_summary">라이브러리에 유사한 이름의 항목이 있습니다.\n\n이동하거나 추가할 항목을 선택하십시오.</string>
+    <string name="possible_duplicates_title">중복 가능성 있음</string>
+    <string name="possible_duplicates_summary">라이브러리에 유사한 이름의 항목이 있습니다.\n\n이전할 항목을 선택하거나 그대로 추가하세요.</string>
     <string name="manga_interval_expected_update_null">이 만화는 완결되었거나 예상 출시일이 없습니다.</string>
     <string name="confirm_tracker_update">트래커를 %d 챕터에 업데이트하시겠습니까?</string>
     <string name="trackers_updated_summary">트래커가 %d 챕터에 업데이트</string>
@@ -841,7 +841,7 @@
     <string name="upcoming_calendar_next">다음 달</string>
     <string name="upcoming_calendar_prev">이전 달</string>
     <string name="file_picker_uri_permission_unsupported">지속적인 폴더 액세스에 실패했습니다. 앱이 예상치 못하게 동작할 수 있습니다.</string>
-    <string name="pref_flash_with">플래시 대상</string>
+    <string name="pref_flash_with">플래시 색상</string>
     <string name="pref_flash_style_black">흑색</string>
     <string name="pref_flash_style_white">백색</string>
     <string name="pref_flash_style_white_black">백색 및 흑색</string>
@@ -852,7 +852,7 @@
     <string name="migrationConfigScreen.selectAllLabel">모두 선택</string>
     <string name="migrationConfigScreen.selectNoneLabel">선택 해제</string>
     <string name="pref_disallow_non_ascii_filenames">ASCII가 아닌 파일명 비허용</string>
-    <string name="pref_disallow_non_ascii_filenames_details">유니코드를 지원하지 않는 특정 저장 매체와의 호환성을 보장합니다. 이 기능을 활성화하면 원본 폴더와 만화 폴더의 이름을 수동으로 변경해야 합니다. ASCII가 아닌 문자를 해당하는 소문자 UTF-8 16진수 표현으로 대체하여 이름을 변경하십시오. 챕터 파일은 이름을 변경할 필요가 없습니다.</string>
+    <string name="pref_disallow_non_ascii_filenames_details">유니코드를 지원하지 않는 특정 저장 매체와의 호환성을 보장합니다. 이 기능을 활성화하면 소스 폴더와 만화 폴더의 이름을 수동으로 변경해야 합니다. ASCII가 아닌 문자를 해당하는 소문자 UTF-8 16진수 표현으로 대체하여 이름을 변경하십시오. 챕터 파일은 이름을 변경할 필요가 없습니다.</string>
     <string name="action_webview_close_tab">탭 닫기</string>
     <string name="pref_download_concurrent_sources">동시 소스 다운로드</string>
     <string name="pref_download_concurrent_pages">동시 페이지 다운로드</string>
@@ -893,7 +893,7 @@
     <string name="migrationListScreen.migrateDialog.cancelLabel">취소</string>
     <string name="migrationListScreen.progressDialog.cancelLabel">취소</string>
     <string name="migrationListScreen.matchWithoutChapterToast">챕터를 찾을 수 없어 이 항목은 마이그레이션에 사용할 수 없습니다</string>
-    <string name="action_filter_excluded_scanlators">스캔레이터를 제외한 필터</string>
+    <string name="action_filter_excluded_scanlators">제외한 스캔레이터 필터링</string>
     <string name="download_bookmarked">북마크됨</string>
     <string name="label_support_us">저희를 지원해 주세요</string>
     <string name="supportUsScreen.perks">후원해 주시는 분들은 더 많은 혜택이 적용될 예정인 독점 채널에 접속할 수 있습니다.</string>
@@ -904,7 +904,7 @@
     <string name="supportUsScreen.contactPlatform">Discord</string>
     <string name="donationCampaign.title">앱을 즐기고 있으신가요?</string>
     <string name="donationCampaign.paragraph1">안녕하세요! Mihon 메인 개발자입니다. 귀하께서 이 앱 개발에 대한 재정적 지원을 고려해주셨으면 합니다. 충분한 지원이 있다면 Mihon을 풀 타임으로 작업하여 오랫동안 지속되어 온 이슈와 요청이 많았던 기능들에 집중할 수 있을 것입니다.</string>
-    <string name="donationCampaign.paragraph2">Pateron(선호됨) 또는 OpenCollective를 통해 기부하실 수 있습니다. 질문이 있거나 다른 기부 방법에 대한 지원이 필요하신 경우, 언제든지 Mihon의 Discord 서버를 통해 연락해 주십시오.</string>
+    <string name="donationCampaign.paragraph2">Patreon(선호됨) 또는 OpenCollective를 통해 기부하실 수 있습니다. 질문이 있거나 다른 기부 방법에 대한 지원이 필요하신 경우, 언제든지 Mihon의 Discord 서버를 통해 연락해 주십시오.</string>
     <string name="donationCampaign.paragraph3">기부 여부와 무관하게, Mihon은 저와 자원봉사자 분들에 의해 계속 유지보수되며 오픈 소스로 남아있을 것입니다.</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
     <string name="donationCampaign.dismiss">닫기</string>
@@ -985,7 +985,7 @@
     <string name="tsz_to_save">다운로드할 읽지 않은 챕터 %1$d개</string>
     <string name="tsz_all_saved">모두 저장됨</string>
     <string name="tsz_search_sources">소스 %1$d개에서 한 번에 검색</string>
-    <string name="tsz_search_settings">검색 설정</string>
+    <string name="tsz_search_settings">설정 검색</string>
     <string name="tsz_theme">테마</string>
     <string name="tsz_theme_colour_sub">책마다 어울리는 색상</string>
     <string name="tsz_theme_dot_sub">흑백과 하나의 빨간 강조색</string>
@@ -993,7 +993,7 @@
     <string name="tsz_library_all">전부</string>
     <string name="tsz_chapter_filter_saved">저장됨</string>
     <string name="tsz_chapter_filter_any">모두</string>
-    <string name="tsz_chapter_filter_only">표시만</string>
+    <string name="tsz_chapter_filter_only">이것만</string>
     <string name="tsz_chapter_filter_hide">숨기기</string>
     <string name="tsz_chapter_filter_newest">최신 순</string>
     <string name="tsz_chapter_filter_oldest">오래된 순</string>
@@ -1079,7 +1079,7 @@
     <string name="tsz_updates_saved">저장됨</string>
     <string name="tsz_about_source_code">소스 코드</string>
     <string name="tsz_about_built_on">기반 프로젝트</string>
-    <string name="tsz_category_new_shelf">새 책장</string>
+    <string name="tsz_category_new_shelf">새 카테고리</string>
     <string name="tsz_repo_sources">소스 %1$d개</string>
     <string name="tsz_repo_extensions">확장 앱 %1$d개</string>
     <string name="tsz_source_priority_subtitle">중복과 이전에서 어느 쪽을 우선할지 정합니다</string>
@@ -1152,9 +1152,9 @@
     <string name="tsz_onboarding_media_body">원하는 만큼 고르세요. 사용하는 것만 보여드려요.</string>
     <string name="tsz_onboarding_media_novels">라이트 노벨</string>
     <string name="tsz_onboarding_media_novels_body">텍스트 리더, 듣기, 번역</string>
-    <string name="tsz_onboarding_media_manga">만화 &amp; 만화웹툰</string>
+    <string name="tsz_onboarding_media_manga">만화 &amp; 웹툰</string>
     <string name="tsz_onboarding_media_manga_body">페이지와 긴 세로 스크롤</string>
-    <string name="tsz_onboarding_media_footnote">설정 &gt; 외관에서 언제든지 바꿀 수 있어요.</string>
+    <string name="tsz_onboarding_media_footnote">설정 &gt; 모양에서 언제든지 바꿀 수 있어요.</string>
     <!-- c1 -->
     <string name="tsz_migration_old">이전 · %1$s</string>
     <string name="tsz_migration_new">새로운 · %1$s</string>
@@ -1214,7 +1214,7 @@
     <string name="tsz_storage_chapters">챕터</string>
     <!-- N16 -->
     <string name="tsz_appearance_accent">강조 색상</string>
-    <string name="tsz_appearance_accent_sub">\'작품 색상 따르기\'가 꺼져 있거나 작품에 색상이 없을 때 사용됩니다. Dot은 항상 빨간색입니다.</string>
+    <string name="tsz_appearance_accent_sub">\'책 색상 따르기\'가 꺼져 있거나 작품에 색상이 없을 때 사용됩니다. Dot은 항상 빨간색입니다.</string>
     <string name="tsz_appearance_reduce_motion">모션 줄이기</string>
     <string name="tsz_appearance_reduce_motion_sub">애니메이션을 짧은 페이드로 대체합니다</string>
     <string name="tsz_ext_failed">불러오기 실패</string>
@@ -1228,7 +1228,7 @@
     <string name="tsz_ext_failed_class_not_found">소스 클래스를 찾을 수 없습니다</string>
     <string name="tsz_ext_failed_load_error">소스를 만들 수 없습니다</string>
     <!-- n27 -->
-    <string name="tsz_notebook_title">노트북</string>
+    <string name="tsz_notebook_title">독서 노트</string>
     <string name="tsz_notebook_note">메모</string>
     <string name="tsz_notebook_edit">편집</string>
     <string name="tsz_notebook_no_note">아직 메모가 없습니다. 편집을 눌러 작성하세요.</string>
@@ -1327,7 +1327,7 @@
     <string name="tsz_q11_bottom">하단</string>
     <string name="tsz_q11_status_position">상태 표시줄 위치</string>
     <string name="tsz_q9_loading_updates">업데이트를 불러오는 중…</string>
-    <string name="tsz_q9_shelf">책장</string>
+    <string name="tsz_q9_shelf">카테고리</string>
     <string name="tsz_q9_advanced_options">고급 옵션</string>
     <string name="tsz_q9_pending_mark_read">챕터를 읽음으로 표시합니다</string>
     <string name="tsz_q9_pending_delete_downloads">다운로드를 삭제합니다</string>
@@ -1384,7 +1384,7 @@
     <string name="tsz_backup_retention">보관할 자동 백업 수</string>
     <string name="tsz_backup_contents">백업 내용</string>
     <string name="tsz_backup_books">작품</string>
-    <string name="tsz_backup_shelves">책장</string>
+    <string name="tsz_backup_shelves">카테고리</string>
     <string name="tsz_backup_history_entries">기록 항목</string>
     <string name="tsz_backup_checking">백업 확인 중…</string>
     <string name="tsz_backup_unreadable">파일을 열 수 없습니다. 파일을 사용할 수 있는지 확인하고 다시 선택하세요.</string>
@@ -1730,7 +1730,7 @@
     <string name="tsz_reverse_chapter_list_summary">이 소스에서 가져온 챕터의 순서를 뒤집습니다</string>
     <string name="tsz_kokoro_prepare_running">읽어주기 오디오 준비 중</string>
     <string name="tsz_kokoro_prepare">오디오 준비</string>
-    <string name="tsz_kokoro_prepare_ahead">이 장과 다음 장의 오디오를 미리 만들어 기다림 없이 재생합니다</string>
+    <string name="tsz_kokoro_prepare_ahead">이 장과 다음 3개 장의 오디오를 미리 만들어 기다림 없이 재생합니다</string>
     <string name="tsz_kokoro_prepare_progress">미리 %1$d / %2$d</string>
     <string name="tsz_kokoro_prepare_queued">백그라운드에서 오디오를 준비하는 중</string>
     <string name="tsz_kokoro_prepare_selected">읽어주기 오디오 준비</string>
@@ -1975,10 +1975,11 @@
     <string name="translation_all_downloaded_already_translated">다운로드한 챕터는 모두 이미 번역되었습니다</string>
     <string name="translation_selected_already_translated">선택한 챕터는 이미 번역되었습니다</string>
     <string name="batch_updating_entries">%d개 항목 업데이트 중…</string>
+    <string name="duplicate_source_type_js">JS 플러그인</string>
     <string name="duplicate_source_type_js_extensions">JS 확장 앱</string>
     <string name="duplicate_source_type_kt_extensions">Kotlin 확장 앱</string>
     <string name="duplicate_source_type_custom_extensions">사용자 지정 확장 앱</string>
-    <string name="duplicate_source_type_local_source">로컬 저장소</string>
+    <string name="duplicate_source_type_local_source">로컬 소스</string>
     <string name="duplicate_no_sources_found">서재 항목이 있는 소스가 없습니다</string>
     <string name="action_collapse">접기</string>
     <string name="action_expand">펼치기</string>

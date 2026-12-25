@@ -16,7 +16,7 @@
         <item quantity="other">%1$s분 후</item>
     </plurals>
     <plurals name="num_categories">
-        <item quantity="other">항목 %d개</item>
+        <item quantity="other">카테고리 %d개</item>
     </plurals>
     <plurals name="num_trackers">
         <item quantity="other">%d개의 트래커</item>
@@ -58,7 +58,7 @@
         <item quantity="other">%1$s 페이지</item>
     </plurals>
     <plurals name="migrationListScreen.migrateDialog.migrateTitle">
-        <item quantity="other">%1$d개 항목을 이동하시겠습니까?</item>
+        <item quantity="other">%1$d개 항목을 이전하시겠습니까?</item>
     </plurals>
     <plurals name="migrationListScreen.migrateDialog.copyTitle">
         <item quantity="other">%1$d개 항목을 복사하시겠습니까?</item>

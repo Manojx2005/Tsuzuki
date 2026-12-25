@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tsz_health_explainer">ソースごとに1つの記号を表示します。各行には読書、検索、更新時に計測した過去7日間の状態が表示されます。</string>
-    <string name="tsz_health_person_title">サイトで本人確認が求められています</string>
+    <string name="tsz_health_person_title">人間であることの確認が必要です</string>
     <string name="tsz_health_person_help">サイトで確認を終えてから、ここに戻ってください。</string>
     <string name="tsz_health_open_website">サイトを開く</string>
     <string name="tsz_health_try_again">再試行</string>

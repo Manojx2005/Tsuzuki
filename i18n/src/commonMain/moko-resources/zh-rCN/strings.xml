@@ -750,7 +750,7 @@
     <string name="invalid_backup_file_error">完整错误信息：</string>
     <string name="onboarding_permission_ignore_battery_opts">后台运行权限</string>
     <string name="ext_permission_install_apps_warning">需要安装插件的权限，点击此处授权。</string>
-    <string name="private_settings">包含敏感设置（例如进度记录平台的账号信息）</string>
+    <string name="private_settings">包含敏感设置（例如进度记录平台的登录令牌、翻译 API 密钥和服务器网址）</string>
     <string name="pref_storage_location_info">用于自动备份、章节下载、本地图源。</string>
     <string name="manga_interval_expected_update">预计 %1$s后更新，每 %2$s检查一次。</string>
     <string name="manga_interval_custom_amount">自定义更新频率：</string>
@@ -780,7 +780,7 @@
     <string name="action_add_anyway">依然添加</string>
     <string name="pref_display_profile">自定义校色文件</string>
     <string name="action_view_upcoming">显示即将推出的更新</string>
-    <string name="upcoming_guide">即将推出的指南</string>
+    <string name="upcoming_guide">“即将推出”指南</string>
     <string name="label_upcoming">即将推出</string>
     <string name="upcoming_calendar_next">下个月</string>
     <string name="upcoming_calendar_prev">上个月</string>
@@ -788,15 +788,15 @@
     <string name="pref_flash_duration_summary">%1$s 毫秒</string>
     <string name="pref_flash_duration">闪烁时间</string>
     <string name="pref_flash_style_black">黑</string>
-    <string name="pref_flash_with">闪烁于</string>
+    <string name="pref_flash_with">闪烁颜色</string>
     <string name="pref_flash_style_white">白</string>
     <string name="pref_flash_style_white_black">黑白</string>
     <string name="file_picker_uri_permission_unsupported">获取永久文件存储权限失败，应用程序可能会出现异常。</string>
-    <string name="pref_flash_page_interval">闪烁时间间隔</string>
+    <string name="pref_flash_page_interval">闪烁间隔</string>
     <string name="invalid_backup_file_json">不支持 JSON 备份</string>
     <string name="invalid_backup_file_unknown">备份文件已损坏</string>
     <string name="action_copy_link">复制链接</string>
-    <string name="pref_download_new_unread_chapters_only">跳过下载重复阅读的章节</string>
+    <string name="pref_download_new_unread_chapters_only">跳过下载与已读章节重复的章节</string>
     <string name="confirm_tracker_update">将进度更新到第 %d 章？</string>
     <string name="onboarding_permission_crashlytics">发送崩溃日志</string>
     <string name="onboarding_permission_crashlytics_description">向开发者发送匿名的崩溃日志</string>
@@ -839,7 +839,7 @@
     <string name="possible_duplicates_summary">在你的书架中有一些名称相似的作品。\n\n请选择其中一个作品进行迁移或仍然新增。</string>
     <string name="possible_duplicates_title">可能重复的作品</string>
     <string name="clear_database_text">你即将从数据库中删除这些作品</string>
-    <string name="clear_database_history_warning">已读章节和不在书架中的作品的进度将会丢失</string>
+    <string name="clear_database_history_warning">不在书架中的作品的已读章节和进度将会丢失</string>
     <string name="clear_db_exclude_read">保留有已读章节的作品</string>
     <string name="storage_failed_to_create_download_directory">创建下载目录失败</string>
     <string name="storage_failed_to_create_directory">创建目录失败： %s</string>
@@ -865,7 +865,7 @@
     <string name="migrationConfigScreen.hideWithoutUpdatesTitle">隐藏没有新章节的作品</string>
     <string name="migrationConfigScreen.hideWithoutUpdatesSubtitle">仅当匹配项有额外章节时才显示作品</string>
     <string name="migrationConfigScreen.prioritizeByChaptersTitle">根据章节号进行匹配</string>
-    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">如果启用，则选择最前面的匹配项。否则按图源优先级选择第一个匹配项。</string>
+    <string name="migrationConfigScreen.prioritizeByChaptersSubtitle">如果启用，则选择章节进度最新的匹配项。否则按图源优先级选择第一个匹配项。</string>
     <string name="migrationListScreenTitleWithProgress">迁移 (%1$d/%2$d)</string>
     <string name="migrationListScreen.migrateActionLabel">迁移</string>
     <string name="migrationListScreen.noMatchFoundText">未找到替代项</string>
@@ -907,7 +907,7 @@
     <string name="donationCampaign.paragraph2">您可以通过 Patreon（首选）或 OpenCollective 进行捐赠。如果您有任何疑问，或者希望使用其他方式提供支持，欢迎通过 Mihon 的 Discord 服务器联系我。</string>
     <string name="donationCampaign.paragraph3">无论如何，Mihon 仍将由我和志愿者们继续维护，并且会保持开源。</string>
     <string name="donationCampaign.contactPlatform">Discord</string>
-    <string name="donationCampaign.dismiss">放弃</string>
+    <string name="donationCampaign.dismiss">关闭</string>
     <string name="extensionStores">插件商店</string>
     <string name="action.addExtensionStore">添加插件商店</string>
     <string name="extensionStoresScreen.emptyLabel">尚未添加插件商店</string>
@@ -921,7 +921,7 @@
     <string name="pref_webtoon_vertical_navigator_on_left">将垂直导航栏放在左侧</string>
     <string name="pref_vertical_navigator">使用垂直章节导航</string>
     <string name="pref_vertical_navigator_height">垂直导航栏高度</string>
-    <string name="considering">考虑到</string>
+    <string name="considering">考虑中</string>
     <string name="theme_tokyonight">东京夜色</string>
     <string name="downloading_with_progress">正在下载… (%d%%)</string>
     <string name="pref_filter_update_categories_details">同时属于包含和排除分类的作品更新将不予显示。</string>
@@ -1045,7 +1045,7 @@
     <string name="tsz_rs_tap_zones">点按区域</string>
     <string name="tsz_rs_back">后退</string>
     <string name="tsz_rs_menu">菜单</string>
-    <string name="tsz_rs_next">下一步</string>
+    <string name="tsz_rs_next">下一页</string>
     <string name="tsz_rs_volume_keys">用音量键滚动</string>
     <string name="tsz_rs_volume_keys_distance">音量键滚动距离</string>
     <string name="tsz_rs_swipe_chapter">滑动切换章节</string>
@@ -1080,7 +1080,7 @@
     <string name="tsz_updates_saved">已保存</string>
     <string name="tsz_about_source_code">源代码</string>
     <string name="tsz_about_built_on">基于以下项目</string>
-    <string name="tsz_category_new_shelf">新建书架</string>
+    <string name="tsz_category_new_shelf">新建分类</string>
     <string name="tsz_repo_sources">%1$d 个来源</string>
     <string name="tsz_repo_extensions">%1$d 个插件</string>
     <string name="tsz_source_priority_subtitle">重复和迁移时优先保留哪个来源</string>
@@ -1215,7 +1215,7 @@
     <string name="tsz_storage_chapters">章节</string>
     <!-- N16 -->
     <string name="tsz_appearance_accent">强调色</string>
-    <string name="tsz_appearance_accent_sub">在关闭“跟随书籍”或书籍没有配色时使用。Dot 主题始终为红色。</string>
+    <string name="tsz_appearance_accent_sub">在关闭“跟随书籍配色”或书籍没有配色时使用。Dot 主题始终为红色。</string>
     <string name="tsz_appearance_reduce_motion">减少动态效果</string>
     <string name="tsz_appearance_reduce_motion_sub">用快速淡入淡出替代动画</string>
     <string name="tsz_ext_failed">加载失败</string>
@@ -1328,7 +1328,7 @@
     <string name="tsz_q11_bottom">底部</string>
     <string name="tsz_q11_status_position">状态栏位置</string>
     <string name="tsz_q9_loading_updates">正在加载更新…</string>
-    <string name="tsz_q9_shelf">书架</string>
+    <string name="tsz_q9_shelf">分类</string>
     <string name="tsz_q9_advanced_options">高级选项</string>
     <string name="tsz_q9_pending_mark_read">章节将标为已读</string>
     <string name="tsz_q9_pending_delete_downloads">将删除下载内容</string>
@@ -1385,7 +1385,7 @@
     <string name="tsz_backup_retention">保留的自动备份数量</string>
     <string name="tsz_backup_contents">备份内容</string>
     <string name="tsz_backup_books">作品</string>
-    <string name="tsz_backup_shelves">书架</string>
+    <string name="tsz_backup_shelves">分类</string>
     <string name="tsz_backup_history_entries">历史记录条目</string>
     <string name="tsz_backup_checking">正在检查备份…</string>
     <string name="tsz_backup_unreadable">无法打开此文件。请确认文件可用，然后重新选择。</string>
@@ -1731,7 +1731,7 @@
     <string name="tsz_reverse_chapter_list_summary">将从此来源获取的章节顺序倒转</string>
     <string name="tsz_kokoro_prepare_running">正在准备朗读音频</string>
     <string name="tsz_kokoro_prepare">准备音频</string>
-    <string name="tsz_kokoro_prepare_ahead">提前生成本章和后续章节的音频，播放时无需等待</string>
+    <string name="tsz_kokoro_prepare_ahead">提前生成本章和后续 3 章的音频，播放时无需等待</string>
     <string name="tsz_kokoro_prepare_progress">已提前 %1$d / %2$d</string>
     <string name="tsz_kokoro_prepare_queued">正在后台准备音频</string>
     <string name="tsz_kokoro_prepare_selected">准备朗读音频</string>
@@ -1976,6 +1976,7 @@
     <string name="translation_all_downloaded_already_translated">已下载的章节都已翻译</string>
     <string name="translation_selected_already_translated">所选章节已翻译</string>
     <string name="batch_updating_entries">正在更新 %d 个作品…</string>
+    <string name="duplicate_source_type_js">JS 插件</string>
     <string name="duplicate_source_type_js_extensions">JS 插件</string>
     <string name="duplicate_source_type_kt_extensions">Kotlin 插件</string>
     <string name="duplicate_source_type_custom_extensions">自定义插件</string>
