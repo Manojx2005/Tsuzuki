@@ -200,6 +200,48 @@ class AnimeDatabaseTest {
     }
 
     @Test
+    fun restoringOntoACachedShowTakesTheBackupsEpisodeDisplay() = runBlocking {
+        fun entry(url: String, flags: Long, group: String) = AnimeBackupEntry(
+            source = 42,
+            url = url,
+            title = "Show",
+            episodeFlags = flags,
+            viewer = flags,
+            memo = MemoColumnAdapter.encode(JsonObject(emptyMap()).withExcludedAnimeGroups(setOf(group))),
+        )
+        withDatabase { _, db ->
+            val anime = AnimeRepositoryImpl(db)
+            val store = AnimeBackupStore(db)
+            // One show was only opened here, the other one is in the library with its own display.
+            anime.insert(Anime(source = 42, url = "/cached", title = "Show"))
+            val ownGroups = JsonObject(emptyMap()).withExcludedAnimeGroups(setOf("Local Team"))
+            anime.insert(
+                Anime(
+                    source = 42,
+                    url = "/library",
+                    title = "Show",
+                    favorite = true,
+                    episodeFlags = 1,
+                    memo = ownGroups,
+                ),
+            )
+
+            store.restoreEntry(entry("/cached", 2, "Backup Team"), emptyMap(), null)
+            store.restoreEntry(entry("/library", 2, "Backup Team"), emptyMap(), null)
+
+            val cached = checkNotNull(anime.awaitBySourceAndUrl(42, "/cached"))
+            assertTrue(cached.favorite)
+            assertEquals(2L, cached.episodeFlags)
+            assertEquals(2L, cached.viewer)
+            assertEquals(setOf("Backup Team"), cached.memo.excludedAnimeGroups())
+            val library = checkNotNull(anime.awaitBySourceAndUrl(42, "/library"))
+            assertEquals(1L, library.episodeFlags)
+            assertEquals(0L, library.viewer)
+            assertEquals(setOf("Local Team"), library.memo.excludedAnimeGroups())
+        }
+    }
+
+    @Test
     fun aniyomiAnimeImportsFromBothWireLayouts() = runBlocking {
         val externalEpisode = AniyomiEpisodeFixture("/episode", "Special", 61_000, 1.5f, 600_000)
         val externalEntry = AniyomiEntryFixture(42, "/season", listOf(externalEpisode), listOf(31))
