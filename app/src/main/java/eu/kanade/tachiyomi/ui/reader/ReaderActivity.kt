@@ -2033,9 +2033,10 @@ class ReaderActivity : BaseActivity() {
     /**
      * Translate text content using the translation service.
      * Returns translated text if translation is enabled and successful,
-     * otherwise returns original text.
+     * otherwise returns original text. The translation is kept under [chapterId], which is not always the open chapter:
+     * the next one is prepared while this one is read.
      */
-    suspend fun translateContentIfEnabled(content: String, chapterId: Long? = null): String {
+    suspend fun translateContentIfEnabled(content: String, chapterId: Long?): String {
         if (!isTranslationEnabled()) return content
         return try {
             viewModel.translateContent(content, chapterId)

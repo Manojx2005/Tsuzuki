@@ -1423,7 +1423,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             loadingIndicator?.show()
             scope.launch {
                 val processed = withContext(Dispatchers.Default) {
-                    contentPipeline.process(content, cfg) { activity.translateContentIfEnabled(it) }
+                    contentPipeline.process(content, cfg) {
+                        activity.translateContentIfEnabled(it, chapter.chapter.id)
+                    }
                 }
                 loadingIndicator?.hide()
                 loadHtmlContent(processed, chapter)

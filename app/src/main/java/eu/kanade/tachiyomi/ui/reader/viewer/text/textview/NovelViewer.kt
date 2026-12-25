@@ -1126,7 +1126,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 )
                 val translator: (suspend (String) -> String)? =
                     if (activity.isTranslationEnabled() && !preferences.novelShowRawHtml.get()) {
-                        { activity.translateContentIfEnabled(it) }
+                        { activity.translateContentIfEnabled(it, nextId) }
                     } else {
                         null
                     }
