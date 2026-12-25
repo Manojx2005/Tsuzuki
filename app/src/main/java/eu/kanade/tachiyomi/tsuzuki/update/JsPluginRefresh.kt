@@ -15,3 +15,17 @@ internal fun isPluginListComplete(known: List<JsPlugin>, repositories: List<JsPl
     known.isNotEmpty() &&
         known.mapNotNullTo(mutableSetOf()) { it.repositoryUrl } ==
         repositories.filter { it.enabled }.mapTo(mutableSetOf()) { it.url }
+
+/**
+ * Compares two dot-separated version strings numerically segment-by-segment, e.g. "1.9" < "1.10".
+ * Non-numeric or missing segments are treated as 0.
+ */
+internal fun comparePluginVersions(a: String, b: String): Int {
+    val segmentsA = a.split(".")
+    val segmentsB = b.split(".")
+    for (i in 0 until maxOf(segmentsA.size, segmentsB.size)) {
+        val diff = (segmentsA.getOrNull(i)?.toIntOrNull() ?: 0) - (segmentsB.getOrNull(i)?.toIntOrNull() ?: 0)
+        if (diff != 0) return diff
+    }
+    return 0
+}

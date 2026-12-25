@@ -50,4 +50,11 @@ class JsPluginRefreshTest {
         isPluginListComplete(listOf(plugin("one", "a"), plugin("two", "b")), repositories) shouldBe false
         isPluginListComplete(listOf(plugin("one", "a")), repositories) shouldBe true
     }
+
+    @Test
+    fun `a plugin version is compared by its numbers`() {
+        (comparePluginVersions("1.9.0", "1.10.0") < 0) shouldBe true
+        (comparePluginVersions("2.0", "1.10.3") > 0) shouldBe true
+        comparePluginVersions("1.0", "1.0.0") shouldBe 0
+    }
 }

@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.tsuzuki.update.comparePluginVersions
 import eu.kanade.tachiyomi.tsuzuki.update.isPluginListComplete
 import eu.kanade.tachiyomi.tsuzuki.update.pluginsOfFailedRepositories
 import kotlinx.coroutines.CoroutineScope
@@ -178,7 +179,7 @@ class JsPluginManager(
                     .groupBy { it.id }
                     .map { (_, dupes) ->
                         dupes.reduce { newest, cur ->
-                            if (compareVersions(cur.version, newest.version) >
+                            if (comparePluginVersions(cur.version, newest.version) >
                                 0
                             ) {
                                 cur
@@ -202,20 +203,6 @@ class JsPluginManager(
         }
         // A repository added or switched meanwhile found the lock taken.
         if (repositories != _repositories.value) refreshAvailablePlugins(forceRefresh = true)
-    }
-
-    /**
-     * Compares two dot-separated version strings numerically segment-by-segment, e.g. "1.9" < "1.10".
-     * Non-numeric or missing segments are treated as 0.
-     */
-    private fun compareVersions(a: String, b: String): Int {
-        val segmentsA = a.split(".")
-        val segmentsB = b.split(".")
-        for (i in 0 until maxOf(segmentsA.size, segmentsB.size)) {
-            val diff = (segmentsA.getOrNull(i)?.toIntOrNull() ?: 0) - (segmentsB.getOrNull(i)?.toIntOrNull() ?: 0)
-            if (diff != 0) return diff
-        }
-        return 0
     }
 
     /**
@@ -342,7 +329,7 @@ class JsPluginManager(
             val plugin = extractPluginInfo(code, pluginId)
 
             val existing = _installedPlugins.value.find { it.plugin.id == plugin.id }
-            if (existing != null && existing.installedVersion >= plugin.version) {
+            if (existing != null && comparePluginVersions(existing.installedVersion, plugin.version) >= 0) {
                 logcat(LogPriority.DEBUG) {
                     "Plugin '${plugin.id}' v${existing.installedVersion} already installed (backup has v${plugin.version}), skipping"
                 }
