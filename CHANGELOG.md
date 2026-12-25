@@ -51,6 +51,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Quotes: a damaged file no longer costs you the quotes saved in it.
+- Download queue: no notification stays while everything is paused, Resume wakes paused books, and the number shows what is left.
+- Mass import goes on after Android stopped the app, and pausing and resuming quickly no longer loses links.
+- A manual backup that Android interrupts is finished later.
+- EPUB: covers, pictures and chapters with spaces, plus signs or Japanese letters in their file names are found.
+- Novel plugins stay in the list when you refresh without a connection, and new repositories show up at once.
+- Extensions: the first private installation works, and a failed update check no longer blocks the next one for a day.
+- NovelUpdates and Hikka keep your notes, NovelList keeps your chapters, and chapters that couldn't be sent are sent later.
 - Downloads go on by themselves when the network is back, and queued chapters are no longer lost when the app starts.
 - Read marks and bookmarks are kept when a site changes the addresses of its chapters and saving fails halfway.
 - Local manga keep their progress when their storage is missing for a while.

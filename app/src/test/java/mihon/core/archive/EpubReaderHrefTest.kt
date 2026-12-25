@@ -12,7 +12,8 @@ class EpubReaderHrefTest {
 
     @Test
     fun `a chapter file with a plus in its name is found`() {
-        val files = book("""<item id="c" href="Chapter+1.xhtml" $PAGE/>""") + ("OPS/Chapter+1.xhtml" to page("<p>Text</p>"))
+        val files =
+            book("""<item id="c" href="Chapter+1.xhtml" $PAGE/>""") + ("OPS/Chapter+1.xhtml" to page("<p>Text</p>"))
         val reader = EpubReader(archiveOf(files))
 
         val href = reader.getTableOfContents().single().href

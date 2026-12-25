@@ -360,3 +360,7 @@ done
   **Save first, delete last.** A folder that can't be read is not an empty folder. Android stops a job and runs it again with the same input: keep its files until it is
   done and skip what is finished. In listening, `stop(preserveListeningRun = true)` ends only the chapter; anything that starts the voice later asks `deferredTtsStart` first.
   Outside a class use `logcat("Tag", LogPriority.X) { }`: the app's own `logcat` needs a class.
+- **K1 and K3 (2026-12-25), more upstream files touched:** `QuoteManager.kt`, `Downloader.kt`, `DownloadManager.kt`, `NotificationReceiver.kt`, `DownloadQueue{Screen,ViewModel}.kt`,
+  `MassImportJob.kt`, `BackupCreator.kt`, `EpubReader.kt`, `ExtensionLoader.kt`, `ExtensionApi.kt`, `JsPluginManager.kt`, `TranslationService.kt`, `NovelUpdates.kt`, `NovelList.kt`, `RanobeDb.kt`, `HikkaApi.kt`, `Suwayomi.kt`.
+  A tracker that replaces the whole entry must send back what the app doesn't know (notes, volumes), and must throw when sending fails: only then is the chapter sent again.
+  In tests `UniFile.fromFile` needs `mockkStatic(TextUtils::class)` with `isEmpty` answered.
