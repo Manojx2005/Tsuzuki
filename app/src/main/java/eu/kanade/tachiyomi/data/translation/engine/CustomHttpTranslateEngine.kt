@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -40,16 +41,7 @@ class CustomHttpTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient
-        get() {
-            val timeout = preferences.translationTimeoutMs().get()
-            return networkHelper.client.newBuilder()
-                .connectTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .readTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .writeTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .build()
-                .rateLimitExempt()
-        }
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "Custom HTTP"
@@ -109,7 +101,13 @@ class CustomHttpTranslateEngine(
                 )
             }
 
-            val translatedTexts = translateBatch(apiUrl, texts, sourceLanguage, targetLanguage)
+            val takesAll = "{texts}" in preferences.customHttpRequestTemplate().get() &&
+                !preferences.customHttpMethod().get().equals("GET", ignoreCase = true)
+            val translatedTexts = if (takesAll) {
+                translateBatch(apiUrl, texts, sourceLanguage, targetLanguage)
+            } else {
+                texts.map { translateBatch(apiUrl, listOf(it), sourceLanguage, targetLanguage).first() }
+            }
             TranslationResult.Success(translatedTexts, null)
         } catch (e: Exception) {
             TranslationResult.Error(
@@ -161,7 +159,7 @@ class CustomHttpTranslateEngine(
                 requestBuilder.header(name, value.replace("{apiKey}", apiKey.orEmpty()))
             }
 
-        return client.newCall(requestBuilder.build()).execute().use { response ->
+        return client.newCall(requestBuilder.build()).await().use { response ->
             if (!response.isSuccessful) {
                 val errorBody = readBody(response) ?: "Unknown error"
                 throw Exception("HTTP ${response.code}: $errorBody")
@@ -277,9 +275,8 @@ class CustomHttpTranslateEngine(
                 }
             }
             is JsonPrimitive -> {
-                // Single result, replicate for all texts if needed
-                val text = result.content
-                if (expectedCount == 1) listOf(text) else List(expectedCount) { text }
+                if (expectedCount != 1) throw Exception("One answer for $expectedCount texts at path '$path'")
+                listOf(result.content)
             }
             else -> throw Exception("Unexpected response format at path '$path'")
         }

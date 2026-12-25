@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -26,7 +27,7 @@ class SystranTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "SYSTRAN"
@@ -157,7 +158,7 @@ class SystranTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(request).execute()
+        val response = client.newCall(request).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {

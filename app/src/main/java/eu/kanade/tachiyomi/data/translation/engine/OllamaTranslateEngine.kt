@@ -1,8 +1,10 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
+import eu.kanade.tachiyomi.network.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -61,6 +63,7 @@ class OllamaTranslateEngine(
         val response: String? = null,
         val done: Boolean? = null,
         val created_at: String? = null,
+        val done_reason: String? = null,
         val error: String? = null,
     )
 
@@ -149,7 +152,7 @@ class OllamaTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(httpRequest).execute()
+        val response = client.newCall(httpRequest).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {
@@ -157,7 +160,12 @@ class OllamaTranslateEngine(
                 404 -> TranslationResult.ErrorCode.SERVICE_UNAVAILABLE
                 else -> TranslationResult.ErrorCode.UNKNOWN
             }
-            throw TranslationException("Ollama error: HTTP ${response.code}", errorCode)
+            val detail = try {
+                json.decodeFromString(GenerateResponse.serializer(), responseBody).error
+            } catch (_: SerializationException) {
+                null
+            }
+            throw TranslationException("Ollama error: ${detail ?: "HTTP ${response.code}"}", errorCode)
         }
 
         // Ollama sometimes returns multiple JSON objects even with stream:false
@@ -181,8 +189,11 @@ class OllamaTranslateEngine(
                     TranslationResult.ErrorCode.UNKNOWN,
                 )
             }
+            if (singleResponse.done_reason == "length") {
+                throw TranslationException("Ollama cut its answer off", TranslationResult.ErrorCode.TEXT_TOO_LONG)
+            }
             return singleResponse.response ?: ""
-        } catch (e: Exception) {
+        } catch (e: SerializationException) {
             // If single parse fails, try parsing multiple newline-delimited JSON objects
         }
 
@@ -198,7 +209,7 @@ class OllamaTranslateEngine(
                     )
                 }
                 responses.add(partialResponse)
-            } catch (e: Exception) {
+            } catch (e: SerializationException) {
                 // Skip invalid JSON lines
             }
         }

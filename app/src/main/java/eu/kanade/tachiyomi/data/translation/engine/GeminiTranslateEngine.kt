@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -25,7 +26,7 @@ class GeminiTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "Gemini (Google AI)"
@@ -42,10 +43,10 @@ class GeminiTranslateEngine(
     }
 
     @Serializable
-    private data class Part(val text: String)
+    private data class Part(val text: String = "", val thought: Boolean = false)
 
     @Serializable
-    private data class Content(val parts: List<Part>)
+    private data class Content(val parts: List<Part> = emptyList())
 
     @Serializable
     private data class GenerateRequest(
@@ -60,7 +61,7 @@ class GeminiTranslateEngine(
     private data class ThinkingConfig(val thinkingLevel: String)
 
     @Serializable
-    private data class Candidate(val content: Content? = null)
+    private data class Candidate(val content: Content? = null, val finishReason: String? = null)
 
     @Serializable
     private data class GenerateResponse(val candidates: List<Candidate>? = null)
@@ -109,7 +110,7 @@ class GeminiTranslateEngine(
         }
     }
 
-    private fun translateSingleText(
+    private suspend fun translateSingleText(
         apiKey: String,
         model: String,
         text: String,
@@ -141,7 +142,7 @@ class GeminiTranslateEngine(
             .header("x-goog-api-key", apiKey)
             .build()
 
-        val response = client.newCall(httpRequest).execute()
+        val response = client.newCall(httpRequest).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {
@@ -169,12 +170,12 @@ class GeminiTranslateEngine(
 
         val parsed = json.decodeFromString(GenerateResponse.serializer(), responseBody)
 
-        val translation = parsed.candidates
-            ?.firstOrNull()
-            ?.content
-            ?.parts
-            ?.firstOrNull()
-            ?.text
+        val candidate = parsed.candidates?.firstOrNull()
+        if (candidate?.finishReason == "MAX_TOKENS") {
+            throw TranslationException("Gemini cut its answer off", TranslationResult.ErrorCode.TEXT_TOO_LONG)
+        }
+        // A long answer comes in several parts.
+        val translation = candidate?.content?.parts?.filterNot { it.thought }?.joinToString("") { it.text }
 
         return translation?.trim()?.ifEmpty {
             throw TranslationException(

@@ -1,9 +1,11 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -27,7 +29,7 @@ class DeepSeekTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "DeepSeek AI"
@@ -54,7 +56,7 @@ class DeepSeekTranslateEngine(
     @Serializable
     private data class Message(
         val role: String,
-        val content: String,
+        val content: String? = null,
     )
 
     @Serializable
@@ -66,6 +68,8 @@ class DeepSeekTranslateEngine(
     @Serializable
     private data class Choice(
         val message: Message,
+        @SerialName("finish_reason")
+        val finishReason: String? = null,
     )
 
     @Serializable
@@ -165,7 +169,7 @@ class DeepSeekTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(httpRequest).execute()
+        val response = client.newCall(httpRequest).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {
@@ -188,7 +192,11 @@ class DeepSeekTranslateEngine(
         }
 
         val chatResponse = json.decodeFromString(ChatResponse.serializer(), responseBody)
-        return chatResponse.choices.firstOrNull()?.message?.content
+        val choice = chatResponse.choices.firstOrNull()
+        if (choice?.finishReason == "length") {
+            throw TranslationException("DeepSeek cut its answer off", TranslationResult.ErrorCode.TEXT_TOO_LONG)
+        }
+        return choice?.message?.content?.ifBlank { null }
             ?: throw TranslationException("Empty response from DeepSeek", TranslationResult.ErrorCode.UNKNOWN)
     }
 

@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -28,7 +29,7 @@ class NvidiaNimTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "NVIDIA NIM"
@@ -52,7 +53,7 @@ class NvidiaNimTranslateEngine(
     @Serializable
     private data class Message(
         val role: String,
-        val content: String,
+        val content: String? = null,
     )
 
     @Serializable
@@ -64,6 +65,8 @@ class NvidiaNimTranslateEngine(
     @Serializable
     private data class Choice(
         val message: Message,
+        @SerialName("finish_reason")
+        val finishReason: String? = null,
     )
 
     @Serializable
@@ -169,7 +172,7 @@ class NvidiaNimTranslateEngine(
             requestBuilder.header("Authorization", "Bearer $apiKey")
         }
 
-        val response = client.newCall(requestBuilder.build()).execute()
+        val response = client.newCall(requestBuilder.build()).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {
@@ -192,7 +195,11 @@ class NvidiaNimTranslateEngine(
         }
 
         val chatResponse = json.decodeFromString(ChatResponse.serializer(), responseBody)
-        return chatResponse.choices.firstOrNull()?.message?.content?.trim()
+        val choice = chatResponse.choices.firstOrNull()
+        if (choice?.finishReason == "length") {
+            throw TranslationException("NVIDIA NIM cut its answer off", TranslationResult.ErrorCode.TEXT_TOO_LONG)
+        }
+        return choice?.message?.content?.trim()?.ifBlank { null }
             ?: throw TranslationException("Empty response from NVIDIA NIM", TranslationResult.ErrorCode.UNKNOWN)
     }
 
