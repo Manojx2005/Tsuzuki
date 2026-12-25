@@ -459,6 +459,7 @@ class MangaScreen(
             is MangaViewModel.Dialog.TranslateMangaDetails -> {
                 eu.kanade.presentation.manga.components.TranslateMangaDetailsDialog(
                     manga = dialog.manga,
+                    preview = dialog.preview,
                     onDismissRequest = onDismissRequest,
                     onConfirm = { details ->
                         viewModel.applyTranslatedDetails(details)

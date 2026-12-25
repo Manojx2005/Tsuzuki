@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -161,10 +162,18 @@ internal fun AnimeDetailsScreen(
         lazy(LazyThreadSafetyMode.NONE) { episodeState.items.sortedWith(animeEpisodeNumberOrder) }
     }
     val shelves by remember { library.observeShelves() }.collectAsState(emptyList())
-    val shelfSelectionState = remember { mutableStateOf<Set<Long>?>(null) }
+    val shelfSelectionState = rememberSaveable(anime.url) { mutableStateOf<LongArray?>(null) }
     var shelfSelection by shelfSelectionState
-    val duplicateState = remember { mutableStateOf<AnimeDuplicateMatch?>(null) }
-    var duplicate by duplicateState
+    var duplicateIds by rememberSaveable(anime.url) { mutableStateOf<LongArray?>(null) }
+    val duplicate by produceState<AnimeDuplicateMatch?>(null, library, duplicateIds) {
+        value = null
+        val ids = duplicateIds ?: return@produceState
+        value = withContext(Dispatchers.IO) {
+            val existing = library.getAnime(ids[0])
+            val adding = library.getAnime(ids[1])
+            if (existing != null && adding != null) AnimeDuplicateMatch(existing, adding) else null
+        }
+    }
     val selectionState = rememberSaveable(anime.url) { mutableStateOf(longArrayOf()) }
     val selected = if (selectionState.value.isEmpty()) {
         emptyList()
@@ -176,7 +185,7 @@ internal fun AnimeDetailsScreen(
     }
     val savingState = remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf(false) }
-    val trackingState = remember { mutableStateOf(false) }
+    val trackingState = rememberSaveable(anime.url) { mutableStateOf(false) }
     var showTracking by trackingState
     // The book action row's tracker count ("2 trackers", accent) on the Tracking tile.
     val tracking = remember { Injekt.get<AnimeTracking>() }
@@ -186,7 +195,7 @@ internal fun AnimeDetailsScreen(
     val aniListAiring by remember(saved?.id) {
         saved?.let { anime -> tracking.airing.observe().map { it[anime.id] } } ?: flowOf(null)
     }.collectAsState(null)
-    val showFilterState = remember { mutableStateOf(false) }
+    val showFilterState = rememberSaveable(anime.url) { mutableStateOf(false) }
     var externalUrl by remember(display.url) { mutableStateOf<String?>(null) }
     val hideMissing = remember { Injekt.get<LibraryPreferences>().hideMissingChapters.get() }
     val gaps = remember(episodeState.sourceNumbers, hideMissing) {
@@ -197,13 +206,13 @@ internal fun AnimeDetailsScreen(
         val marked = details.episodeDisplay.sort == AnimeEpisodeSort.NUMBER && !details.episodeDisplay.hasFilters
         animeEpisodeRows(filtered, if (marked) gaps else emptyList())
     }
-    val saveState = remember { mutableStateOf(false) }
+    val saveState = rememberSaveable(anime.url) { mutableStateOf(false) }
     var showSave by saveState
     val defaultsState = rememberSaveable { mutableStateOf(false) }
     val relatedState = rememberSaveable(anime.url) { mutableStateOf(false) }
     var showRelated by relatedState
     val offersRelated = remember(entry) { entry.offersRelatedShows() }
-    val optionsForState = remember { mutableStateOf<Episode?>(null) }
+    val optionsForState = rememberSaveable(anime.url) { mutableStateOf<Long?>(null) }
     val ui = remember(selectionState, savingState, showFilterState, optionsForState) {
         AnimeDetailsUiState(selectionState, savingState, showFilterState, optionsForState)
     }
@@ -251,7 +260,7 @@ internal fun AnimeDetailsScreen(
             val preferred = defaultAnimeShelves(library)
             preferred to if (preferred == null) library.shelfIds(id) else emptySet()
         }
-        if (defaultShelves == null) shelfSelection = initial else addToShelves(defaultShelves)
+        if (defaultShelves == null) shelfSelection = initial.toLongArray() else addToShelves(defaultShelves)
     }
 
     fun play(episode: Episode) {
@@ -289,7 +298,7 @@ internal fun AnimeDetailsScreen(
     }
 
     fun editShelves(id: Long) {
-        scope.launch { shelfSelection = library.shelfIds(id) }
+        scope.launch { shelfSelection = library.shelfIds(id).toLongArray() }
     }
 
     // As for a book: removing asks first, then offers to delete what was saved.
@@ -418,7 +427,7 @@ internal fun AnimeDetailsScreen(
                                     if (existing == null) {
                                         addToDefaultShelfOrAsk(adding.id)
                                     } else {
-                                        duplicate = AnimeDuplicateMatch(existing, adding)
+                                        duplicateIds = longArrayOf(existing.id, adding.id)
                                     }
                                 }
                             }
@@ -510,7 +519,11 @@ internal fun AnimeDetailsScreen(
         notes = notes,
         shelves = shelves,
         ui = ui,
-        duplicateState = duplicateState,
+        duplicate = duplicate?.takeIf {
+            duplicateIds?.let { ids -> ids[0] == it.existing.id && ids[1] == it.adding.id } ==
+                true
+        },
+        dismissDuplicate = { duplicateIds = null },
         shelfSelectionState = shelfSelectionState,
         coverState = coverState,
         editingNotesState = editingNotesState,

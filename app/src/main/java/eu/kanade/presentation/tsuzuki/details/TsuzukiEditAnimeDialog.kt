@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,11 +66,11 @@ internal fun TsuzukiEditAnimeDialog(
 ) {
     val tokens = TsuzukiTheme.tokens
     val shown = remember(anime) { anime.withUserEdits() }
-    var title by remember { mutableStateOf(shown.title) }
-    var author by remember { mutableStateOf(shown.author.orEmpty()) }
-    var artist by remember { mutableStateOf(shown.artist.orEmpty()) }
-    var description by remember { mutableStateOf(shown.description.orEmpty()) }
-    var tags by remember { mutableStateOf(shown.genre.orEmpty()) }
+    var title by rememberSaveable { mutableStateOf(shown.title) }
+    var author by rememberSaveable { mutableStateOf(shown.author.orEmpty()) }
+    var artist by rememberSaveable { mutableStateOf(shown.artist.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(shown.description.orEmpty()) }
+    var tags by rememberSaveable { mutableStateOf(shown.genre.orEmpty()) }
     var status by remember { mutableLongStateOf(shown.status) }
     var didFinish by remember { mutableStateOf(false) }
     val hasEdits = !anime.memo.animeUserEdits().isEmpty

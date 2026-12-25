@@ -175,7 +175,7 @@ internal fun AnimeDetailsEpisodeList(
                             onBookmark = { mutate { bookmark(setOf(episode.id), it) } },
                             onMarkPrevious = { markPrevious(episode) },
                             downloadStatus = downloadStatuses[episode.id],
-                            onOptions = { ui.optionsFor = episode },
+                            onOptions = { ui.optionsForId = episode.id },
                             onDownload = { enqueue(listOf(episode)) },
                         )
                     }

@@ -57,8 +57,9 @@ internal fun AnimeDetailsLibraryDialogs(
     notes: String,
     shelves: List<AnimeCategory>,
     ui: AnimeDetailsUiState,
-    duplicateState: MutableState<AnimeDuplicateMatch?>,
-    shelfSelectionState: MutableState<Set<Long>?>,
+    duplicate: AnimeDuplicateMatch?,
+    dismissDuplicate: () -> Unit,
+    shelfSelectionState: MutableState<LongArray?>,
     coverState: MutableState<Boolean>,
     editingNotesState: MutableState<Boolean>,
     notesSaveErrorState: MutableState<Boolean>,
@@ -72,7 +73,6 @@ internal fun AnimeDetailsLibraryDialogs(
     openDetails: (Long) -> Unit,
     migrate: (Long, Long) -> Unit,
 ) {
-    var duplicate by duplicateState
     var shelfSelection by shelfSelectionState
     var showCover by coverState
     var editingNotes by editingNotesState
@@ -83,13 +83,13 @@ internal fun AnimeDetailsLibraryDialogs(
             existing = match.existing,
             adding = match.adding,
             addingSource = entry.source,
-            onDismiss = { duplicate = null },
+            onDismiss = dismissDuplicate,
             onAdd = {
-                duplicate = null
+                dismissDuplicate()
                 mutate { addToDefaultShelfOrAsk(match.adding.id) }
             },
             onOpen = {
-                duplicate = null
+                dismissDuplicate()
                 openDetails(match.existing.id)
             },
             onMigrate = {
@@ -98,7 +98,7 @@ internal fun AnimeDetailsLibraryDialogs(
         )
     }
     shelfSelection?.let { initial ->
-        AnimeShelfPicker(shelves, initial, onDismiss = { shelfSelection = null }) { selectedShelves ->
+        AnimeShelfPicker(shelves, initial.toSet(), onDismiss = { shelfSelection = null }) { selectedShelves ->
             shelfSelection = null
             mutate { addToShelves(selectedShelves) }
         }
@@ -182,12 +182,12 @@ internal fun AnimeDetailsEpisodeSheets(
             onSave = { enqueue(it) },
         )
     }
-    ui.optionsFor?.let { episode ->
+    ui.optionsForId?.let { id -> episodeState.items.firstOrNull { it.id == id } }?.let { episode ->
         val status = downloadStatuses[episode.id]
         AnimeEpisodeOptionsSheet(
             entry = entry,
             episode = episode,
-            onDismiss = { ui.optionsFor = null },
+            onDismiss = { ui.optionsForId = null },
             onPlay = { video ->
                 val track = !Injekt.get<BasePreferences>().incognitoMode.get()
                 AnimePlayback.launchEpisode(context, episode.id, track, selectedVideo = video)

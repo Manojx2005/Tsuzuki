@@ -16,24 +16,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.data.translation.TranslationEngineManager
-import tachiyomi.core.common.util.system.logcat
+import eu.kanade.tachiyomi.data.translation.MangaDetailsTranslationPreview
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.domain.translation.model.TranslationResult
-import tachiyomi.domain.translation.service.TranslationPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
  * Data class to hold all translation results
@@ -50,97 +44,19 @@ data class TranslatedMangaDetails(
 @Composable
 fun TranslateMangaDetailsDialog(
     manga: Manga,
+    preview: MangaDetailsTranslationPreview?,
     onDismissRequest: () -> Unit,
     onConfirm: (details: TranslatedMangaDetails) -> Unit,
 ) {
-    val translationEngineManager: TranslationEngineManager = remember { Injekt.get() }
-    val translationPreferences: TranslationPreferences = remember { Injekt.get() }
-
-    var isTranslating by remember { mutableStateOf(false) }
-    var translatedTitle by remember { mutableStateOf<String?>(null) }
-    var translatedDescription by remember { mutableStateOf<String?>(null) }
-    var translatedGenres by remember { mutableStateOf<List<String>?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var addToAltTitles by remember { mutableStateOf(true) }
-    var saveTagsToNotes by remember { mutableStateOf(false) }
-    var translateGenres by remember { mutableStateOf(true) }
-    var mergeGenres by remember { mutableStateOf(true) } // Default to merge (add to existing)
-
-    val failed = stringResource(MR.strings.tsz_translation_failed)
-    val noService = stringResource(MR.strings.tsz_translation_no_service)
-
-    // Start translation on dialog open
-    LaunchedEffect(Unit) {
-        isTranslating = true
-        error = null
-
-        try {
-            val engine = translationEngineManager.getSelectedEngine()
-            if (engine == null) {
-                error = noService
-                isTranslating = false
-                return@LaunchedEffect
-            }
-
-            val sourceLang = translationPreferences.sourceLanguage().get()
-            val targetLang = translationPreferences.targetLanguage().get()
-
-            // Translate title
-            val titleResult = engine.translateSingle(
-                manga.title,
-                sourceLanguage = sourceLang,
-                targetLanguage = targetLang,
-            )
-            when (titleResult) {
-                is TranslationResult.Success -> {
-                    translatedTitle = titleResult.translatedTexts.firstOrNull()
-                }
-                is TranslationResult.Error -> {
-                    error = translationFailureMessage(failed, titleResult.message)
-                    logcat { "Title translation error: ${titleResult.message}" }
-                }
-            }
-
-            // Translate description if present
-            manga.description?.let { desc ->
-                if (desc.isNotBlank()) {
-                    val descResult = engine.translateSingle(
-                        desc,
-                        sourceLanguage = sourceLang,
-                        targetLanguage = targetLang,
-                    )
-                    when (descResult) {
-                        is TranslationResult.Success -> {
-                            translatedDescription = descResult.translatedTexts.firstOrNull()
-                        }
-                        is TranslationResult.Error -> {
-                            // Don't fail the whole dialog if description fails
-                            translatedDescription = null
-                        }
-                    }
-                }
-            }
-
-            // Translate genres if present
-            val genres = manga.genre
-            if (!genres.isNullOrEmpty()) {
-                val genresResult = engine.translate(genres, sourceLanguage = sourceLang, targetLanguage = targetLang)
-                when (genresResult) {
-                    is TranslationResult.Success -> {
-                        translatedGenres = genresResult.translatedTexts
-                    }
-                    is TranslationResult.Error -> {
-                        // Don't fail if genre translation fails
-                        translatedGenres = null
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            error = translationFailureMessage(failed, e.message)
-        } finally {
-            isTranslating = false
-        }
-    }
+    val translatedTitle = preview?.title
+    val translatedDescription = preview?.description
+    val translatedGenres = preview?.genres
+    val error = preview?.error
+    val isTranslating = preview == null
+    var addToAltTitles by rememberSaveable(manga.id) { mutableStateOf(true) }
+    var saveTagsToNotes by rememberSaveable(manga.id) { mutableStateOf(false) }
+    var translateGenres by rememberSaveable(manga.id) { mutableStateOf(true) }
+    var mergeGenres by rememberSaveable(manga.id) { mutableStateOf(true) }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -164,7 +80,7 @@ fun TranslateMangaDetailsDialog(
                     }
                 } else if (error != null) {
                     Text(
-                        text = error!!,
+                        text = error,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -189,7 +105,7 @@ fun TranslateMangaDetailsDialog(
                             color = MaterialTheme.colorScheme.primary,
                         )
                         Text(
-                            text = translatedTitle!!,
+                            text = translatedTitle,
                             style = MaterialTheme.typography.bodyMedium,
                         )
 
@@ -251,8 +167,8 @@ fun TranslateMangaDetailsDialog(
                             )
                             Text(
                                 text =
-                                translatedDescription!!.take(200) +
-                                    if (translatedDescription!!.length > 200) "..." else "",
+                                translatedDescription.take(200) +
+                                    if (translatedDescription.length > 200) "..." else "",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -282,8 +198,8 @@ fun TranslateMangaDetailsDialog(
                             )
                             Text(
                                 text =
-                                translatedGenres!!.take(10).joinToString(", ") +
-                                    if (translatedGenres!!.size > 10) "..." else "",
+                                translatedGenres.take(10).joinToString(", ") +
+                                    if (translatedGenres.size > 10) "..." else "",
                                 style = MaterialTheme.typography.bodySmall,
                             )
 
