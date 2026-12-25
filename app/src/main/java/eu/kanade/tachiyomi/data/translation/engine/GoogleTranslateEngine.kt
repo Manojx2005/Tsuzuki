@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -26,7 +27,7 @@ class GoogleTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "Google Translate"
@@ -99,7 +100,8 @@ class GoogleTranslateEngine(
         val q: List<String>,
         val target: String,
         val source: String? = null,
-        val format: String = "text",
+        // Without a default, as those are not sent, and Google then reads and answers in HTML.
+        val format: String,
     )
 
     @Serializable
@@ -178,6 +180,7 @@ class GoogleTranslateEngine(
                 q = texts,
                 target = targetLanguage,
                 source = if (sourceLanguage == "auto") null else sourceLanguage,
+                format = "text",
             ),
         )
 
@@ -187,7 +190,7 @@ class GoogleTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(request).execute()
+        val response = client.newCall(request).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {

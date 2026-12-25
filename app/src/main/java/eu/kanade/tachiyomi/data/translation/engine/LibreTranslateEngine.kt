@@ -1,7 +1,8 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -29,16 +30,7 @@ class LibreTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient
-        get() {
-            val timeout = preferences.translationTimeoutMs().get()
-            return networkHelper.client.newBuilder()
-                .connectTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .readTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .writeTimeout(timeout, java.util.concurrent.TimeUnit.MILLISECONDS)
-                .build()
-                .rateLimitExempt()
-        }
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "LibreTranslate"
@@ -163,7 +155,7 @@ class LibreTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(request).execute()
+        val response = client.newCall(request).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {
@@ -229,7 +221,7 @@ class LibreTranslateEngine(
                 .header("Content-Type", "application/json")
                 .build()
 
-            val response = client.newCall(request).execute()
+            val response = client.newCall(request).await()
             val responseBody = response.use { it.body.string() }
 
             if (!response.isSuccessful) return@withContext null

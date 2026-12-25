@@ -2147,4 +2147,5 @@
     <string name="tsz_translator_no_text">このチャプターには翻訳する文章がありません</string>
     <string name="tsz_duplicate_one_stays">どの本も1冊はそのままライブラリに残ります。</string>
     <string name="tsz_epub_other_file">EPUB ファイルではありません: %1$s</string>
+    <string name="tsz_translator_cut_off">回答が途中で切れました。設定の「翻訳の分割サイズ」を小さくしてください</string>
 </resources>

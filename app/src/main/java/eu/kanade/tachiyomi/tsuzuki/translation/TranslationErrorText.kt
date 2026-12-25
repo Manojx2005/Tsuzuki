@@ -15,7 +15,8 @@ internal fun ErrorCode.text(): StringResource? = when (this) {
     ErrorCode.QUOTA_EXCEEDED -> MR.strings.tsz_translator_quota
     ErrorCode.SERVICE_UNAVAILABLE -> MR.strings.tsz_translator_down
     ErrorCode.LANGUAGE_NOT_SUPPORTED -> MR.strings.tsz_translator_language
-    ErrorCode.UNKNOWN, ErrorCode.NETWORK_ERROR, ErrorCode.TEXT_TOO_LONG -> null
+    ErrorCode.TEXT_TOO_LONG -> MR.strings.tsz_translator_cut_off
+    ErrorCode.UNKNOWN, ErrorCode.NETWORK_ERROR -> null
 }
 
 /** For an unknown error the words of the service itself say the most. */

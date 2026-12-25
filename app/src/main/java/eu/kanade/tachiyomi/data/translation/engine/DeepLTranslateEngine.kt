@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
+import eu.kanade.tachiyomi.network.await
+import eu.kanade.tachiyomi.tsuzuki.translation.deepLSource
+import eu.kanade.tachiyomi.tsuzuki.translation.deepLTarget
+import eu.kanade.tachiyomi.tsuzuki.translation.translationClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -26,7 +29,7 @@ class DeepLTranslateEngine(
     private val preferences: TranslationPreferences = Injekt.get(),
 ) : TranslationEngine {
 
-    private val client: OkHttpClient get() = networkHelper.client.rateLimitExempt()
+    private val client: OkHttpClient get() = translationClient(networkHelper, preferences)
 
     override val id: Long = ENGINE_ID
     override val name: String = "DeepL"
@@ -151,11 +154,11 @@ class DeepLTranslateEngine(
         }
 
         // DeepL uses uppercase language codes
-        val targetLang = targetLanguage.uppercase()
+        val targetLang = deepLTarget(targetLanguage)
         formBodyBuilder.add("target_lang", targetLang)
 
         if (sourceLanguage != "auto") {
-            formBodyBuilder.add("source_lang", sourceLanguage.uppercase())
+            formBodyBuilder.add("source_lang", deepLSource(sourceLanguage))
         }
 
         // Optional: preserve formatting
@@ -167,7 +170,7 @@ class DeepLTranslateEngine(
             .header("Authorization", "DeepL-Auth-Key $apiKey")
             .build()
 
-        val response = client.newCall(request).execute()
+        val response = client.newCall(request).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {

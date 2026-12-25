@@ -2,8 +2,10 @@ package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.data.translation.TranslationHtmlUtils
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.POST
+import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,9 +17,12 @@ import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import tachiyomi.domain.translation.model.TranslationEngine
 import tachiyomi.domain.translation.model.TranslationResult
-import uy.kohesive.injekt.injectLazy
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
-class GoogleTranslateScraperEngine : TranslationEngine {
+class GoogleTranslateScraperEngine(
+    network: NetworkHelper = Injekt.get(),
+) : TranslationEngine {
     override val id = 999L // Custom ID for scraper
     override val name = "Google Translate (Scraper)"
     override val requiresApiKey = false
@@ -132,7 +137,6 @@ class GoogleTranslateScraperEngine : TranslationEngine {
         "zu" to "Zulu",
     )
 
-    private val network: NetworkHelper by injectLazy()
     private val client = network.client.rateLimitExempt()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -147,21 +151,27 @@ class GoogleTranslateScraperEngine : TranslationEngine {
         return withContext(Dispatchers.IO) {
             try {
                 val translated = texts.map { text ->
-                    translateSingleInternal(text, sourceLanguage, targetLanguage)
+                    if (text.isBlank()) {
+                        text
+                    } else {
+                        translateRawText(
+                            TranslationHtmlUtils.normalizeLineBreaks(text),
+                            sourceLanguage,
+                            targetLanguage,
+                        )
+                    }
                 }
                 TranslationResult.Success(translated, null)
+            } catch (e: HttpException) {
+                val errorCode = when (e.code) {
+                    429 -> TranslationResult.ErrorCode.RATE_LIMITED
+                    503 -> TranslationResult.ErrorCode.SERVICE_UNAVAILABLE
+                    else -> TranslationResult.ErrorCode.UNKNOWN
+                }
+                TranslationResult.Error("HTTP ${e.code}", errorCode)
             } catch (e: Exception) {
                 TranslationResult.Error(e.message ?: "Unknown error", TranslationResult.ErrorCode.UNKNOWN)
             }
-        }
-    }
-
-    private suspend fun translateSingleInternal(text: String, source: String, target: String): String {
-        return try {
-            translateRawText(TranslationHtmlUtils.normalizeLineBreaks(text), source, target)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            text
         }
     }
 
@@ -193,12 +203,10 @@ class GoogleTranslateScraperEngine : TranslationEngine {
 
         val formBody = FormBody.Builder().add("q", text).build()
         val request = POST(url.toString(), body = formBody)
-        val response = client.newCall(request).execute()
+        val response = client.newCall(request).await()
         val body = response.use { it.body.string() }
 
-        if (!response.isSuccessful) {
-            return text
-        }
+        if (!response.isSuccessful) throw HttpException(response.code)
 
         val jsonArray = json.parseToJsonElement(body).jsonArray
 
@@ -220,7 +228,7 @@ class GoogleTranslateScraperEngine : TranslationEngine {
     }
 
     // TKK calculation logic ported from various open source implementations
-    private fun calculateToken(text: String): String {
+    private suspend fun calculateToken(text: String): String {
         // Update TKK if needed (every hour)
         if (System.currentTimeMillis() - tkkTimestamp > 3600000) {
             updateTKK()
@@ -278,10 +286,12 @@ class GoogleTranslateScraperEngine : TranslationEngine {
         return res
     }
 
-    private fun updateTKK() {
+    private suspend fun updateTKK() {
+        // Google's page doesn't always have it, and must not be loaded again for every text.
+        tkkTimestamp = System.currentTimeMillis()
         try {
             val request = GET("https://translate.google.com")
-            val response = client.newCall(request).execute()
+            val response = client.newCall(request).await()
             val body = response.use { it.body.string() }
 
             // Regex to find TKK: "tkk":"427110.1469889687"
@@ -290,7 +300,6 @@ class GoogleTranslateScraperEngine : TranslationEngine {
 
             if (match != null) {
                 tkk = match.groupValues[1]
-                tkkTimestamp = System.currentTimeMillis()
             }
         } catch (e: Exception) {
             // Fallback to default

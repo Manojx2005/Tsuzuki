@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.translation.engine
 
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -133,7 +134,7 @@ class HuggingFaceTranslateEngine(
             .header("Content-Type", "application/json")
             .build()
 
-        val response = client.newCall(httpRequest).execute()
+        val response = client.newCall(httpRequest).await()
         val responseBody = response.use { it.body.string() }
 
         if (!response.isSuccessful) {

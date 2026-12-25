@@ -2112,4 +2112,5 @@
     <string name="tsz_translator_no_text">Dieses Kapitel hat keinen Text zum Übersetzen</string>
     <string name="tsz_duplicate_one_stays">Von jedem Buch bleibt ein Exemplar unverändert in der Bibliothek.</string>
     <string name="tsz_epub_other_file">Keine EPUB-Datei: %1$s</string>
+    <string name="tsz_translator_cut_off">Die Antwort wurde abgeschnitten. Verringere „Größe der Übersetzungsblöcke“ in den Einstellungen</string>
 </resources>

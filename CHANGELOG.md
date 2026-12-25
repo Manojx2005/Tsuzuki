@@ -148,6 +148,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Novel plugins: an update that is interrupted, or fails for lack of space, no longer loses the plugin.
 - Adding many links at once: when something unexpected stops it, it is paused and can be resumed, not shown as finished.
 - EPUB import: the message names the file that could not be read.
+- Translation: when free Google Translate fails, the original text is no longer saved as the translation, and it needs half as many requests.
+- Translation: slow AI models get the time chosen under "Request timeout", and an answer that was cut off is reported.
+- Translation: Google Cloud keeps line breaks and apostrophes; tags and titles are right with your own service.
 - Duplicate finder: one copy of each book always stays in the library, also when every copy is selected.
 - Manga reader: a damaged picture is named as such, and the page number is right when going back to a split page.
 - Duplicate finder: choosing a filter no longer starts a search, and it says when hidden books are left out or could not
