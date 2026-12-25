@@ -32,6 +32,25 @@ class TrackerProgressTest {
         coVerify(exactly = 1) { tracker.update(match { it.last_chapter_read == 6.0 }, true) }
     }
 
+    @Test
+    fun `linking a book read to the end keeps it finished`() = runTest {
+        val tracker = mockk<Tracker> {
+            coEvery { setRemoteLastChapterRead(any(), any()) } answers {
+                firstArg<DbTrack>().apply {
+                    last_chapter_read = secondArg<Int>().toDouble()
+                    status = COMPLETED
+                    finished_reading_date = 1_000L
+                }
+            }
+        }
+
+        val sent = tracker.sendLocalProgress(track(lastChapterRead = 0.0), 100.5)
+
+        sent.status shouldBe COMPLETED
+        sent.finishDate shouldBe 1_000L
+        sent.lastChapterRead shouldBe 100.5
+    }
+
     private fun tracker(remoteChapter: Double) = mockk<Tracker> {
         coEvery { refresh(any()) } answers {
             firstArg<DbTrack>().apply { last_chapter_read = remoteChapter }
@@ -61,5 +80,6 @@ class TrackerProgressTest {
     private companion object {
         const val PLANNED = 5L
         const val READING = 1L
+        const val COMPLETED = 2L
     }
 }

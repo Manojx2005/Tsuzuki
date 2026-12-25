@@ -17,3 +17,17 @@ internal suspend fun Tracker.raiseProgress(track: Track, chapterNumber: Double):
     update(raised, true)
     return raised.toDomainTrack(idRequired = true)!!
 }
+
+/**
+ * Sends the progress of a book that was just linked and returns the track with it. Trackers finish a book that is read
+ * to the end, so the status and finish date they set are kept: a later update would otherwise send the old ones.
+ */
+internal suspend fun Tracker.sendLocalProgress(track: Track, chapterNumber: Double): Track {
+    val sent = track.copy(lastChapterRead = chapterNumber).toDbTrack()
+    setRemoteLastChapterRead(sent, chapterNumber.toInt())
+    return track.copy(
+        lastChapterRead = chapterNumber,
+        status = sent.status,
+        finishDate = sent.finished_reading_date,
+    )
+}
