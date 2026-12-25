@@ -71,7 +71,7 @@
     <string name="tsz_anime_player_sub_none">없음</string>
     <string name="tsz_anime_player_resuming_at">%s부터 이어서 재생</string>
     <string name="tsz_anime_player_audio_subtitles">오디오 및 자막</string>
-    <string name="tsz_anime_player_settings">플레이어 설정</string>
+    <string name="anime_player_open_settings">플레이어 설정</string>
     <string name="tsz_anime_player_speed_value">속도 %s</string>
     <string name="tsz_anime_player_lock_short">잠금</string>
     <string name="tsz_anime_player_tap_again">더 넘기려면 다시 탭</string>

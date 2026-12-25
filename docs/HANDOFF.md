@@ -145,6 +145,11 @@ over the old version on the S22: the database upgrade kept everything, no crash.
 - Dot and Colour checked for all of these. **Not checked:** the phone's own voices, opening a web link, rotating during a look-up (the reader stays upright on the S22),
   wheel zoom, hiding chapters without a group, dictionary in Japanese, Chinese and Korean, anything on the tablet.
 - **Known:** the web view doesn't say "Picture".
+- **Long words** (`tsuzuki/long-labels`, self-reviewed): checked de, fr, es and pt-BR on the S22 (five tabs, reader, Settings; book page in de
+  and fr) in Dot, partly in Colour. Fixed cut-off words in the bottom bar (`tsz_nav_library`, `tsz_nav_updates`), screen titles, the Home
+  date and tiles, the search hint, Settings rows and the reader's time left. `OneLineAutoSize` now checks its own answer. Not looked at in
+  these languages: anime, dialogs, the tablet. A text key in both `app/src/main/res` and `i18n` silently shows the app's text; that hid the
+  short name of the player settings. Fixed, and `DuplicateStringKeysTest` guards it. 2,334 tests, 0 failed.
 - **C3** (`tsuzuki/one-case`, self-reviewed): Dot's capitals and the tile background come from `TsuzukiStyleHelpers.kt` everywhere in our
   own files. 2,333 tests, 0 failed; the five tabs on the S22 are pixel-identical before and after, Dot and Colour.
 - **Small leftovers** (`tsuzuki/updates-names`, self-reviewed): Updates names a chapter without a name ("Chapter 12"; list view checked on

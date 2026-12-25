@@ -71,7 +71,7 @@
     <string name="tsz_anime_player_sub_none">无</string>
     <string name="tsz_anime_player_resuming_at">从 %s 继续</string>
     <string name="tsz_anime_player_audio_subtitles">音频和字幕</string>
-    <string name="tsz_anime_player_settings">播放器设置</string>
+    <string name="anime_player_open_settings">播放器设置</string>
     <string name="tsz_anime_player_speed_value">速度 %s</string>
     <string name="tsz_anime_player_lock_short">锁定</string>
     <string name="tsz_anime_player_tap_again">再次点按继续</string>

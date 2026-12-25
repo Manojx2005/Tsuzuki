@@ -53,7 +53,9 @@ import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiNavItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiRail
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
@@ -172,6 +174,7 @@ fun TsuzukiSettingsSectionRow(
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            autoSize = WholeWordAutoSize(min = oneWordMinSize(14.sp), max = 14.sp),
         )
         value?.invoke()
         if (checked != null) {

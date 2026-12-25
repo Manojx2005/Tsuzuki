@@ -71,7 +71,7 @@
     <string name="tsz_anime_player_sub_none">なし</string>
     <string name="tsz_anime_player_resuming_at">%s から再開</string>
     <string name="tsz_anime_player_audio_subtitles">音声と字幕</string>
-    <string name="tsz_anime_player_settings">プレーヤー設定</string>
+    <string name="anime_player_open_settings">プレーヤー設定</string>
     <string name="tsz_anime_player_speed_value">速度 %s</string>
     <string name="tsz_anime_player_lock_short">ロック</string>
     <string name="tsz_anime_player_tap_again">もう一度タップで追加</string>

@@ -300,3 +300,6 @@ done
   `LNReaderBackupImporter.kt`. Merging all of Tsundoku was tried and dropped: one of its migrations clashes with one we shipped.
 - **Names in Updates (2026-12-25):** data `updates.sq` and `UpdatesRepositoryImpl.kt`, domain `UpdatesWithRelations.kt` (`chapterNumber`),
   `presentation/updates/UpdatesUiItem.kt` (one line → `presentation/tsuzuki/updates/UpdatesChapterName.kt`).
+- **Long words (2026-12-25):** `presentation/components/AppBar.kt` (title shrinks before it is cut), `presentation/updates/UpdatesScreen.kt` and
+  `ui/home/HomeScreen.kt` (one line each, `tsz_nav_*`). Check new labels in German and French in Dot, whose font is the widest:
+  `adb shell cmd locale set-app-locales <app id> --user 0 --locales de` (`--locales ""` puts it back).

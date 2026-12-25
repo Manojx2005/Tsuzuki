@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.tachiyomi.data.download.ChapterContentReader
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -186,8 +187,9 @@ private fun TsuzukiEstimateText(minutes: NovelEstimateMinutes) {
         text = if (tokens.isDot) label.uppercase(locale) else label,
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
         color = tokens.mutedText,
-        maxLines = 2,
+        maxLines = labels.size,
         overflow = TextOverflow.Ellipsis,
+        autoSize = if (labels.size == 1) OneLineAutoSize(min = 8.sp, max = 10.sp) else null,
     )
 }
 

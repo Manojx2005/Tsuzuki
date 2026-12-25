@@ -86,7 +86,7 @@ internal fun AnimePlayerTopBar(
             )
         }
         Box {
-            AnimePlayerIcon(Icons.Outlined.Settings, stringResource(R.string.tsz_anime_player_settings)) {
+            AnimePlayerIcon(Icons.Outlined.Settings, stringResource(R.string.anime_player_open_settings)) {
                 onMenu(true)
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { onMenu(false) }) {

@@ -71,7 +71,7 @@
     <string name="tsz_anime_player_sub_none">Nenhum</string>
     <string name="tsz_anime_player_resuming_at">Retomando em %s</string>
     <string name="tsz_anime_player_audio_subtitles">Áudio e legendas</string>
-    <string name="tsz_anime_player_settings">Configurações do player</string>
+    <string name="anime_player_open_settings">Configurações do player</string>
     <string name="tsz_anime_player_speed_value">Velocidade %s</string>
     <string name="tsz_anime_player_lock_short">Bloquear</string>
     <string name="tsz_anime_player_tap_again">Toque de novo para mais</string>
