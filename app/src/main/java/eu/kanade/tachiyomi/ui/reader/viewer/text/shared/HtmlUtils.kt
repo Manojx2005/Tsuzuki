@@ -2,6 +2,7 @@
 
 package eu.kanade.tachiyomi.ui.reader.viewer.text.shared
 
+import eu.kanade.tachiyomi.tsuzuki.reader.isTitleWithExtras
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.HtmlUtils.titlePatterns
 import logcat.LogPriority
 import logcat.logcat
@@ -209,7 +210,7 @@ object HtmlUtils {
         if (text.isEmpty() || chapterName.isEmpty()) return false
         if (text == chapterName) return true
         if (chapterName.contains(text) && text.length > chapterName.length * 0.8) return true
-        if (text.contains(chapterName)) return true
+        if (isTitleWithExtras(text, chapterName)) return true
         return chapterNumPatterns.any { it.matches(text) && it.containsMatchIn(chapterName) }
     }
 
