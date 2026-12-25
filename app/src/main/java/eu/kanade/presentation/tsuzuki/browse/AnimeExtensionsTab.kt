@@ -522,7 +522,7 @@ private fun AnimeStoreExtensionRow(
                     tsuzukiMenuLabel(meta),
                     color = tokens.mutedText,
                     style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
