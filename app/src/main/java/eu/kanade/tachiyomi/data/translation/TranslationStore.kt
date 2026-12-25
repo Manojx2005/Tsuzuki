@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.translation
 
 import android.content.Context
+import eu.kanade.tachiyomi.tsuzuki.storage.replaceText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.domain.translation.model.TranslationStatus
@@ -21,6 +22,7 @@ class TranslationStore(
     /**
      * Save the current translation queue to storage.
      */
+    @Synchronized
     fun save(queue: List<TranslationTask>) {
         try {
             if (queue.isEmpty()) {
@@ -45,7 +47,7 @@ class TranslationStore(
                     forceRetranslate = task.forceRetranslate,
                 )
             }
-            storeFile.writeText(json.encodeToString(serializable))
+            storeFile.replaceText(json.encodeToString(serializable))
         } catch (e: Exception) {
             // Ignore save errors
         }

@@ -2111,4 +2111,5 @@
     <string name="tsz_translator_language">此翻译服务不支持该语言</string>
     <string name="tsz_translator_no_text">本章没有可翻译的文字</string>
     <string name="tsz_duplicate_one_stays">每本书都会在书架中原样保留一份。</string>
+    <string name="tsz_epub_other_file">不是 EPUB 文件：%1$s</string>
 </resources>

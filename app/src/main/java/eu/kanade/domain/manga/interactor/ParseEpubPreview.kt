@@ -5,9 +5,14 @@ import android.net.Uri
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import java.io.IOException
+import logcat.LogPriority
 import mihon.core.archive.EpubReader
 import mihon.core.archive.epubReader
 import org.jsoup.nodes.Element
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 import tachiyomi.source.local.metadata.fillMetadata
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -46,64 +51,73 @@ class ParseEpubPreview {
     )
 
     suspend fun parseSelected(context: Context, uris: List<Uri>): Result {
+        deleteOldCovers(context)
         val errors = mutableListOf<String>()
         val files = uris.mapNotNull { uri ->
-            runCatching {
-                val inputStream = context.contentResolver.openInputStream(uri) ?: return@mapNotNull null
-                val fileName = getFileNameFromUri(context, uri) ?: "unknown.epub"
-
-                if (!fileName.endsWith(".epub", ignoreCase = true)) {
-                    errors += "Skipped non-EPUB file: $fileName"
-                    inputStream.close()
-                    return@mapNotNull null
+            var fileName = uri.lastPathSegment.orEmpty()
+            try {
+                fileName = getFileNameFromUri(context, uri) ?: "unknown.epub"
+                if (fileName.endsWith(".epub", ignoreCase = true)) {
+                    parse(context, uri, fileName)
+                } else {
+                    errors += context.stringResource(MR.strings.tsz_epub_other_file, fileName)
+                    null
                 }
-
-                val tempFile = File.createTempFile("epub_import_", ".epub", context.cacheDir)
-                tempFile.outputStream().use { out -> inputStream.copyTo(out) }
-                inputStream.close()
-
-                val uniFile = UniFile.fromFile(tempFile)
-                val epubReader = uniFile!!.epubReader(context)
-
-                val manga = SManga.create()
-                val chapter = SChapter.create()
-                epubReader.fillMetadata(manga, chapter)
-
-                val metadataTitle = runCatching { manga.title }.getOrNull()?.takeIf { it.isNotBlank() }
-                val title = metadataTitle
-                    ?: chapter.name.takeIf { it.isNotBlank() }
-                    ?: fileName.removeSuffix(".epub")
-
-                val collectionMetadata = extractCollectionMetadata(epubReader)
-
-                val coverUri = extractCoverUri(context, epubReader, manga)
-                val tableOfContents = runCatching {
-                    epubReader.getNormalizedTableOfContents()
-                        .map { it.title.trim() }
-                        .filter { it.isNotEmpty() }
-                }.getOrDefault(emptyList())
-
-                epubReader.close()
-                tempFile.delete()
-
-                PreviewFile(
-                    uri = uri,
-                    fileName = fileName,
-                    title = title,
-                    author = manga.author,
-                    description = manga.description,
-                    coverUri = coverUri,
-                    collection = collectionMetadata.collection ?: metadataTitle,
-                    collectionPosition = collectionMetadata.position,
-                    genres = manga.genre,
-                    tableOfContents = tableOfContents,
-                )
-            }.onFailure {
-                errors += "Failed to parse EPUB: ${it.message}"
-            }.getOrNull()
+            } catch (e: Exception) {
+                logcat(LogPriority.WARN, e) { "Could not read an EPUB" }
+                errors += context.stringResource(MR.strings.tsz_epub_read_failed, fileName)
+                null
+            }
         }
 
         return Result(files = files, errors = errors)
+    }
+
+    private fun parse(context: Context, uri: Uri, fileName: String): PreviewFile {
+        val tempFile = File.createTempFile("epub_import_", ".epub", context.cacheDir)
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("No file")
+            input.use { from -> tempFile.outputStream().use { from.copyTo(it) } }
+            return UniFile.fromFile(tempFile)!!.epubReader(context).use { preview(context, it, uri, fileName) }
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    private fun preview(context: Context, epubReader: EpubReader, uri: Uri, fileName: String): PreviewFile {
+        val manga = SManga.create()
+        val chapter = SChapter.create()
+        epubReader.fillMetadata(manga, chapter)
+
+        val metadataTitle = runCatching { manga.title }.getOrNull()?.takeIf { it.isNotBlank() }
+        val collectionMetadata = extractCollectionMetadata(epubReader)
+
+        return PreviewFile(
+            uri = uri,
+            fileName = fileName,
+            title = metadataTitle
+                ?: chapter.name.takeIf { it.isNotBlank() }
+                ?: fileName.removeSuffix(".epub"),
+            author = manga.author,
+            description = manga.description,
+            coverUri = extractCoverUri(context, epubReader, manga),
+            collection = collectionMetadata.collection ?: metadataTitle,
+            collectionPosition = collectionMetadata.position,
+            genres = manga.genre,
+            tableOfContents = runCatching {
+                epubReader.getNormalizedTableOfContents()
+                    .map { it.title.trim() }
+                    .filter { it.isNotEmpty() }
+            }.getOrDefault(emptyList()),
+        )
+    }
+
+    /** The import screen shows these covers for as long as it is open, so only ones from earlier days go. */
+    private fun deleteOldCovers(context: Context) {
+        val yesterday = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        context.cacheDir.listFiles().orEmpty()
+            .filter { it.name.startsWith(COVER_PREFIX) && it.lastModified() < yesterday }
+            .forEach { it.delete() }
     }
 
     fun defaultCustomTitle(files: List<PreviewFile>): String {
@@ -211,7 +225,7 @@ class ParseEpubPreview {
             }
 
             coverStream?.use { stream ->
-                val coverFile = File.createTempFile("epub_cover_", ".$coverExt", context.cacheDir)
+                val coverFile = File.createTempFile(COVER_PREFIX, ".$coverExt", context.cacheDir)
                 coverFile.outputStream().use { out -> stream.copyTo(out) }
                 UniFile.fromFile(coverFile)?.uri
             }
@@ -223,5 +237,9 @@ class ParseEpubPreview {
             val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
             if (cursor.moveToFirst() && nameIndex >= 0) cursor.getString(nameIndex) else null
         }
+    }
+
+    private companion object {
+        const val COVER_PREFIX = "epub_cover_"
     }
 }

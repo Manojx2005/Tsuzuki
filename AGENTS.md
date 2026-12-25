@@ -369,3 +369,4 @@ done
   `PagerViewerAdapter.kt`, `Webtoon{RecyclerView,TransitionHolder,Viewer}.kt`, `HtmlUtils.kt`, `NovelWebViewDocumentBuilder.kt`, `paged-reader.js`. Always close a stream from `getInputStream`.
 - **L1 (2026-12-25):** `DuplicateDetectionViewModel.kt`, `DuplicateDetectionScreen.kt`, `DeleteLibraryMangaDialog.kt` (`keepsCopies`), `ReaderViewModel.kt` (`onPageSelected`: second half of a split page).
   **The duplicate finder never removes the last copy of a book** (owner): any new way to remove books there goes through `copiesToKeepNow` (`tsuzuki/library/KeepOneCopy.kt`).
+- **M1 (2026-12-25):** `JsPluginManager.kt`, `TranslationStore.kt`, `MassImportJob.kt`, `ParseEpubPreview.kt`. **To rewrite a small file use `replaceText`** (`tsuzuki/storage/SafeReplace.kt`; for a plain file or one in the storage folder), never delete and create.

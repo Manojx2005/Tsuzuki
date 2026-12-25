@@ -808,7 +808,21 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
             flushNoSourceLog()
             throw e
         } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Unexpected error during import collection for batch $batchId" }
+            // Not finished: doWork() pauses the batch, so the rest can be resumed.
+            flushErrorLog()
+            flushSkipLog()
+            flushNoSourceLog()
+            updateBatchProgress(
+                batchId,
+                completedCount.get(),
+                addedCount.get(),
+                skippedCount.get(),
+                erroredCount.get(),
+                erroredUrls.toList(),
+                errorMessages.toMap(),
+            )
+            if (pendingAddIds.isNotEmpty()) flushPendingToLibrary(pendingAddIds)
+            throw e
         }
 
         flushErrorLog()

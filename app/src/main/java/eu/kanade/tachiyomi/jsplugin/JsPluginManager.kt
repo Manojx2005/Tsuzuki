@@ -11,6 +11,8 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.tsuzuki.storage.replaceText
+import eu.kanade.tachiyomi.tsuzuki.storage.restoreReplaced
 import eu.kanade.tachiyomi.tsuzuki.update.comparePluginVersions
 import eu.kanade.tachiyomi.tsuzuki.update.isPluginListComplete
 import eu.kanade.tachiyomi.tsuzuki.update.pluginsOfFailedRepositories
@@ -240,11 +242,9 @@ class JsPluginManager(
             }
 
             // Save to disk
-            val pluginFile = dir.replaceFile("${plugin.id}.js") ?: throw Exception("Failed to create plugin file")
-            pluginFile.writeUtf8(code)
+            dir.replaceText("${plugin.id}.js", code)
 
             // Save metadata
-            val metadataFile = dir.replaceFile("${plugin.id}.json") ?: throw Exception("Failed to create metadata file")
             val installedPlugin = InstalledJsPlugin(
                 plugin = plugin,
                 code = code,
@@ -253,7 +253,7 @@ class JsPluginManager(
             )
             val metadataJson = json.encodeToString(installedPlugin.plugin)
             logcat(LogPriority.INFO) { "Saving metadata for ${plugin.id}: ${metadataJson.take(200)}" }
-            metadataFile.writeText(metadataJson)
+            dir.replaceText("${plugin.id}.json", metadataJson)
 
             // Update state
             _installedPlugins.update { current ->
@@ -336,12 +336,10 @@ class JsPluginManager(
                 return@withContext false
             }
 
-            val pluginFile = dir.replaceFile("${plugin.id}.js") ?: throw Exception("Failed to create plugin file")
-            pluginFile.writeUtf8(code)
+            dir.replaceText("${plugin.id}.js", code)
 
-            val metadataFile = dir.replaceFile("${plugin.id}.json") ?: throw Exception("Failed to create metadata file")
             val metadataJson = json.encodeToString(plugin)
-            metadataFile.writeText(metadataJson)
+            dir.replaceText("${plugin.id}.json", metadataJson)
 
             val installedPlugin = InstalledJsPlugin(
                 plugin = plugin,
@@ -445,6 +443,7 @@ class JsPluginManager(
 
                 logcat(LogPriority.DEBUG) { "Loading installed plugins from: ${dir.uri}" }
 
+                dir.restoreReplaced()
                 val allFiles = dir.listFiles()?.toList() ?: emptyList()
                 val jsFiles = allFiles.filter { it.name?.endsWith(".js") == true }
                 val jsonFiles = allFiles.filter { it.name?.endsWith(".json") == true }
@@ -500,7 +499,7 @@ class JsPluginManager(
                                     if (resp.isSuccessful) {
                                         val fresh = resp.body?.string().orEmpty()
                                         if (fresh.isNotBlank() && fresh.contains("exports.default")) {
-                                            dir.replaceFile("$nameWithoutExtension.js")?.writeUtf8(fresh)
+                                            dir.replaceText("$nameWithoutExtension.js", fresh)
                                             code = fresh
                                             logcat(LogPriority.INFO) {
                                                 "Re-downloaded plugin '$nameWithoutExtension' successfully (len=${fresh.length})"
@@ -707,73 +706,14 @@ class JsPluginManager(
 
     // UniFile helpers
 
-    /**
-     * Delete-then-create to guarantee truncation. SAF "w" mode does not truncate on many
-     * providers, so a shorter overwrite leaves stale tail bytes (permanent SyntaxError for .js).
-     */
-    private fun UniFile.replaceFile(name: String): UniFile? {
-        // The name comes from the plugin's own id, so it must not be able to leave the plugins folder.
-        require('/' !in name && '\\' !in name) { "Invalid plugin file name" }
-        findFile(name)?.delete()
-        var attempts = 0
-        var delayMs = 20L
-        while (true) {
-            if (findFile(name) == null) {
-                createFileSafe(name)?.let { return it }
-            }
-            attempts++
-            if (attempts >= 5) {
-                logcat(LogPriority.WARN) {
-                    "replaceFile: $name still contested after $attempts retries, creating anyway"
-                }
-                return createFileSafe(name)
-            }
-            Thread.sleep(delayMs)
-            delayMs *= 2
-        }
-    }
-
-    /**
-     * Some SAF providers (Android 13+/Samsung) reverse-map the MIME type UniFile derives from
-     * a ".js" extension back to ".es", silently renaming the file. Creating under an unmapped
-     * ".tmp" extension keeps the provider on the generic octet-stream path, then renaming to
-     * the real name avoids the mismatch.
-     */
-    private fun UniFile.createFileSafe(name: String): UniFile? {
-        val tmpName = "$name.tmp"
-        findFile(tmpName)?.delete()
-        val tmpFile = createFile(tmpName) ?: return null
-        if (!tmpFile.renameTo(name)) {
-            tmpFile.delete()
-            return null
-        }
-        return findFile(name) ?: tmpFile
-    }
-
     private fun UniFile.readText(): String {
         return this.openInputStream().use { it.reader().readText() }
-    }
-
-    private fun UniFile.writeText(text: String) {
-        this.openOutputStream().use { output ->
-            val writer = output.bufferedWriter(StandardCharsets.UTF_8)
-            writer.write(text)
-            writer.flush()
-        }
-        logcat(LogPriority.DEBUG) { "Wrote ${text.length} chars to ${this.name}" }
     }
 
     private fun UniFile.readUtf8(): String {
         return this.openInputStream().use { input ->
             val bytes = input.readBytes()
             String(bytes, StandardCharsets.UTF_8)
-        }
-    }
-
-    private fun UniFile.writeUtf8(text: String) {
-        val bytes = text.toByteArray(StandardCharsets.UTF_8)
-        this.openOutputStream().use { output ->
-            output.write(bytes)
         }
     }
 }
