@@ -955,7 +955,7 @@ private fun ColumnScope.ExtensionsPage(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "$stubCount source(s) with missing extensions",
+                    text = stringResource(MR.strings.tsz_sources_missing_count, stubCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

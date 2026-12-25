@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import mihon.domain.manga.model.toDomainManga
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.metadata.tachiyomi.MangaDetails
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.manga.interactor.GetLibraryManga
@@ -18,6 +19,7 @@ import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.repository.MangaRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.storage.service.StorageManager
+import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.UUID
@@ -73,7 +75,7 @@ class ImportEpub(
             ?: return@withContext Result(
                 successCount = 0,
                 errorCount = files.size,
-                errors = listOf("Local novels directory not found"),
+                errors = listOf(context.stringResource(MR.strings.tsz_epub_no_folder)),
                 importedUris = emptyList(),
             )
 
@@ -90,7 +92,7 @@ class ImportEpub(
                 val novelDir = localNovelsDir.createDirectory(novelFolderName)
 
                 if (novelDir == null) {
-                    errors.add("Failed to create directory for: $novelTitle")
+                    errors.add(context.stringResource(MR.strings.tsz_epub_folder_failed, novelTitle))
                 } else {
                     var copiedCount = 0
 
@@ -136,7 +138,7 @@ class ImportEpub(
                     }
                 }
             } catch (e: Exception) {
-                errors.add("Failed to combine files: ${e.message}")
+                errors.add(context.stringResource(MR.strings.tsz_epub_combine_failed, e.message.orEmpty()))
             }
         } else {
             files.forEachIndexed { index, file ->
@@ -156,7 +158,7 @@ class ImportEpub(
                     }
 
                     if (novelDir == null) {
-                        errors.add("Failed to create directory for: ${file.fileName}")
+                        errors.add(context.stringResource(MR.strings.tsz_epub_folder_failed, file.fileName))
                     } else {
                         val targetFileName = buildVolumeFileName(file)
                         val copied = copyImportFileToDirectory(
@@ -373,13 +375,13 @@ class ImportEpub(
     ): Boolean {
         val destinationFile = novelDir.createFile(destinationFileName)
         if (destinationFile == null) {
-            errors.add("Failed to create file: $createFileErrorLabel")
+            errors.add(context.stringResource(MR.strings.tsz_epub_file_failed, createFileErrorLabel))
             return false
         }
 
         val inputStream = context.contentResolver.openInputStream(sourceFile.uri)
         if (inputStream == null) {
-            errors.add("Failed to read file: ${sourceFile.fileName}")
+            errors.add(context.stringResource(MR.strings.tsz_epub_read_failed, sourceFile.fileName))
             return false
         }
 

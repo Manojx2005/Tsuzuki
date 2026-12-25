@@ -310,14 +310,14 @@ private fun NovelRepoCreateDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text(text = "Name") },
+                    label = { Text(text = stringResource(TDMR.strings.js_plugin_repo_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text(text = "URL") },
+                    label = { Text(text = stringResource(TDMR.strings.js_plugin_repo_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -471,12 +471,12 @@ private fun KotlinRepoCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "Add Kotlin extension repo") },
+        title = { Text(text = stringResource(MR.strings.tsz_repo_add_kotlin)) },
         text = {
             OutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text(text = "Repository URL") },
+                label = { Text(text = stringResource(TDMR.strings.js_plugin_repo_url)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -505,16 +505,16 @@ private fun RepoTypeChooserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "Add Repository") },
-        text = { Text(text = "Choose the type of repository to add:") },
+        title = { Text(text = stringResource(TDMR.strings.js_plugin_add_repo)) },
+        text = { Text(text = stringResource(MR.strings.tsz_repo_which_type)) },
         confirmButton = {
             TextButton(onClick = onChooseKotlin) {
-                Text(text = "Kotlin Extension")
+                Text(text = stringResource(MR.strings.duplicate_source_type_kt_extensions))
             }
         },
         dismissButton = {
             TextButton(onClick = onChooseJs) {
-                Text(text = "JS Plugin")
+                Text(text = stringResource(MR.strings.duplicate_source_type_js))
             }
         },
     )

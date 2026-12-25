@@ -236,11 +236,11 @@ object Notifications {
                     setShowBadge(false)
                 },
                 buildNotificationChannel(CHANNEL_EPUB_EXPORT, IMPORTANCE_LOW) {
-                    setName("EPUB Export")
+                    setName(context.stringResource(TDMR.strings.epub_export_job_title))
                     setShowBadge(false)
                 },
                 buildNotificationChannel(CHANNEL_LIBRARY_EXPORT, IMPORTANCE_LOW) {
-                    setName("Library Export")
+                    setName(context.stringResource(MR.strings.tsz_export_library))
                     setShowBadge(false)
                 },
                 buildNotificationChannel(CHANNEL_LIBRARY_CLEAR, IMPORTANCE_LOW) {

@@ -289,7 +289,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         val daysSinceUpdate = (currentTime - it.lastUpdate) / (1000 * 60 * 60 * 24)
                         if (daysSinceUpdate < skipUpdateTime) {
                             skippedUpdates.add(
-                                it.toManga() to "Skipped: Updated $daysSinceUpdate day(s) ago",
+                                it.toManga() to
+                                    context.stringResource(
+                                        MR.strings.tsz_update_skipped_recent,
+                                        daysSinceUpdate.toInt(),
+                                    ),
                             )
                             false
                         } else {
@@ -525,7 +529,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             host = host,
             onWaitChanged = { remainingMillis ->
                 val waitingMessage = remainingMillis?.let {
-                    "Waiting %.1fs for rate limit (${manga.title.chop(30)})".format(it / 1000.0)
+                    context.stringResource(
+                        MR.strings.tsz_waiting_for_site,
+                        "%.1f".format(it / 1000.0),
+                        manga.title.chop(30),
+                    )
                 }
                 notifier.showProgressNotification(
                     updatingManga,

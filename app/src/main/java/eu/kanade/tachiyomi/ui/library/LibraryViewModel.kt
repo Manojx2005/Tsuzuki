@@ -97,6 +97,7 @@ import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
 import tachiyomi.domain.translation.repository.TranslatedChapterRepository
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.novel.TDMR
 import tachiyomi.source.local.isLocal
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
@@ -1609,7 +1610,7 @@ class LibraryViewModel(
         viewModelScope.launchIO {
             withUIContext {
                 snackbarHostState.showSnackbar(
-                    "EPUB export started for ${mangaList.size} novels",
+                    context.stringResource(MR.strings.tsz_export_epub_started, mangaList.size),
                     duration = SnackbarDuration.Short,
                 )
             }
@@ -1925,15 +1926,22 @@ class LibraryViewModel(
 
                 withUIContext {
                     val message = buildString {
-                        append("Exported $successCount/${mangaList.size} novels")
-                        if (skippedCount > 0) append(" ($skippedCount skipped)")
+                        append(
+                            context.stringResource(MR.strings.tsz_export_novels_done, successCount, mangaList.size),
+                        )
+                        if (skippedCount > 0) {
+                            append(" (${context.stringResource(MR.strings.tsz_export_skipped, skippedCount)})")
+                        }
                     }
                     snackbarHostState.showSnackbar(message)
                 }
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "Batch EPUB export failed" }
                 withUIContext {
-                    snackbarHostState.showSnackbar("Export failed: ${e.message}")
+                    snackbarHostState.showSnackbar(
+                        Injekt.get<android.app.Application>()
+                            .stringResource(TDMR.strings.custom_source_export_failed, e.message.orEmpty()),
+                    )
                 }
             }
         }

@@ -469,7 +469,7 @@ private fun StepperInputDialog(
                 supportingText = if (title != null) {
                     { Text(range) }
                 } else if (!isValid) {
-                    { Text("Must be between ${valueRange.first} and ${valueRange.last}") }
+                    { Text(stringResource(MR.strings.tsz_value_between, "${valueRange.first}", "${valueRange.last}")) }
                 } else {
                     null
                 },

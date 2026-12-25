@@ -305,7 +305,7 @@
     <string name="epub_translation_both">Beides (zwei Dateien)</string>
     <string name="epub_translation_translated_info">Nur übersetzte Kapitel werden aufgenommen.</string>
     <string name="epub_translation_both_info">Es entstehen zwei EPUB-Dateien: ein Original und eine Übersetzung.</string>
-    <string name="epub_filename_options">Dateiname</string>
+    <string name="epub_filename_options">Optionen für Dateinamen</string>
     <string name="epub_include_chapter_count">Kapitelanzahl angeben (z. B. [50ch])</string>
     <string name="epub_include_chapter_range">Kapitelbereich angeben (z. B. [ch1-50])</string>
     <string name="epub_include_status">Status angeben (z. B. [Completed])</string>

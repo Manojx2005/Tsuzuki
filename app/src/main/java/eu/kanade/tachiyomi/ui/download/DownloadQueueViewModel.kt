@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetManga
@@ -70,13 +71,17 @@ data class NovelDownloadItem(
 
     /** Per-chapter failure reason (first line of the stored error). */
     fun errorDetails(context: Context): List<Pair<String, String>> = erroredDownloads.map { dl ->
-        val reason = dl.error?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "Unknown error"
+        val reason = dl.error?.lineSequence()?.firstOrNull()?.takeIf { it.isNotBlank() }
+            ?: context.stringResource(MR.strings.unknown_error)
         context.chapterTitleOrNumber(dl.chapterName, dl.chapterNumber) to reason
     }
 
     /** Full multi-line error report for copying. */
     fun fullErrorReport(context: Context): String = erroredDownloads.joinToString("\n\n") { dl ->
-        "${context.chapterTitleOrNumber(dl.chapterName, dl.chapterNumber)}\n${dl.error ?: "Unknown error"}"
+        "${context.chapterTitleOrNumber(
+            dl.chapterName,
+            dl.chapterNumber,
+        )}\n${dl.error ?: context.stringResource(MR.strings.unknown_error)}"
     }
 
     // Tsuzuki: translated status (was English literals).

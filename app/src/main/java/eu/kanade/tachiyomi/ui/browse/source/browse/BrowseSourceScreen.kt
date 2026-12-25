@@ -183,7 +183,7 @@ data class BrowseSourceScreen(
                 // Range loading complete
                 viewModel.clearTargetEndPage()
                 snackbarHostState.showSnackbar(
-                    message = "Finished loading pages up to $endPage",
+                    message = context.stringResource(MR.strings.tsz_pages_loaded, endPage),
                     duration = SnackbarDuration.Short,
                 )
             }
@@ -272,7 +272,7 @@ data class BrowseSourceScreen(
                             viewModel.jumpToPage(targetPage)
                             scope.launchIO {
                                 snackbarHostState.showSnackbar(
-                                    message = "Jumping to page $targetPage...",
+                                    message = context.stringResource(MR.strings.tsz_pages_going, targetPage),
                                     duration = SnackbarDuration.Short,
                                 )
                             }
@@ -281,7 +281,7 @@ data class BrowseSourceScreen(
                             viewModel.loadPageRange(startPage, endPage)
                             scope.launchIO {
                                 snackbarHostState.showSnackbar(
-                                    message = "Loading pages $startPage to $endPage...",
+                                    message = context.stringResource(MR.strings.tsz_pages_loading, startPage, endPage),
                                     duration = SnackbarDuration.Short,
                                 )
                             }
