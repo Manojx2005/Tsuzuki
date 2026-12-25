@@ -9,7 +9,8 @@ root=$(git rev-parse --show-toplevel); cd "$root"
 export JAVA_HOME=${JAVA_HOME:-"/c/Program Files/Android/Android Studio/jbr"}
 ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"; PKG=io.github.manojx2005.tsuzuki.claudeqa
 cp app/build.gradle.kts /tmp/tsz-build.gradle.kts.bak
-trap 'cp /tmp/tsz-build.gradle.kts.bak app/build.gradle.kts' EXIT
+cp app/src/main/AndroidManifest.xml /tmp/tsz-manifest.xml.bak
+trap 'cp /tmp/tsz-build.gradle.kts.bak app/build.gradle.kts; cp /tmp/tsz-manifest.xml.bak app/src/main/AndroidManifest.xml' EXIT
 python - <<'PY'
 p='app/build.gradle.kts'
 s=open(p,encoding='utf-8',newline='').read()
@@ -20,6 +21,11 @@ s=s.replace(old,'''        val release = getByName("release") {
             applicationIdSuffix = ".claudeqa"
             isMinifyEnabled = true''',1)
 open(p,'w',encoding='utf-8',newline='').write(s)
+# Lets simpleperf (flame.sh) look into this copy; the shipped app stays closed.
+p='app/src/main/AndroidManifest.xml'
+s=open(p,encoding='utf-8',newline='').read()
+i=s.index('>',s.index('<application'))+1
+open(p,'w',encoding='utf-8',newline='').write(s[:i]+'\n        <profileable android:shell="true" />'+s[i:])
 PY
 ./gradlew :app:assembleRelease --max-workers=2 -q
 apk=app/build/outputs/apk/release/app-arm64-v8a-release.apk

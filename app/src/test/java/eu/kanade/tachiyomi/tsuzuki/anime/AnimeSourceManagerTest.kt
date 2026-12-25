@@ -13,6 +13,33 @@ import tachiyomi.domain.source.anime.repository.AnimeSourceRepository
 
 class AnimeSourceManagerTest {
     @Test
+    fun `refresh loads again only after an app changed or a load failed`() = runTest {
+        var loads = 0
+        var packages: Int? = 1
+        var results = emptyList<AnimeLoadResult>()
+        val manager = AnimeSourceManager(MemoryAnimeSources(), packagesVersion = { packages }) {
+            loads++
+            results
+        }
+
+        repeat(3) { manager.refresh() }
+        loads shouldBe 1
+
+        packages = 2
+        results = listOf(AnimeLoadResult.Error)
+        repeat(2) { manager.refresh() }
+        loads shouldBe 3
+
+        results = emptyList()
+        repeat(2) { manager.refresh() }
+        loads shouldBe 4
+
+        packages = null
+        repeat(2) { manager.refresh() }
+        loads shouldBe 6
+    }
+
+    @Test
     fun `refresh registers a trusted source and retains its stub after uninstall`() = runTest {
         val source = mockk<AnimeSource> {
             every { id } returns 42L

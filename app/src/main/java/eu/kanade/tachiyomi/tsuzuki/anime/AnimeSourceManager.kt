@@ -28,6 +28,8 @@ internal class AnimeSourceManager(
     private val repository: AnimeSourceRepository,
     /** Sources compiled into the app (only the debug fixture, AY0); installed extensions win on the same id. */
     private val builtIn: () -> List<RegisteredAnimeSource> = { emptyList() },
+    /** Grows when an app is installed, updated or removed; null when that can't be told. */
+    private val packagesVersion: () -> Int? = { null },
     private val loadExtensions: suspend () -> List<AnimeLoadResult>,
 ) {
     private val refreshLock = Mutex()
@@ -38,8 +40,21 @@ internal class AnimeSourceManager(
     /** The [extensionChanges] value the current [installed] map was loaded at; null before the first load. */
     private var loadedAt: Long? = null
 
-    /** Loads every installed extension again. Use when something outside the app may have changed them. */
-    suspend fun refresh(): List<RegisteredAnimeSource> = refreshLock.withLock { load() }
+    /** The [packagesVersion] of the last load, or null when that load has to be done again. */
+    private var loadedPackages: Int? = null
+
+    /**
+     * Loads the installed extensions again if something changed, also outside the app. Browse asks this each time it
+     * is shown, and loading all of them takes long enough to make changing tabs stutter.
+     */
+    suspend fun refresh(): List<RegisteredAnimeSource> = refreshLock.withLock {
+        val packages = loadedPackages
+        if (loadedAt == extensionChanges.value && packages != null && packages == packagesVersion()) {
+            installed.values.toList()
+        } else {
+            load()
+        }
+    }
 
     /**
      * Loads the extensions once and reuses the result until [extensionsChanged] is called. The player, catalogue and
@@ -52,6 +67,8 @@ internal class AnimeSourceManager(
 
     private suspend fun load(): List<RegisteredAnimeSource> {
         val version = extensionChanges.value
+        // Asked before loading: a change while it loads is seen next time.
+        val packages = packagesVersion()
         val results = loadExtensions()
         animeLoadFailureMessage(results)?.let { AnimeLog.w(it) }
         val registered = results
@@ -77,6 +94,7 @@ internal class AnimeSourceManager(
         }
         installed = registered.associateBy { it.source.id }
         loadedAt = version
+        loadedPackages = packages.takeIf { AnimeLoadResult.Error !in results }
         return registered
     }
 
@@ -96,12 +114,21 @@ internal class AnimeSourceManager(
             val appContext = context.applicationContext
             return AnimeSourceManager(
                 Injekt.get(),
+                packagesVersion = { installedPackagesVersion(appContext) },
                 loadExtensions = { withContext(Dispatchers.IO) { AnimeExtensionLoader.loadExtensions(appContext) } },
                 // A6.8: the local anime source is always registered; Browse lists it only while its folder exists.
                 builtIn = { debugBuiltInAnimeSources() + localAnimeSource(appContext) },
             )
         }
     }
+}
+
+/** Android counts every installed, updated and removed app since the phone was started. */
+private fun installedPackagesVersion(context: Context): Int? = try {
+    context.packageManager.getChangedPackages(0)?.sequenceNumber ?: 0
+} catch (e: RuntimeException) {
+    AnimeLog.w("could not ask for changed apps", e)
+    null
 }
 
 /** A log line for installed anime extensions that failed to load (the result carries no package name), or null. */

@@ -9,6 +9,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.tsuzuki.download.DownloadedNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +148,9 @@ class DownloadCache(
         val mangaDir = rootDownloadsDir.sourceDirs[sourceId]?.mangaDirs?.get(provider.getMangaDirName(mangaTitle))
         if (mangaDir == null || mangaDir.chapterDirs.isEmpty()) return emptySet()
 
+        val names = DownloadedNames(mangaDir.chapterDirs)
         return chapters
+            .filter { names.mayContain(it.name, it.scanlator, it.url) }
             .filter { chapter ->
                 provider.getValidChapterDirNames(chapter.name, chapter.scanlator, chapter.url)
                     .any { it in mangaDir.chapterDirs }
