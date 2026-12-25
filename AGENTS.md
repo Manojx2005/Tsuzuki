@@ -312,3 +312,4 @@ done
 - **C4 (2026-12-25):** `ui/download/DownloadQueueScreen.kt` and `ui/more/MoreTab.kt` ask small tested functions what to show (`ui/download/DownloadQueuePresentation.kt`).
 - **Damaged entries in backups (E2, 2026-12-25):** `data/backup/restore/{BackupRestorer,LNReaderBackupImporter}.kt` skip and report a book that can't be read.
   `data/backup/BackupFileValidator.kt`: `skipDamaged` is only for the restore screen; the check of a backup just written stays strict.
+- **Tall pictures in page mode (E3, 2026-12-25):** `webview/NovelWebViewDocumentBuilder.kt` and `paged-reader.js` (`--tsz-page-height`: a page can't scroll).

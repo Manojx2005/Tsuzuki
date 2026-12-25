@@ -42,7 +42,7 @@ internal fun TsuzukiRestorePreview(contents: BackupFileValidator.Contents) {
             anime.historyEntries to stringResource(MR.strings.tsz_backup_history_entries),
         )
     }
-    TsuzukiTile(Modifier.fillMaxWidth(), padding = 16.dp) {
+    TsuzukiTile(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), padding = 16.dp) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(
                 text = tokens.case(heading),
