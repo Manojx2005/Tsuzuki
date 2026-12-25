@@ -51,6 +51,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Downloads go on by themselves when the network is back, and queued chapters are no longer lost when the app starts.
+- Read marks and bookmarks are kept when a site changes the addresses of its chapters and saving fails halfway.
+- Local manga keep their progress when their storage is missing for a while.
+- Moving books to another source: when it fails or is stopped, downloads are kept and the rest is done later.
+- EPUB export: books with the same name no longer replace each other, and a second export waits for the first.
+- Listening: Stop, Pause and the sleep timer also work while the next chapter loads, and your place is always saved.
+- Reading time is counted for the right chapter.
+- Trackers: progress never goes down, and chapters read offline are always sent later.
+- History: removing entries works when you leave the screen, and the Manga and Novels filters find older entries.
+- "Today" shows the same minutes on Home, in History and in the statistics.
 - The first and last letter of long words in the tiles of a book or anime are no longer cut off.
 - Anime: when a source answers with an empty list, your unwatched episodes are no longer deleted.
 - Anime: saved episodes keep their subtitles and long audio tracks when the download was interrupted.

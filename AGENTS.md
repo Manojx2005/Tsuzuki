@@ -354,3 +354,9 @@ done
   A saved episode's subtitles and audio are written before the video, because a folder with a playable video counts as finished (`saveAnimeEpisode`).
   Sizes of files: Android's `Formatter`, never an own function.
 - **A button clips its content to its own shape** (a pill by default). A tile drawn by a modifier on a button needs the same `shape` on the button, or wide labels lose their corners (`MangaActionButton`).
+- **J1 to J3 (2026-12-25), more upstream files touched:** `data/download/{DownloadJob,DownloadStore,NovelDownloadEngine}.kt`, `LibraryUpdateJob.kt`, `LibraryClearJob.kt`,
+  `UpdateMangaFromRemote.kt`, `LocalSource.kt`, `mihon/domain/migration/{QuickMigrateJob,MigrationJob}.kt`, `MigrateMangaUseCase.kt`, `MigrationListViewModel.kt`,
+  `MigrateMangaDialog.kt`, `EpubExportJob.kt`, `ImportEpub.kt`, `AddTracks.kt`, `TrackChapter.kt`, `DelayedTrackingStore.kt`, `HistoryViewModel.kt`, `TtsHandoffState.kt`.
+  **Save first, delete last.** A folder that can't be read is not an empty folder. Android stops a job and runs it again with the same input: keep its files until it is
+  done and skip what is finished. In listening, `stop(preserveListeningRun = true)` ends only the chapter; anything that starts the voice later asks `deferredTtsStart` first.
+  Outside a class use `logcat("Tag", LogPriority.X) { }`: the app's own `logcat` needs a class.
