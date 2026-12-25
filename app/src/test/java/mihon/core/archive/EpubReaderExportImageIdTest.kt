@@ -44,6 +44,17 @@ class EpubReaderExportImageIdTest {
     }
 
     @Test
+    fun `pictures with Japanese names keep their own ids`() {
+        assertNotEquals(id("OEBPS/Images/挿絵一.jpg"), id("OEBPS/Images/挿絵二.jpg"))
+    }
+
+    @Test
+    fun `long paths that differ only at the end keep their own ids`() {
+        val folder = "OEBPS/" + "deep/".repeat(50)
+        assertNotEquals(id("${folder}one.jpg"), id("${folder}two.jpg"))
+    }
+
+    @Test
     fun `id drops disallowed characters so writer filename rules hold`() {
         val out = id("OEBPS/Some Folder/img (1).jpg")
         val stem = out.substringBeforeLast('.')

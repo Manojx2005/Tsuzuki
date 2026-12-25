@@ -812,7 +812,12 @@ class EpubReader(private val reader: ArchiveReader) : Closeable by reader {
                 .replace(Regex("[^A-Za-z0-9_-]"), "_")
                 .trim('_')
                 .ifBlank { "image" }
-                .take(80)
+                .let { stem ->
+                    // Names that lose letters or their end here could be the same as another picture's.
+                    if (stem.length <= 80 && stemSource.all { it.code < 128 }) return@let stem
+                    val hash = Integer.toHexString(normalized.hashCode())
+                    "${stem.take(80 - hash.length - 1)}_$hash"
+                }
             return if (extension != null) "$squashed.$extension" else squashed
         }
 
