@@ -18,6 +18,7 @@ enum class ErrorReason {
     NOT_FOUND,
     SERVER,
     PARSE,
+    PICTURE,
     EXTENSION,
     STORAGE_FULL,
     PERMISSION,
@@ -98,6 +99,8 @@ fun errorCopy(error: Throwable, whatFailed: String = "", sourceUrl: String? = nu
         status == null && "network request failed" in text -> ErrorReason.NETWORK
         status == 404 -> ErrorReason.NOT_FOUND
         status != null && status >= 500 -> ErrorReason.SERVER
+        // Android's and our own picture decoders: the file came through, but it isn't a picture.
+        PICTURE_ERRORS.any(text::contains) -> ErrorReason.PICTURE
         listOf(
             "parse",
             "serialization",
@@ -168,6 +171,8 @@ fun redactErrorText(text: String): String = text
     .replace(Regex("""[\r\n\t ]+"""), " ")
     .trim()
     .take(600)
+
+private val PICTURE_ERRORS = listOf("image decoder failed", "initialize decoder", "decode image")
 
 enum class LoadingPhase { SPINNER, STAGES, TIMED_OUT }
 fun loadingPhase(elapsedMs: Long): LoadingPhase = when {

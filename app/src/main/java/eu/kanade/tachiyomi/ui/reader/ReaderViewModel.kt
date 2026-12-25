@@ -841,8 +841,10 @@ class ReaderViewModel @JvmOverloads constructor(
      * [page]'s chapter is different from the currently active.
      */
     fun onPageSelected(page: ReaderPage, spreadStart: Int? = null) {
-        // InsertPage doesn't change page progress
+        // InsertPage doesn't change page progress, except when going back to it from the page after it
         if (page is InsertPage) {
+            val isCurrent = page.number == state.value.currentPage && page.chapter == getCurrentChapter()
+            if (!isCurrent) onPageSelected(page.parent, spreadStart)
             return
         }
 

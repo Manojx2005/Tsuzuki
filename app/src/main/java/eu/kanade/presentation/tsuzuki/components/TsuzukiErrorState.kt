@@ -62,6 +62,7 @@ internal fun Context.errorHeading(copy: ErrorCopy): String = when (copy.reason) 
     ErrorReason.NOT_FOUND -> stringResource(MR.strings.tsz_error_not_found)
     ErrorReason.SERVER -> stringResource(MR.strings.tsz_error_server)
     ErrorReason.PARSE -> stringResource(MR.strings.tsz_error_parse)
+    ErrorReason.PICTURE -> stringResource(MR.strings.decode_image_error)
     ErrorReason.EXTENSION -> stringResource(MR.strings.tsz_error_extension)
     ErrorReason.STORAGE_FULL -> stringResource(MR.strings.tsz_error_storage_full)
     ErrorReason.PERMISSION -> stringResource(MR.strings.tsz_error_permission)
@@ -78,7 +79,7 @@ internal fun Context.errorAdvice(copy: ErrorCopy): String? = when (copy.reason) 
     ErrorReason.PARSE -> stringResource(MR.strings.tsz_error_parse_help)
     ErrorReason.EXTENSION -> stringResource(MR.strings.tsz_error_extension_help)
     ErrorReason.STORAGE_FULL, ErrorReason.PERMISSION -> stringResource(MR.strings.tsz_error_storage_help)
-    ErrorReason.NO_CHAPTERS, ErrorReason.NO_EPISODES, ErrorReason.OTHER -> null
+    ErrorReason.PICTURE, ErrorReason.NO_CHAPTERS, ErrorReason.NO_EPISODES, ErrorReason.OTHER -> null
 }
 
 /** Board 1. Callbacks are offered only when the host can perform the action. */

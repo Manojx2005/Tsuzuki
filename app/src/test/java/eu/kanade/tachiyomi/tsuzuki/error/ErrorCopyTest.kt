@@ -33,6 +33,13 @@ class ErrorCopyTest {
     }
 
     @Test
+    fun `a damaged picture is not called a failed request`() {
+        val copy = errorCopy(IllegalStateException("Image decoder failed to initialize and get image size"))
+        assertEquals(ErrorReason.PICTURE, copy.reason)
+        assertEquals(ErrorAction.RETRY, copy.primaryAction)
+    }
+
+    @Test
     fun `wrapper retains HTTP code and challenge marker`() {
         val copy = errorCopy(IOException("DDoS-Guard", HttpException(403)))
         assertEquals(ErrorReason.CHALLENGE, copy.reason)
