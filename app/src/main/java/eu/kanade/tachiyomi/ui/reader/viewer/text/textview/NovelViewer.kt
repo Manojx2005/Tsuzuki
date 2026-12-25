@@ -870,6 +870,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
     // The prefetch completion retries the handoff.
     private var pendingTtsHandoffAfterPrefetch = false
 
+    // The start that waits for the text is "read from here": it must not begin at the top.
+    private var pendingTtsFromViewport = false
+
     // The next chapter finished loading while listening was paused: Resume starts it instead of repeating the last one.
     private var startTtsOnResume = false
 
@@ -1333,6 +1336,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 "TTS: text not ready, deferring start. loadedChapters=${loadedChapters.size}, currentIndex=$currentChapterIndex"
             }
             pendingTtsAutoStart = true
+            pendingTtsFromViewport = false
             return
         }
         logcat(LogPriority.DEBUG) { "TTS: Starting to speak ${text.length} characters" }
@@ -1394,7 +1398,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
     fun resumeTts() {
         when {
-            startTtsOnResume -> startTts()
+            startTtsOnResume -> if (pendingTtsFromViewport) startTtsFromViewport() else startTts()
             // The chapter starts by itself once it is there.
             pendingTtsAutoStart -> ttsController.ttsPaused = false
             else -> ttsController.resume()
@@ -1463,6 +1467,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             // Chapter text not rendered yet; defer to onChapterTextSet rather than no-op.
             logcat(LogPriority.WARN) { "TTS: text not ready for viewport start, deferring" }
             pendingTtsAutoStart = true
+            pendingTtsFromViewport = true
             return
         }
         val (firstVisibleParagraphIndex, offset) = findFirstVisibleParagraph(text)
@@ -2283,7 +2288,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             scrollView.doOnPreDraw { if (generation == contentGeneration) land(loaded, landing) }
         }
 
-        if (takeDeferredTtsStart()) {
+        val startTts = takeDeferredTtsStart()
+        if (startTts && pendingTtsFromViewport && loaded.chapter.chapter.id == currentPage?.chapter?.chapter?.id) {
+            // After the saved place is restored above, which waits for the same layout.
+            val generation = contentGeneration
+            scrollView.doOnPreDraw {
+                if (generation == contentGeneration && ttsController.isTtsAutoPlay) startTtsFromViewport()
+            }
+        } else if (startTts) {
             val loadedIdx = loadedChapters.indexOf(loaded)
             if (loadedIdx >= 0) {
                 currentChapterIndex = loadedIdx
