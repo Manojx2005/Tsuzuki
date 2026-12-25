@@ -903,8 +903,9 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
 
             override fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int) {
                 applyTtsHighlight(chunk, startOffset, paragraphIndex)
-                saveTtsProgressForChunk(chunkIndex)
             }
+
+            override fun onChunkStarted(chunkIndex: Int) = saveTtsProgressForChunk(chunkIndex)
 
             override fun onClearHighlights() {
                 clearAllTtsHighlights()

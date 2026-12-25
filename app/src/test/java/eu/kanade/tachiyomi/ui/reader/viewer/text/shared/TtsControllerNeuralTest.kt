@@ -38,6 +38,7 @@ class TtsControllerNeuralTest {
         val spoken = mutableListOf<Triple<String, Int, String>>()
         val player = FakeNeuralPlayer()
         var neuralOn = true
+        var highlight = true
         lateinit var listener: UtteranceProgressListener
 
         private fun <T> pref(value: T) = mockk<Preference<T>> { every { get() } returns value }
@@ -80,7 +81,7 @@ class TtsControllerNeuralTest {
             }
         }
         val preferences = mockk<ReaderPreferences> {
-            every { novelTtsEnableHighlight } returns pref(true)
+            every { novelTtsEnableHighlight } returns mockk { every { get() } answers { highlight } }
             every { novelTtsAutoNextChapter } returns pref(false)
             every { novelTtsPitch } returns pref(1f)
             every { novelTtsSpeed } returns pref(1f)
@@ -344,6 +345,18 @@ class TtsControllerNeuralTest {
         h.listener.onError(h.spoken.last().third)
         assertFalse(h.controller.isTtsAutoPlay)
         assertTrue(h.controller.ttsChunks.isEmpty())
+    }
+
+    @Test
+    fun `the place is reported for every chunk even without the highlight`() = runTest {
+        val h = Harness(this)
+        h.neuralOn = false
+        h.highlight = false
+        h.controller.speak("p0\np1", chapterId = 9L)
+        h.spoken.toList().forEach { h.phoneSpeaks(it.third) }
+        verify(exactly = 1) { h.callbacks.onChunkStarted(0) }
+        verify(exactly = 1) { h.callbacks.onChunkStarted(1) }
+        assertTrue(h.events.none { it.startsWith("highlight") })
     }
 
     @Test

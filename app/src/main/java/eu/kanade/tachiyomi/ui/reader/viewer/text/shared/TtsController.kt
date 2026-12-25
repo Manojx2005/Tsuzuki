@@ -52,6 +52,9 @@ class TtsController internal constructor(
         fun onPlaybackStarted()
         fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int)
         fun onClearHighlights()
+
+        /** Reading aloud got to this chunk, whether or not it is highlighted. */
+        fun onChunkStarted(chunkIndex: Int) = Unit
         fun onLastChunkDone()
         fun runOnUiThread(action: () -> Unit)
         fun sourceLanguage(): String? = null
@@ -158,6 +161,7 @@ class TtsController internal constructor(
                 if (ttsChunks.getOrNull(chunkIndex) == PICTURE_CHAR.toString()) {
                     callbacks.runOnUiThread { if (playbackQueue == queue) skipFailedPicture(chunkIndex, utteranceId) }
                 }
+                callbacks.runOnUiThread { if (playbackQueue == queue) callbacks.onChunkStarted(chunkIndex) }
                 if (preferences.novelTtsEnableHighlight.get()) {
                     val chunk = ttsChunks.getOrNull(chunkIndex) ?: return
                     val startOffset = ttsChunkStartOffsets.getOrElse(chunkIndex) { 0 }

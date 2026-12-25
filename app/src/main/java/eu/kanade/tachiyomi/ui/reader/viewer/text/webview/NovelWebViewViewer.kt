@@ -467,8 +467,9 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
 
                 override fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int) {
                     applyTtsHighlight(chunkIndex, paragraphIndex)
-                    saveTtsProgressForChunk(chunkIndex)
                 }
+
+                override fun onChunkStarted(chunkIndex: Int) = saveTtsProgressForChunk(chunkIndex)
 
                 override fun onClearHighlights() {
                     clearWebViewTtsHighlight()
