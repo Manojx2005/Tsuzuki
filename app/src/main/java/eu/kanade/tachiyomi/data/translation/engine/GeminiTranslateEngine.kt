@@ -98,7 +98,7 @@ class GeminiTranslateEngine(
             TranslationResult.Success(translatedTexts)
         } catch (e: TranslationException) {
             TranslationResult.Error(
-                e.message ?: "Translation failed",
+                e.message,
                 e.errorCode,
             )
         } catch (e: Exception) {

@@ -254,6 +254,30 @@ const frames = sizes.flatMap(([width, height]) => [false, true].map(withRecap =>
     width, height, source: fixture(withRecap, width, height),
 })));
 frames.push({ width: 400, height: 400, source: continuousFixture() });
+function speechFixture() {
+    const speech = fs.readFileSync(`${assets}/novel-speech.js`, 'utf8');
+    const picture = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32"/></svg>',
+    );
+    return `<!doctype html><meta charset="utf-8">
+        <style>body{margin:0}img{width:32px;height:32px}.spacer{height:500px}</style>
+        <p>Before <img src="${picture}"> after.</p>
+        <div class="spacer"></div>
+        <img id="standalone" src="${picture}">
+        <p><img src="data:image/png,broken"><img hidden src="${picture}">Last paragraph.</p>
+        <div class="spacer"></div>
+        <script>
+        ${speech}
+        addEventListener('load', () => {
+            const narrative = window.__tszSpeech.text();
+            const blockTypes = window.__tszSpeech.elements().map(el => el.tagName);
+            document.getElementById('standalone').scrollIntoView();
+            const fromViewport = JSON.parse(window.__tszSpeech.fromViewport());
+            parent.postMessage({ speech: true, narrative, blockTypes, fromViewport }, '*');
+        });
+        </script>`;
+}
+frames.push({ width: 390, height: 300, source: speechFixture() });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsuzuki-paged-recap-'));
 try {
     const harness = path.join(tmp, 'fixture.html');
@@ -278,9 +302,14 @@ try {
     const dom = execFileSync(browser, [
         '--headless', '--disable-gpu', '--disable-background-networking', '--no-first-run', '--no-default-browser-check',
         `--user-data-dir=${path.join(tmp, 'profile')}`, '--virtual-time-budget=6000', '--dump-dom', pathToFileURL(harness).href,
-    ], { encoding: 'utf8', timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+    ], { encoding: 'utf8', timeout: 30000, maxBuffer: 4 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     const results = JSON.parse(dom.match(/<pre id="result">([^<]+)<\/pre>/)?.[1] ?? '[]');
     assert.equal(results.length, frames.length, 'All fixtures must finish');
+    const speech = results.find(result => result.speech);
+    assert.equal(speech.narrative, 'Before \uFFFC after.\n\uFFFC\nLast paragraph.');
+    assert.deepEqual(speech.blockTypes, ['P', 'IMG', 'P']);
+    assert.deepEqual(speech.fromViewport, { text: speech.narrative, paragraph: 1, offset: 0 });
+    console.log('WebView speech includes ready pictures in order and skips failed or hidden pictures');
     const continuous = results.find(result => result.continuous);
     assert.ok(continuous.wasRetryVisible, 'An unfinished fast scroll reaches the failing next-chapter load');
     assert.equal(continuous.afterFailure.top, 920, 'A failed load does not move the scroll position');
@@ -289,7 +318,7 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    for (const result of results.filter(result => !result.continuous)) {
+    for (const result of results.filter(result => !result.continuous && !result.speech)) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
         assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);
         assert.equal(result.lookup.pictureFailed, result.withRecap, `Show the failed-picture box (${label})`);

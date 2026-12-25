@@ -585,6 +585,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     hasNovels = { filteredNovelList.isNotEmpty() },
                     hasTranslations = { translationQueue.isNotEmpty() },
                     translating = { translationProgress.isRunning },
+                    errorsOnly = filterMode == DownloadQueueFilter.Errors,
                 )
                 if (animeSelected) {
                     TsuzukiAnimeDownloadQueue(animeDownloads, contentPadding)

@@ -256,6 +256,7 @@
     <string name="update_check_notification_download_in_progress">正在下载…</string>
     <string name="update_check_notification_update_available">有新版本！</string>
     <string name="information_no_downloads">无下载任务</string>
+    <string name="tsz_downloads_no_errors">没有失败的下载</string>
     <string name="information_no_recent">最近没有更新</string>
     <string name="information_no_recent_manga">最近没有阅读</string>
     <string name="information_empty_library">书架为空</string>

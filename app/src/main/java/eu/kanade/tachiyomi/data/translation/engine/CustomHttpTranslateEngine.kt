@@ -113,7 +113,7 @@ class CustomHttpTranslateEngine(
             TranslationResult.Success(translatedTexts, null)
         } catch (e: Exception) {
             TranslationResult.Error(
-                e.message ?: "Translation failed",
+                e.message,
                 TranslationResult.ErrorCode.UNKNOWN,
             )
         }

@@ -48,7 +48,10 @@ class DownloadQueuePresentationTest {
 
     @Test
     fun `the empty message follows the filter but the control follows the whole queue`() {
-        emptyMessage(tab = 0, hasNovels = false) shouldBe MR.strings.information_no_downloads
+        emptyMessage(tab = 0, errorsOnly = true) shouldBe MR.strings.tsz_downloads_no_errors
+        emptyMessage(tab = 1, errorsOnly = true) shouldBe MR.strings.tsz_downloads_no_errors
+        emptyMessage(tab = 0, hasNovels = true, errorsOnly = true) shouldBe null
+        emptyMessage(tab = 2, errorsOnly = true) shouldBe MR.strings.pref_translation_status_idle
         showDownloadQueueControl(selectedTab = 0, hasManga = false, hasNovels = true, animeHasQueued = false) shouldBe
             true
     }
@@ -83,7 +86,8 @@ class DownloadQueuePresentationTest {
         hasNovels: Boolean = false,
         hasTranslations: Boolean = false,
         translating: Boolean = false,
-    ) = downloadQueueEmptyMessage(tab, { hasManga }, { hasNovels }, { hasTranslations }, { translating })
+        errorsOnly: Boolean = false,
+    ) = downloadQueueEmptyMessage(tab, { hasManga }, { hasNovels }, { hasTranslations }, { translating }, errorsOnly)
 
     private fun episode(status: AnimeDownloadStatus) = AnimeDownloadEntry(
         sourceId = 1,
