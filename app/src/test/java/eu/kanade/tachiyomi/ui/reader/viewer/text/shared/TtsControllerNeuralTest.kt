@@ -304,6 +304,7 @@ class TtsControllerNeuralTest {
         assertEquals(TtsSleepTimer.Fifteen, h.controller.sleepTimer)
         assertTrue(h.controller.isTtsAutoPlay)
         assertTrue(h.controller.isPaused())
+        verify(exactly = 0) { h.callbacks.onSessionEnded() }
 
         // The timer runs out while the next chapter is still loading: the session is over.
         testScheduler.advanceTimeBy(15 * 60_000L + 1)
@@ -311,6 +312,7 @@ class TtsControllerNeuralTest {
         assertFalse(h.controller.isTtsAutoPlay)
         assertFalse(h.controller.isPaused())
         assertEquals(TtsSleepTimer.Off, h.controller.sleepTimer)
+        verify(exactly = 1) { h.callbacks.onSessionEnded() }
     }
 
     @Test
@@ -322,7 +324,9 @@ class TtsControllerNeuralTest {
         val queued = h.spoken.toList()
         h.phoneSpeaks(queued[0].third)
         assertTrue(h.controller.isTtsAutoPlay)
+        verify(exactly = 0) { h.callbacks.onSessionEnded() }
         h.phoneSpeaks(queued[1].third)
+        verify(exactly = 1) { h.callbacks.onSessionEnded() }
         assertFalse(h.controller.isTtsAutoPlay)
         assertFalse(h.controller.isStarting())
         assertFalse(h.controller.isPaused())
@@ -345,6 +349,7 @@ class TtsControllerNeuralTest {
         h.listener.onError(h.spoken.last().third)
         assertFalse(h.controller.isTtsAutoPlay)
         assertTrue(h.controller.ttsChunks.isEmpty())
+        verify(exactly = 1) { h.callbacks.onSessionEnded() }
     }
 
     @Test

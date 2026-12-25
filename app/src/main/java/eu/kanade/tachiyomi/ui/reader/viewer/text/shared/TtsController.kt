@@ -56,6 +56,9 @@ class TtsController internal constructor(
         /** Reading aloud got to this chunk, whether or not it is highlighted. */
         fun onChunkStarted(chunkIndex: Int) = Unit
         fun onLastChunkDone()
+
+        /** Listening is over, not only this chapter: stopped, run out, or nothing follows. */
+        fun onSessionEnded() = Unit
         fun runOnUiThread(action: () -> Unit)
         fun sourceLanguage(): String? = null
 
@@ -211,6 +214,7 @@ class TtsController internal constructor(
                             // Over, not playing on: the notification goes and scrolling saves progress again.
                             isTtsAutoPlay = false
                             callbacks.onClearHighlights()
+                            callbacks.onSessionEnded()
                         }
                     }
                 }
@@ -496,7 +500,10 @@ class TtsController internal constructor(
         if (ttsInitialized) tts?.stop()
         ttsPlaybackChapterIndex = 0
         ttsPlaybackChapterId = null
-        callbacks.runOnUiThread { callbacks.onClearHighlights() }
+        callbacks.runOnUiThread {
+            callbacks.onClearHighlights()
+            if (!preserveListeningRun) callbacks.onSessionEnded()
+        }
     }
 
     fun stepParagraph(delta: Int, onEmpty: () -> Unit) {

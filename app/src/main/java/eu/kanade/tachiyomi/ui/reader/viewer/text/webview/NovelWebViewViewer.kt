@@ -474,6 +474,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     clearWebViewTtsHighlight()
                 }
 
+                override fun onSessionEnded() = dropPendingTts()
+
                 override fun onLastChunkDone() {
                     val nextAlreadyLoaded = preferences.novelInfiniteScroll.get() && !isPagedModeActive() &&
                         loadedChapters.getOrNull(ttsController.ttsPlaybackChapterIndex + 1) != null
@@ -3626,7 +3628,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         // the prefetch may never fire. Start it when playback begins on the last loaded
         // chapter so the next chapter is cached before onLastChunkDone hands off,
         // instead of stalling on a cold fetch. Idempotent via the handoffState guard.
-        if (preferences.novelInfiniteScroll.get() &&
+        if (ttsController.isTtsAutoPlay && preferences.novelInfiniteScroll.get() &&
             handoffState.isIdle &&
             loadedChapters.getOrNull(currentChapterIndex + 1) == null
         ) {
@@ -3639,11 +3641,16 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             "TTS (WebView): stopTts called ts=${System.currentTimeMillis()} currentChapterIndex=$currentChapterIndex, ttsCurrentChunkIndex=${ttsController.ttsCurrentChunkIndex}, ttsResumeChunkIndex=${ttsController.ttsResumeChunkIndex}, ttsPlaybackChapterIndex=${ttsController.ttsPlaybackChapterIndex}, ttsPlaybackChapterId=${ttsController.ttsPlaybackChapterId}"
         }
         resumeTtsAfterRestore = false
+        dropPendingTts()
+        // A chapter load in flight still has to finish setting up the reader, so docState stays as is.
+        ttsController.stop()
+    }
+
+    /** Nothing may start the voice again once listening is over, nor may its prefetched chapter be used later. */
+    private fun dropPendingTts() {
         pendingTtsAutoStartOnLoad = false
         startTtsOnResume = false
         ttsHandoffJob?.cancel()
-        // A chapter load in flight still has to finish setting up the reader, so docState stays as is.
-        ttsController.stop()
         handoffState = TtsHandoffState.Idle
         dispatchTtsState()
         // The loadNextChapter TTS branch skips the JS-latch release, so after a threshold hit during

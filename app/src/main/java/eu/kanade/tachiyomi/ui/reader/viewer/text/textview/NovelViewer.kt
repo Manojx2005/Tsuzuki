@@ -914,6 +914,8 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
                 clearAllTtsHighlights()
             }
 
+            override fun onSessionEnded() = dropPendingTts()
+
             override fun onLastChunkDone() {
                 syncCurrentChapterIndexWithCurrentPage()
                 loadNextChapterForTts(currentChapterIndex)
@@ -1358,7 +1360,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         // chapter so the next chapter is cached before onLastChunkDone hands off; otherwise
         // the handoff stalls on a cold fetch and playback fails to advance. Idempotent: the
         // prefetch no-ops unless handoffState is Idle.
-        if (preferences.novelInfiniteScroll.get() &&
+        if (ttsController.isTtsAutoPlay && preferences.novelInfiniteScroll.get() &&
             currentChapterIndex == (loadedChapters.size - 1).coerceAtLeast(0)
         ) {
             preFetchNextChapterForTts()
@@ -1369,12 +1371,17 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         logcat(LogPriority.DEBUG) {
             "TTS: stopTts called ts=${System.currentTimeMillis()} currentChapterIndex=$currentChapterIndex ttsCurrentChunkIndex=${ttsController.ttsCurrentChunkIndex} ttsPlaybackChapterIndex=${ttsController.ttsPlaybackChapterIndex} ttsPlaybackChapterId=${ttsController.ttsPlaybackChapterId}"
         }
+        dropPendingTts()
+        ttsController.stop()
+    }
+
+    /** Nothing may start the voice again once listening is over, nor may its prefetched chapter be used later. */
+    private fun dropPendingTts() {
         pendingTtsAutoStart = false
+        pendingTtsFromViewport = false
         startTtsOnResume = false
-        // Otherwise the prefetch still running would start the voice again.
         pendingTtsHandoffAfterPrefetch = false
         handoffState = TtsHandoffState.Idle
-        ttsController.stop()
     }
 
     /**
