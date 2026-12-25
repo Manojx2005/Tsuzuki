@@ -598,18 +598,13 @@ internal class AnimePlayerModel(
 
     /** A6.5: the other app returned; save where it stopped (it may report nothing). */
     fun onExternalResult(result: AnimeExternalResult?) {
-        val start = state.value.external?.positionMs?.div(1000.0) ?: 0.0
+        val start = state.value.external?.positionMs
         mutableState.update { it.copy(external = null) }
         AnimeLog.i("external player returned ${result ?: "no position"}")
         if (result == null || (request as? AnimePlayback.Request.Episode)?.track != true) return
-        val episodeId = state.value.episode?.id ?: return
-        val watched = (result.position - start).coerceIn(0.0, result.duration).toLong()
-        writes.trySend(
-            PlaybackWrite.Progress(
-                episodeId,
-                AnimePlaybackCheckpoint(result.position, result.duration, watched).withSeenSetting(),
-            ),
-        )
+        // After process death the result comes in before the episode is loaded again; its id is known by then.
+        val episodeId = state.value.episode?.id ?: targetEpisodeId ?: return
+        writes.trySend(PlaybackWrite.Progress(episodeId, result.checkpoint(start).withSeenSetting()))
         writes.trySend(PlaybackWrite.RefreshWidget)
     }
 

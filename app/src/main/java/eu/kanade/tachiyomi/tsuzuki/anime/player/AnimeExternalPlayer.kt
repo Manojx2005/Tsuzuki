@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.FileProvider
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimePlaybackCheckpoint
 import java.io.File
 
 /*
@@ -63,7 +64,16 @@ internal data class AnimeExternalLaunch(
 }
 
 /** What the player reported when it returned: position and duration in seconds, and whether it played to the end. */
-internal data class AnimeExternalResult(val position: Double, val duration: Double, val completed: Boolean)
+internal data class AnimeExternalResult(val position: Double, val duration: Double, val completed: Boolean) {
+    /**
+     * What to save. [startMs] is where the other app was told to start; null when Android closed Tsuzuki meanwhile
+     * and it is not known any more: the position still counts, the watch time doesn't.
+     */
+    fun checkpoint(startMs: Long?): AnimePlaybackCheckpoint {
+        val watched = startMs?.let { (position - it / 1000.0).coerceIn(0.0, duration).toLong() } ?: 0L
+        return AnimePlaybackCheckpoint(position, duration, watched)
+    }
+}
 
 private val KNOWN_PLAYERS = mapOf(
     "is.xyz.mpv" to "is.xyz.mpv.MPVActivity",
