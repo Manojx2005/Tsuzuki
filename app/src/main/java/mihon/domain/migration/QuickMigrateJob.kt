@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.tsuzuki.migration.splitQuickMigration
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -116,7 +117,14 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
         val migratedIds = mutableListOf<Long>()
 
         return try {
-            val selectedManga = mangaIds.toList().mapNotNull { getManga.await(it) }
+            // Tsuzuki: after Android stopped the job, the books it already moved are of the target source
+            val selection = splitQuickMigration(
+                mangaIds.toList().mapNotNull { getManga.await(it) },
+                sourceId,
+                targetSourceId,
+            )
+            val selectedManga = selection.waiting
+            migratedIds.addAll(selection.moved.map { it.id })
             val newSource = sourceManager.getOrStub(targetSourceId)
             val targetFavorites = getFavorites.subscribe(targetSourceId).first()
             val targetFavoriteUrls = targetFavorites.mapTo(mutableSetOf()) { it.url }
@@ -127,7 +135,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 emptyList()
             }
             val total = targets.size + skipped.size
-            if (total == 0) {
+            if (total == 0 && migratedIds.isEmpty()) {
                 // Still posts a completion notification like every other exit path below - without
                 // it, a run that finishes while the app is backgrounded leaves the user with zero
                 // indication it ever ran.
@@ -298,7 +306,7 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                     context.stringResource(
                         TDMR.strings.quick_migrate_notification_result,
                         migrated,
-                        targets.size,
+                        targets.size + selection.moved.size,
                         removal.removed,
                     ),
                 )
