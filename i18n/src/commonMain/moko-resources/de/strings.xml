@@ -1388,6 +1388,7 @@
     <string name="tsz_backup_history_entries">Verlaufseinträge</string>
     <string name="tsz_backup_checking">Sicherung wird geprüft…</string>
     <string name="tsz_backup_unreadable">Die Datei konnte nicht geöffnet werden. Prüfe, ob sie verfügbar ist, und wähle sie erneut aus.</string>
+    <string name="tsz_backup_damaged">Beschädigte Einträge, die übersprungen werden: %1$s</string>
     <string name="tsz_reader_recap_setting">Kapitelrückblick</string>
     <string name="tsz_reader_recap_setting_summary">Zeigt nach 24 Stunden Pause Auszüge aus dem vorherigen Kapitel, wenn der Text offline verfügbar ist.</string>
     <string name="tsz_reader_recap_previously">Bisher</string>

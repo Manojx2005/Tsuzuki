@@ -1381,6 +1381,7 @@
     <string name="tsz_backup_history_entries">Entrées de l’historique</string>
     <string name="tsz_backup_checking">Vérification de la sauvegarde…</string>
     <string name="tsz_backup_unreadable">Impossible d’ouvrir ce fichier. Vérifiez qu’il est disponible, puis sélectionnez-le de nouveau.</string>
+    <string name="tsz_backup_damaged">Entrées endommagées qui seront ignorées : %1$s</string>
     <string name="tsz_reader_recap_setting">Récapitulatif du chapitre</string>
     <string name="tsz_reader_recap_setting_summary">Après 24 heures d’absence, affiche des extraits du chapitre précédent si le texte est disponible hors ligne.</string>
     <string name="tsz_reader_recap_previously">Précédemment</string>

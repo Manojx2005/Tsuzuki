@@ -239,7 +239,7 @@ class RestoreBackupViewModel(
 
     private suspend fun validate(uri: Uri) {
         val results = try {
-            BackupFileValidator(context).validate(uri)
+            BackupFileValidator(context).validate(uri, skipDamaged = true)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

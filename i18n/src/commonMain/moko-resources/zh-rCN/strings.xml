@@ -1388,6 +1388,7 @@
     <string name="tsz_backup_history_entries">历史记录条目</string>
     <string name="tsz_backup_checking">正在检查备份…</string>
     <string name="tsz_backup_unreadable">无法打开此文件。请确认文件可用，然后重新选择。</string>
+    <string name="tsz_backup_damaged">因损坏而将跳过的条目：%1$s</string>
     <string name="tsz_reader_recap_setting">章节回顾</string>
     <string name="tsz_reader_recap_setting_summary">离开本书满 24 小时后，如果上一章的文本可离线读取，则显示片段。</string>
     <string name="tsz_reader_recap_previously">前情回顾</string>

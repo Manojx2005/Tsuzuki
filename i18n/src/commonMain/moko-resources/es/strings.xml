@@ -1375,6 +1375,7 @@
     <string name="tsz_backup_history_entries">Entradas del historial</string>
     <string name="tsz_backup_checking">Comprobando copia de seguridad…</string>
     <string name="tsz_backup_unreadable">No se pudo abrir el archivo. Comprueba que esté disponible y vuelve a seleccionarlo.</string>
+    <string name="tsz_backup_damaged">Entradas dañadas que se omitirán: %1$s</string>
     <string name="tsz_reader_recap_setting">Resumen del capítulo</string>
     <string name="tsz_reader_recap_setting_summary">Tras 24 horas de pausa, muestra fragmentos del capítulo anterior si el texto está disponible sin conexión.</string>
     <string name="tsz_reader_recap_previously">Anteriormente</string>

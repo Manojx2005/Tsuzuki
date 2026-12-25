@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.CleanupMode
 import org.junit.jupiter.api.io.TempDir
 import tachiyomi.data.AlternativeTitlesColumnAdapter
 import tachiyomi.data.Chapters
@@ -49,7 +48,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class LargeImportTest {
-    @TempDir(cleanup = CleanupMode.NEVER)
+    @TempDir
     lateinit var directory: File
 
     @Test

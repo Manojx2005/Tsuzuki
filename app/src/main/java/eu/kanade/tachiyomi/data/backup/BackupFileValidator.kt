@@ -38,9 +38,10 @@ class BackupFileValidator(
     /**
      * Checks for critical backup file data.
      *
+     * @param skipDamaged count a book or anime that can't be read instead of refusing the file, as a restore skips it.
      * @return File contents and missing sources or trackers from the same streaming pass.
      */
-    suspend fun validate(uri: Uri): Results {
+    suspend fun validate(uri: Uri, skipDamaged: Boolean = false): Results {
         val backupSources = mutableListOf<BackupSource>()
         val trackerIds = mutableSetOf<Long>()
         var books = 0
@@ -51,12 +52,25 @@ class BackupFileValidator(
         val animeCounts = mutableMapOf<AnimeBackupFormat, AnimeContents>()
         val reader = BackupProtoReader(context)
         var recognised = false
+        var damaged = 0
+
+        fun <T : Any> entryOrNull(decode: () -> T): T? = try {
+            decode()
+        } catch (e: Exception) {
+            if (!skipDamaged) throw e
+            damaged++
+            null
+        }
+
         reader.read(uri) { fieldNumber, data ->
-            if (isBackupField(fieldNumber)) recognised = true
+            // A book has to be readable first: any other file can have a field with this number.
+            if (fieldNumber != 1 && isBackupField(fieldNumber)) recognised = true
             when (fieldNumber) {
                 1 -> {
-                    val migrated = BackupProtoMigration.migrateManga(data)
-                    val manga = parser.decodeFromByteArray(BackupManga.serializer(), migrated)
+                    val manga = entryOrNull {
+                        parser.decodeFromByteArray(BackupManga.serializer(), BackupProtoMigration.migrateManga(data))
+                    } ?: return@read
+                    recognised = true
                     manga.tracking.forEach { trackerIds.add(it.syncId.toLong()) }
                     books++
                     historyEntries += manga.history.size
@@ -76,7 +90,9 @@ class BackupFileValidator(
                     anime.record(fieldNumber, data, parser)
                     AnimeBackupFormat.entries.firstOrNull { it.entries == fieldNumber }?.let { format ->
                         recognised = true
-                        val entry = parser.decodeFromByteArray(AnimeBackupEntry.serializer(), data)
+                        val entry = entryOrNull {
+                            parser.decodeFromByteArray(AnimeBackupEntry.serializer(), data)
+                        } ?: return@let
                         entry.tracks.mapTo(animeTrackers.getOrPut(format, ::mutableSetOf)) { it.service }
                         val counts = animeCounts[format] ?: AnimeContents()
                         animeCounts[format] = counts.copy(
@@ -128,7 +144,7 @@ class BackupFileValidator(
         return Results(
             missingSources,
             missingTrackers,
-            Contents(books, shelves, historyEntries, animeContents, fromAniyomi),
+            Contents(books, shelves, historyEntries, animeContents, fromAniyomi, damaged),
         )
     }
 
@@ -144,6 +160,7 @@ class BackupFileValidator(
         val historyEntries: Long,
         val anime: AnimeContents = AnimeContents(),
         val fromAniyomi: Boolean = false,
+        val damaged: Int = 0,
     )
 
     data class AnimeContents(val entries: Int = 0, val shelves: Int = 0, val historyEntries: Long = 0)

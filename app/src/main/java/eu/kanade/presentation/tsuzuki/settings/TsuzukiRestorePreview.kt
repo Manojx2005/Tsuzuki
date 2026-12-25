@@ -67,6 +67,13 @@ internal fun TsuzukiRestorePreview(contents: BackupFileValidator.Contents) {
         listOf(counts, animeCounts).filter { it.isNotEmpty() }.forEach { row ->
             CountRow(row, format)
         }
+        if (contents.damaged > 0) {
+            Text(
+                text = stringResource(MR.strings.tsz_backup_damaged, format.format(contents.damaged)),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.accent,
+            )
+        }
     }
 }
 

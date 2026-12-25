@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.models.Backup
+import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BooleanPreferenceValue
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -20,6 +21,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import kotlinx.serialization.protobuf.ProtoNumber
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.i18n.stringResource
 import java.io.ByteArrayOutputStream
@@ -71,6 +73,32 @@ class BackupFileValidatorTest {
         }
     }
 
+    @Test
+    fun countsADamagedBookForARestoreButRefusesItInANewBackup() = runTest {
+        val book = ProtoBuf.encodeToByteArray(
+            Backup.serializer(),
+            Backup(backupManga = listOf(BackupManga(source = 1, url = "/book"))),
+        )
+        val bytes = gzip(book + DAMAGED_BOOK + book)
+        assertEquals(
+            BackupFileValidator.Contents(2, 0, 0, damaged = 1),
+            validator(bytes).validate(uri, skipDamaged = true).contents,
+        )
+        assertTrue(runCatching { validator(bytes).validate(uri) }.isFailure)
+    }
+
+    @Test
+    fun refusesAFileWithoutOneReadableEntry() = runTest {
+        mockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
+        try {
+            every { any<Context>().stringResource(any()) } returns "Invalid backup"
+            val result = runCatching { validator(gzip(DAMAGED_BOOK)).validate(uri, skipDamaged = true) }
+            assertEquals("Invalid backup", result.exceptionOrNull()?.message)
+        } finally {
+            unmockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
+        }
+    }
+
     @Serializable
     private data class AnimeShelvesOnlyBackup(
         @ProtoNumber(8001) val shelves: List<AnimeBackupCategory>,
@@ -87,4 +115,9 @@ class BackupFileValidatorTest {
     private fun gzip(bytes: ByteArray): ByteArray = ByteArrayOutputStream().also { output ->
         GZIPOutputStream(output).use { it.write(bytes) }
     }.toByteArray()
+
+    private companion object {
+        // A book whose address says it is 8 bytes long, with only one there.
+        val DAMAGED_BOOK = byteArrayOf(0x0a, 0x03, 0x12, 0x08, 0x41)
+    }
 }
