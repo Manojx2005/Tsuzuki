@@ -350,3 +350,6 @@ done
   Labels of the tiles on the book and anime page: `shortTitle` of `MangaActionButton` (`MangaInfoHeader.kt`) for texts over 16 letters.
 - **G6 (2026-12-25):** `presentation/updates/UpdatesFilterDialog.kt`, `presentation/category/CategoryScreen.kt` (one line each). A text next to a switch needs `weight(1f)`.
 - **G7 (2026-12-25):** `BasePreferenceWidget.kt` (titles up to four lines), `PreferenceItem.kt` (line height of slider titles).
+- **H1 to H5 (2026-12-25):** `NovelPage.kt` (two titles get `weight(1f)`). Categories of books are called categories, only anime has shelves, in all languages.
+  A saved episode's subtitles and audio are written before the video, because a folder with a playable video counts as finished (`saveAnimeEpisode`).
+  Sizes of files: Android's `Formatter`, never an own function.
