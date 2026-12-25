@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.OutputStream
 
@@ -66,9 +67,16 @@ class FolderCopyTest {
     }
 
     @Test
+    fun `a picked file that is gone or no longer allowed does not stop the import`() {
+        openOrNull { throw FileNotFoundException("Volume 2.epub") } shouldBe null
+        openOrNull { throw SecurityException("Permission denied") } shouldBe null
+        openOrNull { "Text".byteInputStream() }?.readBytes()?.decodeToString() shouldBe "Text"
+    }
+
+    @Test
     fun `an imported file that did not fit is removed`() {
         val full = object : OutputStream() {
-            override fun write(b: Int) = throw IOException("No space left on device")
+            override fun write(b: Int): Unit = throw IOException("No space left on device")
         }
         val target = mockk<UniFile> {
             every { name } returns "Volume 3.epub"

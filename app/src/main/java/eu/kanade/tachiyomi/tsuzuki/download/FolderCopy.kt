@@ -26,6 +26,17 @@ internal fun writeOrDelete(file: File, write: (OutputStream) -> Unit) {
     }
 }
 
+/** The stream of a picked file, or null when it was removed or may no longer be read. */
+internal fun openOrNull(open: () -> InputStream?): InputStream? = try {
+    open()
+} catch (e: IOException) {
+    logcat(LogPriority.ERROR, e) { "Failed to open a picked file" }
+    null
+} catch (e: SecurityException) {
+    logcat(LogPriority.ERROR, e) { "Failed to open a picked file" }
+    null
+}
+
 /** Copies [input] to [target]. When that fails halfway the incomplete [target] is removed and the result is false. */
 internal fun copyOrDelete(input: InputStream, target: UniFile): Boolean = try {
     input.use { source -> target.openOutputStream().use { source.copyTo(it) } }

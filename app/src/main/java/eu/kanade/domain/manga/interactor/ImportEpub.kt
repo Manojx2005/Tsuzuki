@@ -6,6 +6,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.domain.chapter.interactor.SyncChaptersWithSource
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.tsuzuki.download.copyOrDelete
+import eu.kanade.tachiyomi.tsuzuki.download.openOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -380,7 +381,7 @@ class ImportEpub(
             return false
         }
 
-        val inputStream = context.contentResolver.openInputStream(sourceFile.uri)
+        val inputStream = openOrNull { context.contentResolver.openInputStream(sourceFile.uri) }
         if (inputStream == null) {
             destinationFile.delete()
             errors.add(context.stringResource(MR.strings.tsz_epub_read_failed, sourceFile.fileName))
