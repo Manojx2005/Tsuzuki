@@ -23,4 +23,5 @@
     if (was !== __MENU_VISIBLE__) {
         window.dispatchEvent(new CustomEvent('__EVENT__', { detail: { visible: __MENU_VISIBLE__ } }));
     }
+    if (!__MENU_VISIBLE__ && window.__tdPagedSetBarHeight) window.__tdPagedSetBarHeight(__SAFE_BOTTOM__);
 })();

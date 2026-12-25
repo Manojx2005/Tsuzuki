@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Novels, page mode: the listening bar no longer covers the last lines, and a picture that loads late no longer sends you to page 1.
 - Novels: turning the phone keeps your place. Past the middle of a chapter it used to mark the chapter as read.
 - Novels: a tap no longer moves the page, and the blank gaps in long chapters are gone.
 - Long words in German, French, Spanish and Portuguese are no longer cut off in the bottom bar, titles, Home and Settings.

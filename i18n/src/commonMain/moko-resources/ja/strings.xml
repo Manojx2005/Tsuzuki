@@ -2034,4 +2034,6 @@
     <string name="duplicate_delete_failed">一部の項目を削除できませんでした</string>
     <string name="tsz_nav_library">ライブラリ</string>
     <string name="tsz_nav_updates">新着</string>
+    <string name="tsz_reader_quote_saved">引用を保存しました</string>
+    <string name="tsz_reader_no_text_selected">テキストが選択されていません</string>
 </resources>

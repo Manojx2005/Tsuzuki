@@ -105,6 +105,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.injectLazy
 import java.io.File
@@ -3910,7 +3911,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     }
                     clearTextSelection()
                 } else {
-                    activity.toast("No text selected")
+                    activity.toast(MR.strings.tsz_reader_no_text_selected)
                 }
             }
         }

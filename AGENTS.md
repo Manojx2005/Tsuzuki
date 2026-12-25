@@ -306,3 +306,5 @@ done
 - **Turning the phone in a novel (2026-12-25):** `textview/{NovelViewer,NovelTextRenderer}.kt`, `ui/reader/ReaderViewModel.kt` (no reload for novels when
   the orientation changes). Logic in `tsuzuki/reader/NovelScrollView.kt` and `joinChunks` (`NovelTextPlaces.kt`). **A scroll position in pixels is
   only valid for one text width: keep a character offset (`placeAt` / `lineTopOf`).**
+- **Page mode of the web view (2026-12-25):** `assets/novel-reader/{paged-reader,reader-chrome}.js` (space for the listening bar). **The anchor
+  `pageAnchor` stays the same until the reader turns the page: a reflow that takes a new one moves them back.**

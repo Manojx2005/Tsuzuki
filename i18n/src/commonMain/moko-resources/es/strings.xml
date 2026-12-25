@@ -1991,4 +1991,6 @@
     <string name="duplicate_delete_failed">No se han podido eliminar algunas obras</string>
     <string name="tsz_nav_library">Biblioteca</string>
     <string name="tsz_nav_updates">Novedades</string>
+    <string name="tsz_reader_quote_saved">Cita guardada</string>
+    <string name="tsz_reader_no_text_selected">No hay texto seleccionado</string>
 </resources>

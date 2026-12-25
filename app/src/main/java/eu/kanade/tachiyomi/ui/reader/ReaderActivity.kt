@@ -2152,9 +2152,9 @@ class ReaderActivity : BaseActivity() {
                     viewer.pendingChapterName = null
                 }
             }
-            toast("Quote saved!")
+            toast(MR.strings.tsz_reader_quote_saved)
         } else {
-            toast("No text selected")
+            toast(MR.strings.tsz_reader_no_text_selected)
         }
     }
 

@@ -1997,4 +1997,6 @@
     <string name="duplicate_delete_failed">Certaines séries n’ont pas pu être supprimées</string>
     <string name="tsz_nav_library">Biblio</string>
     <string name="tsz_nav_updates">Mises à jour</string>
+    <string name="tsz_reader_quote_saved">Citation enregistrée</string>
+    <string name="tsz_reader_no_text_selected">Aucun texte sélectionné</string>
 </resources>

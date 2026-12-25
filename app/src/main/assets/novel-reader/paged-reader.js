@@ -80,6 +80,9 @@
     // Guards the ResizeObserver/window-resize auto-repaginate below from firing before
     // restoreScrollPosition's first __tdPagedRestoreRatio call has set the real lastRatio.
     p.restored = p.restored || false;
+    // Tsuzuki: height of the listening bar, which stays over the page while reading. A page can't be
+    // scrolled, so no line may end up under it.
+    p.barHeight = p.barHeight || 0;
 
     function container() {
         var el = document.getElementById(CONTAINER_ID);
@@ -119,7 +122,7 @@
         // clip the container - reduce by body's own margin only. Deliberately NOT by
         // __SAFE_TOP_VAR__/__SAFE_BOTTOM_VAR__ (transient menu-bar overlays) - sizing the page to
         // those turned every menu toggle into a repagination + ResizeObserver feedback loop.
-        var vMargin = (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+        var vMargin = (parseFloat(cs.marginTop) || 0) + Math.max(parseFloat(cs.marginBottom) || 0, p.barHeight);
         // Explicit floored px height, not `calc(100vh - Npx)`: fractional rounding there let the
         // last line's descenders clip past the overflow:hidden edge. 1px safety buffer for the rest.
         var innerH = window.innerHeight || document.documentElement.clientHeight;
@@ -628,9 +631,17 @@
     container();
     applyColumnLayout();
 
+    var reflowSize = null;
+    function containerSize() {
+        return container().offsetWidth + 'x' + container().offsetHeight;
+    }
+
     if (typeof ResizeObserver === 'function') {
         var containerResizeObserver = new ResizeObserver(function () {
             if (!p.restored || isSuspended()) return;
+            // Tsuzuki: reflowKeepingText() set this size and has already landed on the right page.
+            if (reflowSize === containerSize()) return;
+            reflowSize = null;
             repaginate();
         });
         containerResizeObserver.observe(container());
@@ -655,7 +666,9 @@
         var el = container();
         var x = Math.floor(window.innerWidth / 2);
         var h = window.innerHeight || document.documentElement.clientHeight;
-        for (var y = 8; y < h; y += 24) {
+        // Tsuzuki: start inside the page. A point in the margin above it answers with the first text of the chapter.
+        var top = Math.max(0, document.body.getBoundingClientRect().top);
+        for (var y = Math.floor(top) + 8; y < h; y += 24) {
             var range = document.caretRangeFromPoint(x, y);
             if (range && el.contains(range.startContainer)) return range;
         }
@@ -681,6 +694,7 @@
             ? pageAnchor
             : textAtPageStart();
         applyColumnLayout();
+        reflowSize = containerSize();
         var pc = computePageCount();
         var offset = anchor ? offsetInContainer(anchor) : null;
         var idx = offset !== null ? Math.floor((offset + 1) / pageWidth()) : (p.pageIndex || 0);
@@ -694,6 +708,9 @@
         }
         p.lastRatio = pc > 0 ? (idx + 1) / pc : 0;
         landOnPage(idx, pc, false);
+        // Tsuzuki: this page may begin before the anchor. Taking its first line instead would move the
+        // reader back a little with every reflow, such as each time the listening bar comes and goes.
+        if (offset !== null) pageAnchor = anchor;
     }
 
     var reflowDebounce = null;
@@ -717,6 +734,12 @@
         }, 100);
     }
     function onContentReflow() { scheduleReflowCheck(true); }
+    // Tsuzuki: called by reader-chrome.js while the menu is hidden, so opening the menu never moves the text.
+    window.__tdPagedSetBarHeight = function (px) {
+        if (Math.abs(px - p.barHeight) < 1) return;
+        p.barHeight = px;
+        scheduleReflowCheck(true);
+    };
     if (typeof MutationObserver === 'function') {
         new MutationObserver(onContentReflow)
             .observe(container(), { childList: true, characterData: true, subtree: true });

@@ -1998,4 +1998,6 @@
     <string name="duplicate_delete_failed">Einige Einträge konnten nicht gelöscht werden</string>
     <string name="tsz_nav_library">Bibliothek</string>
     <string name="tsz_nav_updates">Neues</string>
+    <string name="tsz_reader_quote_saved">Zitat gespeichert</string>
+    <string name="tsz_reader_no_text_selected">Kein Text ausgewählt</string>
 </resources>

@@ -90,6 +90,7 @@ import kotlinx.coroutines.withTimeout
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import uy.kohesive.injekt.injectLazy
 import kotlin.math.roundToInt
@@ -2575,7 +2576,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             activity.onRememberSelectedText()
             clearTextSelection()
         } else {
-            activity.toast("No text selected")
+            activity.toast(MR.strings.tsz_reader_no_text_selected)
         }
     }
 }
