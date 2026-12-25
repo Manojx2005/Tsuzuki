@@ -51,6 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- More than a hundred wrong or outdated texts in French, Spanish and Portuguese.
+- Sizes under Data and storage use the units of your language.
 - French: the Save buttons said "Download the page".
 - Long titles in Settings are shown in full instead of being cut after two lines.
 - Updates filter: the switch for hidden translator groups no longer covers its text when the text is long.
