@@ -52,7 +52,9 @@ class TrackChapter(
 
             tracks.mapNotNull { track ->
                 val service = trackerManager.get(track.trackerId)
-                if (service == null || !service.isLoggedIn || chapterNumber <= track.lastChapterRead) {
+                if (service == null || !service.isLoggedIn) return@mapNotNull null
+                if (chapterNumber <= track.lastChapterRead) {
+                    delayedTrackingStore.removeUpTo(track.id, track.lastChapterRead)
                     return@mapNotNull null
                 }
 
@@ -66,7 +68,7 @@ class TrackChapter(
                             // Trackers change this track, such as its status, and those changes are saved too
                             service.update(updatedTrack, true)
                             insertTrack.await(updatedTrack.toDomainTrack(idRequired = true)!!)
-                            delayedTrackingStore.remove(track.id)
+                            delayedTrackingStore.removeUpTo(track.id, chapterNumber)
                         } catch (e: Exception) {
                             delayedTrackingStore.add(track.id, chapterNumber)
                             if (setupJobOnFailure) {
