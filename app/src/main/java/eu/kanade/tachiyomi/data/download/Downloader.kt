@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
+import eu.kanade.tachiyomi.tsuzuki.download.currentNames
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
 import eu.kanade.tachiyomi.tsuzuki.download.stopsAfterRemoval
 import eu.kanade.tachiyomi.tsuzuki.download.waitForQueue
@@ -574,7 +575,8 @@ class Downloader(
      * @param pagesStarted completed once every page has a slot.
      */
     private suspend fun downloadChapter(download: Download, slots: Semaphore, pagesStarted: CompletableDeferred<Unit>) {
-        val mangaDir = provider.getMangaDir(download.mangaTitle, download.source).getOrElse { e ->
+        val names = download.currentNames(getManga.await(download.mangaId), getChapter.await(download.chapterId))
+        val mangaDir = provider.getMangaDir(names.mangaTitle, download.source).getOrElse { e ->
             download.setError(e)
             download.status = Download.State.ERROR
             notifier.onError(e.message, download.chapterName, download.mangaTitle, download.mangaId)
@@ -595,9 +597,9 @@ class Downloader(
         }
 
         val chapterDirname = provider.getChapterDirName(
-            download.chapterName,
-            download.chapterScanlator,
-            download.chapterUrl,
+            names.chapterName,
+            names.chapterScanlator,
+            names.chapterUrl,
         )
         val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
 
