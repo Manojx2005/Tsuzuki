@@ -1080,6 +1080,12 @@ class Downloader(
         removeFromQueueIf { it.mangaId == manga.id }
     }
 
+    fun putBack(downloads: List<Download>, start: Boolean) {
+        if (downloads.isEmpty()) return
+        addAllToQueue(downloads)
+        if (start) DownloadJob.start(context)
+    }
+
     fun removeMangasFromQueue(mangas: List<Manga>) {
         val mangaIds = mangas.mapTo(HashSet()) { it.id }
         removeFromQueueIf { it.mangaId in mangaIds }

@@ -22,3 +22,16 @@ internal fun Download.currentNames(manga: Manga?, chapter: Chapter?) = DownloadN
     chapterScanlator = if (chapter != null) chapter.scanlator else chapterScanlator,
     chapterUrl = if (chapter != null) chapter.url else chapterUrl,
 )
+
+/** The chapters of a book that were waiting [before] and are not in the queue [now], under the [newTitle] of the book. */
+internal fun droppedFromQueue(
+    before: List<Download>,
+    now: List<Download>,
+    mangaId: Long,
+    newTitle: String,
+): List<Download> {
+    val waiting = now.mapTo(HashSet()) { it.chapterId }
+    return before
+        .filter { it.mangaId == mangaId && it.chapterId !in waiting && it.status != Download.State.DOWNLOADED }
+        .map { it.copy(mangaTitle = newTitle) }
+}

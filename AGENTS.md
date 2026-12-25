@@ -375,3 +375,6 @@ done
   `text()`, `chaptersOfPage()` and `pluginDate()` in `tsuzuki/source/PluginAnswers.kt`. **Never keep an answer from a plugin call that failed or was cancelled**, and an unreadable chapter page is an error, not an empty one.
 - **O1 (2026-12-26):** `DownloadCache.kt` (one filter), `presentation/util/Resources.kt`. `tsuzuki/download/DownloadedNames.kt` may only rule a chapter out when it is certain: **when you change how downloads are named,
   add the new form to `DownloadedNamesTest`.** Flame graphs: `scripts/perf/flame.sh`.
+- **O2 (2026-12-26):** `MangaViewModel.kt` (one shared read of book and chapters), `DownloadManager.kt`, `Downloader.kt` (`putBack`), `UpdateManga.kt`. Anything that changes the title of a book goes through
+  `DownloadManager.keepQueuedWhile`, with the new title saved before its block ends.
+- **S22 (owner 2026-12-26):** keep its screen on (`svc power stayon true`, it charges without a computer) and **never send the sleep key**: only the owner can unlock it.

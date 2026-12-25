@@ -70,14 +70,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.viewmodel.StateViewModel
@@ -256,9 +262,16 @@ class MangaViewModel(
     }
 
     init {
+        // Read once, for the first view of the page and for what changes later. A long book has thousands of rows.
+        val mangaWithChapters = flow { emitAll(getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true)) }
+            .distinctUntilChanged()
+            .shareIn(viewModelScope + Dispatchers.IO, SharingStarted.Lazily, replay = 1)
+
         viewModelScope.launchIO {
+            // Updates before the page is there would be dropped.
+            state.first { it is State.Success }
             combine(
-                getMangaAndChapters.subscribe(mangaId, applyScanlatorFilter = true).distinctUntilChanged(),
+                mangaWithChapters,
                 downloadCache.changes,
                 downloadManager.queueState,
                 // Re-evaluate when translation progress changes (e.g. a chapter finishes translating)
@@ -306,14 +319,11 @@ class MangaViewModel(
         observeDownloads()
 
         viewModelScope.launchIO {
-            val mangaDeferred = async { getMangaAndChapters.awaitManga(mangaId) }
-            val chaptersDeferred = async { getMangaAndChapters.awaitChapters(mangaId, applyScanlatorFilter = true) }
             val availableScanlatorsDeferred = async { getAvailableScanlators.await(mangaId) }
             val excludedScanlatorsDeferred = async { getExcludedScanlators.await(mangaId) }
             val categoriesDeferred = async { getCategories.await(mangaId) }
 
-            val manga = mangaDeferred.await()
-            val chapters = chaptersDeferred.await()
+            val (manga, chapters) = mangaWithChapters.first()
             val translatedChapterIds = translatedChapterIdsFor(manga, chapters)
             val chapterListItems = chapters.toChapterListItems(manga, translatedChapterIds)
 
@@ -743,14 +753,18 @@ class MangaViewModel(
             // concurrent writes by the per-novel lock inside the quote/translation repositories.
             if (current != null && oldTitle != null && oldTitle != newMainTitle) {
                 val sourceName = sourceManager.getOrStub(current.source).toString()
-                runCatching { downloadManager.renameManga(current, newMainTitle) }
-                    .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move downloads on title swap" } }
                 runCatching { quoteManager.renameNovel(sourceName, oldTitle, newMainTitle) }
                     .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move quotes on title swap" } }
                 runCatching { translatedChapterRepository.renameNovel(sourceName, oldTitle, newMainTitle) }
                     .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move translations on title swap" } }
             }
-            updateManga.awaitUpdateTitle(mangaId, newMainTitle)
+            if (current != null && oldTitle != newMainTitle) {
+                downloadManager.keepQueuedWhile(current, newMainTitle) {
+                    runCatching { downloadManager.renameManga(current, newMainTitle) }
+                        .onFailure { logcat(LogPriority.ERROR, it) { "Failed to move downloads on title swap" } }
+                    updateManga.awaitUpdateTitle(mangaId, newMainTitle)
+                }
+            }
             updateManga.awaitUpdateAlternativeTitles(mangaId, updatedAltTitles)
             getLibraryManga.applyMangaDetailUpdate(mangaId) {
                 it.copy(title = newMainTitle, alternativeTitles = updatedAltTitles)
