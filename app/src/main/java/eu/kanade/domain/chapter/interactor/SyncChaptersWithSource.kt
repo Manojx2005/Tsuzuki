@@ -232,13 +232,15 @@ class SyncChaptersWithSource(
             chapter
         }
 
-        if (removedChapters.isNotEmpty()) {
-            val toDeleteIds = removedChapters.map { it.id }
-            chapterRepository.removeChaptersWithIds(toDeleteIds)
-        }
-
         if (updatedToAdd.isNotEmpty()) {
             updatedToAdd = chapterRepository.addAll(updatedToAdd)
+        }
+
+        // Tsuzuki: only after the new ones are saved (none come back when that failed), as those took over what was
+        // read and bookmarked when a site changed the addresses of its chapters
+        if (removedChapters.isNotEmpty() && (newChapters.isEmpty() || updatedToAdd.isNotEmpty())) {
+            val toDeleteIds = removedChapters.map { it.id }
+            chapterRepository.removeChaptersWithIds(toDeleteIds)
         }
 
         if (updatedChapters.isNotEmpty()) {
