@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.tsuzuki.home
 
 import android.app.Application
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewModelScope
 import eu.kanade.tachiyomi.tsuzuki.ReadingDays
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -11,8 +12,10 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -40,6 +43,7 @@ import java.util.Date
 class TsuzukiHomeViewModelTest {
 
     private val now = System.currentTimeMillis()
+    private val viewModels = mutableListOf<TsuzukiHomeViewModel>()
 
     @BeforeEach
     fun setUp() {
@@ -48,8 +52,10 @@ class TsuzukiHomeViewModelTest {
         mockkStatic("tachiyomi.core.common.i18n.LocalizeKt")
     }
 
+    /** Work still running would come back to a main thread that is gone, and fail a later test. */
     @AfterEach
     fun tearDown() {
+        runBlocking { viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         Dispatchers.resetMain()
         unmockkAll()
     }
@@ -150,6 +156,7 @@ class TsuzukiHomeViewModelTest {
                 minutes.forEach { (day, read) -> add(day, read * 60_000L) }
             },
         )
+        viewModels += viewModel
         return runBlocking { withTimeout(5_000) { viewModel.state.first { !it.loading } } }
     }
 

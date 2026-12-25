@@ -1,0 +1,144 @@
+# Mihon and Tsundoku commits that need no more review. scripts/upstream-report.sh leaves them out.
+# One commit per line: its first nine characters, then "taken" or "not taken". The reason is in docs/UPSTREAM.md,
+# AGENTS.md or docs/PLAN-NEXT.md. Don't add postponed ones: the report is where they are found again.
+
+# Tsundoku
+ffb17c2a0 taken
+3e68a1bd3 taken
+24dcd19a2 taken
+e8beb28bb taken
+8b8c5b179 taken
+56cc2d3a7 taken
+89ee236fd taken
+5ef02c318 taken
+1db4804fa taken
+98af045a4 taken
+c0668e425 taken
+ddea65de2 taken
+de1b6cbbf taken
+39d29365c taken
+48d33de17 taken
+556e7e938 taken
+df4c5bf57 taken
+0a1ba2e2f taken
+dcf726f29 taken
+2b5150f14 taken
+b0fd7fc5d taken
+48d48d6d8 taken
+294d8c5bf taken
+8c940f06b taken
+624b222e9 taken
+e5355c458 taken
+513e6c6e9 taken
+48c937a0e taken
+d73638cd0 taken
+e2a2f7dae taken
+275bd532d taken
+246ec6d8a taken
+8cea48997 taken
+0631e73ae taken
+73b5b3b45 taken
+b05f4a72c taken
+866c9e968 taken
+792e701f4 taken
+50956d8ed taken
+3d4ad134b taken
+26b6ca2e2 taken
+39ca6ff5b taken
+e9d5a7db8 not taken
+08a548e6f not taken
+37459970e not taken
+f2461f542 not taken
+383775f86 not taken
+dd5067e2e not taken
+3d30b1f28 not taken
+fb29a8d0e not taken
+8b2a05df8 not taken
+dc9992776 not taken
+
+# Mihon
+7aacaa349 taken
+6490c41e6 taken
+deeb9b258 taken
+d1c5c12bd taken
+76b146f3d taken
+ab7ee00c4 taken
+785f4fd1e taken
+be44a81fb taken
+adc9ee74e taken
+a82d27c3a taken
+a01867dc3 taken
+35bd0a4b3 taken
+abb126ad2 taken
+51b61a36e taken
+3156b4a1c taken
+2df48e19a taken
+c371d6331 taken
+bd2ada2e8 taken
+730e43fd1 taken
+9a6dea804 taken
+f02bf5ba7 taken
+fb8e640d6 taken
+649fc83ff taken
+5a5ff22c3 taken
+5f63c983d taken
+7ae858e60 taken
+1e471a414 taken
+287cbbb98 taken
+c9e1b6e96 taken
+4c88f0264 taken
+d3f10772f taken
+e9234f205 taken
+07b9fb695 taken
+ae749bb4f taken
+cdc7d69c9 taken
+a42428284 taken
+0864ce0f4 taken
+5910a51eb taken
+0c1be369b taken
+40f552981 taken
+c0c090999 taken
+ee5939454 taken
+dd4e9f00f taken
+fc20410ce taken
+aa25b3a14 taken
+e6d8efe6f taken
+0fbaa1ece taken
+0e0bc6972 taken
+1e054ea14 taken
+4b48a84ec taken
+6d4ed6cb2 taken
+b19c8abeb taken
+0de91a9c5 taken
+864281af7 taken
+2b9cb4ca5 taken
+43de88c71 taken
+f7f294511 taken
+09a68402a taken
+77bc46ca2 taken
+5d37d5bea taken
+26358d517 taken
+2d8f0075d taken
+42edc14e3 taken
+ad4e9ed01 taken
+e373188ca taken
+da5817e23 taken
+f61a205ed taken
+32c9e5bd5 taken
+f6e731777 taken
+876d56740 taken
+a7674290f taken
+d967fe5dc taken
+e1f0f8f10 taken
+e973d060d taken
+9668cbaf6 taken
+292381662 taken
+ba4481525 taken
+b8070cdc9 taken
+8457fb91e not taken
+fdc2d40a1 not taken
+35bb84705 not taken
+a82baac3e not taken
+fc09f265b not taken
+e79a47ef5 not taken
+b1a9a0592 not taken
