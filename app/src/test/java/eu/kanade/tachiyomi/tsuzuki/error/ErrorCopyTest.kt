@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import tachiyomi.data.source.NoResultsException
 import tachiyomi.domain.chapter.model.NoChaptersException
 import java.io.IOException
 import java.net.ConnectException
@@ -223,6 +224,7 @@ class ErrorCopyTest {
     @Test
     fun `no chapters gets its own copy`() {
         assertEquals(ErrorReason.NO_CHAPTERS, errorCopy(NoChaptersException()).reason)
+        assertEquals(ErrorReason.NO_RESULTS, errorCopy(NoResultsException()).reason)
         assertEquals(ErrorReason.NO_CHAPTERS, errorCopy(IOException("wrap", NoChaptersException())).reason)
     }
 

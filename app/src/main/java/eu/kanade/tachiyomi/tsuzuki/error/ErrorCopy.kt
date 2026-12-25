@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.tsuzuki.error
 
 import eu.kanade.tachiyomi.network.HttpException
 import kotlinx.coroutines.CancellationException
+import tachiyomi.data.source.NoResultsException
 import tachiyomi.domain.chapter.model.NoChaptersException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -24,6 +25,7 @@ enum class ErrorReason {
     PERMISSION,
     NO_CHAPTERS,
     NO_EPISODES,
+    NO_RESULTS,
     OTHER,
 }
 enum class ErrorAction { RETRY, WEBVIEW, EXTENSIONS, STORAGE }
@@ -87,6 +89,7 @@ fun errorCopy(error: Throwable, whatFailed: String = "", sourceUrl: String? = nu
             ).any(text::contains) -> ErrorReason.EXTENSION
         chain.any { it is NoChaptersException } -> ErrorReason.NO_CHAPTERS
         chain.any { it is NoEpisodesException } -> ErrorReason.NO_EPISODES
+        chain.any { it is NoResultsException } -> ErrorReason.NO_RESULTS
         status == 403 || (challenge && (status == null || status == 503)) -> ErrorReason.CHALLENGE
         chain.any { it is UnknownHostException || it is ConnectException } -> ErrorReason.NETWORK
         chain.any {

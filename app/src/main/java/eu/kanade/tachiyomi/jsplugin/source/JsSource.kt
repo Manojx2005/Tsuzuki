@@ -17,6 +17,10 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.tsuzuki.source.chaptersOfPage
+import eu.kanade.tachiyomi.tsuzuki.source.escapeJs
+import eu.kanade.tachiyomi.tsuzuki.source.pluginDate
+import eu.kanade.tachiyomi.tsuzuki.source.text
 import eu.kanade.tachiyomi.util.lang.normalizeHtmlDescription
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,8 +47,6 @@ import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.text.SimpleDateFormat
-import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -169,9 +171,9 @@ class JsSource(
          * Returns null when none of the known fields are present.
          */
         internal fun pickContentField(obj: JsonObject): String? =
-            obj["chapterText"]?.jsonPrimitive?.content
-                ?: obj["text"]?.jsonPrimitive?.content
-                ?: obj["content"]?.jsonPrimitive?.content
+            obj.text("chapterText")
+                ?: obj.text("text")
+                ?: obj.text("content")
     }
 
     private val pluginId: String = plugin.id
@@ -241,18 +243,6 @@ class JsSource(
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e) { "JsSource[$pluginId]: Failed to execute plugin" }
                 throw e
-            }
-
-            if (!siteOverride.isNullOrBlank()) {
-                val escapedSiteOverride = escapeJsString(siteOverride)
-                newInstance.execute(
-                    """
-                    if (globalThis.plugin) {
-                        globalThis.plugin.site = '$escapedSiteOverride';
-                        globalThis.plugin.sourceSite = globalThis.plugin.site;
-                    }
-                    """.trimIndent(),
-                )
             }
 
             // A main-thread cache miss would deadlock against fetchViaWebview, which needs the main thread.
@@ -495,20 +485,10 @@ class JsSource(
         try {
             val escapedQuery = escapeJsString(query)
 
-            // Determine if non-default filters are present
-            val hasActiveFilters = filters.isNotEmpty() && filters.any { filter ->
-                when (filter) {
-                    is JsSelectFilter -> filter.state != 0
-                    is JsCheckboxGroup -> filter.selectedValues().isNotEmpty()
-                    is JsTriStateGroup -> filter.includedValues().isNotEmpty() || filter.excludedValues().isNotEmpty()
-                    is JsSwitchFilter -> filter.state
-                    is JsTextFilter -> filter.state.isNotBlank()
-                    is JsMultiTextFilter -> filter.isEdited()
-                    is Filter.CheckBox -> filter.state
-                    is Filter.Text -> filter.state.isNotBlank()
-                    else -> false
-                }
-            }
+            // Compared with the plugin's own values, as those can be other than "nothing selected".
+            val chosenFilters = convertFiltersToJs(filters)
+            val hasActiveFilters = query.isBlank() && filters.isNotEmpty() &&
+                chosenFilters != convertFiltersToJs(getFilterList())
 
             if (query.isNotBlank()) {
                 // Use searchNovels for text search
@@ -517,7 +497,7 @@ class JsSource(
                 keepPagingOpen(parsed)
             } else if (hasActiveFilters) {
                 // Use popularNovels with user-modified filters
-                val filtersJs = "Object.assign({}, plugin.filters, ${convertFiltersToJs(filters)})"
+                val filtersJs = "Object.assign({}, plugin.filters, $chosenFilters)"
                 val currentResult =
                     executePluginMethod("plugin.popularNovels($page, { showLatestNovels: false, filters: $filtersJs })")
                 val parsed = parseMangasPage(currentResult, page)
@@ -674,8 +654,10 @@ class JsSource(
                     for (page in startPage..maxPages) {
                         // A skipped page would drop its chapters from the library on sync, so a page that fails
                         // twice fails the whole list.
-                        val pageResult = retryOnce { executePluginMethod("plugin.parsePage('$path', $page)") }
-                        chapters.addAll(parsePageChapters(pageResult))
+                        chapters += retryOnce {
+                            val pageResult = executePluginMethod("plugin.parsePage('$path', $page)")
+                            parseChapters(chaptersOfPage(json.parseToJsonElement(pageResult), page))
+                        }
                     }
                 }
             }
@@ -698,6 +680,7 @@ class JsSource(
 
             // Cache the result
             chaptersCache[manga.url] = chapters to now
+            trimRawCache(chaptersCache)
             chapters
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Error in getChapterList for ${plugin.name}" }
@@ -922,12 +905,17 @@ class JsSource(
 
     private suspend fun pluginPrefixEndsWithSlash(): Boolean? {
         if (resolveUrlProbed) return resolveUrlPrefixProbe?.endsWith("/")
-        val prefix = runCatching {
-            if (executePluginMethod("typeof plugin.resolveUrl === 'function'") != "true") return@runCatching null
-            val raw = executePluginMethod("plugin.resolveUrl('$PATH_PROBE_TOKEN')")
+        // Only an answer is kept. After a call that was cancelled or failed the plugin is asked again, as a wrong
+        // address would otherwise be used until the app is restarted.
+        val prefix = if (executePluginMethod("typeof plugin.resolveUrl === 'function'") == "true") {
+            val raw = executePluginMethod(
+                "(function() { try { return plugin.resolveUrl('$PATH_PROBE_TOKEN') } catch (e) { return null } })()",
+            )
             val decoded = decodeJsonStringIfQuoted(raw)
             if (decoded.endsWith(PATH_PROBE_TOKEN)) decoded.removeSuffix(PATH_PROBE_TOKEN) else null
-        }.getOrNull()
+        } else {
+            null
+        }
         resolveUrlPrefixProbe = prefix
         resolveUrlProbed = true
         return prefix?.endsWith("/")
@@ -939,7 +927,10 @@ class JsSource(
      * leading-slash strip when the plugin exposes no usable resolveUrl.
      */
     private suspend fun resolvePluginPath(value: String): String {
-        val base = normalizeDoubleSlashes(value.trim())
+        val base = normalizeDoubleSlashes(value.trim()).let { path ->
+            // Lists put a slash before every path, also before a whole address.
+            path.removePrefix("/").takeIf { it.startsWith("http://") || it.startsWith("https://") } ?: path
+        }
         if (base.startsWith("http://") || base.startsWith("https://")) return base
         return when (pluginPrefixEndsWithSlash()) {
             true -> base.removePrefix("/")
@@ -949,8 +940,7 @@ class JsSource(
     }
 
     /** Escape a value for embedding in a single-quoted JS string literal. */
-    private fun escapeJsString(value: String): String =
-        value.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"")
+    private fun escapeJsString(value: String): String = escapeJs(value)
 
     /** plugin.parseNovel with raw-result caching and in-flight dedup. */
     private suspend fun parseNovelCached(mangaUrl: String): String {
@@ -979,7 +969,7 @@ class JsSource(
     }
 
     /** Keep raw caches small; chapter HTML payloads can be large. */
-    private fun trimRawCache(cache: java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>) {
+    private fun <T> trimRawCache(cache: java.util.concurrent.ConcurrentHashMap<String, Pair<T, Long>>) {
         val maxEntries = 8
         if (cache.size <= maxEntries) return
         cache.entries.sortedBy { it.value.second }
@@ -1019,20 +1009,20 @@ class JsSource(
                 try {
                     val obj = item.jsonObject
                     SManga.create().apply {
-                        title = obj["name"]?.jsonPrimitive?.content?.decodeEntities() ?: return@mapNotNull null
+                        title = obj.text("name")?.decodeEntities() ?: return@mapNotNull null
                         url =
-                            (obj["path"]?.jsonPrimitive?.content ?: return@mapNotNull null).let {
+                            (obj.text("path") ?: return@mapNotNull null).let {
                                 if (it.startsWith("/")) it else "/$it"
                             }
                         // Ensure thumbnail_url is a valid URL or null
-                        val coverUrl = obj["cover"]?.jsonPrimitive?.content
+                        val coverUrl = obj.text("cover")
                         thumbnail_url = when {
                             coverUrl.isNullOrBlank() || coverUrl == "null" -> null
                             coverUrl.startsWith("http://") || coverUrl.startsWith("https://") -> coverUrl
                             coverUrl.startsWith("/") -> baseUrl + coverUrl // baseUrl has no trailing slash
                             else -> "$baseUrl/$coverUrl" // Add slash between baseUrl and relative path
                         }
-                        author = obj["author"]?.jsonPrimitive?.content?.decodeEntities()
+                        author = obj.text("author")?.decodeEntities()
                     }
                 } catch (e: Exception) {
                     null
@@ -1068,34 +1058,34 @@ class JsSource(
             val obj = json.parseToJsonElement(jsonResult).jsonObject
             return SManga.create().apply {
                 url = existing.url
-                title = obj["name"]?.jsonPrimitive?.content?.decodeEntities() ?: existing.title
-                author = obj["author"]?.jsonPrimitive?.content?.decodeEntities() ?: existing.author
-                artist = obj["artist"]?.jsonPrimitive?.content?.decodeEntities()
+                title = obj.text("name")?.decodeEntities() ?: existing.title
+                author = obj.text("author")?.decodeEntities() ?: existing.author
+                artist = obj.text("artist")?.decodeEntities()
                 description = normalizeHtmlDescription(
-                    obj["summary"]?.jsonPrimitive?.content
-                        ?: obj["desc"]?.jsonPrimitive?.content
-                        ?: obj["description"]?.jsonPrimitive?.content,
+                    obj.text("summary")
+                        ?: obj.text("desc")
+                        ?: obj.text("description"),
                 )?.let { stripInvalidChars(it) }
-                genre = obj["genres"]?.jsonPrimitive?.content?.decodeEntities()
-                    ?: obj["tags"]?.jsonPrimitive?.content?.decodeEntities()
-                    ?: obj["genre"]?.jsonPrimitive?.content?.decodeEntities()
+                genre = obj.text("genres")?.decodeEntities()
+                    ?: obj.text("tags")?.decodeEntities()
+                    ?: obj.text("genre")?.decodeEntities()
                 // Parse alternative names if available
-                val altNames = obj["alternativeNames"]?.jsonPrimitive?.content?.decodeEntities()
-                    ?: obj["altNames"]?.jsonPrimitive?.content?.decodeEntities()
+                val altNames = obj.text("alternativeNames")?.decodeEntities()
+                    ?: obj.text("altNames")?.decodeEntities()
                 if (!altNames.isNullOrBlank()) {
                     altTitles = altNames.split(",", ";", "/", "|")
                         .map { it.trim() }
                         .filter { it.isNotBlank() && it != title }
                 }
                 // Validate cover URL
-                val coverUrl = obj["cover"]?.jsonPrimitive?.content
+                val coverUrl = obj.text("cover")
                 thumbnail_url = when {
                     coverUrl.isNullOrBlank() || coverUrl == "null" -> existing.thumbnail_url
                     coverUrl.startsWith("http://") || coverUrl.startsWith("https://") -> coverUrl
                     coverUrl.startsWith("/") -> baseUrl + coverUrl
                     else -> "$baseUrl/$coverUrl"
                 }
-                status = when (obj["status"]?.jsonPrimitive?.content) {
+                status = when (obj.text("status")) {
                     "Ongoing" -> SManga.ONGOING
                     "Completed" -> SManga.COMPLETED
                     "On Hiatus", "OnHiatus", "Inactive" -> SManga.ON_HIATUS
@@ -1113,152 +1103,26 @@ class JsSource(
     }
 
     private fun parseChapterList(jsonResult: String): List<SChapter> {
-        if (jsonResult == "null" || jsonResult.isBlank()) {
-            return emptyList()
-        }
-
-        try {
-            val obj = json.parseToJsonElement(jsonResult).jsonObject
-            val chaptersArray = obj["chapters"]?.jsonArray ?: return emptyList()
-
-            // Return chapters in source order (newest-first from LNReader);
-            // reversal and chapter_number assignment happen in getChapterList() after all pages are collected.
-            return chaptersArray.mapIndexedNotNull { index, item ->
-                try {
-                    val chapterObj = item.jsonObject
-                    SChapter.create().apply {
-                        name = chapterObj["name"]?.jsonPrimitive?.content?.decodeEntities() ?: "Chapter ${index + 1}"
-                        url = chapterObj["path"]?.jsonPrimitive?.content ?: return@mapIndexedNotNull null
-                        // Keep plugin-provided chapterNumber if available; otherwise leave as -1
-                        // (global numbering is assigned later in getChapterList)
-                        chapterObj["chapterNumber"]?.jsonPrimitive?.content?.toFloatOrNull()?.let {
-                            chapter_number = it
-                        }
-                        date_upload = try {
-                            chapterObj["releaseTime"]?.jsonPrimitive?.content?.let { dateStr ->
-                                parseReleaseTime(dateStr)
-                            } ?: 0L
-                        } catch (e: Exception) {
-                            0L
-                        }
-                        // Volume info
-                        scanlator = chapterObj["page"]?.jsonPrimitive?.content?.let { stripInvalidChars(it) }
-                    }
-                } catch (e: Exception) {
-                    null
-                }
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to parse chapters: $jsonResult" }
-            return emptyList()
-        }
+        val obj = json.parseToJsonElement(jsonResult) as? JsonObject ?: return emptyList()
+        return (obj["chapters"] as? JsonArray)?.let(::parseChapters).orEmpty()
     }
 
     /**
-     * Parse chapters from a parsePage() result.
-     * parsePage returns { chapters: [...] } like parseNovel, but just for one page.
-     * Returns chapters in source order (newest-first from LNReader);
-     * reversal and chapter_number assignment happen in getChapterList().
+     * Chapters in source order (newest-first from LNReader);
+     * reversal and chapter_number assignment happen in getChapterList() after all pages are collected.
      */
-    private fun parsePageChapters(jsonResult: String): List<SChapter> {
-        if (jsonResult == "null" || jsonResult.isBlank()) return emptyList()
-        try {
-            val element = json.parseToJsonElement(jsonResult)
-            val chaptersArray = when (element) {
-                is JsonObject -> element["chapters"]?.jsonArray ?: return emptyList()
-                is JsonArray -> element // Some plugins return a plain array
-                else -> return emptyList()
-            }
-            val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            return chaptersArray.mapIndexedNotNull { index, item ->
-                try {
-                    val chapterObj = item.jsonObject
-                    SChapter.create().apply {
-                        name = chapterObj["name"]?.jsonPrimitive?.content?.decodeEntities() ?: "Chapter ${index + 1}"
-                        url = chapterObj["path"]?.jsonPrimitive?.content ?: return@mapIndexedNotNull null
-                        chapterObj["chapterNumber"]?.jsonPrimitive?.content?.toFloatOrNull()?.let {
-                            chapter_number = it
-                        }
-                        date_upload = try {
-                            chapterObj["releaseTime"]?.jsonPrimitive?.content?.let { dateStr ->
-                                parseReleaseTime(dateStr)
-                            } ?: 0L
-                        } catch (_: Exception) {
-                            0L
-                        }
-                        scanlator = chapterObj["page"]?.jsonPrimitive?.content?.let { stripInvalidChars(it) }
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to parse page chapters: $jsonResult" }
-            return emptyList()
+    private fun parseChapters(chapters: JsonArray): List<SChapter> = chapters.mapIndexedNotNull { index, item ->
+        val chapterObj = item as? JsonObject ?: return@mapIndexedNotNull null
+        SChapter.create().apply {
+            url = chapterObj.text("path") ?: return@mapIndexedNotNull null
+            name = chapterObj.text("name")?.decodeEntities() ?: "Chapter ${index + 1}"
+            // Keep plugin-provided chapterNumber if available; otherwise leave as -1
+            // (global numbering is assigned later in getChapterList)
+            chapterObj.text("chapterNumber")?.toFloatOrNull()?.let { chapter_number = it }
+            date_upload = chapterObj.text("releaseTime")?.let { pluginDate(it) } ?: 0L
+            // Volume info
+            scanlator = chapterObj.text("page")?.let { stripInvalidChars(it) }
         }
-    }
-
-    /**
-     * Parse release time string from JS plugins.
-     * Handles ISO format, "YYYY-MM-DD", locale-specific formats like "January 5, 2025",
-     * and relative dates like "3 days ago".
-     */
-    private fun parseReleaseTime(dateStr: String): Long {
-        val trimmed = dateStr.trim()
-        if (trimmed.isEmpty()) return 0L
-
-        // ISO format (contains "T")
-        if (trimmed.contains("T")) {
-            return try {
-                java.time.Instant.parse(trimmed).toEpochMilli()
-            } catch (_: Exception) {
-                0L
-            }
-        }
-
-        // Relative dates: "X hours/days/weeks/months/years ago"
-        val relativeMatch = Regex(
-            """(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago""",
-            RegexOption.IGNORE_CASE,
-        )
-            .find(trimmed)
-        if (relativeMatch != null) {
-            val amount = relativeMatch.groupValues[1].toLongOrNull() ?: return 0L
-            val unit = relativeMatch.groupValues[2].lowercase()
-            val millis = when (unit) {
-                "second" -> amount * 1000L
-                "minute" -> amount * 60_000L
-                "hour" -> amount * 3_600_000L
-                "day" -> amount * 86_400_000L
-                "week" -> amount * 604_800_000L
-                "month" -> amount * 2_592_000_000L // ~30 days
-                "year" -> amount * 31_536_000_000L // ~365 days
-                else -> return 0L
-            }
-            return System.currentTimeMillis() - millis
-        }
-
-        // Try common date formats
-        val formats = listOf(
-            "yyyy-MM-dd",
-            "MMMM dd, yyyy",
-            "MMMM d, yyyy",
-            "MMM dd, yyyy",
-            "MMM d, yyyy",
-            "dd MMMM yyyy",
-            "dd MMM yyyy",
-            "dd/MM/yyyy",
-            "MM/dd/yyyy",
-        )
-        for (format in formats) {
-            try {
-                return SimpleDateFormat(format, Locale.US).parse(trimmed)?.time ?: continue
-            } catch (_: Exception) {
-                // Try next format
-            }
-        }
-
-        return 0L
     }
 
     private fun parseFiltersFromJson(jsonResult: String): FilterList {
@@ -1544,7 +1408,7 @@ class JsSource(
         val raw = if (result.startsWith("{")) {
             try {
                 val obj = json.parseToJsonElement(result).jsonObject
-                pickContentField(obj) ?: decodeJsonStringIfQuoted(result)
+                pickContentField(obj).orEmpty()
             } catch (e: Exception) {
                 logcat(LogPriority.WARN, e) { "extractChapterText: failed to parse JSON object from ${plugin.name}" }
                 decodeJsonStringIfQuoted(result)
