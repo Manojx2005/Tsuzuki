@@ -127,8 +127,6 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         const val AUTO_SCROLL_START_VERIFY_MS = 400L
         const val AUTO_SCROLL_MAX_START_ATTEMPTS = 3
         const val PAGED_CHAPTER_SWITCH_WATCHDOG_MS = 8_000L
-
-        const val TTS_TEXT_EXTRACTION_JS = "window.__tszSpeech ? window.__tszSpeech.text() : ''"
     }
 
     private val container = FrameLayout(activity)
@@ -1346,9 +1344,8 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     private val savedTtsChunk = TtsSavedChunk()
     private fun saveTtsProgressForChunk(chunkIndex: Int) {
         // Foreground: the per-chapter scroll bridge (onScrollProgress) owns progress and the slider.
-        // WebView TTS extracts the whole loaded (multi-chapter) body, so its chunk% is document-wide,
-        // not per-chapter, it would misattribute the visible chapter's position. Persist from TTS
-        // only when backgrounded, where the JS scroll bridge is paused and this is the sole source.
+        // Persist from TTS only when backgrounded, where the JS scroll bridge is paused and this is
+        // the sole source.
         if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (!savedTtsChunk.isNew(ttsController.ttsPlaybackChapterId, chunkIndex)) return
         val total = ttsController.ttsChunks.size
@@ -3609,7 +3606,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             return
         }
         val (chapterIdx, chapterId) = getTtsChapterContext()
-        evaluateJavascriptSafe(TTS_TEXT_EXTRACTION_JS) { result ->
+        evaluateJavascriptSafe("window.__tszSpeech ? window.__tszSpeech.text($chapterId) : ''") { result ->
             val text = unescapeJsResult(result)
 
             if (text.isNotBlank() && text != "null") {
@@ -3761,7 +3758,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             return
         }
         val (chapterIdx, chapterId) = getTtsChapterContext()
-        evaluateJavascriptSafe("window.__tszSpeech ? window.__tszSpeech.fromViewport() : null") { result ->
+        evaluateJavascriptSafe("window.__tszSpeech ? window.__tszSpeech.fromViewport($chapterId) : null") { result ->
             val speech = runCatching { JSONObject(unescapeJsResult(result)) }.getOrNull()
             val text = speech?.optString("text").orEmpty()
             if (text.isNotBlank()) {

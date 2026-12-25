@@ -34,14 +34,21 @@
         };
     }
 
-    function entries() {
-        var blocks = Array.from(document.querySelectorAll(BLOCKS + ', img')).filter(function (el) {
+    // Continuous scrolling keeps several chapters in the page, and listening reads one of them at a time.
+    function chapterRoot(chapterId) {
+        return (chapterId != null &&
+            document.querySelector('tsundoku-chapter[data-chapter-id="' + chapterId + '"]')) || null;
+    }
+
+    function entries(chapterId) {
+        var chapter = chapterRoot(chapterId);
+        var blocks = Array.from((chapter || document).querySelectorAll(BLOCKS + ', img')).filter(function (el) {
             return !el.closest('#tsuzuki-novel-recap, [hidden]') && el.getClientRects().length > 0 &&
                 getComputedStyle(el).visibility === 'visible' && (el.tagName !== 'IMG' || !el.closest(BLOCKS));
         }).map(blockEntry).filter(function (entry) { return entry.text || entry.images.length; });
 
         if (blocks.some(function (entry) { return entry.el.tagName !== 'IMG'; })) return blocks;
-        var fallback = Array.from(document.body.children).filter(function (el) {
+        var fallback = Array.from((chapter || document.body).children).filter(function (el) {
             return !el.matches('#tsuzuki-novel-recap, script, style, template, [hidden]') &&
                 el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
         }).map(blockEntry).filter(function (entry) { return entry.text || entry.images.length; });
@@ -107,12 +114,21 @@
         return { text: text, offset: before === null ? 0 : indexAt(text, before) };
     }
 
-    function capture(fromViewport) {
-        var blocks = entries();
+    function isAboveViewport(el) {
+        var r = el.getBoundingClientRect();
+        return r.bottom <= 0 || r.right <= 0;
+    }
+
+    function capture(fromViewport, chapterId) {
+        var blocks = entries(chapterId);
         activeElements = blocks.map(function (entry) { return entry.el; });
         var paragraph = fromViewport ? activeElements.findIndex(function (el) {
             return visibleInViewport(el.getClientRects());
         }) : -1;
+        // Already past the end of this chapter: go on from its last words, not from the top.
+        if (fromViewport && paragraph < 0 && blocks.length && isAboveViewport(activeElements[blocks.length - 1])) {
+            paragraph = blocks.length - 1;
+        }
         var offset = 0;
         var text = blocks.map(function (entry, index) {
             if (entry.images.length) {
@@ -127,8 +143,8 @@
     }
 
     window.__tszSpeech = {
-        text: function () { return capture(false).text; },
-        fromViewport: function () { return JSON.stringify(capture(true)); },
+        text: function (chapterId) { return capture(false, chapterId).text; },
+        fromViewport: function (chapterId) { return JSON.stringify(capture(true, chapterId)); },
         elements: function () {
             return activeElements.length ? activeElements : entries().map(function (entry) { return entry.el; });
         },
