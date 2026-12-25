@@ -1,0 +1,39 @@
+package eu.kanade.tachiyomi.tsuzuki.download
+
+import com.hippo.unifile.UniFile
+import logcat.LogPriority
+import tachiyomi.core.common.util.system.logcat
+import java.io.IOException
+
+/**
+ * Copies everything in [src] to [dest]. Returns true only if every child was copied; after a false result the
+ * original must be kept. A folder that can't be read (storage removed or no longer allowed) is not an empty one.
+ */
+internal fun copyFolderContents(src: UniFile, dest: UniFile): Boolean {
+    val children = src.listFiles() ?: return false
+    var ok = true
+    children.forEach { child ->
+        val name = child.name
+        if (name == null) {
+            ok = false
+            return@forEach
+        }
+        if (child.isDirectory) {
+            val destChild = dest.findFile(name)?.takeIf { it.isDirectory } ?: dest.createDirectory(name)
+            if (destChild == null || !copyFolderContents(child, destChild)) ok = false
+        } else {
+            val out = dest.createFile(name)
+            if (out == null) {
+                ok = false
+            } else {
+                try {
+                    child.openInputStream().use { input -> out.openOutputStream().use { input.copyTo(it) } }
+                } catch (e: IOException) {
+                    logcat(LogPriority.ERROR) { "Failed to copy download '$name': ${e.message}" }
+                    ok = false
+                }
+            }
+        }
+    }
+    return ok
+}

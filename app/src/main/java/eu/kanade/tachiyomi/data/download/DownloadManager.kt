@@ -5,6 +5,7 @@ import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.download.copyFolderContents
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -31,7 +32,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.source.local.isLocalNovel
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.io.IOException
 
 /**
  * This class is used to manage chapter downloads in the application. It must be instantiated once
@@ -516,6 +516,8 @@ class DownloadManager(
         invalidateCache: Boolean = true,
     ): Boolean {
         if (oldSource.id == newSource.id) return true
+        // Also when nothing is downloaded yet: a queued chapter would still be saved in the old source's folder
+        downloader.removeFromQueue(manga)
         val oldFolder = provider.findMangaDir(manga.title, oldSource) ?: return true
 
         val existingNew = provider.findMangaDir(manga.title, newSource)
@@ -524,12 +526,11 @@ class DownloadManager(
             return false
         }
 
-        downloader.removeFromQueue(manga)
         val destFolder = provider.getMangaDir(manga.title, newSource).getOrElse {
             logcat(LogPriority.ERROR, it) { "Failed to create destination download folder for ${manga.title}" }
             return false
         }
-        if (!copyContentsRecursive(oldFolder, destFolder)) {
+        if (!copyFolderContents(oldFolder, destFolder)) {
             // Keep the source (it still holds every chapter) but drop the half-copied destination,
             // otherwise the non-empty-destination guard above would block every future retry.
             logcat(LogPriority.ERROR) { "Copy incomplete moving downloads for ${manga.title}; reverting" }
@@ -549,35 +550,6 @@ class DownloadManager(
     fun hasDownloadedChapters(mangaTitle: String, source: Source): Boolean {
         val dir = provider.findMangaDir(mangaTitle, source) ?: return false
         return !dir.listFiles().isNullOrEmpty()
-    }
-
-    // Returns true only if every child copied; a false result must prevent deleting the source.
-    private fun copyContentsRecursive(src: UniFile, dest: UniFile): Boolean {
-        var ok = true
-        src.listFiles()?.forEach { child ->
-            val name = child.name
-            if (name == null) {
-                ok = false
-                return@forEach
-            }
-            if (child.isDirectory) {
-                val destChild = dest.findFile(name)?.takeIf { it.isDirectory } ?: dest.createDirectory(name)
-                if (destChild == null || !copyContentsRecursive(child, destChild)) ok = false
-            } else {
-                val out = dest.createFile(name)
-                if (out == null) {
-                    ok = false
-                } else {
-                    try {
-                        child.openInputStream().use { input -> out.openOutputStream().use { input.copyTo(it) } }
-                    } catch (e: IOException) {
-                        logcat(LogPriority.ERROR) { "Failed to copy download '$name': ${e.message}" }
-                        ok = false
-                    }
-                }
-            }
-        }
-        return ok
     }
 
     private fun deleteRecursive(file: UniFile) {

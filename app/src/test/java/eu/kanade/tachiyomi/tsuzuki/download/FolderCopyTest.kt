@@ -1,0 +1,45 @@
+package eu.kanade.tachiyomi.tsuzuki.download
+
+import com.hippo.unifile.UniFile
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
+
+class FolderCopyTest {
+
+    @Test
+    fun `a folder that can not be read is not copied`() {
+        val unreadable = mockk<UniFile> { every { listFiles() } returns null }
+        copyFolderContents(unreadable, mockk()) shouldBe false
+
+        val chapter = mockk<UniFile> {
+            every { name } returns "Chapter 1"
+            every { isDirectory } returns true
+            every { listFiles() } returns null
+        }
+        val book = mockk<UniFile> { every { listFiles() } returns arrayOf(chapter) }
+        val dest = mockk<UniFile> {
+            every { findFile(any()) } returns null
+            every { createDirectory("Chapter 1") } returns mockk()
+        }
+        copyFolderContents(book, dest) shouldBe false
+    }
+
+    @Test
+    fun `every file is copied`() {
+        val copied = ByteArrayOutputStream()
+        val page = mockk<UniFile> {
+            every { name } returns "001.html"
+            every { isDirectory } returns false
+            every { openInputStream() } returns "Text".byteInputStream()
+        }
+        val book = mockk<UniFile> { every { listFiles() } returns arrayOf(page) }
+        val target = mockk<UniFile> { every { openOutputStream() } returns copied }
+        val dest = mockk<UniFile> { every { createFile("001.html") } returns target }
+
+        copyFolderContents(book, dest) shouldBe true
+        copied.toString() shouldBe "Text"
+    }
+}
