@@ -7,6 +7,8 @@ import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.refreshAndDownloadNew
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
+import eu.kanade.tachiyomi.tsuzuki.error.ErrorCopy
+import eu.kanade.tachiyomi.tsuzuki.error.errorCopyForUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,7 @@ internal data class AnimeDetailsState(
     val display: SAnime,
     val saved: Anime? = null,
     val refreshing: Boolean = true,
-    val refreshFailed: Boolean = false,
+    val refreshError: ErrorCopy? = null,
 ) {
     val episodeDisplay get() = AnimeEpisodeDisplay.fromFlags(saved?.episodeFlags ?: 0L)
 }
@@ -35,17 +37,17 @@ internal class AnimeDetailsScreenModel(
     private val scope: CoroutineScope,
     /** The stored row when the opener already has it (Library): the episodes start loading on the first frame. */
     initialSaved: Anime? = null,
+    private val defaults: AnimeEpisodeDefaults = AnimeEpisodeDefaults(library),
 ) {
     private val mutableState = MutableStateFlow(AnimeDetailsState(initial, saved = initialSaved))
     val state = mutableState.asStateFlow()
     private var refreshJob: Job? = null
-    private val defaults = AnimeEpisodeDefaults(library)
     private var defaultsApplied = false
 
     fun refresh() {
         if (refreshJob?.isActive == true) return
         refreshJob = scope.launch {
-            mutableState.update { it.copy(refreshing = true, refreshFailed = false) }
+            mutableState.update { it.copy(refreshing = true, refreshError = null) }
             try {
                 val cached = withContext(Dispatchers.IO) { library.getAnime(entry.source.id, initial.url) }
                     ?.let { withDefaultDisplay(it) }
@@ -62,7 +64,7 @@ internal class AnimeDetailsScreenModel(
                 throw e
             } catch (e: Exception) {
                 AnimeLog.w("Could not refresh anime details", e)
-                mutableState.update { it.copy(refreshFailed = true) }
+                mutableState.update { it.copy(refreshError = errorCopyForUi(e)) }
             } finally {
                 mutableState.update { it.copy(refreshing = false) }
             }

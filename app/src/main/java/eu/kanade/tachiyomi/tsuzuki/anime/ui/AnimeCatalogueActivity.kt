@@ -92,6 +92,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.callAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceAnime
+import eu.kanade.tachiyomi.tsuzuki.error.ErrorCopy
 import eu.kanade.tachiyomi.tsuzuki.error.errorCopyForUi
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
@@ -161,11 +162,16 @@ class AnimeCatalogueActivity : BaseActivity() {
                         throw e
                     } catch (e: Exception) {
                         AnimeLog.w("Could not open anime catalogue", e)
-                        AnimeCatalogueLocation.Missing(null)
+                        AnimeCatalogueLocation.Failed(errorCopyForUi(e))
                     }
                 }
                 when (val result = location) {
                     AnimeCatalogueLocation.Loading -> AnimeCatalogueNotice(null, null, ::finish)
+                    is AnimeCatalogueLocation.Failed -> AnimeCatalogueNotice(
+                        title = null,
+                        message = errorHeading(result.error),
+                        onBack = ::finish,
+                    )
                     is AnimeCatalogueLocation.Missing -> AnimeCatalogueNotice(
                         title = result.anime?.title ?: result.name,
                         message = stringResource(
@@ -288,6 +294,7 @@ private sealed interface AnimeCatalogueLocation {
         /** The stored row of [saved], so its details load their episodes on the first frame. */
         val savedRow: Anime? = null,
     ) : AnimeCatalogueLocation
+    data class Failed(val error: ErrorCopy) : AnimeCatalogueLocation
     data class Missing(val name: String?, val anime: Anime? = null) : AnimeCatalogueLocation
 }
 

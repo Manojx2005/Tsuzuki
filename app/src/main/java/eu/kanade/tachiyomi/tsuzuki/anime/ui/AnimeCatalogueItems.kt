@@ -48,11 +48,13 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.openAnime
 import eu.kanade.presentation.tsuzuki.browse.TsuzukiInLibraryBadge
+import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
+import eu.kanade.tachiyomi.tsuzuki.error.errorCopyForUi
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -338,6 +340,6 @@ private suspend fun runCatalogueAction(context: Context, block: suspend () -> Un
         throw e
     } catch (e: Exception) {
         AnimeLog.w("Anime catalogue library action failed", e)
-        context.toast(MR.strings.unknown_error)
+        context.toast(context.errorHeading(errorCopyForUi(e)))
     }
 }

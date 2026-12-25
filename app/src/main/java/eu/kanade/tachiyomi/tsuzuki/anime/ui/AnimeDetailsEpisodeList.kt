@@ -115,7 +115,7 @@ internal fun AnimeDetailsEpisodeList(
                 }
             }
             if (episodesLoaded && filtered.isEmpty() && seasons.isEmpty() && !details.refreshing &&
-                !details.refreshFailed
+                details.refreshError == null
             ) {
                 item { AnimeCatalogueStatus(androidStringResource(R.string.tsz_anime_no_episodes)) }
             }

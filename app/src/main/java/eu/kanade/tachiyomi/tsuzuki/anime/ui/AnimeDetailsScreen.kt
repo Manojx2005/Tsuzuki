@@ -35,6 +35,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.tsuzuki.anime.animeDownloadsToDelete
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.openAnimeCatalogue
+import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
@@ -43,6 +44,7 @@ import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodeSort
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodes
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodeNumberOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
@@ -53,6 +55,8 @@ import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
 import eu.kanade.tachiyomi.tsuzuki.anime.track.upcoming
 import eu.kanade.tachiyomi.tsuzuki.anime.withUserEdits
+import eu.kanade.tachiyomi.tsuzuki.error.ErrorCopy
+import eu.kanade.tachiyomi.tsuzuki.error.errorCopyForUi
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
@@ -63,9 +67,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -124,7 +126,7 @@ internal fun AnimeDetailsScreen(
     var editingNotes by editingNotesState
     val editingInfoState = rememberSaveable { mutableStateOf(false) }
     var editingInfo by editingInfoState
-    val notesSaveErrorState = remember { mutableStateOf(false) }
+    val notesSaveErrorState = remember { mutableStateOf<ErrorCopy?>(null) }
     val coverState = rememberSaveable { mutableStateOf(false) }
     var showCover by coverState
     val excludedGroups = saved?.memo?.excludedAnimeGroups().orEmpty()
@@ -175,7 +177,7 @@ internal fun AnimeDetailsScreen(
         }
     }
     val savingState = remember { mutableStateOf(false) }
-    var saveError by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<ErrorCopy?>(null) }
     val trackingState = remember { mutableStateOf(false) }
     var showTracking by trackingState
     // The book action row's tracker count ("2 trackers", accent) on the Tracking tile.
@@ -219,18 +221,18 @@ internal fun AnimeDetailsScreen(
         }
     }
 
-    fun mutate(onError: () -> Unit = { saveError = true }, block: suspend () -> Unit) {
+    fun mutate(onError: (ErrorCopy) -> Unit = { saveError = it }, block: suspend () -> Unit) {
         if (ui.saving) return
         ui.saving = true
-        saveError = false
+        saveError = null
         scope.launch {
             try {
                 block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logcat(LogPriority.WARN, e) { "Could not save anime details" }
-                onError()
+                AnimeLog.w("Could not save anime details", e)
+                onError(errorCopyForUi(e))
             } finally {
                 ui.saving = false
             }
@@ -467,9 +469,9 @@ internal fun AnimeDetailsScreen(
                     )
                 }
             }
-            if (details.refreshFailed || saveError) {
+            (details.refreshError ?: saveError)?.let { error ->
                 item(key = "anime-detail-error") {
-                    AnimeCatalogueStatus(stringResource(MR.strings.unknown_error), model::refresh)
+                    AnimeCatalogueStatus(context.errorHeading(error), model::refresh)
                 }
             }
         }

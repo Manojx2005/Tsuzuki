@@ -22,7 +22,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 internal fun AnimeNotesDialog(
     initial: String,
     saving: Boolean,
-    saveError: Boolean,
+    saveError: String?,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
@@ -35,9 +35,9 @@ internal fun AnimeNotesDialog(
                 value = text,
                 onValueChange = { text = it },
                 enabled = !saving,
-                isError = saveError,
-                supportingText = if (saveError) {
-                    { Text(stringResource(MR.strings.unknown_error)) }
+                isError = saveError != null,
+                supportingText = if (saveError != null) {
+                    { Text(saveError) }
                 } else {
                     null
                 },
