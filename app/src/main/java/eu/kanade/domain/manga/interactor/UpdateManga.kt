@@ -178,7 +178,7 @@ class UpdateManga(
             ),
         )
         if (success && title != null) {
-            downloadManager.renameManga(localManga, title)
+            downloadManager.keepQueuedWhile(localManga, title) { downloadManager.renameManga(localManga, title) }
         }
         if (success && localManga.favorite) {
             val cacheUpdater: (Manga) -> Manga = { manga ->

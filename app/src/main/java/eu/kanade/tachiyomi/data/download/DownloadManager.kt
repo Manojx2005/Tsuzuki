@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.download.copyFolderContents
+import eu.kanade.tachiyomi.tsuzuki.download.droppedFromQueue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -471,6 +472,20 @@ class DownloadManager(
 
         if (!oldFolder.renameTo(newName)) {
             logcat(LogPriority.ERROR) { "Failed to rename source download folder: ${oldFolder.name}" }
+        }
+    }
+
+    /**
+     * Runs [rename], which takes the chapters of [manga] out of the queue, and puts them back under [newTitle].
+     * The new title has to be saved by the end of it: a chapter is stored under the title of when it starts.
+     */
+    suspend fun keepQueuedWhile(manga: Manga, newTitle: String, rename: suspend () -> Unit) {
+        val before = queueState.value
+        val wasRunning = downloader.isRunning
+        try {
+            rename()
+        } finally {
+            downloader.putBack(droppedFromQueue(before, queueState.value, manga.id, newTitle), wasRunning)
         }
     }
 

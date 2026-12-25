@@ -466,5 +466,6 @@ wrong: that run had another part of Browse open. Measured alone, Browse needs 26
 **Tapping Browse while it is open opens its search**, so go through Home between runs.
 
 What is left on the main thread is Compose building and measuring the screen, spread over many small functions. The next
-largest background item when a book opens is reading its chapters from the database (8 %), which happens twice.
+largest background item when a book opens is reading its chapters from the database (8 %), which happens twice (once since O2,
+not measured again).
 Names of lambdas in the graphs can be wrong, because R8 merges classes.
