@@ -4,27 +4,15 @@ import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,31 +21,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.base.BasePreferences
-import eu.kanade.presentation.manga.components.MangaBottomActionMenu
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
-import eu.kanade.presentation.tsuzuki.anime.AnimeTrackingSheet
 import eu.kanade.presentation.tsuzuki.anime.animeDownloadsToDelete
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
 import eu.kanade.presentation.tsuzuki.browse.openAnimeCatalogue
-import eu.kanade.presentation.tsuzuki.details.TsuzukiEditAnimeDialog
-import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
@@ -71,10 +48,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodeNumberOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.defaultAnimeShelves
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
-import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeVideoChoice
-import eu.kanade.tachiyomi.tsuzuki.anime.episodesBeforeLastWatched
 import eu.kanade.tachiyomi.tsuzuki.anime.excludedAnimeGroups
-import eu.kanade.tachiyomi.tsuzuki.anime.filterAnimeGroups
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTrackProgressJob
 import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
 import eu.kanade.tachiyomi.tsuzuki.anime.track.upcoming
@@ -83,7 +57,6 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -97,10 +70,7 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.TwoPanelBox
-import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
@@ -150,13 +120,17 @@ internal fun AnimeDetailsScreen(
         saved?.let { library.observeNotes(it.id) } ?: flowOf(null)
     }.collectAsState(null)
     val notes = storedNotes ?: saved?.notes.orEmpty()
-    var editingNotes by rememberSaveable { mutableStateOf(false) }
-    var editingInfo by rememberSaveable { mutableStateOf(false) }
-    var notesSaveError by remember { mutableStateOf(false) }
-    var showCover by rememberSaveable { mutableStateOf(false) }
+    val editingNotesState = rememberSaveable { mutableStateOf(false) }
+    var editingNotes by editingNotesState
+    val editingInfoState = rememberSaveable { mutableStateOf(false) }
+    var editingInfo by editingInfoState
+    val notesSaveErrorState = remember { mutableStateOf(false) }
+    val coverState = rememberSaveable { mutableStateOf(false) }
+    var showCover by coverState
     val excludedGroups = saved?.memo?.excludedAnimeGroups().orEmpty()
     val favorite = saved?.takeIf { it.favorite }
-    var removing by rememberSaveable { mutableStateOf(false) }
+    val removingState = rememberSaveable { mutableStateOf(false) }
+    var removing by removingState
     val snackbar = remember { SnackbarHostState() }
     val seasons by remember(saved?.id) {
         saved?.let { library.observeSeasons(it.id) } ?: flowOf(emptyList<Anime>())
@@ -187,13 +161,23 @@ internal fun AnimeDetailsScreen(
         lazy(LazyThreadSafetyMode.NONE) { episodeState.items.sortedWith(animeEpisodeNumberOrder) }
     }
     val shelves by remember { library.observeShelves() }.collectAsState(emptyList())
-    var shelfSelection by remember { mutableStateOf<Set<Long>?>(null) }
-    var duplicate by remember { mutableStateOf<AnimeDuplicateMatch?>(null) }
-    var selection by rememberSaveable(anime.url) { mutableStateOf(longArrayOf()) }
-    val selected = if (selection.isEmpty()) emptyList() else episodeState.items.filter { it.id in selection }
-    var saving by remember { mutableStateOf(false) }
+    val shelfSelectionState = remember { mutableStateOf<Set<Long>?>(null) }
+    var shelfSelection by shelfSelectionState
+    val duplicateState = remember { mutableStateOf<AnimeDuplicateMatch?>(null) }
+    var duplicate by duplicateState
+    val selectionState = rememberSaveable(anime.url) { mutableStateOf(longArrayOf()) }
+    val selected = if (selectionState.value.isEmpty()) {
+        emptyList()
+    } else {
+        episodeState.items.filter {
+            it.id in
+                selectionState.value
+        }
+    }
+    val savingState = remember { mutableStateOf(false) }
     var saveError by remember { mutableStateOf(false) }
-    var showTracking by remember { mutableStateOf(false) }
+    val trackingState = remember { mutableStateOf(false) }
+    var showTracking by trackingState
     // The book action row's tracker count ("2 trackers", accent) on the Tracking tile.
     val tracking = remember { Injekt.get<AnimeTracking>() }
     val trackingCount by remember(saved?.id) {
@@ -202,7 +186,7 @@ internal fun AnimeDetailsScreen(
     val aniListAiring by remember(saved?.id) {
         saved?.let { anime -> tracking.airing.observe().map { it[anime.id] } } ?: flowOf(null)
     }.collectAsState(null)
-    var showFilter by remember { mutableStateOf(false) }
+    val showFilterState = remember { mutableStateOf(false) }
     var externalUrl by remember(display.url) { mutableStateOf<String?>(null) }
     val hideMissing = remember { Injekt.get<LibraryPreferences>().hideMissingChapters.get() }
     val gaps = remember(episodeState.sourceNumbers, hideMissing) {
@@ -213,11 +197,16 @@ internal fun AnimeDetailsScreen(
         val marked = details.episodeDisplay.sort == AnimeEpisodeSort.NUMBER && !details.episodeDisplay.hasFilters
         animeEpisodeRows(filtered, if (marked) gaps else emptyList())
     }
-    var showSave by remember { mutableStateOf(false) }
-    var showDefaults by rememberSaveable { mutableStateOf(false) }
-    var showRelated by rememberSaveable(anime.url) { mutableStateOf(false) }
+    val saveState = remember { mutableStateOf(false) }
+    var showSave by saveState
+    val defaultsState = rememberSaveable { mutableStateOf(false) }
+    val relatedState = rememberSaveable(anime.url) { mutableStateOf(false) }
+    var showRelated by relatedState
     val offersRelated = remember(entry) { entry.offersRelatedShows() }
-    var optionsFor by remember { mutableStateOf<Episode?>(null) }
+    val optionsForState = remember { mutableStateOf<Episode?>(null) }
+    val ui = remember(selectionState, savingState, showFilterState, optionsForState) {
+        AnimeDetailsUiState(selectionState, savingState, showFilterState, optionsForState)
+    }
     val playExternally = rememberAnimeExternalPlayback(library)
 
     LaunchedEffect(model) { model.refresh() }
@@ -231,8 +220,8 @@ internal fun AnimeDetailsScreen(
     }
 
     fun mutate(onError: () -> Unit = { saveError = true }, block: suspend () -> Unit) {
-        if (saving) return
-        saving = true
+        if (ui.saving) return
+        ui.saving = true
         saveError = false
         scope.launch {
             try {
@@ -243,7 +232,7 @@ internal fun AnimeDetailsScreen(
                 logcat(LogPriority.WARN, e) { "Could not save anime details" }
                 onError()
             } finally {
-                saving = false
+                ui.saving = false
             }
         }
     }
@@ -274,7 +263,7 @@ internal fun AnimeDetailsScreen(
     }
 
     fun toggleSelection(id: Long, fromLongPress: Boolean = false) {
-        selection = toggleAnimeEpisodeSelection(filtered, selection, id, fromLongPress)
+        ui.selection = toggleAnimeEpisodeSelection(filtered, ui.selection, id, fromLongPress)
     }
 
     suspend fun syncWatchedProgress(changed: List<Episode>) {
@@ -295,7 +284,7 @@ internal fun AnimeDetailsScreen(
         val preceding = ordered.takeWhile { it.id != episode.id }.mapTo(mutableSetOf(), Episode::id)
         mutate {
             markSeen(preceding, true)
-            selection = longArrayOf()
+            ui.selection = longArrayOf()
         }
     }
 
@@ -326,13 +315,15 @@ internal fun AnimeDetailsScreen(
         resumed = true
         play(requested)
     }
-    BackHandler(enabled = selected.isNotEmpty()) { selection = longArrayOf() }
-    if (removing && favorite != null) {
-        AnimeRemoveDialog(shown.title, onDismiss = { removing = false }) { removeFromLibrary(favorite.id) }
-    }
-    if (showTracking && saved != null) {
-        AnimeTrackingSheet(saved, onDismiss = { showTracking = false })
-    }
+    BackHandler(enabled = selected.isNotEmpty()) { ui.selection = longArrayOf() }
+    AnimeDetailsRemoveAndTrackingDialogs(
+        shown.title,
+        saved,
+        favorite,
+        removingState,
+        trackingState,
+        ::removeFromLibrary,
+    )
 
     Scaffold(
         modifier = Modifier.tsuzukiBackground(tokens),
@@ -341,8 +332,8 @@ internal fun AnimeDetailsScreen(
             AnimeDetailsTopBar(
                 onBack = onBack,
                 filtering = details.episodeDisplay.hasFilters || excludedGroups.isNotEmpty(),
-                canFilter = saved != null && !saving,
-                onFilter = { showFilter = true },
+                canFilter = saved != null && !ui.saving,
+                onFilter = { ui.showFilter = true },
                 onRefresh = model::refresh,
                 onEditShelves = favorite?.let { { editShelves(it.id) } },
                 onMigrate = favorite?.let { { migrate.launch(AnimeMigrationActivity.fromAnime(context, it.id)) } },
@@ -351,453 +342,214 @@ internal fun AnimeDetailsScreen(
                 shareUrl = externalUrl,
                 onNotes = favorite?.let { { editingNotes = true } },
                 selectedCount = selected.size,
-                onCancelSelection = { selection = longArrayOf() },
-                onSelectAll = { selection = filtered.map(Episode::id).toLongArray() },
+                onCancelSelection = { ui.selection = longArrayOf() },
+                onSelectAll = { ui.selection = filtered.map(Episode::id).toLongArray() },
                 onSelectInverse = {
-                    val chosen = selection.toSet()
-                    selection = filtered.map(Episode::id).filterNot { it in chosen }.toLongArray()
+                    val chosen = ui.selection.toSet()
+                    ui.selection = filtered.map(Episode::id).filterNot { it in chosen }.toLongArray()
                 },
             )
         },
         snackbarHost = { TsuzukiUndoSnackbarHost(snackbar) },
         bottomBar = {
-            // AP6: the shared selection bar of the book chapter list.
-            val ids = selected.mapTo(mutableSetOf(), Episode::id)
-            fun act(block: suspend () -> Unit) = mutate {
-                block()
-                selection = longArrayOf()
-            }
-            CompositionLocalProvider(LocalSelectionEpisodes provides true) {
-                MangaBottomActionMenu(
-                    visible = selected.isNotEmpty() && !saving,
-                    modifier = Modifier.fillMaxWidth(),
-                    onBookmarkClicked = { act { bookmark(ids, true) } }
-                        .takeIf { selected.any { !it.bookmark } },
-                    onRemoveBookmarkClicked = { act { bookmark(ids, false) } }
-                        .takeIf { selected.isNotEmpty() && selected.all(Episode::bookmark) },
-                    onMarkAsReadClicked = { act { markSeen(ids, true) } }
-                        .takeIf { selected.any { !it.seen } },
-                    onMarkAsUnreadClicked = { act { markSeen(ids, false) } }
-                        .takeIf { selected.any { it.seen || it.lastSecondSeen > 0 } },
-                    onMarkPreviousAsReadClicked = selected.singleOrNull()?.let { episode -> { markPrevious(episode) } },
-                    onDownloadClicked = {
-                        val chosen = ordered.filter { it.id in ids }
-                        chosen.filter { downloadStatuses[it.id] == AnimeDownloadStatus.Failed }
-                            .forEach { downloads.retry(it.id) }
-                        enqueue(chosen.filter { downloadStatuses[it.id] == null })
-                        selection = longArrayOf()
-                    }.takeIf {
-                        selected.any {
-                            downloadStatuses[it.id] == null || downloadStatuses[it.id] == AnimeDownloadStatus.Failed
-                        }
-                    },
-                    onDeleteClicked = {
-                        selected.filter { downloadStatuses[it.id] == AnimeDownloadStatus.Saved }
-                            .forEach { downloads.remove(it.id) }
-                        selection = longArrayOf()
-                    }.takeIf { selected.any { downloadStatuses[it.id] == AnimeDownloadStatus.Saved } },
-                )
-            }
+            AnimeDetailsSelectionBar(
+                ui = ui,
+                selected = selected,
+                ordered = { ordered },
+                downloadStatuses = downloadStatuses,
+                downloads = downloads,
+                mutate = { mutate(block = it) },
+                bookmark = ::bookmark,
+                markSeen = ::markSeen,
+                markPrevious = ::markPrevious,
+                enqueue = ::enqueue,
+            )
         },
     ) { padding ->
-        PullRefresh(
-            refreshing = details.refreshing,
-            enabled = selected.isEmpty(),
-            onRefresh = model::refresh,
-            indicatorPadding = padding,
-        ) {
-            fun LazyListScope.overview(expanded: Boolean) {
-                // AP7: one item laid out like the book header (MangaScreen): info, action row, resume tile, then the
-                // description with notes and genres, so the gaps between them are the book's, not the list spacing.
-                item(key = "anime-overview") {
-                    Column {
-                        AnimeDetailsHeader(
-                            entry.source,
-                            shown,
-                            isTabletUi = expanded,
-                            onCoverClick = { showCover = true }.takeIf { !coverUrl.isNullOrBlank() },
-                            onSearch = searchAnime,
-                            onSourceClick = onSourceClick ?: { openAnimeCatalogue(context, entry.source.id) },
-                            coverUrl = coverUrl,
+        fun LazyListScope.overview(expanded: Boolean) {
+            // AP7: one item laid out like the book header (MangaScreen): info, action row, resume tile, then the
+            // description with notes and genres, so the gaps between them are the book's, not the list spacing.
+            item(key = "anime-overview") {
+                Column {
+                    AnimeDetailsHeader(
+                        entry.source,
+                        shown,
+                        isTabletUi = expanded,
+                        onCoverClick = { showCover = true }.takeIf { !coverUrl.isNullOrBlank() },
+                        onSearch = searchAnime,
+                        onSourceClick = onSourceClick ?: { openAnimeCatalogue(context, entry.source.id) },
+                        coverUrl = coverUrl,
+                    )
+                    if (seasonChoices.isNotEmpty()) {
+                        val format = NumberFormat.getNumberInstance().apply { isGroupingUsed = false }
+                        TsuzukiPillRow(
+                            labels = seasonChoices.map { season ->
+                                season.seasonNumber.takeIf { it.isFinite() && it >= 0 }?.let {
+                                    androidStringResource(R.string.tsz_anime_season_short, format.format(it))
+                                } ?: season.title
+                            },
+                            selected = seasonChoices.indexOfFirst { it.id == saved?.id },
+                            onClick = { index ->
+                                val season = seasonChoices[index]
+                                if (season.id != saved?.id) openDetails(season.id)
+                            },
                         )
-                        if (seasonChoices.isNotEmpty()) {
-                            val format = NumberFormat.getNumberInstance().apply { isGroupingUsed = false }
-                            TsuzukiPillRow(
-                                labels = seasonChoices.map { season ->
-                                    season.seasonNumber.takeIf { it.isFinite() && it >= 0 }?.let {
-                                        androidStringResource(R.string.tsz_anime_season_short, format.format(it))
-                                    } ?: season.title
-                                },
-                                selected = seasonChoices.indexOfFirst { it.id == saved?.id },
-                                onClick = { index ->
-                                    val season = seasonChoices[index]
-                                    if (season.id != saved?.id) openDetails(season.id)
-                                },
-                            )
-                        }
-                        val eligible = episodeState.items.filter { episode ->
-                            val status = downloadStatuses[episode.id]
-                            status == null || status == AnimeDownloadStatus.Failed
-                        }
-                        AnimeLibraryActions(
-                            trackingCount = trackingCount,
-                            nextAiringDays = nextAiringDays(episodeState.items, System.currentTimeMillis()),
-                            aniListAiring = aniListAiring.upcoming(System.currentTimeMillis()),
-                            favorite = saved?.favorite == true,
-                            enabled = !saving && selected.isEmpty(),
-                            onFavorite = {
-                                if (saved?.favorite == true) {
-                                    removing = true
-                                } else {
-                                    mutate {
-                                        val adding = withContext(Dispatchers.IO) {
-                                            val id = saved?.id ?: library.cacheSearchResult(entry.source.id, display)
-                                            checkNotNull(library.getAnime(id))
-                                        }
-                                        val existing = library.findDuplicate(adding)
-                                        if (existing == null) {
-                                            addToDefaultShelfOrAsk(adding.id)
-                                        } else {
-                                            duplicate = AnimeDuplicateMatch(existing, adding)
-                                        }
+                    }
+                    val eligible = episodeState.items.filter { episode ->
+                        val status = downloadStatuses[episode.id]
+                        status == null || status == AnimeDownloadStatus.Failed
+                    }
+                    AnimeLibraryActions(
+                        trackingCount = trackingCount,
+                        nextAiringDays = nextAiringDays(episodeState.items, System.currentTimeMillis()),
+                        aniListAiring = aniListAiring.upcoming(System.currentTimeMillis()),
+                        favorite = saved?.favorite == true,
+                        enabled = !ui.saving && selected.isEmpty(),
+                        onFavorite = {
+                            if (saved?.favorite == true) {
+                                removing = true
+                            } else {
+                                mutate {
+                                    val adding = withContext(Dispatchers.IO) {
+                                        val id = saved?.id ?: library.cacheSearchResult(entry.source.id, display)
+                                        checkNotNull(library.getAnime(id))
+                                    }
+                                    val existing = library.findDuplicate(adding)
+                                    if (existing == null) {
+                                        addToDefaultShelfOrAsk(adding.id)
+                                    } else {
+                                        duplicate = AnimeDuplicateMatch(existing, adding)
                                     }
                                 }
-                            },
-                            onTrack = if (saved != null) ({ showTracking = true }) else null,
-                            // AP-LIB-F1: Save stays in the row (disabled) until the episodes load, no 3-to-4 jump.
-                            onSave = if (animeSaveTile(saved != null, eligible.size) != AnimeSaveTile.Hidden) {
-                                { showSave = true }
-                            } else {
-                                null
-                            },
-                            saveEnabled = eligible.isNotEmpty(),
-                            onExternal = externalUrl?.let { url ->
-                                {
-                                    context.startActivity(
-                                        WebViewActivity.newIntent(context, url, title = shown.title),
-                                    )
-                                }
-                            },
-                            onEditShelves = favorite?.let { { editShelves(it.id) } },
-                            onCopyLink = externalUrl?.let { url -> { context.copyToClipboard(url, url) } },
-                        )
-                        episodeState.resume?.let { next ->
-                            Box(Modifier.padding(vertical = 8.dp)) {
-                                AnimeResumeTile(next, selected.isEmpty()) { play(next) }
-                            }
-                        } ?: run {
-                            // A library entry almost always has a next episode: keep its tile's space while the
-                            // episodes load, so the page does not jump when it arrives (owner 2026-11-28).
-                            if (loadedEpisodes == null && saved?.favorite == true) {
-                                Box(
-                                    Modifier.padding(vertical = 8.dp)
-                                        .alpha(0f)
-                                        .clearAndSetSemantics {},
-                                ) {
-                                    AnimeResumeTile(Episode(animeId = saved.id, url = "", name = ""), false) {}
-                                }
-                            }
-                        }
-                        AnimeDetailsDescription(
-                            anime = shown,
-                            notes = notes,
-                            defaultExpanded = expanded,
-                            onEditNotes = { if (saved != null) editingNotes = true },
-                            onTagSearch = searchAnime,
-                        )
-                    }
-                }
-                if (details.refreshFailed || saveError) {
-                    item(key = "anime-detail-error") {
-                        AnimeCatalogueStatus(stringResource(MR.strings.unknown_error), model::refresh)
-                    }
-                }
-            }
-
-            fun LazyListScope.episodes() {
-                if (episodeState.items.isNotEmpty() || episodeState.groups.isNotEmpty()) {
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().padding(end = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                TsuzukiSectionLabel(
-                                    text = stringResource(
-                                        MR.strings.tsz_anime_episode_progress,
-                                        episodeState.items.count(Episode::seen),
-                                        episodeState.items.size,
-                                    ),
-                                )
-                                val missing = gaps.sumOf { it.count }
-                                if (missing > 0) {
-                                    Text(
-                                        tsuzukiMenuLabel(
-                                            pluralStringResource(R.plurals.tsz_anime_more_missing, missing, missing),
-                                        ),
-                                        modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
-                                        color = tokens.accent,
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
-                                }
-                            }
-                            if (episodeState.groups.isNotEmpty()) {
-                                TsuzukiPill(
-                                    text = androidStringResource(R.string.tsz_anime_exclude_groups),
-                                    selected = excludedGroups.isNotEmpty(),
-                                    count = excludedGroups.size.takeIf { it > 0 },
-                                    role = Role.Button,
-                                    onClick = { if (!saving) showFilter = true },
-                                )
-                            }
-                        }
-                    }
-                }
-                if (loadedEpisodes != null && filtered.isEmpty() && seasons.isEmpty() && !details.refreshing &&
-                    !details.refreshFailed
-                ) {
-                    item { AnimeCatalogueStatus(androidStringResource(R.string.tsz_anime_no_episodes)) }
-                }
-                items(
-                    rows,
-                    key = { row ->
-                        when (row) {
-                            is AnimeEpisodeRow.Item -> row.episode.id
-                            is AnimeEpisodeRow.Missing -> "missing-${row.gap.after}"
-                        }
-                    },
-                    contentType = { if (it is AnimeEpisodeRow.Item) "anime_episode" else "anime_missing" },
-                ) { row ->
-                    val episode = when (row) {
-                        is AnimeEpisodeRow.Item -> row.episode
-                        is AnimeEpisodeRow.Missing -> {
-                            AnimeMissingEpisodesRow(row.gap.count)
-                            return@items
-                        }
-                    }
-                    val status = downloadStatuses[episode.id]
-                    // Rows that arrive after the screen fade in instead of popping (owner 2026-11-28).
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.animateItem(
-                            fadeInSpec = androidx.compose.animation.core.tween(EPISODE_FADE_IN_MS),
-                            placementSpec = null,
-                            fadeOutSpec = null,
-                        ),
-                    ) {
-                        AnimeEpisodeSwipe(
-                            episode = episode,
-                            downloadStatus = status,
-                            enabled = !saving && selected.isEmpty(),
-                            onToggleSeen = { mutate { markSeen(setOf(episode.id), !episode.seen) } },
-                            onToggleBookmark = {
-                                mutate { bookmark(setOf(episode.id), !episode.bookmark) }
-                            },
-                            onDownload = {
-                                when (status) {
-                                    null -> enqueue(listOf(episode))
-                                    AnimeDownloadStatus.Failed -> downloads.retry(episode.id)
-                                    else -> downloads.remove(episode.id)
-                                }
-                            },
-                        ) {
-                            AnimeEpisodeTile(
-                                source = entry.source,
-                                episode = episode,
-                                coverUrl = coverUrl,
-                                showNumberOnly = details.episodeDisplay.showNumberOnly,
-                                selected = episode.id in selection,
-                                selectionMode = selected.isNotEmpty(),
-                                enabled = !saving,
-                                onClick = { if (selected.isEmpty()) play(episode) else toggleSelection(episode.id) },
-                                onSelect = { toggleSelection(episode.id, fromLongPress = true) },
-                                onMarkSeen = { mutate { markSeen(setOf(episode.id), it) } },
-                                onBookmark = { mutate { bookmark(setOf(episode.id), it) } },
-                                onMarkPrevious = { markPrevious(episode) },
-                                downloadStatus = downloadStatuses[episode.id],
-                                onOptions = { optionsFor = episode },
-                                onDownload = { enqueue(listOf(episode)) },
-                            )
-                        }
-                    }
-                }
-            }
-
-            // AP7: the same tablet switch as book details (MangaScreen's isTabletUi), so both use two panes alike.
-            Box(Modifier.fillMaxSize()) {
-                if (isTabletUi()) {
-                    // The book details split: start pane half the width, at most 450dp (MangaScreen's TwoPanelBox).
-                    TwoPanelBox(
-                        modifier = Modifier.padding(padding),
-                        startContent = {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxHeight(),
-                                // The header brings its own 16dp top gap, as in the book pane.
-                                contentPadding = PaddingValues(bottom = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                overview(expanded = true)
                             }
                         },
-                        endContent = {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxHeight(),
-                                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                episodes()
+                        onTrack = if (saved != null) ({ showTracking = true }) else null,
+                        // AP-LIB-F1: Save stays in the row (disabled) until the episodes load, no 3-to-4 jump.
+                        onSave = if (animeSaveTile(saved != null, eligible.size) != AnimeSaveTile.Hidden) {
+                            { showSave = true }
+                        } else {
+                            null
+                        },
+                        saveEnabled = eligible.isNotEmpty(),
+                        onExternal = externalUrl?.let { url ->
+                            {
+                                context.startActivity(
+                                    WebViewActivity.newIntent(context, url, title = shown.title),
+                                )
                             }
                         },
+                        onEditShelves = favorite?.let { { editShelves(it.id) } },
+                        onCopyLink = externalUrl?.let { url -> { context.copyToClipboard(url, url) } },
                     )
-                } else {
-                    // AP-PHONE-F2: the Scaffold padding already ends above the selection bar; 12dp more (as in the
-                    // tablet pane) keeps the last row clear of it at full scroll.
-                    val layoutDirection = LocalLayoutDirection.current
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = padding.calculateStartPadding(layoutDirection),
-                            top = padding.calculateTopPadding(),
-                            end = padding.calculateEndPadding(layoutDirection),
-                            bottom = padding.calculateBottomPadding() + 12.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        overview(expanded = false)
-                        episodes()
+                    episodeState.resume?.let { next ->
+                        Box(Modifier.padding(vertical = 8.dp)) {
+                            AnimeResumeTile(next, selected.isEmpty()) { play(next) }
+                        }
+                    } ?: run {
+                        // A library entry almost always has a next episode: keep its tile's space while the
+                        // episodes load, so the page does not jump when it arrives (owner 2026-11-28).
+                        if (loadedEpisodes == null && saved?.favorite == true) {
+                            Box(
+                                Modifier.padding(vertical = 8.dp)
+                                    .alpha(0f)
+                                    .clearAndSetSemantics {},
+                            ) {
+                                AnimeResumeTile(Episode(animeId = saved.id, url = "", name = ""), false) {}
+                            }
+                        }
                     }
+                    AnimeDetailsDescription(
+                        anime = shown,
+                        notes = notes,
+                        defaultExpanded = expanded,
+                        onEditNotes = { if (saved != null) editingNotes = true },
+                        onTagSearch = searchAnime,
+                    )
+                }
+            }
+            if (details.refreshFailed || saveError) {
+                item(key = "anime-detail-error") {
+                    AnimeCatalogueStatus(stringResource(MR.strings.unknown_error), model::refresh)
                 }
             }
         }
-    }
-    duplicate?.let { match ->
-        AnimeDuplicateDialog(
-            existing = match.existing,
-            adding = match.adding,
-            addingSource = entry.source,
-            onDismiss = { duplicate = null },
-            onAdd = {
-                duplicate = null
-                mutate { addToDefaultShelfOrAsk(match.adding.id) }
-            },
-            onOpen = {
-                duplicate = null
-                openDetails(match.existing.id)
-            },
-            onMigrate = {
-                migrate.launch(AnimeMigrationActivity.fromAnime(context, match.existing.id, match.adding.id))
-            },
-        )
-    }
-    shelfSelection?.let { initial ->
-        AnimeShelfPicker(shelves, initial, onDismiss = { shelfSelection = null }) { selectedShelves ->
-            shelfSelection = null
-            mutate { addToShelves(selectedShelves) }
-        }
-    }
-    coverUrl?.takeIf { showCover && it.isNotBlank() }?.let { url ->
-        val animeId = saved?.id?.takeIf { url != shown.thumbnail_url }
-        val reset: (() -> Unit)? = animeId?.let { id ->
-            {
-                showCover = false
-                mutate { withContext(Dispatchers.IO) { AnimeCustomCover.clear(context, id) } }
-            }
-        }
-        AnimeCoverDialog(entry.source, shown.title, url, onReset = reset) { showCover = false }
-    }
-    if (editingNotes && saved != null) {
-        AnimeNotesDialog(
-            initial = notes,
-            saving = saving,
-            saveError = notesSaveError,
-            onDismiss = {
-                notesSaveError = false
-                editingNotes = false
-            },
-        ) { text ->
-            notesSaveError = false
-            mutate(onError = { notesSaveError = true }) {
-                withContext(Dispatchers.IO) { library.setNotes(saved.id, text) }
-                editingNotes = false
-            }
-        }
-    }
-    if (editingInfo && saved != null) {
-        TsuzukiEditAnimeDialog(
-            anime = saved,
-            onDismissRequest = { editingInfo = false },
-            onSave = { edits -> mutate { model.setUserEdits(edits) } },
-        )
-    }
-    if (showSave) {
-        AnimeSaveSheet(
-            ordered = ordered,
-            statuses = downloadStatuses,
-            onDismiss = { showSave = false },
-            onChoose = {
-                selection = filtered.filter {
-                    val status = downloadStatuses[it.id]
-                    status == null || status == AnimeDownloadStatus.Failed
-                }.map(Episode::id).toLongArray()
-            },
-            onSave = { enqueue(it) },
-        )
-    }
-    optionsFor?.let { episode ->
-        val status = downloadStatuses[episode.id]
-        AnimeEpisodeOptionsSheet(
-            entry = entry,
-            episode = episode,
-            onDismiss = { optionsFor = null },
-            onPlay = { video ->
-                val track = !Injekt.get<BasePreferences>().incognitoMode.get()
-                AnimePlayback.launchEpisode(context, episode.id, track, selectedVideo = video)
-            },
-            onPlayExternally = { video -> playExternally(shown.title, episode, video) },
-            onDownload = { choice: AnimeVideoChoice ->
-                downloads.enqueue(entry.source.id, entry.source.name, shown.title, listOf(episode), choice)
-            }.takeIf { status == null || status == AnimeDownloadStatus.Failed },
-        )
-    }
-    if (showRelated) {
-        AnimeRelatedSheet(entry, display, library, onDismiss = { showRelated = false }) { show ->
-            mutate { openDetails(withContext(Dispatchers.IO) { library.cacheSearchResult(entry.source.id, show) }) }
-        }
-    }
-    if (showDefaults) {
-        AnimeEpisodeDefaultsDialog(onDismiss = { showDefaults = false }) { applyToLibrary ->
-            mutate {
-                model.setDefaultEpisodeDisplay(applyToLibrary)
-                context.toast(context.getString(R.string.tsz_anime_more_defaults_updated))
-            }
-        }
-    }
-    if (showFilter) {
-        AnimeEpisodeFilterSheet(
-            display = details.episodeDisplay,
-            groups = episodeState.groups,
+
+        AnimeDetailsEpisodeList(
+            padding = padding,
+            details = details,
+            ui = ui,
+            episodeState = episodeState,
+            episodesLoaded = loadedEpisodes != null,
+            filtered = filtered,
+            seasons = seasons,
+            gaps = gaps,
+            rows = rows,
             excludedGroups = excludedGroups,
-            onDismiss = { showFilter = false },
-            // Same episodes the store marks: excluded subtitle groups are skipped.
-            canMarkUntilLastWatched = saved != null && !saving &&
-                episodesBeforeLastWatched(ordered.filterAnimeGroups(excludedGroups)).isNotEmpty(),
-            onMarkUntilLastWatched = {
-                if (saved != null) {
-                    showFilter = false
-                    mutate {
-                        val changed = withContext(Dispatchers.IO) { library.markUntilLastWatched(saved.id) }
-                        syncWatchedProgress(changed)
-                    }
-                }
-            },
-            onSetAsDefault = { showDefaults = true },
-            onReset = { mutate { model.resetEpisodeDisplay() } },
-        ) { displayOptions, groups ->
-            // Applies at once and stays open, as the book chapter dialog does.
-            mutate { model.setEpisodeDisplay(displayOptions, groups) }
-        }
+            downloadStatuses = downloadStatuses,
+            selected = selected,
+            entry = entry,
+            coverUrl = coverUrl,
+            downloads = downloads,
+            onRefresh = model::refresh,
+            mutate = { mutate(block = it) },
+            markSeen = ::markSeen,
+            bookmark = ::bookmark,
+            play = ::play,
+            markPrevious = ::markPrevious,
+            toggleSelection = ::toggleSelection,
+            enqueue = ::enqueue,
+            overview = { expanded -> overview(expanded) },
+        )
     }
+    AnimeDetailsLibraryDialogs(
+        context = context,
+        entry = entry,
+        shown = shown,
+        saved = saved,
+        coverUrl = coverUrl,
+        notes = notes,
+        shelves = shelves,
+        ui = ui,
+        duplicateState = duplicateState,
+        shelfSelectionState = shelfSelectionState,
+        coverState = coverState,
+        editingNotesState = editingNotesState,
+        notesSaveErrorState = notesSaveErrorState,
+        editingInfoState = editingInfoState,
+        library = library,
+        model = model,
+        mutate = { mutate(block = it) },
+        mutateNotes = ::mutate,
+        addToDefaultShelfOrAsk = ::addToDefaultShelfOrAsk,
+        addToShelves = ::addToShelves,
+        openDetails = openDetails,
+        migrate = { existing, adding ->
+            migrate.launch(AnimeMigrationActivity.fromAnime(context, existing, adding))
+        },
+    )
+    AnimeDetailsEpisodeSheets(
+        context = context,
+        ui = ui,
+        entry = entry,
+        display = display,
+        shown = shown,
+        saved = saved,
+        details = details,
+        episodeState = episodeState,
+        excludedGroups = excludedGroups,
+        filtered = filtered,
+        ordered = { ordered },
+        downloadStatuses = downloadStatuses,
+        downloads = downloads,
+        saveState = saveState,
+        relatedState = relatedState,
+        defaultsState = defaultsState,
+        library = library,
+        model = model,
+        enqueue = ::enqueue,
+        playExternally = playExternally,
+        openDetails = openDetails,
+        mutate = { mutate(block = it) },
+        syncWatchedProgress = ::syncWatchedProgress,
+    )
 }
-
-private data class AnimeDuplicateMatch(val existing: Anime, val adding: Anime)
-
-/** Episode rows that arrive after the details screen fade in over this long. */
-private const val EPISODE_FADE_IN_MS = 150
