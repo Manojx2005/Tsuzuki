@@ -6,7 +6,9 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 
 class FolderCopyTest {
@@ -43,6 +45,22 @@ class FolderCopyTest {
 
         copyFolderContents(book, dest) shouldBe true
         copied.toString() shouldBe "Text"
+    }
+
+    @Test
+    fun `a file that could not be written completely is removed`(@TempDir folder: File) {
+        val file = File(folder, "Book.epub")
+
+        shouldThrow<IOException> {
+            writeOrDelete(file) {
+                it.write(1)
+                throw IOException("No space left on device")
+            }
+        }
+        file.exists() shouldBe false
+
+        writeOrDelete(file) { it.write(1) }
+        file.length() shouldBe 1L
     }
 
     @Test

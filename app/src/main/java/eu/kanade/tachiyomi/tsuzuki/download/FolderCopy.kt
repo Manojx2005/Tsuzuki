@@ -3,7 +3,9 @@ package eu.kanade.tachiyomi.tsuzuki.download
 import com.hippo.unifile.UniFile
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
+import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 
 /**
  * Gives a finished download its real name. Throws when the storage refuses, so that the chapter is not marked as
@@ -11,6 +13,16 @@ import java.io.IOException
  */
 internal fun publishDownload(download: UniFile, parent: UniFile, name: String) {
     if (!download.renameTo(name) && parent.findFile(name) == null) throw IOException("Could not rename to $name")
+}
+
+/** Writes [file], or leaves nothing behind when that fails halfway, for example because the storage is full. */
+internal fun writeOrDelete(file: File, write: (OutputStream) -> Unit) {
+    try {
+        file.outputStream().use(write)
+    } catch (e: Throwable) {
+        file.delete()
+        throw e
+    }
 }
 
 /**

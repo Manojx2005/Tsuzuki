@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.download.writeOrDelete
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.epub.EpubExportNaming
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -410,7 +411,7 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                         cover: ByteArray?,
                     ) {
                         val tempFile = EpubExportNaming.unusedFile(tempDir, filename)
-                        tempFile.outputStream().use { outputStream ->
+                        writeOrDelete(tempFile) { outputStream ->
                             EpubWriter(deflateLevel).write(
                                 outputStream = outputStream,
                                 metadata = epubMetadata,
@@ -585,6 +586,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                         skippedCount++
                     }
                 } catch (e: Exception) {
+                    // Tsuzuki: a stopped export must not go on to write the books it has as the whole result
+                    if (e is CancellationException) throw e
                     logcat(LogPriority.ERROR, e) { "Failed to export ${manga.title}" }
                     skippedCount++
                 }
