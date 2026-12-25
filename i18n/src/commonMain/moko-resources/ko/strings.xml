@@ -2110,4 +2110,5 @@
     <string name="tsz_translator_down">지금은 이 번역 서비스를 사용할 수 없습니다</string>
     <string name="tsz_translator_language">이 번역 서비스는 해당 언어를 지원하지 않습니다</string>
     <string name="tsz_translator_no_text">이 챕터에는 번역할 텍스트가 없습니다</string>
+    <string name="tsz_duplicate_one_stays">책마다 한 권은 그대로 서재에 남습니다.</string>
 </resources>
