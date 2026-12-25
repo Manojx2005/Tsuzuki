@@ -10,6 +10,7 @@ Devices and rules: `AGENTS.md` (Test on devices). Never install on the owner's p
 | `frames.py <framestats.txt> [--summary]` | The parser behind `jank.sh`; without `--summary` prints every frame `offset:total/ui` ms. |
 | `journeys.sh <serial> <out.txt> [sections y]` | The everyday journeys in one run (about 2 min): 10 cold starts, the five tabs four times, book open / Back four times, chapter-list and extension-list flings. S22 layout. |
 | `journeys.py <before.txt> [after.txt]` | The table of `journeys.sh` results, one or two builds side by side. |
+| `flame.sh <serial> <out folder> <label> <s> "<device command>"` | Flame graph (HTML) and function list of where processor time goes, for the copy from `build-qa-release.sh`. Names of lambdas can be wrong (R8 merges them). |
 | `strip.sh <video> <start> <len> <fps> <out.png> [cols]` | Contact sheet of a `screenrecord` file, for motion and pop-in. |
 | `release-gate.sh [serial]` | **Run before every tag** (SM8): tests + migrations, Preview + Release builds, anime ABI, 16 KB alignment, bundled baseline profile and its Tsuzuki coverage; with a serial, fresh-install smoothness thresholds (open ≤ 33 ms, Back ≤ 50 ms median longest UI frame; chapter-list flings ≤ 2 % slow frames). Exit 1 = do not tag unless the owner waives it. `GATE_DEVICE_ONLY=1` reruns only the device part. |
 | `merge-profiles.py <existing> <collected…> -o <out>` | Merge collected ART profiles into the shipped ones (union of flags, existing rules kept). |

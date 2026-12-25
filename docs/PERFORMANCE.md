@@ -443,3 +443,28 @@ polite wait of 1–1.5 s with two at a time. Four manga chapters from Asura Scan
 second whatever their size. The cause was not determined; it looks like a rate limit, of the site or in its extension.
 
 Not measured: the tablet (not connected), anime downloads, a library with hundreds of books.
+
+## O1 flame graphs (2026-12-26, Claude)
+
+S22 over Wi-Fi, release build as `claudeqa`, 39 °C, a novel with 3,955 chapters of which 25 are saved. Recorded with
+`scripts/perf/flame.sh`, 20 s each. Share of all processor time of the app:
+
+| Work | Before | After |
+|---|---:|---:|
+| Which chapters are saved, six openings of the book | 25.6 % | 2.1 % |
+| Loading all anime extensions again, four rounds of the tabs | 9.3 % | not seen |
+
+1. For every chapter about a dozen possible names on disk were made. `DownloadedNames` compares the code at the end of
+   the saved names first. It rules nothing out for a book with older downloads that have no code.
+2. Browse loaded every anime extension each time it was shown. It now asks Android whether an app changed since.
+3. `rememberResourceBitmapPainter` decodes a picture once instead of once per row.
+
+**No change was measured in the frames.** Total processor time of the recordings did not fall either (5.67 and 5.99
+billion cycles for the book, 5.95 and 6.33 for the tabs); the second ones were made soon after a start. Opening a book
+26 → 17 ms, Back 43 → 40, tabs 21–29 → 18–30 ms, three runs each, all within the usual spread. A first result of 9 ms for Browse was
+wrong: that run had another part of Browse open. Measured alone, Browse needs 26–38 ms (Sources) and 35–44 ms (Extensions).
+**Tapping Browse while it is open opens its search**, so go through Home between runs.
+
+What is left on the main thread is Compose building and measuring the screen, spread over many small functions. The next
+largest background item when a book opens is reading its chapters from the database (8 %), which happens twice.
+Names of lambdas in the graphs can be wrong, because R8 merges classes.
