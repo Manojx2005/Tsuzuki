@@ -165,8 +165,19 @@ function fixture(withRecap, width, height) {
             await new Promise(resolve => setTimeout(resolve, 450));
             fixtureReader.actions.nextPage();
             fixtureReader.actions.nextPage();
+            const turnedMoves = lookupMoves.slice();
+            window.__tdPagedRepaginate();
+            const layoutOnly = lookupMoves.length === turnedMoves.length;
+            window.__tdPagedRepaginate(0);
+            const beforeSlider = p.pageIndex;
+            const beforeMoves = lookupMoves.at(-1);
+            window.__tdPagedRepaginate(1);
+            const slider = {
+                layoutOnly, pages: p.pageIndex - beforeSlider, moved: lookupMoves.at(-1) - beforeMoves,
+            };
+            lookupMoves.length = turnedMoves.length;
             parent.postMessage({
-                lookup: { lookupOrigin, afterPicture, pictureFailed, afterResize, layoutMoves, lookupMoves, returned },
+                slider, lookup: { lookupOrigin, afterPicture, pictureFailed, afterResize, layoutMoves, lookupMoves, returned },
                 withRecap: ${withRecap}, width: ${width}, height: ${height}, start, totalPages, recapFragments,
                 resumed, turned, turnProgress, dismissed, dismissCalls, end, cardStyle, originalHeight, withListeningBar,
             }, '*');
@@ -287,6 +298,9 @@ try {
         assert.deepEqual(result.lookup.returned, { token: 7, ratio: 0.6 }, `Back restores the original ratio (${label})`);
         assert.deepEqual(result.lookup.layoutMoves, [], `Layout changes are not reading on (${label})`);
         assert.deepEqual(result.lookup.lookupMoves, [1, 2], `Two user turns count as reading on (${label})`);
+        assert.ok(result.slider.layoutOnly, `A new layout is not reading on (${label})`);
+        assert.ok(result.slider.pages > 0, `The slider went on (${label})`);
+        assert.equal(result.slider.moved, result.slider.pages, `The slider counts as reading on (${label})`);
     }
     for (const [width, height] of sizes) {
         const plain = results.find(result => result.width === width && !result.withRecap);

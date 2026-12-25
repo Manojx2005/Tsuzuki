@@ -473,6 +473,14 @@
     // trigger can't stack multiple switch calls; cleared only by the next document load.
     var edgeTransitionPending = false;
 
+    // Tsuzuki: only pages the reader turned count as reading on after a link. A layout change can move the same text
+    // across several pages.
+    function countLookUpTurns(pages) {
+        if (!pages || !window.__tszLinks || !window.__tszLinks.watching) return;
+        p.lookUpTurns = (p.lookUpTurns || 0) + pages;
+        try { Android.onLookUpMoved(p.lookUpTurns); } catch (e) {}
+    }
+
     function goToPage(target) {
         if (!p.restored) return;
         var pc = p.pageCount || computePageCount();
@@ -492,11 +500,7 @@
             });
             return;
         }
-        if (window.__tszLinks && window.__tszLinks.watching && target !== p.pageIndex) {
-            // A layout change can move the current text across several pages without reading on.
-            p.lookUpTurns = (p.lookUpTurns || 0) + target - p.pageIndex;
-            try { Android.onLookUpMoved(p.lookUpTurns); } catch (e) {}
-        }
+        countLookUpTurns(target - p.pageIndex);
         p.lastRatio = ratioForPage(target, pc);
         landOnPage(target, pc, true);
     }
@@ -553,7 +557,10 @@
     // Guarded like goToPage/dragTo/goToElement - a seek before restore lands would get clobbered.
     window.__tdPagedRepaginate = function (ratio) {
         if (!p.restored) return;
+        var before = p.pageIndex || 0;
         repaginate(ratio);
+        // With a ratio this is the progress slider; without one only the layout changed.
+        if (typeof ratio === 'number') countLookUpTurns(p.pageIndex - before);
     };
     // Called from Kotlin's TTS highlight-follow with the highlighted element: turns to the page
     // containing it (animated), clamped within the current pageCount so it can't itself trigger a
