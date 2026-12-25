@@ -364,3 +364,6 @@ done
   `MassImportJob.kt`, `BackupCreator.kt`, `EpubReader.kt`, `ExtensionLoader.kt`, `ExtensionApi.kt`, `JsPluginManager.kt`, `TranslationService.kt`, `NovelUpdates.kt`, `NovelList.kt`, `RanobeDb.kt`, `HikkaApi.kt`, `Suwayomi.kt`.
   A tracker that replaces the whole entry must send back what the app doesn't know (notes, volumes), and must throw when sending fails: only then is the chapter sent again.
   In tests `UniFile.fromFile` needs `mockkStatic(TextUtils::class)` with `isEmpty` answered.
+- **K2 (2026-12-25), more upstream files touched:** `core/archive/{ArchiveReader,ArchiveInputStream}.kt` (memory is freed after the last stream closes, `SharedMapping.kt`; the stream
+  gives its share back itself when opening fails, so never release it a second time), `LocalNovelSource.kt`, `ArchivePageLoader.kt`, `ChapterLoader.kt`, `ReaderPageImageView.kt`,
+  `PagerViewerAdapter.kt`, `Webtoon{RecyclerView,TransitionHolder,Viewer}.kt`, `HtmlUtils.kt`, `NovelWebViewDocumentBuilder.kt`, `paged-reader.js`. Always close a stream from `getInputStream`.

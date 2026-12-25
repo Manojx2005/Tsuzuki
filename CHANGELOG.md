@@ -51,6 +51,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Many texts that were always English are now translated, and more buttons are named for screen readers.
 
 ### Fixed
+- Manga reader: broken pictures, split pages and leaving a chapter while it loads no longer close the app.
+- Webtoons: a page no longer shows the picture of the one before it, and side padding and cropping change everywhere at once.
+- Double pages keep their partner while earlier pages load.
+- Novels: "Hide chapter title" no longer removes the first paragraph of the story.
 - Quotes: a damaged file no longer costs you the quotes saved in it.
 - Download queue: no notification stays while everything is paused, Resume wakes paused books, and the number shows what is left.
 - Mass import goes on after Android stopped the app, and pausing and resuming quickly no longer loses links.
