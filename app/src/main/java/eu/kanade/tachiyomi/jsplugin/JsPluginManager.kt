@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimitExempt
 import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.tsuzuki.update.isPluginListComplete
 import eu.kanade.tachiyomi.tsuzuki.update.pluginsOfFailedRepositories
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -147,11 +148,12 @@ class JsPluginManager(
     suspend fun refreshAvailablePlugins(forceRefresh: Boolean = false) {
         // Skip if another refresh is already in progress — result flows through _availablePlugins StateFlow
         if (!refreshMutex.tryLock()) return
+        val repositories = _repositories.value
         try {
             _isLoading.value = true
             try {
                 // Load from cache first if not forcing refresh
-                if (!forceRefresh && _availablePlugins.value.isNotEmpty()) {
+                if (!forceRefresh && isPluginListComplete(_availablePlugins.value, repositories)) {
                     logcat(LogPriority.DEBUG) { "Using cached plugin list (${_availablePlugins.value.size} plugins)" }
                     return
                 }
@@ -159,7 +161,7 @@ class JsPluginManager(
                 val allPlugins = mutableListOf<JsPlugin>()
                 val failedUrls = mutableSetOf<String>()
 
-                for (repo in _repositories.value.filter { it.enabled }) {
+                for (repo in repositories.filter { it.enabled }) {
                     try {
                         val plugins = fetchPluginList(repo.url)
                         plugins.forEach { it.repositoryUrl = repo.url }
@@ -198,6 +200,8 @@ class JsPluginManager(
         } finally {
             refreshMutex.unlock()
         }
+        // A repository added or switched meanwhile found the lock taken.
+        if (repositories != _repositories.value) refreshAvailablePlugins(forceRefresh = true)
     }
 
     /**
