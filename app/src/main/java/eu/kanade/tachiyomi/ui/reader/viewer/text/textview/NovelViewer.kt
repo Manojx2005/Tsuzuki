@@ -1095,6 +1095,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
         }
 
         pendingTtsAutoStart = true
+        pendingTtsFromViewport = false
         scope.launch {
             // Must NOT use activity.loadNextChapter(): it stops TTS (manual-nav)
             // and clears pendingTtsAutoStart, so playback never resumes.
@@ -1248,6 +1249,7 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             if (content != null) {
                 cached.pendingContent = null
                 pendingTtsAutoStart = true
+                pendingTtsFromViewport = false
                 setChapterContent(cached, content)
             }
             return true
@@ -2288,14 +2290,14 @@ class NovelViewer(val activity: ReaderActivity) : Viewer {
             scrollView.doOnPreDraw { if (generation == contentGeneration) land(loaded, landing) }
         }
 
-        val startTts = takeDeferredTtsStart()
-        if (startTts && pendingTtsFromViewport && loaded.chapter.chapter.id == currentPage?.chapter?.chapter?.id) {
+        val startNow = takeDeferredTtsStart()
+        if (startNow && pendingTtsFromViewport && loaded.chapter.chapter.id == currentPage?.chapter?.chapter?.id) {
             // After the saved place is restored above, which waits for the same layout.
             val generation = contentGeneration
             scrollView.doOnPreDraw {
                 if (generation == contentGeneration && ttsController.isTtsAutoPlay) startTtsFromViewport()
             }
-        } else if (startTts) {
+        } else if (startNow) {
             val loadedIdx = loadedChapters.indexOf(loaded)
             if (loadedIdx >= 0) {
                 currentChapterIndex = loadedIdx
