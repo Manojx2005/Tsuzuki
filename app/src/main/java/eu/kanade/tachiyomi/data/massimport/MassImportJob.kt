@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.network.interceptor.withRateLimitWaitUpdates
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.massimport.ImportTurns
 import eu.kanade.tachiyomi.tsuzuki.massimport.loadedImportSources
 import eu.kanade.tachiyomi.tsuzuki.source.hostsWithPath
 import eu.kanade.tachiyomi.tsuzuki.source.isSharedByPath
@@ -169,6 +170,7 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
 
         val jobBatchId = inputData.getString(KEY_BATCH_ID) ?: ""
         currentBatchId = jobBatchId
+        val turn = importTurns.current(jobBatchId)
         val resumeOffset = inputData.getInt(KEY_RESUME_OFFSET, 0).coerceAtLeast(0)
         if (jobBatchId.isNotEmpty() && jobBatchId in removedBatchIds) {
             (urlsFilePath ?: rawTextFilePath)?.let { runCatching { File(it).delete() } }
@@ -259,7 +261,9 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
                     if (e is CancellationException) {
                         // Still Running = system stop (time limit, process pressure), not a
                         // user pause/cancel - schedule a delayed background resume.
-                        if (batchStatus(batchId) == BatchStatus.Running) scheduleBackgroundResume(batchId)
+                        if (batchStatus(batchId) == BatchStatus.Running && importTurns.isStill(batchId, turn)) {
+                            scheduleBackgroundResume(batchId)
+                        }
                         Result.success()
                     } else {
                         logcat(LogPriority.ERROR, e)
@@ -268,7 +272,8 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
                     }
                 } finally {
                     context.cancelNotification(progressNotificationId(currentBatchId))
-                    runCatching { File(streamFilePath).delete() }
+                    // A resumed worker reads its links from the same path.
+                    if (importTurns.isStill(batchId, turn)) runCatching { File(streamFilePath).delete() }
                     liveErroredUrls.remove(batchId)
                 }
             }
@@ -302,7 +307,9 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
                 if (e is CancellationException) {
                     // Still Running = system stop, not user pause/cancel - schedule a delayed
                     // background resume.
-                    if (batchStatus(batchId) == BatchStatus.Running) scheduleBackgroundResume(batchId)
+                    if (batchStatus(batchId) == BatchStatus.Running && importTurns.isStill(batchId, turn)) {
+                        scheduleBackgroundResume(batchId)
+                    }
                     Result.success()
                 } else {
                     logcat(LogPriority.ERROR, e)
@@ -1343,6 +1350,8 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
     companion object {
         private const val TAG = "MassImportJob"
 
+        private val importTurns = ImportTurns()
+
         // Shared across batches: two batches on one host still share its dispatcher slots.
         private val hostSemaphores = ConcurrentHashMap<String, Semaphore>()
 
@@ -2034,6 +2043,7 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
         ) {
             if (batchId.isEmpty()) return
             val appContext = context.applicationContext
+            if (!requireNoActiveWorker) importTurns.next(batchId)
             persistScope.launch {
                 if (requireNoActiveWorker) {
                     val active = runCatching {
@@ -2044,6 +2054,7 @@ class MassImportJob(private val context: Context, workerParams: WorkerParameters
                             it.state == WorkInfo.State.BLOCKED
                     }
                     if (active) return@launch
+                    importTurns.next(batchId)
                 }
 
                 // Resume already flipped the status to Running; if we can't actually start a
