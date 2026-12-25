@@ -203,6 +203,7 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
     }
 
     fun cleanupPageSplit() {
+        preprocessed = emptyList()
         val insertPages = items.filterIsInstance<InsertPage>()
         items.removeAll(insertPages)
         notifyDataSetChanged()
