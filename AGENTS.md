@@ -379,3 +379,4 @@ done
   `RenameBook` (`tsuzuki/library/`, O3): chapters, quotes and translations are stored under the title.
 - **S22 (owner 2026-12-26):** keep its screen on (`svc power stayon true`, it charges without a computer) and **never send the sleep key**: only the owner can unlock it.
 - **O4 (2026-12-26):** `QuickMigrateJob.kt`, `DownloadManager.kt` (`putBack`). Moving the files of a book empties its queue: remember it first and put it back after the book is saved.
+- **O5 (2026-12-26):** data `mangas.sq` (`insertNetworkManga`: the title of a book with chapters stays). In a `CASE`, SQLDelight types `:flag AND …` as text: nest the conditions.

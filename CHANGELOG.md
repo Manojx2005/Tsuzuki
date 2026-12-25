@@ -151,6 +151,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Translation: when free Google Translate fails, the original text is no longer saved as the translation, and it needs half as many requests.
 - Translation: slow AI models get the time chosen under "Request timeout", and an answer that was cut off is reported.
 - Translation: Google Cloud keeps line breaks and apostrophes; tags and titles are right with your own service.
+- Saved chapters of a book outside the library no longer look lost after it was seen in a source's list.
 - Quick move to another source keeps the chapters waiting to be downloaded.
 - Changing the title of a book keeps its saved chapters, quotes and translations, and the chapters waiting to be
   downloaded.
