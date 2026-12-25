@@ -6,6 +6,14 @@ import tachiyomi.core.common.util.system.logcat
 import java.io.IOException
 
 /**
+ * Gives a finished download its real name. Throws when the storage refuses, so that the chapter is not marked as
+ * downloaded and its pages are kept for the next try.
+ */
+internal fun publishDownload(download: UniFile, parent: UniFile, name: String) {
+    if (!download.renameTo(name) && parent.findFile(name) == null) throw IOException("Could not rename to $name")
+}
+
+/**
  * Copies everything in [src] to [dest]. Returns true only if every child was copied; after a false result the
  * original must be kept. A folder that can't be read (storage removed or no longer allowed) is not an empty one.
  */

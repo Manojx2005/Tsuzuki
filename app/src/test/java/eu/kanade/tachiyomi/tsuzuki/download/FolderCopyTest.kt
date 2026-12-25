@@ -1,11 +1,13 @@
 package eu.kanade.tachiyomi.tsuzuki.download
 
 import com.hippo.unifile.UniFile
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 class FolderCopyTest {
 
@@ -41,5 +43,15 @@ class FolderCopyTest {
 
         copyFolderContents(book, dest) shouldBe true
         copied.toString() shouldBe "Text"
+    }
+
+    @Test
+    fun `a download that can not get its name is not finished`() {
+        val temporary = mockk<UniFile> { every { renameTo("Chapter 1.cbz") } returns false }
+        val empty = mockk<UniFile> { every { findFile("Chapter 1.cbz") } returns null }
+        val holdsIt = mockk<UniFile> { every { findFile("Chapter 1.cbz") } returns mockk() }
+
+        shouldThrow<IOException> { publishDownload(temporary, empty, "Chapter 1.cbz") }
+        publishDownload(temporary, holdsIt, "Chapter 1.cbz")
     }
 }

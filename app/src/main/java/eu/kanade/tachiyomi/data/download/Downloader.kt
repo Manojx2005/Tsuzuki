@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
 import eu.kanade.tachiyomi.tsuzuki.download.currentNames
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
+import eu.kanade.tachiyomi.tsuzuki.download.publishDownload
 import eu.kanade.tachiyomi.tsuzuki.download.stopsAfterRemoval
 import eu.kanade.tachiyomi.tsuzuki.download.waitForQueue
 import eu.kanade.tachiyomi.util.chapter.ChapterImageEmbedder
@@ -695,7 +696,7 @@ class Downloader(
             if (downloadPreferences.saveChaptersAsCBZ.get()) {
                 archiveChapter(mangaDir, chapterDirname, tmpDir, isNovel = download.source.isNovelSource())
             } else {
-                tmpDir.renameTo(chapterDirname)
+                publishDownload(tmpDir, mangaDir, chapterDirname)
             }
 
             val mangaForCache = manga ?: Manga.create().copy(
@@ -957,7 +958,7 @@ class Downloader(
                 writer.write(file)
             }
         }
-        zip.renameTo("$dirname.$extension")
+        publishDownload(zip, mangaDir, "$dirname.$extension")
         tmpDir.delete()
     }
 
