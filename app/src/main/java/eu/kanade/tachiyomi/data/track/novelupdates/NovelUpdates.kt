@@ -18,6 +18,7 @@ import okhttp3.Headers
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.injectLazy
+import java.net.URLEncoder
 import tachiyomi.domain.track.model.Track as DomainTrack
 
 /**
@@ -318,7 +319,7 @@ class NovelUpdates(id: Long) : BaseTracker(id, "NovelUpdates") {
 
     override suspend fun search(query: String): List<TrackSearch> {
         // Use series-finder with proper parameters for better search results
-        val encodedQuery = query.replace(" ", "+")
+        val encodedQuery = URLEncoder.encode(query, "UTF-8")
         val url = "$baseUrl/series-finder/?sf=1&sh=$encodedQuery&sort=sdate&order=desc"
         return try {
             val response = client.newCall(GET(url, getAuthHeaders())).awaitSuccess()
