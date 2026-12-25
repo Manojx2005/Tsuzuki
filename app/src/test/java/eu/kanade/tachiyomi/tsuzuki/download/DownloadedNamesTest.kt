@@ -16,7 +16,11 @@ class DownloadedNamesTest {
 
     private val names = listOf(
         "Chapter 1", "Chapter 1: What? * \"Yes\"", "", " ", ".", "abcdef", "Volume?123456", "Part_00ff00. ", "123456",
-        "第1章", "x_あ", "é12", "Ch_é1", "Ch\u200B_abcdef", "a".repeat(230), "あ".repeat(60) + "_abcdef", "facade", "_12345",
+        "第1章", "x_あ", "é12", "Ch_é1", "Ch\u200B_abcdef",
+        "a".repeat(
+            230,
+        ),
+        "あ".repeat(60) + "_abcdef", "facade", "_12345",
         "  abcdef", "Chapter 100000",
     )
     private val scanlators = listOf(null, "", "Group", "gr/oup", "あ", "abcdef", "g".repeat(220))
@@ -24,12 +28,14 @@ class DownloadedNamesTest {
     @Test
     fun `never rules out a chapter that is found by one of its names`() {
         var checked = 0
-        for (name in names) for (scanlator in scanlators) {
-            provider.getValidChapterDirNames(name, scanlator, "/c/1").forEach { onDisk ->
-                withClue("'$name' of '$scanlator' stored as '$onDisk'") {
-                    DownloadedNames(listOf(onDisk)).mayContain(name, scanlator, "/c/1") shouldBe true
+        for (name in names) {
+            for (scanlator in scanlators) {
+                provider.getValidChapterDirNames(name, scanlator, "/c/1").forEach { onDisk ->
+                    withClue("'$name' of '$scanlator' stored as '$onDisk'") {
+                        DownloadedNames(listOf(onDisk)).mayContain(name, scanlator, "/c/1") shouldBe true
+                    }
+                    checked++
                 }
-                checked++
             }
         }
         (checked > 1_000) shouldBe true
