@@ -71,7 +71,7 @@ internal class MangaSpreadController(
 
     fun group(items: MutableList<Any>): MutableList<Any> {
         if (!active) return items
-        return groupMangaPages(items, rightToLeft) { portraitPages[it] == true }.toMutableList()
+        return groupMangaPages(items, rightToLeft) { portraitPages[it] }.toMutableList()
     }
 
     fun positionOf(items: List<Any>, item: Any?): Int {
