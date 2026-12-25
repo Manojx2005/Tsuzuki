@@ -62,7 +62,7 @@ class HistoryViewModel(
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
     private val sourceManager: SourceManager = Injekt.get(),
 ) : StateViewModel<HistoryViewModel.State>(
-    State(groupByNovel = Injekt.get<LibraryPreferences>().historyGroupByNovel.get()),
+    State(groupByNovel = libraryPreferences.historyGroupByNovel.get()),
 ) {
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
@@ -143,6 +143,13 @@ class HistoryViewModel(
     fun removeFromHistory(history: HistoryWithRelations) {
         viewModelScope.launchIO {
             removeHistory.await(history)
+        }
+    }
+
+    /** Removes [items] unless [undone]; leaving History while the undo is offered doesn't cancel the removal. */
+    fun removeFromHistoryUnless(items: List<HistoryWithRelations>, undone: suspend () -> Boolean) {
+        viewModelScope.launch {
+            if (!undone()) items.forEach(::removeFromHistory)
         }
     }
 
