@@ -26,6 +26,24 @@ class NovelTtsPlaybackTest {
     }
 
     @Test
+    fun `a start that waited for its chapter respects a stop or pause made meanwhile`() {
+        deferredTtsStart(sessionActive = true, paused = false) shouldBe DeferredTtsStart.START
+        deferredTtsStart(sessionActive = true, paused = true) shouldBe DeferredTtsStart.WAIT_FOR_RESUME
+        // Stop, or the sleep timer, ends the session.
+        deferredTtsStart(sessionActive = false, paused = false) shouldBe DeferredTtsStart.DROP
+        deferredTtsStart(sessionActive = false, paused = true) shouldBe DeferredTtsStart.DROP
+    }
+
+    @Test
+    fun `the first chunk of the next chapter is saved after a chapter of one chunk`() {
+        val saved = TtsSavedChunk()
+        saved.isNew(1L, 0) shouldBe true
+        saved.isNew(1L, 0) shouldBe false
+        saved.isNew(2L, 0) shouldBe true
+        saved.isNew(2L, 1) shouldBe true
+    }
+
+    @Test
     fun `dock shows the playing chapter while speaking`() {
         listenDockChapterTitle(2L, "Chapter 2", "Chapter 1") shouldBe "Chapter 2"
     }

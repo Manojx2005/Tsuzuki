@@ -68,7 +68,9 @@ internal object ReplaceRulesLogic {
         caseSensitive: Boolean,
     ): Result<String> {
         if (pattern.isBlank()) return Result.success(input)
-        return compile(pattern, isRegex, matchWholeWord, caseSensitive).mapCatching { it.replace(input, replacement) }
+        // In a plain rule "$" and "\" stand for themselves, as in the reader.
+        val inserted = if (isRegex) replacement else Regex.escapeReplacement(replacement)
+        return compile(pattern, isRegex, matchWholeWord, caseSensitive).mapCatching { it.replace(input, inserted) }
     }
 
     /** Builds the rule to save; whole-word and case flags only apply to plain-text rules, as in the stock dialog. */

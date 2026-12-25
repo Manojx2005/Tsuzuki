@@ -52,7 +52,13 @@ class TtsController internal constructor(
         fun onPlaybackStarted()
         fun onHighlightChunk(chunkIndex: Int, chunk: String, startOffset: Int, paragraphIndex: Int)
         fun onClearHighlights()
+
+        /** Reading aloud got to this chunk, whether or not it is highlighted. */
+        fun onChunkStarted(chunkIndex: Int) = Unit
         fun onLastChunkDone()
+
+        /** Listening is over, not only this chapter: stopped, run out, or nothing follows. */
+        fun onSessionEnded() = Unit
         fun runOnUiThread(action: () -> Unit)
         fun sourceLanguage(): String? = null
 
@@ -158,6 +164,7 @@ class TtsController internal constructor(
                 if (ttsChunks.getOrNull(chunkIndex) == PICTURE_CHAR.toString()) {
                     callbacks.runOnUiThread { if (playbackQueue == queue) skipFailedPicture(chunkIndex, utteranceId) }
                 }
+                callbacks.runOnUiThread { if (playbackQueue == queue) callbacks.onChunkStarted(chunkIndex) }
                 if (preferences.novelTtsEnableHighlight.get()) {
                     val chunk = ttsChunks.getOrNull(chunkIndex) ?: return
                     val startOffset = ttsChunkStartOffsets.getOrElse(chunkIndex) { 0 }
@@ -204,7 +211,10 @@ class TtsController internal constructor(
                         if (playbackQueue == queue) {
                             // Nothing follows this chapter: end the queue so a later pause() has nothing to replay.
                             closePlaybackQueue()
+                            // Over, not playing on: the notification goes and scrolling saves progress again.
+                            isTtsAutoPlay = false
                             callbacks.onClearHighlights()
+                            callbacks.onSessionEnded()
                         }
                     }
                 }
@@ -212,8 +222,16 @@ class TtsController internal constructor(
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) {
+                val failed = currentChunk(utteranceId)
                 endInterruptedChunk(utteranceId)
                 logcat(LogPriority.ERROR) { "TTS error on utterance: $utteranceId" }
+                val (queue, index) = failed ?: return
+                callbacks.runOnUiThread {
+                    if (playbackQueue != queue) return@runOnUiThread
+                    // onDone never comes for this chunk. Go on after it; at the end stop instead of turning the page,
+                    // as a voice that fails every time would run through the whole book.
+                    if (index == ttsChunks.lastIndex) stop() else neural.phoneChunkDone(queue, index)
+                }
             }
 
             override fun onStop(utteranceId: String?, interrupted: Boolean) {
@@ -455,13 +473,19 @@ class TtsController internal constructor(
         }
     }
 
+    /**
+     * [preserveListeningRun]: only this chapter's playback ends, and the next one follows once it has loaded. The
+     * session goes on until then, with its sleep timer and a pause made while waiting.
+     */
     fun stop(preserveListeningRun: Boolean = false) {
         languageJob?.cancel()
         closePlaybackQueue()
-        if (!preserveListeningRun) listening.endRun()
-        setSleepTimer(TtsSleepTimer.Off)
-        isTtsAutoPlay = false
-        ttsPaused = false
+        if (!preserveListeningRun) {
+            listening.endRun()
+            setSleepTimer(TtsSleepTimer.Off)
+            isTtsAutoPlay = false
+            ttsPaused = false
+        }
         pendingStartRequest = null
         ttsChunks = emptyList()
         listenParagraphs = emptyList()
@@ -476,7 +500,10 @@ class TtsController internal constructor(
         if (ttsInitialized) tts?.stop()
         ttsPlaybackChapterIndex = 0
         ttsPlaybackChapterId = null
-        callbacks.runOnUiThread { callbacks.onClearHighlights() }
+        callbacks.runOnUiThread {
+            callbacks.onClearHighlights()
+            if (!preserveListeningRun) callbacks.onSessionEnded()
+        }
     }
 
     fun stepParagraph(delta: Int, onEmpty: () -> Unit) {

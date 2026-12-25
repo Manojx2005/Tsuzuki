@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -34,7 +33,6 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.launch
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.chapter.model.Chapter
@@ -80,7 +78,6 @@ data object HistoryTab : Tab {
             viewModel.syncFilterWithHideManga(hideMangaUi)
         }
 
-        val scope = rememberCoroutineScope()
         HistoryScreen(
             state = state,
             snackbarHostState = snackbarHostState,
@@ -96,15 +93,9 @@ data object HistoryTab : Tab {
             showAllFilter = !hideMangaUi,
             showMangaFilter = !hideMangaUi,
             onRemoveSelected = { rows ->
-                scope.launch {
-                    if (!snackbarHostState.awaitTsuzukiUndo(
-                            context,
-                            context.stringResource(MR.strings.tsz_q9_pending_history_remove),
-                        )
-                    ) {
-                        rows.forEach(viewModel::removeFromHistory)
-                    }
-                }
+                val application = context.applicationContext
+                val message = context.stringResource(MR.strings.tsz_q9_pending_history_remove)
+                viewModel.removeFromHistoryUnless(rows) { snackbarHostState.awaitTsuzukiUndo(application, message) }
             },
         )
 

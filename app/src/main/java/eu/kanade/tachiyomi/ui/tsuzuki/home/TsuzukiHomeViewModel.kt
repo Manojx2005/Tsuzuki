@@ -5,6 +5,8 @@ import androidx.compose.runtime.Immutable
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewModelScope
 import eu.kanade.presentation.tsuzuki.novel.novelChapterHeading
+import eu.kanade.tachiyomi.tsuzuki.ReadingDays
+import eu.kanade.tachiyomi.tsuzuki.minutesToday
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -26,7 +28,6 @@ import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.util.Calendar
 import tachiyomi.domain.manga.model.MangaCover as CoverData
 
 /** A book shown on Home: the "Continue" hero or a cover in the "Reading" grid. */
@@ -106,6 +107,7 @@ class TsuzukiHomeViewModel(
     private val getChaptersByMangaId: GetChaptersByMangaId = Injekt.get(),
     private val sourceManager: tachiyomi.domain.source.service.SourceManager = Injekt.get(),
     private val context: Application = Injekt.get(),
+    readingDays: ReadingDays = Injekt.get(),
 ) : StateViewModel<HomeState>(HomeState()) {
 
     init {
@@ -115,6 +117,7 @@ class TsuzukiHomeViewModel(
             updates = libraryPreferences.newUpdatesCount.changes(),
             load = ::buildState,
         )
+            .combine(readingDays.minutesToday()) { home, minutes -> home.copy(todayMinutes = minutes) }
             .catch { mutableState.value = HomeState(loading = false) }
             .onEach { mutableState.value = it }
             .launchIn(viewModelScope)
@@ -202,22 +205,11 @@ class TsuzukiHomeViewModel(
         }
         val books = recent + others
 
-        val startOfToday = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val todayMs = history
-            .filter { (it.readAt?.time ?: 0L) >= startOfToday }
-            .sumOf { it.readDuration }
-
         return HomeState(
             loading = false,
             books = books,
             fromHistory = recent.isNotEmpty(),
             libraryCount = library.size,
-            todayMinutes = (todayMs / 60_000L).toInt(),
         )
     }
 

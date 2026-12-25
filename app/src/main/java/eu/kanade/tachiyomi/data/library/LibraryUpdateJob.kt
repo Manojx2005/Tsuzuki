@@ -26,6 +26,8 @@ import eu.kanade.tachiyomi.network.interceptor.withRateLimitWaitUpdates
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.source.rateLimitHost
+import eu.kanade.tachiyomi.tsuzuki.update.deleteOldJobFiles
+import eu.kanade.tachiyomi.tsuzuki.update.readJobIds
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.source.getMangaUrlOrNull
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -147,6 +149,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         return withIOContext {
             try {
                 updateChapterList()
+                deleteIdsFile()
                 Result.success()
             } catch (e: Exception) {
                 if (e is CancellationException) {
@@ -154,6 +157,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     Result.success()
                 } else {
                     logcat(LogPriority.ERROR, e)
+                    deleteIdsFile()
                     Result.failure()
                 }
             } finally {
@@ -629,15 +633,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private fun loadMangaIds(): LongArray? {
         inputData.getLongArray(KEY_MANGA_IDS)?.let { return it }
         val filePath = inputData.getString(KEY_IDS_FILE) ?: return null
-        return try {
-            val file = java.io.File(filePath)
-            val ids = file.readText().split(",").mapNotNull { it.trim().toLongOrNull() }.toLongArray()
-            file.delete()
-            ids
-        } catch (e: Exception) {
-            logcat(LogPriority.ERROR, e) { "Failed to read manga IDs from file: $filePath" }
-            null
-        }
+        // Tsuzuki: without its file it updates nothing, as null means the whole library
+        return readJobIds(filePath) ?: longArrayOf()
+    }
+
+    // Tsuzuki: not right after reading it, as Android runs a stopped update again
+    private fun deleteIdsFile() {
+        inputData.getString(KEY_IDS_FILE)?.let { File(it).delete() }
     }
 
     companion object {
@@ -740,6 +742,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     if (mangaIds.size <= 500) {
                         putLongArray(KEY_MANGA_IDS, mangaIds)
                     } else {
+                        if (!wm.isRunning(WORK_NAME_MANUAL, includeEnqueued = true)) {
+                            deleteOldJobFiles(context.cacheDir, "update_job_ids_")
+                        }
                         val idsFile = java.io.File(context.cacheDir, "update_job_ids_${System.currentTimeMillis()}.txt")
                         idsFile.writeText(mangaIds.joinToString(","))
                         putString(KEY_IDS_FILE, idsFile.absolutePath)

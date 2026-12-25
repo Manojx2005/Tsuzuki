@@ -10,8 +10,10 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
 import kotlinx.coroutines.CancellationException
+import logcat.LogPriority
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
@@ -49,10 +51,12 @@ class MigrateMangaUseCase(
     private val trackPreferences: TrackPreferences by lazy { Injekt.get() }
     private val getMangaInteractor: GetManga by lazy { Injekt.get() }
 
-    suspend operator fun invoke(current: Manga, target: Manga, replace: Boolean) {
-        val targetSource = sourceManager.get(target.source) ?: return
+    /** @return whether [target] took the place of [current], or was added next to it. */
+    suspend operator fun invoke(current: Manga, target: Manga, replace: Boolean): Boolean {
+        val targetSource = sourceManager.get(target.source) ?: return false
         val currentSource = sourceManager.get(current.source)
         val flags = sourcePreferences.migrationFlags.get()
+        var migrated = false
 
         try {
             updateMangaFromRemote(target, fetchChapters = true).getOrThrow()
@@ -113,11 +117,6 @@ class MigrateMangaUseCase(
                 .takeIf { it.isNotEmpty() }
                 ?.let { insertTrack.awaitAll(it) }
 
-            // Delete downloaded
-            if (MigrationFlag.REMOVE_DOWNLOAD in flags && currentSource != null) {
-                downloadManager.deleteManga(current, currentSource)
-            }
-
             // Update custom cover (recheck if custom cover exists)
             if (MigrationFlag.CUSTOM_COVER in flags && current.hasCustomCover()) {
                 coverCache.setCustomCoverToCache(target, coverCache.getCustomCoverFile(current.id).inputStream())
@@ -138,7 +137,13 @@ class MigrateMangaUseCase(
                 notes = if (MigrationFlag.NOTES in flags) current.notes else null,
             )
 
-            updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+            migrated = updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
+            if (!migrated) return false
+
+            // Delete downloaded, only now that the target took its place
+            if (MigrationFlag.REMOVE_DOWNLOAD in flags && currentSource != null) {
+                downloadManager.deleteManga(current, currentSource)
+            }
 
             if (trackPreferences.migrationTriggersSourceTracker.get()) {
                 val freshTarget = getMangaInteractor.await(target.id)
@@ -157,6 +162,8 @@ class MigrateMangaUseCase(
             if (e is CancellationException) {
                 throw e
             }
+            logcat(LogPriority.ERROR, e) { "Failed to migrate ${current.title}" }
         }
+        return migrated
     }
 }

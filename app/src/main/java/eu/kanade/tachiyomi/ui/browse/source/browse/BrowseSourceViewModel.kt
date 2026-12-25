@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationEngineManager
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.tsuzuki.library.userShelves
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -171,7 +172,7 @@ class BrowseSourceViewModel(
     private val _filterPresets = MutableStateFlow<List<FilterPreset>>(emptyList())
     val filterPresets: StateFlow<List<FilterPreset>> = _filterPresets.asStateFlow()
 
-    // Cached categories for fast access - loaded once and kept in memory
+    // Cached categories for fast access - kept in memory and up to date
     private val cachedCategories = MutableStateFlow<List<Category>>(emptyList())
 
     // Remember last selected category IDs for re-use
@@ -188,10 +189,7 @@ class BrowseSourceViewModel(
 
         // Preload categories in background for fast access when adding favorites
         viewModelScope.launch {
-            cachedCategories.value = getCategories.subscribe()
-                .firstOrNull()
-                ?.filterNot { it.isSystemCategory }
-                .orEmpty()
+            getCategories.userShelves().collect { cachedCategories.value = it }
         }
 
         // Sync page load delay preference with paging source

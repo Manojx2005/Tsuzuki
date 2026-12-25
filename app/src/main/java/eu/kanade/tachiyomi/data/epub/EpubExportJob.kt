@@ -21,6 +21,9 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.download.writeOrDelete
+import eu.kanade.tachiyomi.tsuzuki.update.readJobIds
+import eu.kanade.tachiyomi.tsuzuki.update.writeJobIds
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.epub.EpubExportNaming
 import eu.kanade.tachiyomi.util.system.cancelNotification
@@ -87,7 +90,12 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
     }
 
     override suspend fun doWork(): Result {
-        val mangaIds = inputData.getLongArray(KEY_MANGA_IDS)?.toList() ?: return Result.failure()
+        val idsFile = inputData.getString(KEY_IDS_FILE)
+        val mangaIds = (inputData.getLongArray(KEY_MANGA_IDS) ?: idsFile?.let(::readJobIds))?.toList()
+        if (mangaIds == null) {
+            showErrorNotification(context.stringResource(TDMR.strings.epub_export_job_error_no_novels))
+            return Result.success()
+        }
         val uriString = inputData.getString(KEY_OUTPUT_URI) ?: return Result.failure()
         val downloadedOnly = inputData.getBoolean(KEY_DOWNLOADED_ONLY, false)
         val translationMode = TranslationMode.fromKey(
@@ -129,16 +137,19 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                     includeCustomCss = includeCustomCss,
                     includeCustomJs = includeCustomJs,
                 )
+                idsFile?.let { File(it).delete() }
                 Result.success()
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     Result.success()
                 } else {
                     logcat(LogPriority.ERROR, e) { "EPUB export failed" }
+                    idsFile?.let { File(it).delete() }
                     showErrorNotification(
                         e.message ?: context.stringResource(TDMR.strings.epub_export_job_error_unknown),
                     )
-                    Result.failure()
+                    // Tsuzuki: it is reported above; a failure would also drop the exports waiting behind this one
+                    Result.success()
                 }
             }
         }
@@ -409,8 +420,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                         outputChapters: List<EpubWriter.Chapter>,
                         cover: ByteArray?,
                     ) {
-                        val tempFile = File(tempDir, filename)
-                        tempFile.outputStream().use { outputStream ->
+                        val tempFile = EpubExportNaming.unusedFile(tempDir, filename)
+                        writeOrDelete(tempFile) { outputStream ->
                             EpubWriter(deflateLevel).write(
                                 outputStream = outputStream,
                                 metadata = epubMetadata,
@@ -585,6 +596,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                         skippedCount++
                     }
                 } catch (e: Exception) {
+                    // Tsuzuki: a stopped export must not go on to write the books it has as the whole result
+                    if (e is CancellationException) throw e
                     logcat(LogPriority.ERROR, e) { "Failed to export ${manga.title}" }
                     skippedCount++
                 }
@@ -1305,6 +1318,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
     companion object {
         private const val TAG = "EpubExportJob"
         private const val KEY_MANGA_IDS = "manga_ids"
+        private const val KEY_IDS_FILE = "ids_file"
+        private const val MAX_DIRECT_IDS = 500
         private const val KEY_OUTPUT_URI = "output_uri"
         private const val KEY_DOWNLOADED_ONLY = "downloaded_only"
         private const val KEY_TRANSLATION_MODE = "translation_mode"
@@ -1330,8 +1345,15 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
             includeCustomCss: Boolean = false,
             includeCustomJs: Boolean = false,
         ) {
+            // Tsuzuki: WorkManager refuses an input over 10 KB, about 1,250 books, and the app would close
+            val idsFile = if (mangaIds.size > MAX_DIRECT_IDS) {
+                writeJobIds(context.cacheDir, "epub_export_ids_", mangaIds)
+            } else {
+                null
+            }
             val data = workDataOf(
-                KEY_MANGA_IDS to mangaIds.toLongArray(),
+                KEY_MANGA_IDS to if (idsFile == null) mangaIds.toLongArray() else null,
+                KEY_IDS_FILE to idsFile?.absolutePath,
                 KEY_OUTPUT_URI to outputUri.toString(),
                 KEY_DOWNLOADED_ONLY to downloadedOnly,
                 KEY_TRANSLATION_MODE to translationMode.key,
@@ -1361,7 +1383,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                 .setInputData(data)
                 .build()
 
-            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+            // Tsuzuki: REPLACE stopped an export that was still running and left its file empty
+            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }
 }

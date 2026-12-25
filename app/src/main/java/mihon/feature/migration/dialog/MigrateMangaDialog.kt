@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.core.screen.Screen
@@ -26,6 +27,7 @@ import eu.kanade.domain.manga.model.hasCustomCover
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.update
 import mihon.core.viewmodel.StateViewModel
 import mihon.domain.migration.models.MigrationFlag
@@ -52,6 +54,7 @@ internal fun Screen.MigrateMangaDialog(
     onComplete: () -> Unit = onDismissRequest,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     val viewModel = viewModel<MigrateDialogViewModel>()
     LaunchedEffect(current, target) {
@@ -111,8 +114,10 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            viewModel.migrateManga(replace = false)
-                            withUIContext { onComplete() }
+                            val migrated = viewModel.migrateManga(replace = false)
+                            withUIContext {
+                                if (migrated) onComplete() else context.toast(MR.strings.internal_error)
+                            }
                         }
                     },
                 ) {
@@ -121,8 +126,10 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            viewModel.migrateManga(replace = true)
-                            withUIContext { onComplete() }
+                            val migrated = viewModel.migrateManga(replace = true)
+                            withUIContext {
+                                if (migrated) onComplete() else context.toast(MR.strings.internal_error)
+                            }
                         }
                     },
                 ) {
@@ -176,14 +183,15 @@ class MigrateDialogViewModel(
         }
     }
 
-    suspend fun migrateManga(replace: Boolean) {
+    suspend fun migrateManga(replace: Boolean): Boolean {
         val state = state.value
-        val current = state.current ?: return
-        val target = state.target ?: return
+        val current = state.current ?: return false
+        val target = state.target ?: return false
         sourcePreference.migrationFlags.set(state.selectedFlags)
         mutableState.update { it.copy(isMigrating = true) }
-        migrateManga(current, target, replace)
-        mutableState.update { it.copy(isMigrating = false, isMigrated = true) }
+        val migrated = migrateManga(current, target, replace)
+        mutableState.update { it.copy(isMigrating = false, isMigrated = migrated) }
+        return migrated
     }
 
     /**

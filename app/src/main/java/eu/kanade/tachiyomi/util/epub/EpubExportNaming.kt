@@ -1,12 +1,22 @@
 package eu.kanade.tachiyomi.util.epub
 
 import eu.kanade.tachiyomi.source.model.SManga
+import java.io.File
 
 object EpubExportNaming {
 
     fun sanitizeFilename(name: String): String {
         return name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
             .take(200)
+    }
+
+    /** Two books can have the same title (from two sources), and two volumes the same number. */
+    fun unusedFile(folder: File, filename: String): File {
+        val name = filename.substringBeforeLast('.')
+        val extension = filename.substringAfterLast('.')
+        return generateSequence(1) { it + 1 }
+            .map { number -> File(folder, if (number == 1) filename else "$name ($number).$extension") }
+            .first { !it.exists() }
     }
 
     fun formatChapterNumber(number: Double): String {

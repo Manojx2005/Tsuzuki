@@ -46,4 +46,25 @@ class TtsHandoffStateTest {
         val payload: Int? = s.cachedOrNull
         assertEquals(42, payload)
     }
+
+    @Test
+    fun `a finished prefetch leaves its chapter only while it is still the current one`() {
+        val own = TtsHandoffState.PreFetching(anchorChapterId = 7L)
+        val running: TtsHandoffState<String> = own
+        assertEquals("next", running.afterPrefetch(own, "next").cachedOrNull)
+        assertTrue(running.afterPrefetch(own, null).isIdle)
+
+        // Listening stopped meanwhile.
+        val stopped: TtsHandoffState<String> = TtsHandoffState.Idle
+        assertTrue(stopped.afterPrefetch(own, "next").isIdle)
+
+        // Stopped and started again: a second prefetch runs, even from the same chapter.
+        val second: TtsHandoffState<String> = TtsHandoffState.PreFetching(anchorChapterId = 7L)
+        assertTrue(second.afterPrefetch(own, "next") === second)
+        assertTrue(second.afterPrefetch(own, null) === second)
+
+        // The second one already has its chapter.
+        val cached: TtsHandoffState<String> = TtsHandoffState.Cached("other")
+        assertEquals("other", cached.afterPrefetch(own, null).cachedOrNull)
+    }
 }

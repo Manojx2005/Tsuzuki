@@ -24,6 +24,10 @@ internal fun activeMangaDownloads(
 internal fun pendingDownloadsForStart(queue: List<Download>, retryErrors: Boolean): List<Download> =
     queue.filter { it.status != Download.State.DOWNLOADED && (retryErrors || it.status != Download.State.ERROR) }
 
+/** Whether taking chapters out of the queue left the downloader, or its "paused" notification, with nothing to do. */
+internal fun stopsAfterRemoval(queue: List<Download>, running: Boolean): Boolean =
+    queue.isEmpty() || (running && pendingDownloadsForStart(queue, retryErrors = false).isEmpty())
+
 internal data class DownloadQueueSchedule(
     val pausedMangaSources: Set<Long> = emptySet(),
     val revision: Long = 0,

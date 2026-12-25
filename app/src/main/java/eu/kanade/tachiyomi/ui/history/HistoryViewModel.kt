@@ -8,6 +8,7 @@ import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.tsuzuki.library.forBook
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -62,7 +63,7 @@ class HistoryViewModel(
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
     private val sourceManager: SourceManager = Injekt.get(),
 ) : StateViewModel<HistoryViewModel.State>(
-    State(groupByNovel = Injekt.get<LibraryPreferences>().historyGroupByNovel.get()),
+    State(groupByNovel = libraryPreferences.historyGroupByNovel.get()),
 ) {
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
@@ -80,10 +81,12 @@ class HistoryViewModel(
             state.map { ObserveParams(it.searchQuery, it.filter, it.groupByNovel, it.limit) }
                 .distinctUntilChanged()
                 .flatMapLatest { params ->
+                    // The query can't filter by kind of book, so a filtered page is cut after filtering, not before.
+                    val limit = if (params.filter == HistoryFilter.ALL) params.limit else Long.MAX_VALUE
                     val historyFlow = if (params.groupByNovel) {
-                        getHistory.subscribeGrouped(params.query ?: "", params.limit)
+                        getHistory.subscribeGrouped(params.query ?: "", limit)
                     } else {
-                        getHistory.subscribe(params.query ?: "", params.limit)
+                        getHistory.subscribe(params.query ?: "", limit)
                     }
                     historyFlow
                         .distinctUntilChanged()
@@ -92,7 +95,7 @@ class HistoryViewModel(
                             _events.send(Event.InternalError)
                         }
                         .map { histories ->
-                            val filtered = histories.filterBy(params.filter)
+                            val filtered = histories.filterBy(params.filter).take(params.limit.toInt())
                             filtered.toHistoryUiModels()
                         }
                         .flowOn(Dispatchers.IO)
@@ -103,7 +106,8 @@ class HistoryViewModel(
 
     private fun List<HistoryWithRelations>.filterBy(filter: HistoryFilter): List<HistoryWithRelations> {
         return filter { history ->
-            val isNovel = sourceManager.getOrStub(history.coverData.sourceId).isNovelSource()
+            // A source that isn't installed may not say what it holds; the book itself does.
+            val isNovel = history.isNovel || sourceManager.getOrStub(history.coverData.sourceId).isNovelSource()
             when (filter) {
                 HistoryFilter.ALL -> true
                 HistoryFilter.MANGA -> !isNovel
@@ -143,6 +147,13 @@ class HistoryViewModel(
     fun removeFromHistory(history: HistoryWithRelations) {
         viewModelScope.launchIO {
             removeHistory.await(history)
+        }
+    }
+
+    /** Removes [items] unless [undone]; leaving History while the undo is offered doesn't cancel the removal. */
+    fun removeFromHistoryUnless(items: List<HistoryWithRelations>, undone: suspend () -> Boolean) {
+        viewModelScope.launch {
+            if (!undone()) items.forEach(::removeFromHistory)
         }
     }
 
@@ -239,7 +250,7 @@ class HistoryViewModel(
     fun addFavorite(manga: Manga) {
         viewModelScope.launchIO {
             // Move to default category if applicable
-            val categories = getCategories()
+            val categories = getCategories().forBook(manga.isNovel)
             val defaultCategoryId = libraryPreferences.defaultCategory.get().toLong()
             val defaultCategory = categories.find { it.id == defaultCategoryId }
 
@@ -275,7 +286,7 @@ class HistoryViewModel(
 
     fun showChangeCategoryDialog(manga: Manga) {
         viewModelScope.launch {
-            val categories = getCategories()
+            val categories = getCategories().forBook(manga.isNovel)
             val selection = getMangaCategoryIds(manga)
             mutableState.update { currentState ->
                 currentState.copy(

@@ -316,6 +316,27 @@ function speechFixture() {
         </script>`;
 }
 frames.push({ width: 390, height: 300, source: speechFixture() });
+function twoChapterFixture() {
+    return `<!doctype html><meta charset="utf-8">
+        <style>body{margin:0}p{margin:0 0 200px}tsundoku-chapter{display:block}</style>
+        <tsundoku-chapter data-chapter-id="1"><p>One a.</p><p>One b.</p></tsundoku-chapter>
+        <tsundoku-chapter data-chapter-id="2"><p>Two a.</p><p>Two b.</p><p>Two c.</p></tsundoku-chapter>
+        <script>
+        ${fs.readFileSync(`${assets}/novel-speech.js`, 'utf8')}
+        addEventListener('load', () => {
+            const here = id => JSON.parse(window.__tszSpeech.fromViewport(id));
+            const first = window.__tszSpeech.text(1);
+            const highlighted = window.__tszSpeech.elements().map(el => el.innerText);
+            const second = window.__tszSpeech.text(2);
+            const unknown = window.__tszSpeech.text(9);
+            const nextBelow = here(2).paragraph;
+            document.querySelectorAll('p')[3].scrollIntoView();
+            parent.postMessage({ chapters: true, first, highlighted, second, unknown, nextBelow,
+                past: here(1).paragraph, inside: here(2).paragraph }, '*');
+        });
+        </script>`;
+}
+frames.push({ width: 390, height: 150, source: twoChapterFixture() });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsuzuki-paged-recap-'));
 try {
     const harness = path.join(tmp, 'fixture.html');
@@ -348,6 +369,12 @@ try {
     assert.deepEqual(speech.blockTypes, ['P', 'IMG', 'P']);
     assert.deepEqual(speech.fromViewport, { text: speech.narrative, paragraph: 1, offset: 0 });
     console.log('WebView speech includes ready pictures in order and skips failed or hidden pictures');
+    const { chapters, ...spoken } = results.find(result => result.chapters);
+    assert.deepEqual(spoken, {
+        first: 'One a.\nOne b.', highlighted: ['One a.', 'One b.'], second: 'Two a.\nTwo b.\nTwo c.',
+        unknown: 'One a.\nOne b.\nTwo a.\nTwo b.\nTwo c.', nextBelow: 0, past: 1, inside: 1,
+    });
+    console.log('WebView speech reads one chapter of a continuous page');
     const continuous = results.find(result => result.continuous);
     assert.ok(continuous.wasRetryVisible, 'An unfinished fast scroll reaches the failing next-chapter load');
     assert.equal(continuous.afterFailure.top, 920, 'A failed load does not move the scroll position');
@@ -356,7 +383,8 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    for (const result of results.filter(result => !result.continuous && !result.viewport && !result.speech)) {
+    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters);
+    for (const result of paged) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;
         assert.equal(result.lookup.lookupOrigin, 0.6, `Remember the original link place (${label})`);
         assert.equal(result.lookup.pictureFailed, result.withRecap, `Show the failed-picture box (${label})`);
@@ -381,8 +409,8 @@ try {
         }
     }
     for (const [width, height] of sizes) {
-        const plain = results.find(result => !result.viewport && !result.speech && result.width === width && !result.withRecap);
-        const withCard = results.find(result => !result.viewport && !result.speech && result.width === width && result.withRecap);
+        const plain = paged.find(result => result.width === width && !result.withRecap);
+        const withCard = paged.find(result => result.width === width && result.withRecap);
         assert.ok(plain.resumed.length, 'Story did not render');
         assert.ok(withCard.recapFragments > 0, 'Recap did not render');
         assert.deepEqual(withCard.cardStyle, {font: 'monospace', ink: 'rgb(255, 255, 255)', action: 'rgb(255, 45, 45)'},

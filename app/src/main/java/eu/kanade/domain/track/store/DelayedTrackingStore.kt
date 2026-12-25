@@ -28,6 +28,11 @@ class DelayedTrackingStore(context: Context) {
         }
     }
 
+    /** Drops the queued chapter once the tracker has [lastChapterRead]; a later one is still to be sent. */
+    fun removeUpTo(trackId: Long, lastChapterRead: Double) {
+        if (preferences.getFloat(trackId.toString(), 0f) <= lastChapterRead.toFloat()) remove(trackId)
+    }
+
     fun getItems(): List<DelayedTrackingItem> {
         return preferences.all.mapNotNull {
             DelayedTrackingItem(

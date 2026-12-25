@@ -555,6 +555,8 @@ class ReaderViewModel @JvmOverloads constructor(
         try {
             reloadJob?.cancelAndJoin()
             withIOContext {
+                // The time so far belongs to the chapter being left. In the background no time is counted.
+                if (chapterReadStartTime != null) flushReadTimerAndRestart()
                 loadChapter(loader, chapter, enteredViaPrevious = enteredViaPrevious, landing = landing)
             }
         } catch (e: Throwable) {

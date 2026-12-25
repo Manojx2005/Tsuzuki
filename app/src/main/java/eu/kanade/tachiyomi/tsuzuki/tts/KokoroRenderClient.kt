@@ -16,7 +16,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
@@ -47,7 +47,8 @@ internal class KokoroRenderClient(context: Context) {
         val intent = Intent().setClassName(context, NeuralTtsProtocol.SERVICE)
         if (!context.bindService(intent, conn, Context.BIND_AUTO_CREATE)) throw IOException("Kokoro is unavailable")
         connection = conn
-        return withTimeout(30_000) { connected.await() }
+        // Not a cancellation: that would also end the preparations queued behind this one.
+        return withTimeoutOrNull(30_000) { connected.await() } ?: throw IOException("Kokoro did not start")
     }
 
     private var current: CompletableDeferred<Boolean>? = null

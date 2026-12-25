@@ -14,17 +14,15 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.tsuzuki.download.resumeWhenAllowed
 import eu.kanade.tachiyomi.util.system.NetworkState
 import eu.kanade.tachiyomi.util.system.activeNetworkState
 import eu.kanade.tachiyomi.util.system.networkStateFlow
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import tachiyomi.domain.download.service.DownloadPreferences
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -55,13 +53,16 @@ class DownloadJob(context: Context, workerParams: WorkerParameters) : CoroutineW
     }
 
     override suspend fun doWork(): Result {
-        var networkCheck = checkNetworkState(
+        downloadManager.awaitRestoredQueue()
+        val networkCheck = checkNetworkState(
             applicationContext.activeNetworkState(),
             downloadPreferences.downloadOnlyOverWifi.get(),
         )
         var active = networkCheck && downloadManager.downloaderStart(
             retryErrors = inputData.getBoolean(RETRY_ERRORS, true),
         )
+        // Tsuzuki: a second start replaces the worker while the downloader runs; it still needs one
+        active = active || (networkCheck && downloadManager.isRunning)
 
         if (!active) {
             return Result.failure()
@@ -69,20 +70,12 @@ class DownloadJob(context: Context, workerParams: WorkerParameters) : CoroutineW
 
         setForegroundSafely()
 
-        coroutineScope {
-            combineTransform(
-                applicationContext.networkStateFlow(),
-                downloadPreferences.downloadOnlyOverWifi.changes(),
-                transform = { a, b -> emit(checkNetworkState(a, b)) },
-            )
-                .onEach { networkCheck = it }
-                .launchIn(this)
-        }
-
-        // Keep the worker running when needed
-        while (active) {
-            active = !isStopped && downloadManager.isRunning && networkCheck
-        }
+        // Tsuzuki: keeps the worker until the downloader cancels it, and goes on when the network is back
+        combineTransform(
+            applicationContext.networkStateFlow(),
+            downloadPreferences.downloadOnlyOverWifi.changes(),
+            transform = { a, b -> emit(checkNetworkState(a, b)) },
+        ).resumeWhenAllowed(downloadManager::resumeAfterNetworkLoss)
 
         return Result.success()
     }
