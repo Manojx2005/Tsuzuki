@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,9 +44,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -235,6 +238,7 @@ internal fun AnimePlayerDrawer(
                             style = animePanelTitleStyle(),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            autoSize = OneLineAutoSize(14.sp, animePanelTitleStyle().fontSize),
                         )
                         actions()
                         IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
@@ -300,9 +304,10 @@ internal fun AnimePlayerOption(
             if (!detail.isNullOrBlank()) {
                 Text(
                     tsuzukiMenuLabel(detail),
+                    modifier = Modifier.widthIn(max = 160.dp),
                     color = tokens.mutedText,
                     style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
+                    textAlign = TextAlign.End,
                 )
             }
         }

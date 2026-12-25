@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.ExtensionIcon
@@ -170,7 +171,7 @@ private fun DetailsButton(label: String, filled: Boolean, onClick: () -> Unit, m
     val shape = RoundedCornerShape(28.dp)
     Box(
         modifier
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .clip(shape)
             .then(
                 if (filled) {
@@ -188,6 +189,7 @@ private fun DetailsButton(label: String, filled: Boolean, onClick: () -> Unit, m
             t.case(label),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp),
             color = if (filled) t.onAccent else t.accent,
+            textAlign = TextAlign.Center,
         )
     }
 }

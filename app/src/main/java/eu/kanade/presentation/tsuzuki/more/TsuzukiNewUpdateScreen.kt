@@ -36,12 +36,15 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MarkdownRender
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.WholeWordAutoSize
 import eu.kanade.presentation.theme.tsuzuki.bodyStyle
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.fadedWhile
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
@@ -126,9 +129,10 @@ fun TsuzukiNewUpdateScreen(
             }
             Text(
                 t.case(stringResource(MR.strings.tsz_update_ready)),
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp, lineHeight = 56.sp),
+                style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp, lineHeight = 1.077.em),
                 color = Color.White,
                 modifier = Modifier.padding(top = 14.dp).semantics { heading() },
+                autoSize = WholeWordAutoSize(oneWordMinSize(52.sp), 52.sp),
             )
             Text(
                 t.case(stringResource(MR.strings.tsz_update_versions, versionName, currentVersion)),

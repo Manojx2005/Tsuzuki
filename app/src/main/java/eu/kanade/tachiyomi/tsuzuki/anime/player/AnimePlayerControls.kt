@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -129,36 +131,49 @@ internal fun AnimePlayerControlsRow(
     onSheet: (AnimePlayerSheet) -> Unit,
     onNext: () -> Unit,
 ) {
+    val speed = stringResource(R.string.tsz_anime_player_speed_value, formatAnimeSpeed(state.settings.speed))
+    val lock = stringResource(R.string.tsz_anime_player_lock_short)
+    val episodes = stringResource(R.string.tsz_anime_player_episodes).takeIf { state.episodes.isNotEmpty() }
+    val audio = stringResource(R.string.tsz_anime_player_audio_subtitles)
+    val next = stringResource(R.string.tsz_anime_player_next).takeIf { state.next != null }
+    val gap = if (TsuzukiTheme.tokens.isDot) 4.dp else 6.dp
+    // The labels to leave out when the row is too narrow, the least needed first.
+    val optional = listOfNotNull(audio, lock, episodes)
+    val widths = listOfNotNull(speed, lock, episodes, audio).associateWith { animePlayerActionWidth(it) }
+    val nextWidth = next?.let { animePlayerActionWidth(it, filled = true) + gap } ?: 0.dp
+    val total = widths.values.fold(nextWidth) { sum, width -> sum + width + gap }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < 680.dp || LocalDensity.current.fontScale >= 1.3f
+        val hidden = animeHiddenLabels(maxWidth.value, total.value, optional.map { widths.getValue(it).value })
+        val compact = maxWidth < 680.dp || hidden == null
+        val iconOnly = optional.take(hidden.takeUnless { compact } ?: 0)
         Row(
             modifier = if (compact) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(if (TsuzukiTheme.tokens.isDot) 4.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnimePlayerAction(
                 Icons.Outlined.Speed,
-                stringResource(R.string.tsz_anime_player_speed_value, formatAnimeSpeed(state.settings.speed)),
+                speed,
             ) { onSheet(AnimePlayerSheet.SPEED) }
             AnimePlayerAction(
                 Icons.Outlined.Lock,
-                stringResource(R.string.tsz_anime_player_lock_short),
+                lock.takeIf { it !in iconOnly },
                 description = stringResource(R.string.tsz_anime_player_lock),
                 onClick = onLock,
             )
             if (compact) Spacer(Modifier.width(16.dp)) else Spacer(Modifier.weight(1f))
-            if (state.episodes.isNotEmpty()) {
-                AnimePlayerAction(Icons.Outlined.GridView, stringResource(R.string.tsz_anime_player_episodes)) {
+            if (episodes != null) {
+                AnimePlayerAction(Icons.Outlined.GridView, episodes.takeIf { it !in iconOnly }, episodes) {
                     onSheet(AnimePlayerSheet.EPISODES)
                 }
             }
-            AnimePlayerAction(Icons.Outlined.Subtitles, stringResource(R.string.tsz_anime_player_audio_subtitles)) {
+            AnimePlayerAction(Icons.Outlined.Subtitles, audio.takeIf { it !in iconOnly }, audio) {
                 onSheet(AnimePlayerSheet.AUDIO_SUBS)
             }
-            if (state.next != null) {
+            if (next != null) {
                 AnimePlayerAction(
                     Icons.Filled.SkipNext,
-                    stringResource(R.string.tsz_anime_player_next),
+                    next,
                     filled = true,
                     onClick = onNext,
                 )
@@ -166,6 +181,33 @@ internal fun AnimePlayerControlsRow(
         }
     }
 }
+
+/** How wide [AnimePlayerAction] is with [label] beside its icon. */
+@Composable
+private fun animePlayerActionWidth(label: String, filled: Boolean = false): Dp {
+    val text = rememberTextMeasurer(cacheSize = 1)
+        .measure(tsuzukiMenuLabel(label), animeActionStyle(bold = filled), maxLines = 1, softWrap = false)
+    val padding = if (filled) animeFilledActionPadding() else animeActionPadding()
+    // 18 dp icon, 8 dp to the text, and 1 dp so rounding never cuts the last letter.
+    return with(LocalDensity.current) { text.size.width.toDp() } + padding * 2 + 27.dp
+}
+
+/**
+ * How many labels to leave out so a row [total] wide fits in [available], in the order of [labelled], the widths of
+ * the actions with their label (all in dp). Null when it doesn't fit even with icons only.
+ */
+internal fun animeHiddenLabels(available: Float, total: Float, labelled: List<Float>): Int? {
+    var width = total
+    if (width <= available) return 0
+    labelled.forEachIndexed { index, action ->
+        width -= action - ANIME_ICON_ACTION_WIDTH
+        if (width <= available) return index + 1
+    }
+    return null
+}
+
+/** An action without a label takes the 48 dp a touch target needs. */
+private const val ANIME_ICON_ACTION_WIDTH = 48f
 
 /** A bottom-row action: icon + label, 44 dp tall; Dot is square-cornered and uppercase, Colour a pill. */
 @Composable
@@ -197,7 +239,7 @@ internal fun AnimePlayerAction(
                     PaddingValues(10.dp)
                 } else {
                     PaddingValues(
-                        horizontal = if (filled) (if (tokens.isDot) 14.dp else 18.dp) else animeActionPadding(),
+                        horizontal = if (filled) animeFilledActionPadding() else animeActionPadding(),
                     )
                 },
             ),
@@ -261,6 +303,9 @@ internal fun animeControlShape(): Shape {
 
 @Composable
 private fun animeActionPadding() = if (TsuzukiTheme.tokens.isDot) 12.dp else 14.dp
+
+@Composable
+private fun animeFilledActionPadding() = if (TsuzukiTheme.tokens.isDot) 14.dp else 18.dp
 
 @Composable
 internal fun animeTitleStyle(): TextStyle = if (TsuzukiTheme.tokens.isDot) {

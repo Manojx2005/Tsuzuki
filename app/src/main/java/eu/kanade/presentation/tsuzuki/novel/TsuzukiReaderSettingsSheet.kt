@@ -106,7 +106,7 @@ fun TsuzukiReaderSettingsSheet(
                     Text(cased(stringResource(MR.strings.action_reset)))
                 }
                 TextButton(onClick = { close(onAllSettings) }, modifier = Modifier.weight(1f, fill = false)) {
-                    Text(cased(stringResource(MR.strings.tsz_q11_all)))
+                    Text(cased(stringResource(MR.strings.tsz_q11_all)), Modifier.weight(1f, fill = false))
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
                 }
             }

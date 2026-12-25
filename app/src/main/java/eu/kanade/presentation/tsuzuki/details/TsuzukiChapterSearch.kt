@@ -52,8 +52,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.theme.tsuzuki.LocalTsuzukiTokens
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -228,6 +230,7 @@ private fun ChapterSearchField(query: String, onQueryChange: (String) -> Unit, o
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            autoSize = OneLineAutoSize(10.sp, MaterialTheme.typography.bodyMedium.fontSize),
                         )
                     }
                     innerTextField()

@@ -279,6 +279,7 @@ fun TsuzukiChapterFilterSheet(
             androidx.compose.foundation.layout.Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onMarkPreviousRead != null) {
                     androidx.compose.material3.OutlinedButton(
@@ -297,7 +298,7 @@ fun TsuzukiChapterFilterSheet(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             autoSize = TextAutoSize.StepBased(
                                 minFontSize = 10.sp,

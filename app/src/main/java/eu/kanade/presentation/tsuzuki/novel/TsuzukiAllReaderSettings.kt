@@ -63,10 +63,12 @@ import eu.kanade.presentation.reader.settings.NovelFontSetting
 import eu.kanade.presentation.reader.settings.NovelIndividualMargins
 import eu.kanade.presentation.reader.settings.NovelStatusBarSettings
 import eu.kanade.presentation.reader.settings.NovelTtsTab
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.font.FontManager
@@ -111,7 +113,7 @@ internal fun TsuzukiAllReaderSettings(viewModel: ReaderSettingsViewModel, onBack
                         tsuzukiMenuLabel(stringResource(MR.strings.tsz_q11_all)),
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     TextButton(onClick = { reset = true }) {
@@ -334,6 +336,7 @@ private fun ReaderTabs(labels: List<String>, selected: Int, onSelect: (Int) -> U
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = MaterialTheme.typography.labelSmall.fontSize.let { OneLineAutoSize(oneWordMinSize(it), it) },
             )
         }
     }

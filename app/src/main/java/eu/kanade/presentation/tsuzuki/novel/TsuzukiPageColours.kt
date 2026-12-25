@@ -33,10 +33,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.reader.settings.ColorPickerDialog
+import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.tsuzuki.BOOK_PAGE_THEME
@@ -141,11 +144,15 @@ internal fun TsuzukiPageColourPicker(
                             }
                             Text(
                                 tsuzukiMenuLabel(label),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
+                                autoSize = OneLineAutoSize(
+                                    min = oneWordMinSize(10.sp),
+                                    max = MaterialTheme.typography.labelSmall.fontSize,
+                                ),
                             )
                         }
                     }
