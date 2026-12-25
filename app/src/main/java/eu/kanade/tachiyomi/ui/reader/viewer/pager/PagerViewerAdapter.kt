@@ -180,6 +180,9 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
             return
         }
 
+        // The page was replaced, e.g. by a reload of its chapter, while its picture was read
+        if (currentIndex == -1) return
+
         val placeAtIndex = when (viewer) {
             is L2RPagerViewer,
             is VerticalPagerViewer,

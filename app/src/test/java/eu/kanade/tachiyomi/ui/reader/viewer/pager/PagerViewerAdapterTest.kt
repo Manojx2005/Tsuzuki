@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
@@ -26,6 +27,18 @@ class PagerViewerAdapterTest {
         adapter.setChapters(ViewerChapters(second, first, null), forceTransition = false)
 
         assertTrue(adapter.items.none { it is InsertPage })
+    }
+
+    @Test
+    fun `a page of a reloaded chapter is not split into the new pages`() {
+        val adapter = adapterFor(mockk<R2LPagerViewer>(relaxed = true))
+        adapter.setChapters(ViewerChapters(first, null, null), forceTransition = false)
+        val before = adapter.items.toList()
+        val gone = ReaderPage(0).apply { chapter = first }
+
+        adapter.onPageSplit(gone, InsertPage(gone))
+
+        assertEquals(before, adapter.items)
     }
 
     /** Android's adapter class has no constructor in unit tests, so only the methods of ours run for real. */
