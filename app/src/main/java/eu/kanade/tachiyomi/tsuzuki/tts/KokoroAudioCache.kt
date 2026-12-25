@@ -67,13 +67,18 @@ internal class KokoroAudioCache(private val dir: File, private val maxBytes: Lon
         val temp = File.createTempFile("$key-", ".tmp", dir)
         val buffer = ByteBuffer.allocate(audio.samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (sample in audio.samples) buffer.putShort((sample.coerceIn(-1f, 1f) * 32_767f).toInt().toShort())
-        DataOutputStream(temp.outputStream().buffered()).use { output ->
-            output.writeInt(MAGIC)
-            output.writeInt(audio.sampleRate)
-            output.writeInt(audio.samples.size)
-            output.write(buffer.array())
+        try {
+            DataOutputStream(temp.outputStream().buffered()).use { output ->
+                output.writeInt(MAGIC)
+                output.writeInt(audio.sampleRate)
+                output.writeInt(audio.samples.size)
+                output.write(buffer.array())
+            }
+            temp.renameTo(target)
+        } finally {
+            // Still there only when saving failed, such as with no space left.
+            temp.delete()
         }
-        if (!temp.renameTo(target)) temp.delete()
         // Listening saves audio too and may be closed at any time, so the limit is kept here.
         if (sinceTrim.addAndGet(target.length()) > maxBytes / TRIM_SHARE) {
             sinceTrim.set(0)
