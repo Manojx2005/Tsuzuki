@@ -89,7 +89,12 @@ class UpdateMangaFromRemote(
             val newChapters = if (fetchChapters) {
                 syncChaptersWithSource.await(
                     rawSourceChapters = update.chapters,
-                    manga = manga,
+                    // Tsuzuki: the details can have renamed the book, and its downloads are found by the title
+                    manga = if (fetchDetails) {
+                        manga.copy(title = mangaRepository.getMangaById(manga.id).title)
+                    } else {
+                        manga
+                    },
                     source = source,
                     manualFetch = manualFetch,
                     fetchWindow = fetchWindow,
