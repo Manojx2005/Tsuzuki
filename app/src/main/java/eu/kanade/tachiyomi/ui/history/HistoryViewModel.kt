@@ -8,6 +8,7 @@ import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.tsuzuki.library.forBook
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -248,7 +249,7 @@ class HistoryViewModel(
     fun addFavorite(manga: Manga) {
         viewModelScope.launchIO {
             // Move to default category if applicable
-            val categories = getCategories()
+            val categories = getCategories().forBook(manga.isNovel)
             val defaultCategoryId = libraryPreferences.defaultCategory.get().toLong()
             val defaultCategory = categories.find { it.id == defaultCategoryId }
 
@@ -284,7 +285,7 @@ class HistoryViewModel(
 
     fun showChangeCategoryDialog(manga: Manga) {
         viewModelScope.launch {
-            val categories = getCategories()
+            val categories = getCategories().forBook(manga.isNovel)
             val selection = getMangaCategoryIds(manga)
             mutableState.update { currentState ->
                 currentState.copy(
