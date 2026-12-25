@@ -72,6 +72,15 @@ class HistoryViewModelTest {
         viewModel.shownIds(count = 40) shouldBe (61L..100L).toList()
     }
 
+    @Test
+    fun `a novel whose source is gone stays with the novels`() {
+        val viewModel = viewModel(listOf(row(1), row(2, MANGA).copy(isNovel = true)))
+
+        viewModel.setFilter(HistoryFilter.NOVELS)
+
+        viewModel.shownIds(count = 1) shouldBe listOf(2L)
+    }
+
     /** The books shown once the list holds [count] of them. */
     private fun HistoryViewModel.shownIds(count: Int = 25): List<Long> = runBlocking {
         withTimeout(5_000) {

@@ -106,7 +106,8 @@ class HistoryViewModel(
 
     private fun List<HistoryWithRelations>.filterBy(filter: HistoryFilter): List<HistoryWithRelations> {
         return filter { history ->
-            val isNovel = sourceManager.getOrStub(history.coverData.sourceId).isNovelSource()
+            // A source that isn't installed may not say what it holds; the book itself does.
+            val isNovel = history.isNovel || sourceManager.getOrStub(history.coverData.sourceId).isNovelSource()
             when (filter) {
                 HistoryFilter.ALL -> true
                 HistoryFilter.MANGA -> !isNovel
