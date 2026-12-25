@@ -1379,7 +1379,8 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                 .setInputData(data)
                 .build()
 
-            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.REPLACE, request)
+            // Tsuzuki: REPLACE stopped an export that was still running and left its file empty
+            context.workManager.enqueueUniqueWork(TAG, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
     }
 }
