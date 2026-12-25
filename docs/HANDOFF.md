@@ -201,6 +201,21 @@ Tsuzuki's own files; do not touch files named under "Claude works on" below.
 **Claude works on** (Codex: keep out): the Library, chapter and episode lists, the novel reader and read-aloud, the anime player
 and `AnimeDetailsScreen.kt`, Browse and its filters, trackers and update jobs, all `strings.xml`, `docs/`.
 
+### Codex queue, noon of 2026-12-25 (owner: "Make codex do the work"; take these, in this order)
+
+Worktree `.worktrees/codex-noon`, a new branch from `main` for each card. No adb, no push, no merge into `main`, no deleting, no
+downloads, one Gradle build at a time, JDK 21 (see AGENTS.md). Commit on the card branch with the owner as the only author (no
+`Co-Authored-By`), the result in the commit message body: what changed, which tests ran with their numbers, what is not checked. Do not
+edit `docs/`. If a card can't be finished, commit nothing half-done to it: write why in the final message and take the next card.
+
+| Card | Status | What |
+|---|---|---|
+| **V2** (`tsuzuki/v2-review`) | `ready` | **Review this morning's work for real bugs:** `git log --oneline d79ab00e5..main`, `git diff d79ab00e5..main` without `docs/` and texts. Look hardest at: the place kept when the phone is turned (`NovelScrollView.kt`, `NovelTextPlaces.kt`, `NovelViewer.kt`), progress saved at the wrong moment, page mode (`paged-reader.js`, `reader-chrome.js`: `pageAnchor`, `reflowSize`, the listening bar), pictures that shrink and grow (`NovelIllustrations.kt`), and whether the moved anime code (`AnimeDetailsTopBar.kt`, `AnimeDetailsParts.kt`) does exactly what it did. Fix only bugs you can show with a failing test or a precise sequence of steps; list the rest in the commit body |
+| **C2b** (`tsuzuki/c2b-anime-details`) | `ready` | **Split the rest of `AnimeDetailsScreen.kt`** (803 lines): a small state holder for what the sheets and the episode list share, then the sheets and dialogs, the bottom selection bar and the list each in their own file of the same package. Moving code only: same texts, order, sizes, keys and saved state (`rememberSaveable` must survive a turn as before) |
+| **C4** (`tsuzuki/c4-screen-tests`) | `ready` | **Tests for Home, More and the downloads screens,** which have none: what each shows for an empty library, one book, many books, anime on and off, and a running, paused, failed and empty queue. Test the state and rules behind the screens with the test tools the project already has; add no dependency. Report bugs you find, don't change behaviour |
+
+Claude reviews and merges. **Claude keeps out of** the files named above until then.
+
 ### Codex queue, morning of 2026-12-25 (take these; the "second part" below is taken by Claude's agents)
 
 Own worktree and branch from **`main`**. No adb, no push, no merge, no deleting, one Gradle build at a time (Claude's agents build
