@@ -55,7 +55,7 @@ class NovelUpdatesTest {
 
     @Test
     fun `nothing is saved over notes that could not be read`() {
-        answer = { "0" }
+        answer = { "<html><body>Log in</body></html>" }
 
         assertThrows<HttpException> { runBlocking { tracker.update(readUpTo(12), didReadChapter = true) } }
 

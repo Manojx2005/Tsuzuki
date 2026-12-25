@@ -9,10 +9,12 @@ import kotlinx.serialization.json.contentOrNull
 internal data class NovelUpdatesNotes(val notes: String, val tags: String)
 
 /**
- * The notes in an answer of NovelUpdates, or null when it holds none that can be read, such as "0" or a page after the
- * login ran out. That is not the same as empty notes: saving over them would delete what the person wrote.
+ * The notes in an answer of NovelUpdates, or null when it is something else, such as a login page. That is not the same
+ * as empty notes: saving over them would delete what the person wrote. A blank answer or "0" is a novel without notes;
+ * it can also mean that the login ran out, but then the site doesn't save anything either.
  */
 internal fun readNovelUpdatesNotes(answer: String): NovelUpdatesNotes? {
+    if (answer.isBlank() || answer.trim() == "0") return NovelUpdatesNotes("", "")
     // The site may put a "0" behind the object.
     val cleaned = answer.trim().replace(Regex("}\\s*0+$"), "}")
     val fields = runCatching { Json.parseToJsonElement(cleaned) }.getOrNull() as? JsonObject ?: return null

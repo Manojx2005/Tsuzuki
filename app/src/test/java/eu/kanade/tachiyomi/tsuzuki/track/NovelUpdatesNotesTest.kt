@@ -15,12 +15,13 @@ class NovelUpdatesNotesTest {
     @Test
     fun `a novel without notes has empty ones`() {
         readNovelUpdatesNotes("""{"notes":"","tags":null}""") shouldBe NovelUpdatesNotes("", "")
+        readNovelUpdatesNotes("0") shouldBe NovelUpdatesNotes("", "")
+        readNovelUpdatesNotes("") shouldBe NovelUpdatesNotes("", "")
     }
 
     @Test
     fun `an answer without notes to read is not taken for empty notes`() {
-        readNovelUpdatesNotes("0") shouldBe null
         readNovelUpdatesNotes("<html><body>Log in</body></html>") shouldBe null
-        readNovelUpdatesNotes("") shouldBe null
+        readNovelUpdatesNotes("{\"notes\":\"Cut off") shouldBe null
     }
 }

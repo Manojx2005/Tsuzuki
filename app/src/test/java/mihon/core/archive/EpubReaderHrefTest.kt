@@ -12,7 +12,7 @@ class EpubReaderHrefTest {
 
     @Test
     fun `a chapter file with a plus in its name is found`() {
-        val files = book("""<item id="c" href="Chapter+1.xhtml"/>""") + ("OPS/Chapter+1.xhtml" to page("<p>Text</p>"))
+        val files = book("""<item id="c" href="Chapter+1.xhtml" $PAGE/>""") + ("OPS/Chapter+1.xhtml" to page("<p>Text</p>"))
         val reader = EpubReader(archiveOf(files))
 
         val href = reader.getTableOfContents().single().href
@@ -30,7 +30,7 @@ class EpubReaderHrefTest {
 
     @Test
     fun `an encoded picture link on a page gives the name in the archive`() {
-        val files = book("""<item id="c" href="c.xhtml"/>""") +
+        val files = book("""<item id="c" href="c.xhtml" $PAGE/>""") +
             ("OPS/c.xhtml" to page("""<img src="img/%E6%8C%BF%E7%B5%B5.jpg"/>"""))
 
         EpubReader(archiveOf(files)).getImagesFromPages() shouldBe listOf("OPS/img/挿絵.jpg")
@@ -61,5 +61,9 @@ class EpubReaderHrefTest {
         every { useEntries(any<(Sequence<ArchiveEntry>) -> Any?>()) } answers {
             firstArg<(Sequence<ArchiveEntry>) -> Any?>().invoke(files.keys.asSequence().map { ArchiveEntry(it, true) })
         }
+    }
+
+    private companion object {
+        const val PAGE = "media-type=\"application/xhtml+xml\""
     }
 }
