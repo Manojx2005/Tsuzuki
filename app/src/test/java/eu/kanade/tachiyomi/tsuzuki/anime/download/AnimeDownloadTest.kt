@@ -287,6 +287,21 @@ class AnimeDownloadTest {
         assertEquals("video", File(folder, AnimeVideoTransfer.VIDEO).readText())
     }
 
+    @Test
+    fun `an audio track may take longer than the app client's call limit`() = runBlocking {
+        val client = OkHttpClient.Builder().callTimeout(Duration.ofMillis(100)).addInterceptor { chain ->
+            Thread.sleep(300)
+            if (chain.call().isCanceled()) throw IOException("timeout")
+            response(chain.request(), 200, "audio", "audio/mp4").build()
+        }.build()
+        val video = Video(videoUrl = start, audioTracks = listOf(Track("$host/japanese.m4a", "Japanese")))
+
+        val saved = AnimeOfflineTracks.save(client, video, folder)
+
+        assertEquals(setOf(AnimeOfflineTracks.SIDECAR, "audio-0.m4a"), saved)
+        assertEquals("audio", File(folder, "audio-0.m4a").readText())
+    }
+
     private fun client(block: (Request) -> Response): OkHttpClient = OkHttpClient.Builder()
         .addInterceptor { chain -> block(chain.request()) }
         .build()

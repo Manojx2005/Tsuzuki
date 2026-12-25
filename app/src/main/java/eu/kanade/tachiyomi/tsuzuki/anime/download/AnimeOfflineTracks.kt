@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.error.onRecoverableFailure
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.Headers
@@ -14,6 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
 
 /**
  * AY7: what a saved episode keeps beside its video so offline playback matches streaming — the external subtitle
@@ -47,11 +50,13 @@ internal object AnimeOfflineTracks {
     suspend fun save(client: OkHttpClient, video: Video, folder: File): Set<String> {
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create episode directory")
         val headers = video.headers ?: Headers.Builder().build()
+        // As for the video: the app client's limit of 2 minutes a call cuts off long audio.
+        val unlimited = client.newBuilder().callTimeout(0, TimeUnit.SECONDS).build()
         val subtitles = video.subtitleTracks.mapIndexedNotNull { index, track ->
-            fetch(client, headers, track, folder, "subtitle-$index", MAX_SUBTITLE_BYTES)
+            fetch(unlimited, headers, track, folder, "subtitle-$index", MAX_SUBTITLE_BYTES)
         }
         val audio = video.audioTracks.mapIndexedNotNull { index, track ->
-            fetch(client, headers, track, folder, "audio-$index", MAX_AUDIO_BYTES)
+            fetch(unlimited, headers, track, folder, "audio-$index", MAX_AUDIO_BYTES)
         }
         write(
             folder,
@@ -124,6 +129,7 @@ internal object AnimeOfflineTracks {
                     body.byteStream().use { input ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
+                            coroutineContext.ensureActive()
                             val read = input.read(buffer)
                             if (read < 0) break
                             written += read
