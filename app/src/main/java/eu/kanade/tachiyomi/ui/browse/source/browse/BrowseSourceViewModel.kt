@@ -849,7 +849,9 @@ class BrowseSourceViewModel(
                             when (result) {
                                 is TranslationResult.Success -> {
                                     val newTranslations = toTranslate.mapIndexedNotNull { index, manga ->
-                                        result.translatedTexts.getOrNull(index)?.ifBlank { null }?.let { manga.id to it }
+                                        result.translatedTexts.getOrNull(index)?.ifBlank {
+                                            null
+                                        }?.let { manga.id to it }
                                     }.toMap()
 
                                     mutableState.update { state ->
