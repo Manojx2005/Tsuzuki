@@ -57,7 +57,7 @@ class PreferenceRestorer(
         backupCategories: List<BackupCategory>? = null,
     ) {
         val allCategories = if (backupCategories != null) getCategories.await() else emptyList()
-        val categoriesByName = allCategories.associateBy { it.name }
+        val categoriesByName = allCategories.groupBy { it.name }
         val backupCategoriesById = backupCategories?.associateBy { it.id.toString() }.orEmpty()
         val prefs = preferenceStore.getAll()
         toRestore.forEach { (key, value) ->
@@ -66,8 +66,7 @@ class PreferenceRestorer(
                     is IntPreferenceValue -> {
                         if (prefs[key] is Int?) {
                             val newValue = if (key == LibraryPreferences.DEFAULT_CATEGORY_PREF_KEY) {
-                                backupCategoriesById[value.value.toString()]
-                                    ?.let { categoriesByName[it.name]?.id?.toInt() }
+                                categoryHere(value.value.toString(), backupCategoriesById, categoriesByName)?.toInt()
                             } else {
                                 value.value
                             }
@@ -119,20 +118,31 @@ class PreferenceRestorer(
         value: Set<String>,
         preferenceStore: PreferenceStore,
         backupCategoriesById: Map<String, BackupCategory>,
-        categoriesByName: Map<String, Category>,
+        categoriesByName: Map<String, List<Category>>,
     ): Boolean {
         val categoryPreferences = LibraryPreferences.categoryPreferenceKeys + DownloadPreferences.categoryPreferenceKeys
         if (key !in categoryPreferences) return false
 
-        val ids = value.mapNotNull {
-            backupCategoriesById[it]?.name?.let { name ->
-                categoriesByName[name]?.id?.toString()
-            }
-        }
+        val ids = value.mapNotNull { categoryHere(it, backupCategoriesById, categoriesByName)?.toString() }
 
         if (ids.isNotEmpty()) {
             preferenceStore.getStringSet(key) += ids
         }
         return true
+    }
+
+    /** The id here of the category with [backupId]. A category for books and one for manga can have the same name. */
+    private fun categoryHere(
+        backupId: String,
+        backupCategoriesById: Map<String, BackupCategory>,
+        categoriesByName: Map<String, List<Category>>,
+    ): Long? {
+        if (backupId == Category.UNCATEGORIZED_ID.toString()) return Category.UNCATEGORIZED_ID
+        val category = backupCategoriesById[backupId] ?: return null
+        return categoriesByName[category.name]
+            ?.firstOrNull {
+                category.contentType == Category.CONTENT_TYPE_ALL || it.contentType == category.contentType
+            }
+            ?.id
     }
 }

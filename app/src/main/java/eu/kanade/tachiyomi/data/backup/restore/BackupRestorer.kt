@@ -166,7 +166,9 @@ class BackupRestorer(
                 restoreSourcePreferences(summary.backupSourcePreferences)
             }
             if (options.libraryEntries) {
+                // The database has one writer, so books and shows at once would only wait for each other.
                 restoreMangaStream(uri, if (options.categories) summary.backupCategories else emptyList(), options)
+                    .join()
             }
             if (TsuzukiAnime.inBackups && options.includeAnime && summary.anime.format != null) {
                 restoreAnimeStream(uri, summary.anime, options)

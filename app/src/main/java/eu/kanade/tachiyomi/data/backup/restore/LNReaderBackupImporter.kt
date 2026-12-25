@@ -337,7 +337,7 @@ class LNReaderBackupImporter(
     private suspend fun restoreNovelsStreaming(
         uri: Uri,
         totalNovels: Int,
-        unreadableNovels: Set<String>,
+        unreadableNovels: Set<Int>,
         pluginIdToSourceId: Map<String, Long>,
         shelves: LNReaderShelves,
         options: ImportOptions,
@@ -416,11 +416,12 @@ class LNReaderBackupImporter(
                 ZipInputStream(it).use { zip ->
                     var entry = zip.nextEntry
                     var seen = 0
+                    var position = 0
                     while (entry != null && seen < totalNovels) {
                         val name = entry.name
                         currentCoroutineContext().ensureActive()
                         if (name.startsWith("NovelAndChapters/") && name.endsWith(".json") &&
-                            name !in unreadableNovels
+                            position !in unreadableNovels
                         ) {
                             // A malformed entry is skipped and reported; a read error ends the pass below.
                             val novel = try {
@@ -436,6 +437,7 @@ class LNReaderBackupImporter(
                         }
                         zip.closeEntry()
                         entry = zip.nextEntry
+                        position++
                     }
                 }
             }
@@ -469,12 +471,12 @@ class LNReaderBackupImporter(
         val legacyZipFile: File?,
         val pluginsZipFile: File?,
         val novelFilesZipFile: File?,
-        val unreadableNovels: Set<String>,
+        val unreadableNovels: Set<Int>,
     )
 
     private suspend fun extractBackupMeta(uri: Uri): ExtractedBackupMeta {
         val novelMetas = mutableListOf<LNNovelMeta>()
-        val unreadableNovels = mutableSetOf<String>()
+        val unreadableNovels = mutableSetOf<Int>()
         val downloadedChapterByKey = mutableMapOf<Triple<String, Int, Int>, LNChapterRef>()
         var categories = emptyList<LNCategory>()
         var downloadZipFile: File? = null
@@ -529,7 +531,7 @@ class LNReaderBackupImporter(
                                     }
                                 } catch (e: Exception) {
                                     logcat(LogPriority.WARN, e) { "LNReaderImport: Failed to parse $name" }
-                                    unreadableNovels += name
+                                    unreadableNovels += processedCount
                                     errors.add(Date() to "Parse error for $name: ${e.message}")
                                 }
                             }
