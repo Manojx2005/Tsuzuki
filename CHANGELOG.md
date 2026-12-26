@@ -56,6 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Double pages keep their partner while earlier pages load.
 - Novels: "Hide chapter title" no longer removes the first paragraph of the story.
 - Quotes: a damaged file no longer costs you the quotes saved in it.
+- Downloads: canceling a chapter that was only partly saved deletes its pages, so they no longer take up space.
 - Download queue: no notification stays while everything is paused, Resume wakes paused books, and the number shows what is left.
 - Mass import goes on after Android stopped the app, and pausing and resuming quickly no longer loses links.
 - A manual backup that Android interrupts is finished later.

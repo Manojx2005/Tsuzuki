@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.download.copyFolderContents
 import eu.kanade.tachiyomi.tsuzuki.download.droppedFromQueue
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.drop
@@ -325,9 +326,12 @@ class DownloadManager(
         cache.invalidateCache()
     }
 
-    fun cancelQueuedDownloads(downloads: List<Download>) {
-        removeFromDownloadQueue(downloads.map { it.toDomainChapter() })
+    /** @param keepUnfinished for a chapter that is queued again later, so it goes on where it was. */
+    fun cancelQueuedDownloads(downloads: List<Download>, keepUnfinished: Boolean = false) {
+        removeFromDownloadQueue(downloads.map { it.toDomainChapter() }, keepUnfinished)
     }
+
+    fun deleteUnfinished(canceled: Download) = downloader.deleteUnfinished(listOf(canceled))
 
     /**
      * Deletes the directories of a list of downloaded chapters.
@@ -343,7 +347,7 @@ class DownloadManager(
                 return@launchIO
             }
 
-            removeFromDownloadQueue(filteredChapters)
+            removeFromDownloadQueue(filteredChapters)?.join()
 
             val (mangaDir, chapterDirs) = provider.findChapterDirs(filteredChapters, manga, source)
             chapterDirs.forEach { it.delete() }
@@ -411,13 +415,16 @@ class DownloadManager(
         return otherSources.isEmpty() && deleted.size == fromSource.size
     }
 
-    private fun removeFromDownloadQueue(chapters: List<Chapter>) {
+    private fun removeFromDownloadQueue(chapters: List<Chapter>, keepUnfinished: Boolean = false): Job? {
+        val chapterIds = chapters.mapTo(HashSet()) { it.id }
+        val canceled = queueState.value.filter { it.chapterId in chapterIds }
         val wasRunning = downloader.isRunning
         if (wasRunning) {
             downloader.pause()
         }
 
         downloader.removeFromQueue(chapters)
+        val deleting = if (keepUnfinished || canceled.isEmpty()) null else downloader.deleteUnfinished(canceled)
 
         if (wasRunning) {
             if (queueState.value.isEmpty()) {
@@ -426,6 +433,7 @@ class DownloadManager(
                 DownloadJob.start(context)
             }
         }
+        return deleting
     }
 
     /**

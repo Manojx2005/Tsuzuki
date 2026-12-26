@@ -1062,7 +1062,7 @@ class ReaderViewModel @JvmOverloads constructor(
      */
     private fun cancelQueuedDownloads(currentChapter: ReaderChapter): Download? {
         return downloadManager.getQueuedDownloadOrNull(currentChapter.chapter.id!!)?.also {
-            downloadManager.cancelQueuedDownloads(listOf(it))
+            downloadManager.cancelQueuedDownloads(listOf(it), keepUnfinished = true)
         }
     }
 
@@ -1080,6 +1080,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val chapterToDelete = chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
 
         // If chapter is completely read, no need to download it
+        chapterToDownload?.let(downloadManager::deleteUnfinished)
         chapterToDownload = null
 
         if (chapterToDelete != null) {
