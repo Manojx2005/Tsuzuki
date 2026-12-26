@@ -32,12 +32,13 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
   At most two threads build with Gradle at the same time.
 - Log entries: newest first, one short paragraph, with commit hashes and evidence paths.
 
-## Current state (2026-12-25, Claude)
+## Current state (2026-12-26, Claude)
 
-- Latest release: **0.2.6** (versionCode 32). The next one needs versionCode 33 or higher, because `main` has database
-  migration 40.
+- Latest release: **0.2.7** (versionCode 33, tag `v0.2.7` on `c2142865a`), published 2026-12-26 after the owner's yes. The next one
+  needs versionCode 34 or higher; migrations 40 and 41 have shipped now, never renumber them. Updating from 0.2.6 was checked on the
+  S22 with a scratch copy and a filled database: books, categories and progress stayed, no crash.
 - `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except
-  P3.6b, P3.8 and Comick. It is pushed to GitHub. **No release** until the owner asks.
+  P3.6b, P3.8 and Comick. It is pushed to GitHub. **No further release** until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
 
 **Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free`
@@ -52,7 +53,8 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 | New extension format (P3.8) | waits for Keiyoushi |
 | Signed-in tracker checks: offer to track, taking over watched episodes | needs a real account |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
-| AllNovelFull, NovelFull, AllNovel (P1.4) | fixed on `main` since `549b4845d`; the owner's phone (0.2.6) needs a newer release |
+| AllNovelFull, NovelFull, AllNovel (P1.4) | fixed in 0.2.7; the owner still has to update their phone and try the three sites |
+| Upgrade test from 0.2.7 | add `database/0.2.7.sql` beside the 0.2.6 one (`ReleasedDatabaseUpgradeTest`) before the next migration |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
 
