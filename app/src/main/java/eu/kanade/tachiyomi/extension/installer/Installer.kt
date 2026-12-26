@@ -117,7 +117,8 @@ abstract class Installer(private val service: Service) {
         LocalBroadcastManager.getInstance(service).unregisterReceiver(cancelReceiver)
         val remaining = synchronized(queue) { queue.toList().also { queue.clear() } }
         remaining.forEach { extensionManager.updateInstallStep(it.downloadId, InstallStep.Error) }
-        waitingInstall.store(null)
+        // The one being installed gets no answer anymore either.
+        waitingInstall.exchange(null)?.let { extensionManager.updateInstallStep(it.downloadId, InstallStep.Error) }
     }
 
     protected fun getActiveEntry(): Entry? = waitingInstall.load()

@@ -77,6 +77,8 @@ internal data class AnimeDownloadEntry(
     val choice: AnimeVideoChoice? = null,
     /** Failed because the device is nearly full. */
     val lowSpace: Boolean = false,
+    /** Asked for again while its old files are still being deleted. */
+    val saveAgain: Boolean = false,
 ) {
     fun queuedAgain() = copy(status = AnimeDownloadStatus.Queued, lowSpace = false)
 }
@@ -107,8 +109,24 @@ internal data class AnimeDownloadQueue(
             AnimeDownloadStatus.Failed -> change(entry.episodeId) {
                 it.queuedAgain().copy(choice = entry.choice ?: it.choice)
             }
+            AnimeDownloadStatus.Removing -> change(entry.episodeId) {
+                it.copy(saveAgain = true, choice = entry.choice ?: it.choice)
+            }
             else -> this
         }
+    }
+
+    /** The files of [id] are gone: it leaves the list, or goes to its end when it was asked for again. */
+    fun removed(id: Long): AnimeDownloadQueue {
+        val entry = entries.firstOrNull { it.episodeId == id } ?: return this
+        val rest = entries - entry
+        return copy(
+            entries = if (entry.saveAgain) {
+                rest + entry.copy(status = AnimeDownloadStatus.Queued, saveAgain = false, bytes = 0L, lowSpace = false)
+            } else {
+                rest
+            },
+        )
     }
 
     fun change(id: Long, transform: (AnimeDownloadEntry) -> AnimeDownloadEntry?): AnimeDownloadQueue =
@@ -337,7 +355,7 @@ internal class AnimeDownloads(
         var cancelled = emptyList<AnimeDownloadEntry>()
         if (edit { queue ->
                 cancelled = queue.entries.filter { it.status == AnimeDownloadStatus.Queued }
-                if (cancelled.isEmpty()) {
+                if (cancelled.isEmpty() && queue.entries.none { it.saveAgain }) {
                     queue
                 } else {
                     queue.copy(
@@ -346,7 +364,7 @@ internal class AnimeDownloads(
                             if (entry.status == AnimeDownloadStatus.Queued) {
                                 entry.copy(status = AnimeDownloadStatus.Removing)
                             } else {
-                                entry
+                                entry.copy(saveAgain = false)
                             }
                         },
                     )
@@ -419,7 +437,8 @@ internal class AnimeDownloads(
         }
     }
 
-    private fun AnimeDownloadEntry.removing() = copy(status = AnimeDownloadStatus.Removing, pendingAutoDelete = false)
+    private fun AnimeDownloadEntry.removing() =
+        copy(status = AnimeDownloadStatus.Removing, pendingAutoDelete = false, saveAgain = false)
 
     private suspend fun editForRemoval(transform: (AnimeDownloadEntry) -> AnimeDownloadEntry) {
         val marked = mutableListOf<AnimeDownloadEntry>()
@@ -590,9 +609,16 @@ internal class AnimeDownloads(
                         folder.deleteRecursively()
                     if (!deleted) logcat(LogPriority.WARN) { "Could not remove the anime episode files" }
                     edit { queue ->
-                        queue.change(entry.episodeId) {
-                            if (deleted) null else it.copy(status = AnimeDownloadStatus.Failed)
+                        if (deleted) {
+                            queue.removed(entry.episodeId)
+                        } else {
+                            queue.change(entry.episodeId) {
+                                it.copy(status = AnimeDownloadStatus.Failed, saveAgain = false)
+                            }
                         }
+                    }
+                    if (isQueued(state.value, entry.episodeId, state.value.wifiOnly)) {
+                        AnimeDownloadJob.schedule(context, state.value.wifiOnly, ExistingWorkPolicy.APPEND_OR_REPLACE)
                     }
                 }
             } catch (e: CancellationException) {

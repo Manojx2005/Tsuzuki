@@ -42,4 +42,15 @@ class AnimeDownloadQueueOrderTest {
             newlyWatchedDownloads(mapOf(7L to setOf(1L, 2L)), mapOf(7L to setOf(1L), 8L to setOf(9L))),
         )
     }
+
+    @Test
+    fun `an episode asked for while its files are deleted is saved again afterwards`() {
+        val queue = AnimeDownloadQueue(entries = listOf(entry(1, AnimeDownloadStatus.Removing), entry(2)))
+
+        assertEquals(listOf(2L), queue.removed(1).ids())
+
+        val again = queue.enqueue(entry(1))
+        assertEquals(AnimeDownloadStatus.Removing, again.entries.first().status)
+        assertEquals(listOf(entry(2), entry(1)), again.removed(1).entries)
+    }
 }
