@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-26
+
 ### Added
 - Anime: Download new anime episodes (Settings › Downloads, off by default) saves episodes as soon as a library
   update or opening the anime finds them. Episodes you have watched and hidden release groups are left out.
