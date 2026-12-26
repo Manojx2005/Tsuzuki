@@ -363,6 +363,28 @@ function twoChapterFixture() {
         </script>`;
 }
 frames.push({ width: 390, height: 150, source: twoChapterFixture() });
+function nestedSpeechFixture() {
+    return `<!doctype html><meta charset="utf-8"><style>body{margin:0}tsundoku-chapter{display:block}</style>
+        <tsundoku-chapter data-chapter-id="1">Straight in the chapter.<p>One.</p>
+        <blockquote><p>Two.</p><p>Three.</p></blockquote>
+        <ul><li><p>Four.</p></li><li>Five<ul><li>Six</li></ul></li></ul>
+        <blockquote><p>Seven.</p>Author</blockquote>
+        <div>Loose <b>o</b>ne<br>loose two<button>Button</button><p>End.</p><div style="height:400px"></div>
+            <span id="late">loose three</span></div>
+        <table><tr><td>Cell A</td><td>Cell B</td></tr></table><p hidden>Hidden</p></tsundoku-chapter>
+        <div>Added by the app</div>
+        <script>
+        ${fs.readFileSync(`${assets}/novel-speech.js`, 'utf8')}
+        addEventListener('load', () => {
+            const text = window.__tszSpeech.text(1);
+            const marked = window.__tszSpeech.elements().map(el => el && el.tagName);
+            document.getElementById('late').scrollIntoView();
+            const here = JSON.parse(window.__tszSpeech.fromViewport(1));
+            parent.postMessage({ nested: true, text, marked, here: here.text.split('\\n')[here.paragraph] }, '*');
+        });
+        </script>`;
+}
+frames.push({ width: 390, height: 150, source: nestedSpeechFixture() });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsuzuki-paged-recap-'));
 try {
     const harness = path.join(tmp, 'fixture.html');
@@ -401,6 +423,16 @@ try {
         unknown: 'One a.\nOne b.\nTwo a.\nTwo b.\nTwo c.', nextBelow: 0, past: 1, inside: 1,
     });
     console.log('WebView speech reads one chapter of a continuous page');
+    const nested = results.find(result => result.nested);
+    assert.deepEqual(nested.text.split('\n'), [
+        'Straight in the chapter.', 'One.', 'Two.', 'Three.', 'Four.', 'Five', 'Six', 'Seven.', 'Author',
+        'Loose one loose two', 'End.', 'loose three', 'Cell A', 'Cell B',
+    ]);
+    assert.deepEqual(nested.marked, [
+        null, 'P', 'P', 'P', 'P', 'LI', 'LI', 'P', 'BLOCKQUOTE', null, 'P', null, 'TD', 'TD',
+    ]);
+    assert.equal(nested.here, 'loose three');
+    console.log('WebView speech reads every text once, also in quotes, lists, tables and outside paragraphs');
     const editing = results.find(result => result.editing);
     assert.deepEqual([editing.upright, editing.turned], [1, 1], 'Text being edited stays in one column after turning');
     assert.ok(editing.pages > 1, 'The pages come back after editing');
@@ -413,7 +445,7 @@ try {
     assert.ok(continuous.progress.length > 0 && continuous.progress.every(ratio => ratio < 1), 'The incomplete chapter is never marked read');
     assert.ok(continuous.nextChapter && continuous.calls === 2, 'Retry can append the next chapter');
     console.log('Continuous chapter failure and retry passed');
-    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters
+    const paged = results.filter(result => !result.continuous && !result.viewport && !result.speech && !result.chapters && !result.nested
         && !result.editing);
     for (const result of paged) {
         const label = `${result.width} x ${result.height}, picture fails: ${result.withRecap}`;

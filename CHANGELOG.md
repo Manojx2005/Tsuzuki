@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - A chapter added just as the last translation finished no longer waits until the next one is added
 - Downloading an anime episode again while its old files are still being deleted works
+- Listening in the web view no longer reads quotes and lists twice, and no longer skips text a site left outside its paragraphs
 - Extensions no longer stay on "Installing" when Shizuku stops halfway
 
 ## [0.2.7] - 2026-12-26

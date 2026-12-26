@@ -384,4 +384,5 @@ done
 - **P1-folders (2026-12-26):** `Downloader.kt`, `DownloadManager.kt`, `ReaderViewModel.kt` (`_tmp` folders, `tsuzuki/download/UnfinishedDownloads.kt`). They stay while a chapter waits, is paused, failed, or its book is renamed or moved; only a real cancel deletes them. A chapter you take out of the queue to put back later: `cancelQueuedDownloads(…, keepUnfinished = true)`.
 - **Q1 (2026-12-26):** `ReaderSettingsDialog.kt` (one line, `rememberMangaSettingsPager`). After a release that changed the database, add its frozen file in
   `app/src/test/resources/database/` and a line to `RELEASES` in `ReleasedDatabaseUpgradeTest`. Never edit a file already there.
-- **Q2 (2026-12-26):** `TranslationService.kt` (a run that ends looks at the queue once more, under the same lock as `start()`), `extension/installer/{Installer,ShizukuInstaller}.kt`.
+- **Q2 (2026-12-26):** `TranslationService.kt` (a run that ends looks at the queue once more, under the same lock as `start()`), `extension/installer/{Installer,ShizukuInstaller}.kt`. `novel-speech.js` walks the text once in
+  reading order; after changing it run `node scripts/test-paged-recap.cjs`. Text the app adds to the page belongs outside `tsundoku-chapter`, or it is read aloud.
