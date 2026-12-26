@@ -257,13 +257,20 @@ class TranslationService(
             val previous = lastJob
             // Started only once assigned, so even a run that finishes at once is the one its cleanup checks for.
             scope.launch(start = CoroutineStart.LAZY) {
+                var finished = false
                 try {
                     withContext(NonCancellable) { previous?.join() }
                     processQueue()
+                    finished = true
                 } finally {
                     // A stop() and restart may already have handed the state to a newer run.
                     synchronized(currentTaskLock) {
-                        if (translationJob == null || translationJob === coroutineContext[Job]) {
+                        val current = translationJob === coroutineContext[Job]
+                        if (current) translationJob = null
+                        if (current && finished && queueMap.isNotEmpty()) {
+                            // Queued after the last look at the queue, when this run still counted as active.
+                            start()
+                        } else if (translationJob == null) {
                             _progressState.update { current ->
                                 current.copy(
                                     isRunning = false,
