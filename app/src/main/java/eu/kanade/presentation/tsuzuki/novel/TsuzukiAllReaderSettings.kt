@@ -70,6 +70,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.oneWordMinSize
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.reader.LastSettingsTab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.font.FontManager
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -91,7 +92,7 @@ import kotlin.math.roundToInt
 internal fun TsuzukiAllReaderSettings(viewModel: ReaderSettingsViewModel, onBack: () -> Unit) {
     val preferences = viewModel.preferences
     val renderer by preferences.novelRenderingMode.collectAsState()
-    var tab by rememberSaveable { mutableStateOf(NovelSettingsTab.TEXT) }
+    var tab by rememberSaveable { mutableStateOf(NovelSettingsTab.entries[LastSettingsTab.novel]) }
     var reset by rememberSaveable { mutableStateOf(false) }
     val activity = LocalContext.current.readerActivity()
     val tokens = TsuzukiTheme.tokens
@@ -123,7 +124,10 @@ internal fun TsuzukiAllReaderSettings(viewModel: ReaderSettingsViewModel, onBack
                 ReaderTabs(
                     labels = NovelSettingsTab.entries.map { stringResource(it.label) },
                     selected = tab.ordinal,
-                    onSelect = { tab = NovelSettingsTab.entries[it] },
+                    onSelect = {
+                        tab = NovelSettingsTab.entries[it]
+                        LastSettingsTab.novel = it
+                    },
                 )
                 val labelTransform: (String) -> String = { tokens.case(it) }
                 CompositionLocalProvider(LocalStackedSettingsLabel provides labelTransform) {

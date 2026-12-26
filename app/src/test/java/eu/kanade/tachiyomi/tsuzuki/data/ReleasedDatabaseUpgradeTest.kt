@@ -6,36 +6,42 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import tachiyomi.data.Database
 
 /**
- * Upgrades a filled database exactly as 0.2.6 shipped it. `database/0.2.6.sql` is frozen: never regenerate or edit it
- * to make a migration pass. When a release changes the schema, add a file for that release beside it.
+ * Upgrades filled databases exactly as the releases shipped them. The files in `database/` are frozen: never regenerate
+ * or edit one to make a migration pass. When a release changes the schema, add a file for it and a line to [RELEASES].
  */
 class ReleasedDatabaseUpgradeTest {
-    @Test
-    fun `everything a person saved in 0_2_6 survives the upgrade`() = upgrade { driver, before ->
+    @ParameterizedTest
+    @MethodSource("releases")
+    fun `everything a person saved in a release survives`(release: String) = upgrade(release) { driver, before ->
         KEPT.forEach { query -> assertEquals(before.getValue(query), driver.rows(query), query) }
         assertEquals(listOf(listOf("ok")), driver.rows("PRAGMA integrity_check"))
         assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty())
     }
 
-    @Test
-    fun `an upgraded 0_2_6 database has the layout of a new install`() = upgrade { driver, _ ->
+    @ParameterizedTest
+    @MethodSource("releases")
+    fun `an upgraded database has the layout of a new install`(release: String) = upgrade(release) { driver, _ ->
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { fresh ->
             Database.Schema.create(fresh).await()
             assertEquals(fresh.layout(), driver.layout())
         }
     }
 
-    private fun upgrade(check: suspend (JdbcSqliteDriver, Map<String, List<List<String?>>>) -> Unit) = runBlocking {
+    private fun upgrade(
+        release: String,
+        check: suspend (JdbcSqliteDriver, Map<String, List<List<String?>>>) -> Unit,
+    ) = runBlocking {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
-            val script = checkNotNull(javaClass.getResource("/database/0.2.6.sql")).readText()
+            val script = checkNotNull(javaClass.getResource("/database/$release.sql")).readText()
             script.replace("\r\n", "\n").split("\n-- next\n").forEach { driver.execute(null, it, 0).await() }
             val before = KEPT.associateWith { driver.rows(it) }
             before.forEach { (query, rows) -> assertTrue(rows.isNotEmpty(), query) }
-            Database.Schema.migrate(driver, RELEASED_VERSION, Database.Schema.version).await()
+            Database.Schema.migrate(driver, RELEASES.getValue(release), Database.Schema.version).await()
             check(driver, before)
         }
     }
@@ -64,12 +70,15 @@ class ReleasedDatabaseUpgradeTest {
         parameters = 0,
     ).await()
 
-    private companion object {
-        /** `Database.Schema.version` in 0.2.6, whose last migration is 39.sqm. */
-        const val RELEASED_VERSION = 40L
+    companion object {
+        /** `Database.Schema.version` of each release that changed the schema: its last migration plus one. */
+        private val RELEASES = mapOf("0.2.6" to 40L, "0.2.7" to 42L)
+
+        @JvmStatic
+        fun releases() = RELEASES.keys
 
         /** What would be missed. A migration that changes one of these on purpose has to say so here. */
-        val KEPT = listOf(
+        private val KEPT = listOf(
             """
             SELECT _id, source, url, author, genre, title, status, thumbnail_url, favorite, viewer, chapter_flags,
                 date_added, notes, is_novel, total_count, read_count, bookmark_count, last_read FROM mangas ORDER BY _id

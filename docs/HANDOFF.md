@@ -54,7 +54,6 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 | Signed-in tracker checks: offer to track, taking over watched episodes | needs a real account |
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
 | AllNovelFull, NovelFull, AllNovel (P1.4) | fixed in 0.2.7; the owner still has to update their phone and try the three sites |
-| Upgrade test from 0.2.7 | add `database/0.2.7.sql` beside the 0.2.6 one (`ReleasedDatabaseUpgradeTest`) before the next migration |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
 
