@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.download.DownloadQueueControls
+import eu.kanade.tachiyomi.tsuzuki.download.UnfinishedDownloads
 import eu.kanade.tachiyomi.tsuzuki.download.activeMangaDownloads
 import eu.kanade.tachiyomi.tsuzuki.download.currentNames
 import eu.kanade.tachiyomi.tsuzuki.download.pendingDownloadsForStart
@@ -130,6 +131,12 @@ class Downloader(
         if (!isRunning && !isPaused) DownloadJob.start(context, retryErrors = false)
     }
     val pausedMangaSourceIds = queueControls.pausedMangaSourceIds
+    private val unfinished = UnfinishedDownloads(
+        queue = { queueState.value },
+        findMangaDir = { download, title -> provider.findMangaDir(title, download.source) },
+        chapterDirName = { provider.getChapterDirName(it.chapterName, it.chapterScanlator, it.chapterUrl) },
+        currentNames = { it.currentNames(getManga.await(it.mangaId), getChapter.await(it.chapterId)) },
+    )
 
     /**
      * Notifier for the downloader state and progress.
@@ -282,10 +289,22 @@ class Downloader(
     fun clearQueue() {
         cancelDownloaderJob()
 
+        val canceled = queueState.value
         internalClearQueue()
+        deleteUnfinished(canceled)
         queueControls.clearMangaPauses()
         novel.clearPauses()
         notifier.dismissProgress()
+    }
+
+    /**
+     * Tsuzuki: deletes what was saved of chapters that were [canceled]. Call it after they left the queue and before
+     * the queue starts again.
+     */
+    fun deleteUnfinished(canceled: List<Download>): Job {
+        // A running one goes on with the rest of the queue, waiting for it could take hours
+        val stopping = downloaderJob?.takeUnless { it.isActive }
+        return scope.launchIO { unfinished.delete(canceled, stopping) }
     }
 
     /**
@@ -629,7 +648,7 @@ class Downloader(
             names.chapterScanlator,
             names.chapterUrl,
         )
-        val tmpDir = mangaDir.createDirectory(chapterDirname + TMP_DIR_SUFFIX)!!
+        val tmpDir = unfinished.createFolder(mangaDir, chapterDirname)
 
         try {
             // If the page list already exists, start from the file

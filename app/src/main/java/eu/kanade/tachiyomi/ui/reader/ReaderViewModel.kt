@@ -1061,9 +1061,13 @@ class ReaderViewModel @JvmOverloads constructor(
      * if setting is enabled and [currentChapter] is queued for download
      */
     private fun cancelQueuedDownloads(currentChapter: ReaderChapter): Download? {
-        return downloadManager.getQueuedDownloadOrNull(currentChapter.chapter.id!!)?.also {
-            downloadManager.cancelQueuedDownloads(listOf(it))
-        }
+        val chapterId = currentChapter.chapter.id!!
+        // Tsuzuki: the one from before is not queued again, unless it is this same chapter loaded once more
+        val before = chapterToDownload
+        if (before != null && before.chapterId != chapterId) downloadManager.deleteUnfinished(before)
+        return downloadManager.getQueuedDownloadOrNull(chapterId)
+            ?.also { downloadManager.cancelQueuedDownloads(listOf(it), keepUnfinished = true) }
+            ?: before?.takeIf { it.chapterId == chapterId }
     }
 
     /**
@@ -1080,6 +1084,7 @@ class ReaderViewModel @JvmOverloads constructor(
         val chapterToDelete = chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
 
         // If chapter is completely read, no need to download it
+        chapterToDownload?.let(downloadManager::deleteUnfinished)
         chapterToDownload = null
 
         if (chapterToDelete != null) {

@@ -381,3 +381,4 @@ done
 - **O4 (2026-12-26):** `QuickMigrateJob.kt`, `DownloadManager.kt` (`putBack`). Moving the files of a book empties its queue: remember it first and put it back after the book is saved.
 - **O5 (2026-12-26):** data `mangas.sq` (`insertNetworkManga`: the title of a book with chapters stays). In a `CASE`, SQLDelight types `:flag AND …` as text: nest the conditions.
 - **O6 and O7 (2026-12-26):** `gradle/build-logic/.../Project.kt` (full test errors in the log). When you settle an upstream commit, add it to `docs/upstream-settled.txt`.
+- **P1-folders (2026-12-26):** `Downloader.kt`, `DownloadManager.kt`, `ReaderViewModel.kt` (`_tmp` folders, `tsuzuki/download/UnfinishedDownloads.kt`). They stay while a chapter waits, is paused, failed, or its book is renamed or moved; only a real cancel deletes them. A chapter you take out of the queue to put back later: `cancelQueuedDownloads(…, keepUnfinished = true)`.
