@@ -29,6 +29,7 @@ import eu.kanade.presentation.components.toTabTitles
 import eu.kanade.presentation.tsuzuki.manga.LocalMangaReaderSettings
 import eu.kanade.presentation.tsuzuki.novel.TsuzukiAllReaderSettings
 import eu.kanade.presentation.tsuzuki.novel.TsuzukiReaderSettingsSheet
+import eu.kanade.presentation.tsuzuki.reader.rememberMangaSettingsPager
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.i18n.MR
@@ -95,7 +96,7 @@ private fun MangaReaderSettingsDialog(
             stringResource(MR.strings.custom_filter),
         )
     }.toTabTitles()
-    val pagerState = rememberPagerState { tabTitles.size }
+    val pagerState = rememberMangaSettingsPager(tabTitles.size)
 
     BoxWithConstraints {
         TabbedDialog(

@@ -54,6 +54,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
+import eu.kanade.presentation.tsuzuki.reader.LastSettingsTab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import tachiyomi.i18n.MR
@@ -71,7 +72,7 @@ fun TsuzukiReaderSettingsSheet(
     onDismissRequest: () -> Unit,
     onAllSettings: () -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(LastSettingsTab.novelQuick) }
     var reset by rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     TsuzukiModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -86,7 +87,10 @@ fun TsuzukiReaderSettingsSheet(
                     stringResource(MR.strings.tsz_rs_controls),
                 ),
                 selected = tab,
-                onClick = { tab = it },
+                onClick = {
+                    tab = it
+                    LastSettingsTab.novelQuick = it
+                },
             )
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),

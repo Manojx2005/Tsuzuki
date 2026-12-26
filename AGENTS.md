@@ -382,3 +382,5 @@ done
 - **O5 (2026-12-26):** data `mangas.sq` (`insertNetworkManga`: the title of a book with chapters stays). In a `CASE`, SQLDelight types `:flag AND …` as text: nest the conditions.
 - **O6 and O7 (2026-12-26):** `gradle/build-logic/.../Project.kt` (full test errors in the log). When you settle an upstream commit, add it to `docs/upstream-settled.txt`.
 - **P1-folders (2026-12-26):** `Downloader.kt`, `DownloadManager.kt`, `ReaderViewModel.kt` (`_tmp` folders, `tsuzuki/download/UnfinishedDownloads.kt`). They stay while a chapter waits, is paused, failed, or its book is renamed or moved; only a real cancel deletes them. A chapter you take out of the queue to put back later: `cancelQueuedDownloads(…, keepUnfinished = true)`.
+- **Q1 (2026-12-26):** `ReaderSettingsDialog.kt` (one line, `rememberMangaSettingsPager`). After a release that changed the database, add its frozen file in
+  `app/src/test/resources/database/` and a line to `RELEASES` in `ReleasedDatabaseUpgradeTest`. Never edit a file already there.
