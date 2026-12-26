@@ -46,7 +46,12 @@ class UnfinishedDownloadsTest {
 
     @Test
     fun `a canceled chapter leaves nothing behind and the others stay`() = runTest {
-        saved("Book/Chapter 1_tmp/001.jpg", "Book/Chapter 1.cbz_tmp", "Book/Chapter 2_tmp/001.jpg", "Book/Chapter 1/001.jpg")
+        saved(
+            "Book/Chapter 1_tmp/001.jpg",
+            "Book/Chapter 1.cbz_tmp",
+            "Book/Chapter 2_tmp/001.jpg",
+            "Book/Chapter 1/001.jpg",
+        )
 
         unfinished.delete(listOf(chapter(1)), stopping = null)
 
