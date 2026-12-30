@@ -62,4 +62,6 @@
     <string name="tsz_anime_player_mpv_conf">mpv.conf bearbeiten</string>
     <string name="tsz_anime_player_mpv_conf_warning">Für erfahrene Nutzer. Eine falsche Zeile kann die Wiedergabe verhindern. Änderungen gelten beim nächsten Öffnen des Players; die Einstellungen auf dieser Seite haben Vorrang vor der Datei.</string>
     <string name="tsz_anime_player_statistics">Wiedergabestatistik</string>
+    <string name="tsz_anime_player_second_subtitle_delay">Verzögerung des zweiten Untertitels</string>
+    <string name="tsz_anime_player_subtitle_speed">Untertitelgeschwindigkeit</string>
 </resources>

@@ -53,35 +53,8 @@ fun TranslationQueueContent(
                 ),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    val statusText = when {
-                        progress.isCancelling -> stringResource(MR.strings.pref_translation_status_cancelling)
-                        isPaused -> stringResource(
-                            MR.strings.pref_translation_status_paused,
-                            progress.completedChapters,
-                            progress.totalChapters,
-                        )
-                        else -> {
-                            val current = progress.currentChapterName ?: "..."
-                            val chunkInfo = if (progress.totalChunks > 1) {
-                                stringResource(
-                                    MR.strings.pref_translation_status_chunk_info,
-                                    progress.currentChunkIndex,
-                                    progress.totalChunks,
-                                )
-                            } else {
-                                ""
-                            }
-                            stringResource(
-                                MR.strings.pref_translation_status_translating,
-                                current,
-                                chunkInfo,
-                                progress.completedChapters,
-                                progress.totalChapters,
-                            )
-                        }
-                    }
                     Text(
-                        text = statusText,
+                        text = translationStatusText(progress, isPaused).orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -216,6 +189,39 @@ private fun TranslationQueueItem(
                     contentDescription = stringResource(MR.strings.action_remove),
                 )
             }
+        }
+    }
+}
+
+/** What the running translation is doing, or null when none runs. */
+@Composable
+internal fun translationStatusText(progress: TranslationProgress, isPaused: Boolean): String? {
+    if (!progress.isRunning) return null
+    return when {
+        progress.isCancelling -> stringResource(MR.strings.pref_translation_status_cancelling)
+        isPaused -> stringResource(
+            MR.strings.pref_translation_status_paused,
+            progress.completedChapters,
+            progress.totalChapters,
+        )
+        else -> {
+            val current = progress.currentChapterName ?: "..."
+            val chunkInfo = if (progress.totalChunks > 1) {
+                stringResource(
+                    MR.strings.pref_translation_status_chunk_info,
+                    progress.currentChunkIndex,
+                    progress.totalChunks,
+                )
+            } else {
+                ""
+            }
+            stringResource(
+                MR.strings.pref_translation_status_translating,
+                current,
+                chunkInfo,
+                progress.completedChapters,
+                progress.totalChapters,
+            )
         }
     }
 }

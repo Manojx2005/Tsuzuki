@@ -29,10 +29,36 @@ internal data class AnimePlayerTrack(
         ).joinToString("|")
 }
 
+/**
+ * Subtitles that drift apart were timed for a video with another frame rate, so these are the ratios between the
+ * usual ones (23.976, 24 and 25 per second) instead of even steps, which never quite fit.
+ */
+internal val animeSubtitleSpeeds: List<Float> = listOf(
+    23.976f / 25f,
+    24f / 25f,
+    23.976f / 24f,
+    1f,
+    24f / 23.976f,
+    25f / 24f,
+    25f / 23.976f,
+)
+
+internal fun nearestAnimeSubtitleSpeed(speed: Float): Float =
+    if (speed.isFinite()) animeSubtitleSpeeds.minBy { kotlin.math.abs(it - speed) } else 1f
+
+/** The next faster or slower of [animeSubtitleSpeeds]; stays at the ends. */
+internal fun stepAnimeSubtitleSpeed(speed: Float, steps: Int): Float {
+    val index = animeSubtitleSpeeds.indexOf(nearestAnimeSubtitleSpeed(speed)) + steps
+    return animeSubtitleSpeeds[index.coerceIn(animeSubtitleSpeeds.indices)]
+}
+
 internal data class AnimePlayerSettings(
     val speed: Float = 1f,
     val subtitleScale: Float = 1f,
     val subtitleDelay: Float = 0f,
+    val secondSubtitleDelay: Float = 0f,
+    /** What subtitle times are multiplied by; one of [animeSubtitleSpeeds]. */
+    val subtitleSpeed: Float = 1f,
     val hardwareDecoding: Boolean = true,
     val seekGesture: Boolean = true,
     val brightnessGesture: Boolean = true,
@@ -99,6 +125,8 @@ internal class AnimePlayerPreferences(private val store: PreferenceStore) {
     private val speed = store.getFloat("tsuzuki_anime_player_speed", 1f)
     private val subtitleScale = store.getFloat("tsuzuki_anime_player_subtitle_scale", 1f)
     private val subtitleDelay = store.getFloat("tsuzuki_anime_player_subtitle_delay", 0f)
+    private val secondSubtitleDelay = store.getFloat("tsuzuki_anime_player_second_subtitle_delay", 0f)
+    private val subtitleSpeed = store.getFloat("tsuzuki_anime_player_subtitle_speed", 1f)
     val hardwareDecoding = store.getBoolean("tsuzuki_anime_player_hardware_decode", true)
     val seekGesture = store.getBoolean("tsuzuki_anime_player_seek_gesture", true)
     val brightnessGesture = store.getBoolean("tsuzuki_anime_player_brightness_gesture", true)
@@ -144,6 +172,8 @@ internal class AnimePlayerPreferences(private val store: PreferenceStore) {
         speed = speed.get().bounded(0.25f, 3f, 1f),
         subtitleScale = subtitleScale.get().bounded(0.5f, 2f, 1f),
         subtitleDelay = subtitleDelay.get().bounded(-10f, 10f, 0f),
+        secondSubtitleDelay = secondSubtitleDelay.get().bounded(-10f, 10f, 0f),
+        subtitleSpeed = nearestAnimeSubtitleSpeed(subtitleSpeed.get()),
         hardwareDecoding = hardwareDecoding.get(),
         seekGesture = seekGesture.get(),
         brightnessGesture = brightnessGesture.get(),
@@ -185,6 +215,8 @@ internal class AnimePlayerPreferences(private val store: PreferenceStore) {
         speed.set(settings.speed.bounded(0.25f, 3f, 1f))
         subtitleScale.set(settings.subtitleScale.bounded(0.5f, 2f, 1f))
         subtitleDelay.set(settings.subtitleDelay.bounded(-10f, 10f, 0f))
+        secondSubtitleDelay.set(settings.secondSubtitleDelay.bounded(-10f, 10f, 0f))
+        subtitleSpeed.set(nearestAnimeSubtitleSpeed(settings.subtitleSpeed))
         hardwareDecoding.set(settings.hardwareDecoding)
         seekGesture.set(settings.seekGesture)
         brightnessGesture.set(settings.brightnessGesture)

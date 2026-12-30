@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadListBinding
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.tsuzuki.download.reorderSubset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -31,10 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.domain.manga.interactor.GetManga
-import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -98,7 +96,6 @@ data class NovelDownloadItem(
 class DownloadQueueViewModel(
     private val downloadManager: DownloadManager = Injekt.get(),
     private val libraryPreferences: LibraryPreferences = Injekt.get(),
-    private val getManga: GetManga = Injekt.get(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(emptyList<DownloadHeaderItem>())
@@ -318,8 +315,6 @@ class DownloadQueueViewModel(
         downloadManager.cancelQueuedDownloads(downloads)
     }
 
-    suspend fun coverFor(mangaId: Long) = withIOContext { getManga.await(mangaId)?.asMangaCover() }
-
     fun <R : Comparable<R>> reorderQueue(selector: (DownloadItem) -> R, reverse: Boolean = false) {
         val newDownloads = state.value.flatMap { header ->
             val sorted = header.subItems.sortedBy(selector)
@@ -429,10 +424,5 @@ class DownloadQueueViewModel(
 
 // Apply a visible subset to the current queue. Completed entries can disappear while a
 // user drags, and other media or newly queued chapters must stay in their existing slots.
-internal fun reorderDownloadSubset(current: List<Download>, requested: List<Download>): List<Download> {
-    val byId = current.associateBy { it.chapterId }
-    val liveOrder = requested.distinctBy { it.chapterId }.mapNotNull { byId[it.chapterId] }
-    val ids = liveOrder.mapTo(HashSet()) { it.chapterId }
-    val iterator = liveOrder.iterator()
-    return current.map { existing -> if (existing.chapterId in ids) iterator.next() else existing }
-}
+internal fun reorderDownloadSubset(current: List<Download>, requested: List<Download>): List<Download> =
+    reorderSubset(current, requested.map { it.chapterId }) { it.chapterId }

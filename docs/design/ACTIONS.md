@@ -65,3 +65,17 @@ the others, or write down why not. No layout was changed for this card: only nam
 - "Similar Novels" in the book menu never shows. Its list is only loaded after a tap on that same entry.
 - Most entries that only novels have (Search chapters, Word count, …) are translated only
   into Japanese. In German, Spanish, French, Korean, Portuguese and Chinese they show in English.
+
+## Downloads (N31, 2026-12-31)
+
+One list for every tab (`presentation/tsuzuki/download/TsuzukiQueue.kt`).
+
+| Action | Novels | Manga | Anime | Translations |
+|---|---|---|---|---|
+| Move | Drag handle, or tap the row; whole series in the series' ⋮ | The same | The same, for waiting episodes | Series to the top only: the service has no other order |
+| Cancel one | ✕, or tap the row | The same | The same; a saved episode shows a bin and asks first | The same |
+| Pause a series | ⋮ of the series | ⋮, pauses the whole source and says its name | Not there: the queue has one pause for all | Not there |
+| Pause all | Round button | The same | The same | The same |
+| Retry / clear failed | Pills above the list | The same | The same | The row shows the error |
+| Wi-Fi only | Pill beside the count | The same | The same place, own setting | Setting of the books |
+| Filter, cancel all | Top bar | The same | The same (no sorting: the queue has no dates) | Its own actions |

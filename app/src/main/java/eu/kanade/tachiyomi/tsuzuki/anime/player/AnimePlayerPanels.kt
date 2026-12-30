@@ -323,6 +323,28 @@ private fun AnimeSubtitleLookColumn(state: AnimePlayerState, model: AnimePlayerM
                 model.setSettings(settings.copy(subtitleDelay = settings.subtitleDelay + 0.25f))
             },
         )
+        if (state.tracks.any(AnimePlayerTrack::secondary)) {
+            AnimePlayerStepper(
+                label = stringResource(R.string.tsz_anime_player_second_subtitle_delay),
+                value = formatAnimeSeconds(settings.secondSubtitleDelay),
+                decrease = {
+                    model.setSettings(settings.copy(secondSubtitleDelay = settings.secondSubtitleDelay - 0.25f))
+                },
+                increase = {
+                    model.setSettings(settings.copy(secondSubtitleDelay = settings.secondSubtitleDelay + 0.25f))
+                },
+            )
+        }
+        AnimePlayerStepper(
+            label = stringResource(R.string.tsz_anime_player_subtitle_speed),
+            value = formatAnimeSpeed(settings.subtitleSpeed),
+            decrease = {
+                model.setSettings(settings.copy(subtitleSpeed = stepAnimeSubtitleSpeed(settings.subtitleSpeed, -1)))
+            },
+            increase = {
+                model.setSettings(settings.copy(subtitleSpeed = stepAnimeSubtitleSpeed(settings.subtitleSpeed, 1)))
+            },
+        )
         AnimeSubtitleSample(scale, settings.subtitleStyle)
     }
 }
