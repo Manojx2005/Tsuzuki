@@ -22,6 +22,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun HistoryDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: (Boolean) -> Unit,
+    // Tsuzuki: anime uses this dialog with its own words.
+    description: String = stringResource(MR.strings.dialog_with_checkbox_remove_description),
+    allLabel: String = stringResource(MR.strings.dialog_with_checkbox_reset),
 ) {
     var removeEverything by remember { mutableStateOf(false) }
 
@@ -33,10 +36,10 @@ fun HistoryDeleteDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
-                Text(text = stringResource(MR.strings.dialog_with_checkbox_remove_description))
+                Text(text = description)
 
                 LabeledCheckbox(
-                    label = stringResource(MR.strings.dialog_with_checkbox_reset),
+                    label = allLabel,
                     checked = removeEverything,
                     onCheckedChange = { removeEverything = it },
                 )
@@ -65,13 +68,14 @@ fun HistoryDeleteAllDialog(
     onDelete: () -> Unit,
     // Tsuzuki (AY-INT): says that anime watch history is cleared too.
     note: String? = null,
+    description: String = stringResource(MR.strings.clear_history_confirmation),
 ) {
     AlertDialog(
         title = {
             Text(text = stringResource(MR.strings.action_remove_everything))
         },
         text = {
-            Text(text = listOfNotNull(stringResource(MR.strings.clear_history_confirmation), note).joinToString(" "))
+            Text(text = listOfNotNull(description, note).joinToString(" "))
         },
         onDismissRequest = onDismissRequest,
         confirmButton = {

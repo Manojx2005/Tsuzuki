@@ -43,8 +43,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -66,7 +64,9 @@ import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
 import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.presentation.util.relativeTimeSpanString
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.ui.updates.UpdatesFilter
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import eu.kanade.tachiyomi.ui.updates.UpdatesNovelGroup
@@ -75,9 +75,9 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.selectedBackground
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 /**
  * Board "TabletUpdates": on tablets in the Tsuzuki themes the Updates list sits on the left and a preview of the
@@ -223,31 +223,33 @@ internal fun TsuzukiUpdatesTwoPane(
                 ) { row ->
                     if (row is MixedTimelineRow.Anime) {
                         val openDetails = eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener()
-                        UpdateRow(
+                        TsuzukiUpdateListRow(
                             title = row.item.title,
                             subtitle = animeGroupSubtitle(row.item),
-                            cover = row.item.cover,
-                            read = false,
-                            saved = false,
+                            cover = rememberAnimeCoverUrl(row.item.animeId, row.item.cover),
+                            done = row.item.allSeen,
+                            doneLabel = androidStringResource(R.string.tsz_anime_watched),
+                            saved = anime?.isSaved(row.item) == true,
                             highlighted = false,
-                            selectedForAction = false,
+                            selected = false,
                             onClick = { openDetails(row.item.animeId) },
                             onLongClick = null,
                         )
                         return@items
                     }
                     val group = (row as MixedTimelineRow.Book).item
-                    UpdateRow(
+                    TsuzukiUpdateListRow(
                         title = group.mangaTitle,
                         subtitle = listOfNotNull(
                             stringResource(MR.strings.tsz_updates_new_count, group.chapterCount),
                             group.chapters.maxByOrNull { it.update.dateFetch }?.update?.shownChapterName(),
                         ).joinToString(" · "),
                         cover = group.coverUrl,
-                        read = !group.hasUnreadChapters,
+                        done = !group.hasUnreadChapters,
+                        doneLabel = stringResource(MR.strings.tsz_read),
                         saved = group.chapters.all { it.downloadStateProvider() == Download.State.DOWNLOADED },
                         highlighted = group.mangaId == selectedGroup?.mangaId,
-                        selectedForAction = false,
+                        selected = false,
                         onClick = { onSelectKey(group.mangaId) },
                         onLongClick = null,
                     )
@@ -275,18 +277,23 @@ internal fun TsuzukiUpdatesTwoPane(
                             text = relativeDateText(model.date),
                             contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 6.dp),
                         )
-                        is UpdatesUiModel.Anime -> TsuzukiAnimeUpdateEntry(model.item, selection = anime?.allSelection)
+                        is UpdatesUiModel.Anime -> TsuzukiAnimeUpdateEntry(
+                            model.item,
+                            selection = anime?.allSelection,
+                            listRow = true,
+                        )
                         is UpdatesUiModel.Item -> {
                             val item = model.item
-                            UpdateRow(
+                            TsuzukiUpdateListRow(
                                 title = item.update.mangaTitle,
                                 subtitle = item.update.shownChapterName(),
                                 cover = item.update.coverData,
-                                read = item.update.read,
+                                done = item.update.read,
+                                doneLabel = stringResource(MR.strings.tsz_read),
                                 saved = item.downloadStateProvider() == Download.State.DOWNLOADED,
                                 highlighted = !selecting &&
                                     item.update.chapterId == selectedItem?.update?.chapterId,
-                                selectedForAction = item.selected,
+                                selected = item.selected,
                                 onClick = {
                                     if (selecting) {
                                         onUpdateSelected(item, !item.selected, false)
@@ -377,111 +384,6 @@ private fun EmptyUpdates(modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun UpdateRow(
-    title: String,
-    subtitle: String,
-    cover: Any?,
-    read: Boolean,
-    saved: Boolean,
-    highlighted: Boolean,
-    selectedForAction: Boolean,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-) {
-    val t = TsuzukiTheme.tokens
-    val shape = RoundedCornerShape(22.dp)
-    val press = remember { MutableInteractionSource() }
-    val haptic = LocalHapticFeedback.current
-    Row(
-        Modifier
-            .tsuzukiPress(press)
-            .padding(vertical = 3.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(t.tile)
-            .then(
-                when {
-                    highlighted -> Modifier.border(2.dp, t.accent, shape)
-                    t.tileBorder != null -> Modifier.border(1.dp, t.tileBorder, shape)
-                    else -> Modifier
-                },
-            )
-            .selectedBackground(selectedForAction)
-            .combinedClickable(
-                interactionSource = press,
-                indication = ripple(),
-                role = Role.Button,
-                onClick = onClick,
-                onLongClick = onLongClick?.let {
-                    {
-                        it()
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    }
-                },
-            )
-            .padding(10.dp)
-            .fadedWhile(read && !saved, 0.55f),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MangaCover.Book(data = cover, modifier = Modifier.width(44.dp).height(62.dp), generatedTitle = title)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(
-                t.case(title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                t.case(subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        when {
-            !read -> StatusPill(t.case(stringResource(MR.strings.tsz_updates_new)), filled = true)
-            saved -> StatusPill(t.case(stringResource(MR.strings.tsz_updates_saved)), filled = false)
-            else -> Text(
-                t.case(stringResource(MR.strings.tsz_read)),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 6.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(text: String, filled: Boolean) {
-    val t = TsuzukiTheme.tokens
-    val shape = RoundedCornerShape(50)
-    Box(
-        Modifier
-            .clip(shape)
-            .then(
-                if (filled) {
-                    Modifier.background(t.accent)
-                } else {
-                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, shape)
-                },
-            )
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = if (filled) t.onAccent else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChapterPreview(
@@ -538,7 +440,9 @@ private fun ChapterPreview(
                 Spacer(Modifier.height(24.dp))
                 PreviewLabel(t.case(stringResource(MR.strings.tsz_updates_more_new, others.size)))
                 Spacer(Modifier.height(4.dp))
-                others.forEach { other -> OtherChapterRow(other, onClick = { onSelectOther(other) }) }
+                others.forEach { other ->
+                    OtherUpdateRow(other.update.shownChapterName(), other.update.read) { onSelectOther(other) }
+                }
             }
         }
         FlowRow(
@@ -623,7 +527,9 @@ private fun GroupPreview(
             Spacer(Modifier.height(24.dp))
             PreviewLabel(t.case(stringResource(MR.strings.tsz_chapters)))
             Spacer(Modifier.height(4.dp))
-            group.chapters.forEach { OtherChapterRow(it, onClick = { onOpenChapter(it) }) }
+            group.chapters.forEach {
+                OtherUpdateRow(it.update.shownChapterName(), it.update.read) { onOpenChapter(it) }
+            }
         }
         FlowRow(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp, top = 8.dp),
@@ -657,32 +563,6 @@ internal fun PreviewLabel(text: String) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-@Composable
-private fun OtherChapterRow(item: UpdatesItem, onClick: () -> Unit) {
-    val t = TsuzukiTheme.tokens
-    val update = item.update
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .combinedClickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            t.case(update.shownChapterName()),
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (update.read) 0.55f else 1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!update.read) {
-            Box(Modifier.padding(start = 8.dp).size(8.dp).clip(RoundedCornerShape(50)).background(t.accent))
-        }
-    }
 }
 
 @Composable

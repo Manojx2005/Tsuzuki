@@ -74,13 +74,35 @@ fun TsuzukiResumeTile(
     modifier: Modifier = Modifier,
     estimates: @Composable () -> Unit = {},
 ) {
-    val t = TsuzukiTheme.tokens
-    val ink = t.dotOn
-    val shape = RoundedCornerShape(24.dp)
     val started = readCount > 0
     val label =
         (if (started) stringResource(MR.strings.tsz_resume) else stringResource(MR.strings.tsz_start)) +
             " · $readCount / $total"
+    TsuzukiResumeTile(
+        label = label,
+        detail = nextChapter,
+        progress = (readCount.toFloat() / total).takeIf { total > 0 },
+        onClick = onClick,
+        modifier = modifier,
+        estimates = estimates,
+    )
+}
+
+/** The same tile for what an anime plays next; [trailing] sits at its end. */
+@Composable
+internal fun TsuzukiResumeTile(
+    label: String,
+    detail: String?,
+    progress: Float?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
+    estimates: @Composable () -> Unit = {},
+) {
+    val t = TsuzukiTheme.tokens
+    val ink = t.dotOn
+    val shape = RoundedCornerShape(24.dp)
     Row(
         modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -88,7 +110,7 @@ fun TsuzukiResumeTile(
             .heightIn(min = 88.dp)
             .clip(shape)
             .then(tileFill(t, shape))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -114,7 +136,7 @@ fun TsuzukiResumeTile(
                 color = ink,
                 maxLines = 2,
             )
-            nextChapter?.let {
+            detail?.let {
                 Text(
                     text = t.case(it),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
@@ -124,13 +146,14 @@ fun TsuzukiResumeTile(
                 )
             }
             estimates()
-            if (total > 0) {
+            if (progress != null) {
                 TsuzukiProgressBar(
-                    progress = readCount.toFloat() / total,
+                    progress = progress,
                     dots = 18,
                     thickness = 5.dp,
                 )
             }
         }
+        trailing()
     }
 }

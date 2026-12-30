@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.ui
 
-import androidx.compose.ui.unit.dp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -22,12 +21,5 @@ class AnimeEpisodeRowSizingTest {
     fun wideRowKeepsTheOldPreviewSize() {
         assertEquals(THUMBNAIL_MAX_WIDTH, animeEpisodeThumbnailWidth(400f))
         assertEquals(THUMBNAIL_MAX_WIDTH, animeEpisodeThumbnailWidth(1200f))
-    }
-
-    @Test
-    fun sheetHeightOnlyGrows() {
-        assertEquals(420.dp, stableSheetHeight(0.dp, 420.dp))
-        assertEquals(420.dp, stableSheetHeight(420.dp, 180.dp))
-        assertEquals(500.dp, stableSheetHeight(420.dp, 500.dp))
     }
 }

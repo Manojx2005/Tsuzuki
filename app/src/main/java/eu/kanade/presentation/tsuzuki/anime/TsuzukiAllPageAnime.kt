@@ -21,7 +21,6 @@ import eu.kanade.presentation.library.components.MangaListItem
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
@@ -161,7 +160,7 @@ internal fun LazyListScope.allPageAnimeRows(
         val coverUrl = rememberAnimeCoverUrl(item.id, item.thumbnailUrl)
         AllPageAnimeItemActions(item.id, ids, selection, selecting) { open, longClick ->
             MangaListItem(
-                title = tsuzukiMenuLabel(item.title),
+                title = item.title,
                 onClick = open,
                 onLongClick = longClick ?: {},
                 badge = {

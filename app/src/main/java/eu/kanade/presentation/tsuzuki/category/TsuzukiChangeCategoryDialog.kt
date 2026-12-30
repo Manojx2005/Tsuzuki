@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +64,70 @@ internal fun TsuzukiChangeCategoryDialog(
     onConfirm: (List<Long>, List<Long>) -> Unit,
 ) {
     var selection by remember { mutableStateOf(initialSelection) }
+    TsuzukiPickerDialog(
+        title = stringResource(MR.strings.action_move_category),
+        onDismissRequest = onDismissRequest,
+        onConfirm = {
+            onDismissRequest()
+            val (addIds, removeIds) = categorySelectionChanges(initialSelection, selection)
+            onConfirm(addIds, removeIds)
+        }.takeIf { selection.isNotEmpty() },
+        emptyText = stringResource(MR.strings.information_empty_category_dialog),
+        below = {
+            val tokens = TsuzukiTheme.tokens
+            CompositionLocalProvider(LocalTsuzukiTokens provides tokens.copy(tileRadius = 16.dp)) {
+                TsuzukiTile(
+                    Modifier.fillMaxWidth().tsuzukiClickable(role = Role.Button) {
+                        onDismissRequest()
+                        onEditCategories()
+                    },
+                    padding = 0.dp,
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(
+                            min = 50.dp,
+                        ).padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = tokens.accent)
+                        Text(
+                            text = tsuzukiCase(stringResource(MR.strings.action_edit_categories)).orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = tokens.dotOn,
+                        )
+                    }
+                }
+            }
+        },
+    ) {
+        selection.forEachIndexed { index, checkbox ->
+            TsuzukiPickerRow(
+                text = checkbox.value.visualName,
+                state = when (checkbox) {
+                    is CheckboxState.TriState -> checkbox.asToggleableState()
+                    is CheckboxState.State -> ToggleableState(checkbox.isChecked)
+                },
+            ) {
+                selection = selection.toMutableList().apply { this[index] = this[index].next() }
+            }
+        }
+    }
+}
+
+/**
+ * The picker for the categories of a book and the shelves of an anime: a tile of check rows, [below] under it.
+ * Without [onConfirm] there is nothing to pick, and [emptyText] says so.
+ */
+@Composable
+internal fun TsuzukiPickerDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    onConfirm: (() -> Unit)?,
+    emptyText: String = "",
+    below: @Composable () -> Unit = {},
+    rows: @Composable ColumnScope.() -> Unit,
+) {
     val tokens = TsuzukiTheme.tokens
 
     Dialog(onDismissRequest = onDismissRequest) {
@@ -77,7 +142,7 @@ internal fun TsuzukiChangeCategoryDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
-                    text = tsuzukiCase(stringResource(MR.strings.action_move_category)).orEmpty(),
+                    text = tsuzukiCase(title).orEmpty(),
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineLarge,
                     color = tokens.dotOn,
@@ -86,49 +151,20 @@ internal fun TsuzukiChangeCategoryDialog(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    if (selection.isEmpty()) {
+                    if (onConfirm == null) {
                         Text(
-                            text = tsuzukiCase(stringResource(MR.strings.information_empty_category_dialog)).orEmpty(),
+                            text = tsuzukiCase(emptyText).orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = tokens.dotOn,
                         )
                     } else {
                         CompositionLocalProvider(LocalTsuzukiTokens provides tokens.copy(tileRadius = 24.dp)) {
-                            TsuzukiTile(Modifier.fillMaxWidth(), padding = 4.dp) {
-                                selection.forEachIndexed { index, checkbox ->
-                                    CategoryPickerRow(checkbox) {
-                                        selection = selection.toMutableList().apply { this[index] = this[index].next() }
-                                    }
-                                }
-                            }
+                            TsuzukiTile(Modifier.fillMaxWidth(), padding = 4.dp) { rows() }
                         }
                     }
-                    CompositionLocalProvider(LocalTsuzukiTokens provides tokens.copy(tileRadius = 16.dp)) {
-                        TsuzukiTile(
-                            Modifier.fillMaxWidth().tsuzukiClickable(role = Role.Button) {
-                                onDismissRequest()
-                                onEditCategories()
-                            },
-                            padding = 0.dp,
-                        ) {
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(
-                                    min = 50.dp,
-                                ).padding(horizontal = 14.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Filled.Edit, contentDescription = null, tint = tokens.accent)
-                                Text(
-                                    text = tsuzukiCase(stringResource(MR.strings.action_edit_categories)).orEmpty(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = tokens.dotOn,
-                                )
-                            }
-                        }
-                    }
+                    below()
                 }
-                if (selection.isNotEmpty()) {
+                if (onConfirm != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = onDismissRequest,
@@ -151,11 +187,7 @@ internal fun TsuzukiChangeCategoryDialog(
                             )
                         }
                         Button(
-                            onClick = {
-                                onDismissRequest()
-                                val (addIds, removeIds) = categorySelectionChanges(initialSelection, selection)
-                                onConfirm(addIds, removeIds)
-                            },
+                            onClick = onConfirm,
                             modifier = Modifier.weight(1.4f).heightIn(min = 52.dp),
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
@@ -176,12 +208,8 @@ internal fun TsuzukiChangeCategoryDialog(
 }
 
 @Composable
-private fun CategoryPickerRow(checkbox: CheckboxState<Category>, onClick: () -> Unit) {
+internal fun TsuzukiPickerRow(text: String, state: ToggleableState, onClick: () -> Unit) {
     val tokens = TsuzukiTheme.tokens
-    val state = when (checkbox) {
-        is CheckboxState.TriState -> checkbox.asToggleableState()
-        is CheckboxState.State -> ToggleableState(checkbox.isChecked)
-    }
     val active = state != ToggleableState.Off
 
     Row(
@@ -210,7 +238,7 @@ private fun CategoryPickerRow(checkbox: CheckboxState<Category>, onClick: () -> 
             }
         }
         Text(
-            text = tsuzukiCase(checkbox.value.visualName).orEmpty(),
+            text = tsuzukiCase(text).orEmpty(),
             style = MaterialTheme.typography.titleSmall,
             color = tokens.dotOn,
         )

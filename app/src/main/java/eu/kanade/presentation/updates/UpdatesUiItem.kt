@@ -2,8 +2,6 @@
 
 package eu.kanade.presentation.updates
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,6 +40,7 @@ import eu.kanade.presentation.manga.components.ChapterDownloadIndicator
 import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
+import eu.kanade.presentation.tsuzuki.updates.TsuzukiUpdateTile
 import eu.kanade.presentation.tsuzuki.updates.TsuzukiUpdatesLastUpdated
 import eu.kanade.presentation.tsuzuki.updates.shownChapterName
 import eu.kanade.presentation.util.relativeTimeSpanString
@@ -185,30 +183,33 @@ private fun UpdatesUiItem(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    // Tsuzuki themes: each update is a tile (design board "Updates").
-    val tsuzuki = eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens
-    val themed = tsuzuki.style != eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
-    val mutedText = when {
-        !themed -> LocalContentColor.current.copy(alpha = DISABLED_ALPHA)
-        selected -> tsuzuki.dotOn
-        else -> tsuzuki.mutedText
+    if (isTsuzukiStyle()) {
+        TsuzukiUpdateTile(
+            title = update.mangaTitle,
+            name = update.shownChapterName(),
+            cover = update.coverData,
+            done = update.read,
+            bookmark = update.bookmark,
+            progress = readProgress,
+            selected = selected,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onClickCover = onClickCover,
+            newLabel = stringResource(MR.strings.unread),
+            modifier = modifier,
+        ) {
+            ChapterDownloadIndicator(
+                enabled = onDownloadChapter != null,
+                modifier = Modifier.padding(start = 4.dp),
+                downloadStateProvider = downloadStateProvider,
+                downloadProgressProvider = downloadProgressProvider,
+                onClick = { onDownloadChapter?.invoke(it) },
+            )
+        }
+        return
     }
-    val tileShape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
-            .then(
-                if (tsuzuki.style != eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE) {
-                    Modifier
-                        .padding(horizontal = 12.dp, vertical = 3.dp)
-                        .clip(tileShape)
-                        .background(tsuzuki.tile)
-                        .then(
-                            tsuzuki.tileBorder?.let { Modifier.border(1.dp, it, tileShape) } ?: Modifier,
-                        )
-                } else {
-                    Modifier
-                },
-            )
             .selectedBackground(selected)
             .combinedClickable(
                 onClick = onClick,
@@ -236,10 +237,10 @@ private fun UpdatesUiItem(
                 .weight(1f),
         ) {
             Text(
-                text = if (tsuzuki.isDot) update.mangaTitle.uppercase() else update.mangaTitle,
+                text = update.mangaTitle,
                 maxLines = 1,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (update.read) mutedText else LocalContentColor.current,
+                color = LocalContentColor.current.copy(alpha = if (update.read) DISABLED_ALPHA else 1f),
                 overflow = TextOverflow.Ellipsis,
             )
 
@@ -266,10 +267,10 @@ private fun UpdatesUiItem(
                     Spacer(modifier = Modifier.width(2.dp))
                 }
                 Text(
-                    text = update.shownChapterName().let { if (tsuzuki.isDot) it.uppercase() else it },
+                    text = update.shownChapterName(),
                     maxLines = 1,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (update.read) mutedText else LocalContentColor.current,
+                    color = LocalContentColor.current.copy(alpha = if (update.read) DISABLED_ALPHA else 1f),
                     overflow = TextOverflow.Ellipsis,
                     onTextLayout = { textHeight = it.size.height },
                     modifier = Modifier
@@ -278,9 +279,9 @@ private fun UpdatesUiItem(
                 if (readProgress != null) {
                     DotSeparatorText()
                     Text(
-                        text = if (tsuzuki.isDot) readProgress.uppercase() else readProgress,
+                        text = readProgress,
                         maxLines = 1,
-                        color = mutedText,
+                        color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

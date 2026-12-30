@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import tachiyomi.i18n.MR
@@ -75,9 +77,9 @@ private const val GRID_SELECTED_COVER_ALPHA = 0.76f
  */
 @Composable
 fun MangaCompactGridItem(
-    coverData: MangaCoverModel,
+    coverData: MangaCoverModel?,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     isSelected: Boolean = false,
     title: String? = null,
     titleMaxLines: Int = 2,
@@ -85,21 +87,27 @@ fun MangaCompactGridItem(
     coverAlpha: Float = 1f,
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
+    // Tsuzuki: anime uses these items with its own cover image.
+    cover: @Composable ((Modifier) -> Unit)? = null,
+    itemPadding: Dp = 4.dp,
 ) {
     val tsuzuki = isTsuzukiStyle()
     GridItemSelectable(
+        padding = itemPadding,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
     ) {
         MangaGridCover(
             cover = {
-                MangaCover.Book(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha),
-                    data = coverData,
-                )
+                val coverModifier = Modifier
+                    .fillMaxWidth()
+                    .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha)
+                if (cover == null) {
+                    MangaCover.Book(modifier = coverModifier, data = coverData)
+                } else {
+                    cover(coverModifier)
+                }
             },
             badgesStart = coverBadgeStart,
             badgesEnd = coverBadgeEnd,
@@ -186,19 +194,22 @@ private fun BoxScope.CoverTextOverlay(
  */
 @Composable
 fun MangaComfortableGridItem(
-    coverData: MangaCoverModel,
+    coverData: MangaCoverModel?,
     title: String,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     isSelected: Boolean = false,
     titleMaxLines: Int = 2,
     coverAlpha: Float = 1f,
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
+    cover: @Composable ((Modifier) -> Unit)? = null,
+    itemPadding: Dp = 4.dp,
 ) {
     val tsuzuki = isTsuzukiStyle()
     GridItemSelectable(
+        padding = itemPadding,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -206,12 +217,14 @@ fun MangaComfortableGridItem(
         Column {
             MangaGridCover(
                 cover = {
-                    MangaCover.Book(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha),
-                        data = coverData,
-                    )
+                    val coverModifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (isSelected && !tsuzuki) GRID_SELECTED_COVER_ALPHA else coverAlpha)
+                    if (cover == null) {
+                        MangaCover.Book(modifier = coverModifier, data = coverData)
+                    } else {
+                        cover(coverModifier)
+                    }
                 },
                 badgesStart = coverBadgeStart,
                 badgesEnd = coverBadgeEnd,
@@ -291,7 +304,7 @@ private fun GridItemTitle(
     val effectiveMinLines = minOf(minLines, maxLines)
     Text(
         modifier = modifier,
-        text = title,
+        text = tsuzukiMenuLabel(title),
         fontSize = 12.sp,
         lineHeight = 18.sp,
         minLines = effectiveMinLines,
@@ -308,8 +321,9 @@ private fun GridItemTitle(
 private fun GridItemSelectable(
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    padding: Dp = 4.dp,
     content: @Composable () -> Unit,
 ) {
     val tsuzuki = isTsuzukiStyle()
@@ -322,7 +336,7 @@ private fun GridItemSelectable(
             )
             .semantics { selected = isSelected }
             .selectedOutline(isSelected = isSelected && !tsuzuki, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
+            .padding(padding),
     ) {
         val contentColor = if (isSelected && !tsuzuki) {
             MaterialTheme.colorScheme.onSecondary
@@ -361,6 +375,7 @@ fun MangaListItem(
     showUrl: Boolean = false,
     urlMaxLines: Int = 3,
     cover: @Composable ((Modifier) -> Unit)? = null,
+    sidePadding: Dp = 16.dp,
 ) {
     // Fixed height for list items
     val height = if (showUrl && !url.isNullOrEmpty()) {
@@ -377,7 +392,7 @@ fun MangaListItem(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = sidePadding, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val coverModifier = Modifier.height(40.dp).alpha(coverAlpha)
@@ -392,7 +407,7 @@ fun MangaListItem(
                 .weight(1f),
         ) {
             Text(
-                text = title,
+                text = tsuzukiMenuLabel(title),
                 maxLines = if (showUrl && !url.isNullOrEmpty()) 1 else titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
@@ -420,19 +435,20 @@ fun MangaListItem(
 }
 
 @Composable
-private fun ContinueReadingButton(
-    size: Dp,
-    iconSize: Dp,
+internal fun ContinueReadingButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    size: Dp = ContinueReadingButtonSizeLarge,
+    iconSize: Dp = ContinueReadingButtonIconSizeLarge,
 ) {
+    val tsuzuki = TsuzukiTheme.tokens.takeIf { isTsuzukiStyle() }
     Box(modifier = modifier) {
         FilledIconButton(
             onClick = onClick,
             shape = MaterialTheme.shapes.small,
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
+                containerColor = tsuzuki?.accent ?: MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                contentColor = tsuzuki?.onAccent ?: contentColorFor(MaterialTheme.colorScheme.primaryContainer),
             ),
             modifier = Modifier.size(size),
         ) {

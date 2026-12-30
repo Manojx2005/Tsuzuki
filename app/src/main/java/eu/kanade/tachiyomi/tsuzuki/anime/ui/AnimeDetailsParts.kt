@@ -1,16 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,17 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.state.ToggleableState
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.displayName
+import eu.kanade.presentation.tsuzuki.category.TsuzukiPickerDialog
+import eu.kanade.presentation.tsuzuki.category.TsuzukiPickerRow
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -70,37 +60,22 @@ internal fun AnimeShelfPicker(
 ) {
     var selectedIds by rememberSaveable(initial) { mutableStateOf(initial.toLongArray()) }
     val selection = selectedIds.toSet()
-    AlertDialog(
+    TsuzukiPickerDialog(
+        title = stringResource(MR.strings.action_move_category),
         onDismissRequest = onDismiss,
-        title = { Text(tsuzukiMenuLabel(stringResource(MR.strings.action_move_category))) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                items(shelves, key = { it.id }) { shelf ->
-                    val selected = shelf.id in selection
-                    Row(
-                        modifier = Modifier.fillMaxWidth().toggleable(selected, role = Role.Checkbox) {
-                            selectedIds = when {
-                                shelf.isSystem -> setOf(0L)
-                                selected -> (selection - shelf.id).ifEmpty { setOf(0L) }
-                                else -> (selection - 0L) + shelf.id
-                            }.toLongArray()
-                        }.padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Checkbox(selected, onCheckedChange = null)
-                        Text(tsuzukiMenuLabel(shelf.displayName()))
-                    }
-                }
+        onConfirm = { onSave(selection) },
+    ) {
+        shelves.forEach { shelf ->
+            val selected = shelf.id in selection
+            TsuzukiPickerRow(shelf.displayName(), ToggleableState(selected)) {
+                selectedIds = when {
+                    shelf.isSystem -> setOf(0L)
+                    selected -> (selection - shelf.id).ifEmpty { setOf(0L) }
+                    else -> (selection - 0L) + shelf.id
+                }.toLongArray()
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(selection) }) { Text(stringResource(MR.strings.action_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable

@@ -33,6 +33,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
 import eu.kanade.presentation.tsuzuki.anime.animeNewEpisodes
 import eu.kanade.presentation.tsuzuki.anime.hasAnimeFavorites
+import eu.kanade.presentation.tsuzuki.anime.runAction
 import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
@@ -71,7 +72,12 @@ internal class AnimeUpdatesSlots(
     val saveEpisodes: () -> Unit = {},
     /** AP9-ALL-SELECT: the new-episode rows selected in Updates › All, next to the book selection. */
     val allSelection: AnimeAllSelection? = null,
-)
+    val savedEpisodes: Set<Long> = emptySet(),
+) {
+    /** Every new episode of the group is downloaded, as SAVED means for books. */
+    fun isSaved(group: AnimeUpdateGroup): Boolean =
+        group.episodeIds.isNotEmpty() && savedEpisodes.containsAll(group.episodeIds)
+}
 
 /** True when Updates › All will list new episodes (per-chapter list only; grouped mode has no anime rows yet). */
 @Suppress("UNUSED_PARAMETER") // Both list modes show anime now; kept so the call sites read the same.
@@ -120,7 +126,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.tsuzukiUpdateGroups(
                 eu.kanade.presentation.tsuzuki.novel.TsuzukiUpdatesGroupTile(row.item, {
                     onClickGroup(row.item.mangaId)
                 })
-            is MixedTimelineRow.Anime -> TsuzukiAnimeUpdateGroupEntry(row.item)
+            is MixedTimelineRow.Anime -> TsuzukiAnimeUpdateGroupEntry(row.item, anime?.isSaved(row.item) == true)
         }
     }
 }
@@ -185,7 +191,9 @@ internal fun rememberAnimeUpdatesSlots(
     }
     return AnimeUpdatesSlots(
         mediaPills = pills.takeUnless { allSelection.selecting },
-        airingStrip = airing?.let { entry -> { AnimeAiringStrip(entry, Modifier.padding(horizontal = 16.dp)) } },
+        airingStrip = airing?.let { entry ->
+            { AnimeAiringStrip(entry, Modifier.padding(horizontal = updatesTileSide())) }
+        },
         screen = if (animeSelected) {
             { snackbar -> AnimeUpdatesScreen(store, newEpisodes, toSave, snackbar, pills, airing) }
         } else {
@@ -195,6 +203,9 @@ internal fun rememberAnimeUpdatesSlots(
         episodesToSave = toSave,
         saveEpisodes = { scope.launchIO { queueAnimeUpdates(store, downloads, toSave, unwatchedOnly = true) } },
         allSelection = allSelection,
+        savedEpisodes = remember(queue) {
+            queue.entries.filter { it.status == AnimeDownloadStatus.Saved }.mapTo(hashSetOf()) { it.episodeId }
+        },
     )
 }
 
@@ -209,6 +220,10 @@ internal fun updatesTileCounts(
 } else {
     (unread + anime.newEpisodes.count { !it.seen }) to (chaptersToSave + anime.episodesToSave.size)
 }
+
+/** Space beside the tiles of the list; the tablet's list pane has its own. */
+@Composable
+internal fun updatesTileSide() = if (tsuzukiUpdatesTwoPaneEnabled()) 0.dp else 12.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -385,11 +400,11 @@ private fun AnimeUpdatesScreen(
                     },
                 )
             },
-            onDownload = { entry ->
-                if (status[entry.episodeId] == AnimeDownloadStatus.Failed) {
-                    downloads.retry(entry.episodeId)
-                } else {
-                    scope.launchIO { queueAnimeUpdates(store, downloads, listOf(entry)) }
+            onDownload = { entry, action ->
+                scope.launchIO {
+                    downloads.runAction(action, entry.episodeId, status[entry.episodeId]) {
+                        queueAnimeUpdates(store, downloads, listOf(entry))
+                    }
                 }
             },
             onMarkSeen = { entry, seen ->
