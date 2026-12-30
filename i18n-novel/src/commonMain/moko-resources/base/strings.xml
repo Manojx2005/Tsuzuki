@@ -1126,4 +1126,6 @@
     <string name="pref_clear_webview_reader_data_summary">What the scripts in the novel reader have kept</string>
     <string name="pref_clear_webview_reader_data_confirm">Delete everything the scripts in the novel reader have kept? This can’t be undone.</string>
     <string name="webview_reader_data_cleared">Script data deleted</string>
+    <string name="action_edit_category">Edit category</string>
+    <string name="category_content_type_change_title">Change the type?</string>
 </resources>

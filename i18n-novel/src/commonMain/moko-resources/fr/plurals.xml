@@ -25,4 +25,8 @@
         <item quantity="many">%d chapitres en attente de traduction</item>
         <item quantity="other">%d chapitres en attente de traduction</item>
     </plurals>
+    <plurals name="category_content_type_change_message">
+        <item quantity="one">%1$d livre de « %2$s » ne correspond pas au nouveau type et sera retiré de la catégorie. Il reste dans votre bibliothèque.</item>
+        <item quantity="other">%1$d livres de « %2$s » ne correspondent pas au nouveau type et seront retirés de la catégorie. Ils restent dans votre bibliothèque.</item>
+    </plurals>
 </resources>

@@ -914,4 +914,6 @@
     <string name="pref_clear_webview_reader_data_summary">소설 리더의 스크립트가 저장한 내용</string>
     <string name="pref_clear_webview_reader_data_confirm">소설 리더의 스크립트가 저장한 내용을 모두 삭제할까요? 되돌릴 수 없습니다.</string>
     <string name="webview_reader_data_cleared">스크립트 데이터를 삭제했습니다</string>
+    <string name="action_edit_category">카테고리 편집</string>
+    <string name="category_content_type_change_title">유형을 바꿀까요?</string>
 </resources>

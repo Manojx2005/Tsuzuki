@@ -20,4 +20,8 @@
         <item quantity="one">%d Kapitel zur Übersetzung eingereiht</item>
         <item quantity="other">%d Kapitel zur Übersetzung eingereiht</item>
     </plurals>
+    <plurals name="category_content_type_change_message">
+        <item quantity="one">%1$d Buch in „%2$s“ passt nicht zum neuen Typ und wird aus der Kategorie entfernt. Es bleibt in der Bibliothek.</item>
+        <item quantity="other">%1$d Bücher in „%2$s“ passen nicht zum neuen Typ und werden aus der Kategorie entfernt. Sie bleiben in der Bibliothek.</item>
+    </plurals>
 </resources>

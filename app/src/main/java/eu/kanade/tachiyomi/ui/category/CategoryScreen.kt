@@ -12,7 +12,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.category.CategoryScreen
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
-import eu.kanade.presentation.category.components.CategoryRenameDialog
+import eu.kanade.presentation.tsuzuki.category.CategoryEditDialog
+import eu.kanade.presentation.tsuzuki.category.CategoryTypeChangeDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
@@ -38,7 +39,7 @@ class CategoryScreen : Screen() {
         CategoryScreen(
             state = successState,
             onClickCreate = { viewModel.showDialog(CategoryDialog.Create) },
-            onClickRename = { viewModel.showDialog(CategoryDialog.Rename(it)) },
+            onClickRename = { viewModel.showDialog(CategoryDialog.Edit(it)) },
             onClickDelete = { viewModel.showDialog(CategoryDialog.Delete(it)) },
             onChangeOrder = viewModel::changeOrder,
             navigateUp = navigator::pop,
@@ -53,12 +54,20 @@ class CategoryScreen : Screen() {
                     categories = successState.categories.fastMap { it.name },
                 )
             }
-            is CategoryDialog.Rename -> {
-                CategoryRenameDialog(
+            is CategoryDialog.Edit -> {
+                CategoryEditDialog(
+                    category = dialog.category,
+                    otherNames = successState.categories.fastMap { it.name },
                     onDismissRequest = viewModel::dismissDialog,
-                    onRename = { viewModel.renameCategory(dialog.category, it) },
-                    categories = successState.categories.fastMap { it.name },
-                    category = dialog.category.name,
+                    onConfirm = { name, contentType -> viewModel.editCategory(dialog.category, name, contentType) },
+                )
+            }
+            is CategoryDialog.ConfirmContentType -> {
+                CategoryTypeChangeDialog(
+                    name = dialog.name,
+                    misfits = dialog.mismatchedCount,
+                    onDismissRequest = viewModel::dismissDialog,
+                    onConfirm = { viewModel.confirmEdit(dialog) },
                 )
             }
             is CategoryDialog.Delete -> {

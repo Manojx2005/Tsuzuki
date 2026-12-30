@@ -15,4 +15,7 @@
     <plurals name="translation_queued">
         <item quantity="other">已将 %d 章加入翻译队列</item>
     </plurals>
+    <plurals name="category_content_type_change_message">
+        <item quantity="other">“%2$s”中有 %1$d 本书不符合新类型，将移出此分类，但仍保留在书库中。</item>
+    </plurals>
 </resources>

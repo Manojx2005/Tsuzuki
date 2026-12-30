@@ -156,7 +156,7 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
             DropdownMenu(expanded = menu, onDismissRequest = {
                 menu = false
             }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
-                TsuzukiMenuItem(stringResource(MR.strings.action_rename_category), onClick = {
+                TsuzukiMenuItem(stringResource(TDMR.strings.action_edit_category), onClick = {
                     menu = false
                     onRename()
                 })

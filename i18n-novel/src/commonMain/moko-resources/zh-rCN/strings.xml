@@ -914,4 +914,6 @@
     <string name="pref_clear_webview_reader_data_summary">小说阅读器中脚本保存的内容</string>
     <string name="pref_clear_webview_reader_data_confirm">删除小说阅读器中脚本保存的所有内容？此操作无法撤销。</string>
     <string name="webview_reader_data_cleared">已删除脚本数据</string>
+    <string name="action_edit_category">编辑分类</string>
+    <string name="category_content_type_change_title">更改类型？</string>
 </resources>
