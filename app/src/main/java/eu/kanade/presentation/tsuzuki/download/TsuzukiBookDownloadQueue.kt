@@ -55,6 +55,7 @@ internal fun TsuzukiBookDownloadQueue(
 ) {
     val context = LocalContext.current
     val pausedNovels by viewModel.pausedNovelMangaIds.collectAsState()
+    val running by viewModel.isDownloaderRunning.collectAsState()
     val pausedSources by viewModel.pausedMangaSourceIds.collectAsState(initial = emptySet())
     val novelsById = remember(novels) { novels?.associateBy(NovelDownloadItem::mangaId) }
     val failed = remember(all, statuses) { all.filter { statuses[it.chapterId] == Download.State.ERROR } }
@@ -135,7 +136,7 @@ internal fun TsuzukiBookDownloadQueue(
                 QueueRow(
                     id = download.chapterId,
                     title = context.chapterTitleOrNumber(download.chapterName, download.chapterNumber),
-                    state = { bookRowState(download, paused) },
+                    state = { bookRowState(download, paused || !running) },
                     onRemove = { viewModel.cancel(listOf(download)) },
                     movable = canReorder,
                     important = status == Download.State.DOWNLOADING || status == Download.State.ERROR,
@@ -188,7 +189,7 @@ private fun bookRowState(download: Download, paused: Boolean): QueueRowState {
                 details = error,
             )
         }
-        Download.State.DOWNLOADED -> QueueRowState(1f, stringResource(MR.strings.completed))
+        Download.State.DOWNLOADED -> QueueRowState(1f, stringResource(MR.strings.label_downloaded))
         else -> QueueRowState(
             progress = progress / 100f,
             label = stringResource(if (paused) MR.strings.paused else MR.strings.tsz_downloads_queued),

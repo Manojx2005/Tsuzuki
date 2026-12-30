@@ -148,8 +148,18 @@ internal fun TsuzukiQueueList(
                         row = row,
                         handle = handle,
                         onMove = group.onMove?.takeIf { canMove && row.movable },
-                        modifier = tsuzukiGroupedTile(first = index == 0, last = index == rows.lastIndex && !hasFooter)
-                            .then(if (isDragging) Modifier.background(TsuzukiTheme.tokens.tile) else Modifier),
+                        // Tiles are see-through in Colour, so a dragged row gets the page behind it.
+                        modifier = Modifier
+                            .then(
+                                if (isDragging) {
+                                    Modifier.background(MaterialTheme.colorScheme.background)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .then(
+                                tsuzukiGroupedTile(first = index == 0, last = index == rows.lastIndex && !hasFooter),
+                            ),
                     )
                 }
             }
