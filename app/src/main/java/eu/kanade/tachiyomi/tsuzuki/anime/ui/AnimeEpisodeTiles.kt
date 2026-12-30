@@ -354,6 +354,10 @@ internal fun AnimeEpisodeFilterSheet(
         showAs = if (display.showNumberOnly) 1 else 0,
         onShowAs = { save(display.copy(showNumberOnly = it == 1)) },
         markLabel = stringResource(R.string.tsz_anime_mark_until_last_watched),
+        showAsLabels = listOf(
+            stringResource(R.string.tsz_anime_show_titles),
+            stringResource(R.string.tsz_anime_show_numbers),
+        ),
         markEnabled = canMarkUntilLastWatched,
         onMark = onMarkUntilLastWatched,
     )

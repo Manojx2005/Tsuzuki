@@ -216,6 +216,10 @@ fun TsuzukiChapterFilterSheet(
         markLabel = stringResource(MR.strings.tsz_chapter_filter_mark_previous, markPreviousCount),
         markEnabled = markPreviousCount > 0,
         onMark = onMarkPreviousRead,
+        showAsLabels = listOf(
+            stringResource(MR.strings.tsz_chapter_filter_titles),
+            stringResource(MR.strings.tsz_chapter_filter_numbers),
+        ),
     )
 }
 
@@ -237,6 +241,7 @@ internal fun TsuzukiListFilterSheet(
     markLabel: String,
     markEnabled: Boolean,
     onMark: (() -> Unit)?,
+    showAsLabels: List<String>,
     note: String? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
@@ -302,10 +307,7 @@ internal fun TsuzukiListFilterSheet(
             )
             TsuzukiSectionLabel(stringResource(MR.strings.tsz_chapter_filter_show_as))
             TsuzukiSegments(
-                labels = listOf(
-                    stringResource(MR.strings.tsz_chapter_filter_titles),
-                    stringResource(MR.strings.tsz_chapter_filter_numbers),
-                ),
+                labels = showAsLabels,
                 selected = showAs,
                 onClick = onShowAs,
             )

@@ -60,4 +60,6 @@
     <string name="tsz_local_anime_empty">Noch keine Videos</string>
     <string name="tsz_local_anime_empty_hint">Lege jede Serie in einen eigenen Ordner hier:</string>
     <string name="tsz_anime_trackers">Anime-Tracker</string>
+    <string name="tsz_anime_show_titles">Folgentitel</string>
+    <string name="tsz_anime_show_numbers">Nur Nummern</string>
 </resources>

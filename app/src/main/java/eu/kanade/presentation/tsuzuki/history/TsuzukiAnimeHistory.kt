@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.res.stringResource as androidStringResource
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
@@ -36,10 +35,6 @@ import eu.kanade.tachiyomi.tsuzuki.anime.animeEpisodeNumberOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.util.system.toast
-import java.text.NumberFormat
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -57,6 +52,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.text.NumberFormat
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.time.Instant
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 /** History's "clear all" also clears anime watch history while anime is on (AY-INT item 3). */
 internal fun clearAllAnimeHistory(animeEnabled: Boolean = TsuzukiAnime.enabled) {

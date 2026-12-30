@@ -386,3 +386,9 @@ done
   `app/src/test/resources/database/` and a line to `RELEASES` in `ReleasedDatabaseUpgradeTest`. Never edit a file already there.
 - **Q2 (2026-12-26):** `TranslationService.kt` (a run that ends looks at the queue once more, under the same lock as `start()`), `extension/installer/{Installer,ShizukuInstaller}.kt`. `novel-speech.js` walks the text once in
   reading order; after changing it run `node scripts/test-paged-recap.cjs`. Text the app adds to the page belongs outside `tsundoku-chapter`, or it is read aloud.
+- **N31 one design for all types (2026-12-31):** novels, manga and anime use the **same** composables; give anime its data through a slot (`cover = …`), never a copy
+  of the card. Downloads: `presentation/tsuzuki/download/TsuzukiQueue.kt`. Upstream files: `DownloadQueueScreen.kt`, `DownloadQueueViewModel.kt`, `TranslationQueueContent.kt`,
+  `ExtensionsScreen.kt`, `GlobalSearchCardRow.kt`, `HistoryDialogs.kt`, `CommonMangaItem.kt`, `LibraryComfortableGrid.kt`, `LibraryCompactGrid.kt`, `LibraryList.kt`,
+  `MangaChapterListItem.kt`, `MissingChapterCountListItem.kt`, `UpdatesUiItem.kt`.
+- **N31 switch between books and anime (2026-12-31):** `HomeScreen.kt`, `NovelsTab.kt`, `LibraryTab.kt`, `BrowseTab.kt`, `HistoryScreen.kt`. A tab is thrown away when another opens, so what it shows
+  first must come from `rememberWarm` / `WarmFlows` (`presentation/tsuzuki/components/`), **never from an empty list**: an empty first frame flashes and loses the scroll position.

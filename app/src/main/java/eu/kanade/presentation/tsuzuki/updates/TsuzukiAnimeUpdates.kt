@@ -58,14 +58,14 @@ import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.util.system.workManager
-import java.time.Instant
-import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.datetime.toKotlinLocalDate
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.presentation.core.components.material.PullRefresh
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.Instant
+import java.time.ZoneId
 
 internal fun airingDay(now: Instant, zone: ZoneId): LongRange {
     val day = now.atZone(zone).toLocalDate()

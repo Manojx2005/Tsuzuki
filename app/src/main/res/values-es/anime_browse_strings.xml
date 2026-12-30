@@ -60,4 +60,6 @@
     <string name="tsz_local_anime_empty">Aún no hay vídeos</string>
     <string name="tsz_local_anime_empty_hint">Pon cada serie en su propia carpeta aquí:</string>
     <string name="tsz_anime_trackers">Rastreadores de anime</string>
+    <string name="tsz_anime_show_titles">Títulos de episodios</string>
+    <string name="tsz_anime_show_numbers">Solo números</string>
 </resources>

@@ -59,4 +59,6 @@
     <string name="tsz_local_anime_empty">まだ動画がありません</string>
     <string name="tsz_local_anime_empty_hint">作品ごとにフォルダを作り、ここに入れてください:</string>
     <string name="tsz_anime_trackers">アニメのトラッカー</string>
+    <string name="tsz_anime_show_titles">話のタイトル</string>
+    <string name="tsz_anime_show_numbers">話数のみ</string>
 </resources>

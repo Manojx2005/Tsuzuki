@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource as androidStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +63,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 /**
  * The one download list for novels, manga, anime and translations (board 07-system "Downloads"): a
@@ -137,7 +137,11 @@ internal fun TsuzukiQueueList(
                                 if (ids == null || now?.onReorder == null) {
                                     dragged = null
                                 } else {
-                                    now.onReorder.invoke(ids.filter { id -> now.rows.any { it.id == id && it.movable } })
+                                    now.onReorder.invoke(
+                                        ids.filter { id ->
+                                            now.rows.any { it.id == id && it.movable }
+                                        },
+                                    )
                                 }
                             },
                         )

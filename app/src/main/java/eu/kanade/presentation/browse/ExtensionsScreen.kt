@@ -454,7 +454,7 @@ private fun ExtensionItemContent(
     ) {
         Text(
             text = tsuzukiMenuLabel(extension.name),
-            maxLines = 1,
+            maxLines = if (isTsuzukiStyle()) 2 else 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.run { if (isTsuzukiStyle()) titleSmall else bodyMedium },
         )
@@ -625,7 +625,8 @@ private fun ExtensionItemActions(
                         )
                     }
                     is Extension.JsPlugin -> {
-                        if (extension.isInstalled) {
+                        // Tsuzuki: with an update waiting the gear would update too; tapping the row opens the settings.
+                        if (extension.isInstalled && !(extension.hasUpdate && isTsuzukiStyle())) {
                             // Settings gear for installed JS plugins - navigate to source preferences
                             IconButton(onClick = { onClickItemAction(extension) }) {
                                 Icon(

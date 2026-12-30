@@ -191,25 +191,27 @@ internal fun TsuzukiShelfTile(
             )
         }
         trailing()
-        if (onRename != null && onDelete != null) Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    Icons.Outlined.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu),
-                    tint = Color.White,
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = {
-                menu = false
-            }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
-                TsuzukiMenuItem(stringResource(MR.strings.action_rename_category), onClick = {
+        if (onRename != null && onDelete != null) {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(MR.strings.action_menu),
+                        tint = Color.White,
+                    )
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = {
                     menu = false
-                    onRename()
-                })
-                TsuzukiMenuItem(stringResource(MR.strings.action_delete), onClick = {
-                    menu = false
-                    onDelete()
-                }, danger = true)
+                }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
+                    TsuzukiMenuItem(stringResource(MR.strings.action_rename_category), onClick = {
+                        menu = false
+                        onRename()
+                    })
+                    TsuzukiMenuItem(stringResource(MR.strings.action_delete), onClick = {
+                        menu = false
+                        onDelete()
+                    }, danger = true)
+                }
             }
         }
     }

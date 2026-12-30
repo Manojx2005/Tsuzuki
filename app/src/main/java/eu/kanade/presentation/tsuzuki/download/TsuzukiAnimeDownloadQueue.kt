@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource as androidStringResource
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
@@ -23,6 +22,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import androidx.compose.ui.res.stringResource as androidStringResource
 
 /** The Anime tab: the same list as novels and manga, plus the episodes already on the device. */
 @Composable
@@ -56,8 +56,12 @@ internal fun TsuzukiAnimeDownloadQueue(
                     state = { animeRowState(downloads, entry, queue.paused) },
                     onRemove = when (entry.status) {
                         AnimeDownloadStatus.Removing -> null
-                        AnimeDownloadStatus.Saved -> { { delete = entry } }
-                        else -> { { downloads.remove(entry.episodeId) } }
+                        AnimeDownloadStatus.Saved -> {
+                            { delete = entry }
+                        }
+                        else -> {
+                            { downloads.remove(entry.episodeId) }
+                        }
                     },
                     saved = entry.status == AnimeDownloadStatus.Saved,
                     movable = canReorder && entry.status == AnimeDownloadStatus.Queued,

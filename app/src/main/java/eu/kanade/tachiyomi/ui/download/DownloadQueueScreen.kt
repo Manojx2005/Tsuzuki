@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -492,11 +493,15 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                                         onClick = { filterExpanded = true },
                                     ),
                                     // Episodes have no upload date or number in the queue to sort by.
-                                    if (animeSelected) null else AppBar.Action(
-                                        title = stringResource(MR.strings.action_sort),
-                                        icon = Icons.AutoMirrored.Outlined.Sort,
-                                        onClick = { if (canReorder) sortExpanded = true },
-                                    ),
+                                    if (animeSelected) {
+                                        null
+                                    } else {
+                                        AppBar.Action(
+                                            title = stringResource(MR.strings.action_sort),
+                                            icon = Icons.AutoMirrored.Outlined.Sort,
+                                            onClick = { if (canReorder) sortExpanded = true },
+                                        )
+                                    },
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_cancel_all),
                                         onClick = {
@@ -582,6 +587,7 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     }
                 }
 
+                val tabStates = rememberSaveableStateHolder()
                 val emptyMessage = downloadQueueEmptyMessage(
                     selectedTab = selectedTab,
                     hasManga = { if (themed) shownDownloads.isNotEmpty() else filteredMangaList.isNotEmpty() },
@@ -629,15 +635,18 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                                 onRemoveTask = translationService::dequeue,
                             )
                         } else if (themed) {
-                            TsuzukiBookDownloadQueue(
-                                downloads = shownDownloads,
-                                all = tabDownloads,
-                                statuses = statuses,
-                                novels = novelList.takeIf { selectedTab == 0 },
-                                canReorder = canReorder,
-                                contentPadding = contentPadding,
-                                viewModel = viewModel,
-                            )
+                            // Novels and manga each keep their own scroll position and unfolded books.
+                            tabStates.SaveableStateProvider(selectedTab) {
+                                TsuzukiBookDownloadQueue(
+                                    downloads = shownDownloads,
+                                    all = tabDownloads,
+                                    statuses = statuses,
+                                    novels = novelList.takeIf { selectedTab == 0 },
+                                    canReorder = canReorder,
+                                    contentPadding = contentPadding,
+                                    viewModel = viewModel,
+                                )
+                            }
                         } else if (selectedTab == 1) {
                             AndroidView(
                                 modifier = Modifier.fillMaxWidth(),

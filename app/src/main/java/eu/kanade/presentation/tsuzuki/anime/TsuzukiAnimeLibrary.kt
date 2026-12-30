@@ -121,10 +121,8 @@ import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.library.NovelsTab
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import tachiyomi.core.common.i18n.stringResource as contextStringResource
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.category.anime.model.AnimeCategory
 import tachiyomi.domain.entries.anime.model.Anime
@@ -135,6 +133,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.time.Duration.Companion.seconds
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 internal const val SAVED_ANIME_ID = "saved_anime_id"
 internal const val RESUME_ANIME_EPISODE_ID = "resume_anime_episode_id"

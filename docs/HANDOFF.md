@@ -57,6 +57,21 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
 
+## Owner 2026-12-31, night: same cards for all types, a smooth switch, upstream fixes
+
+The owner asked for this before going to sleep: things that are the same should look the same for novels, manga and anime (for
+example the download card), a better change from manga to anime, and the features and fixes of Mihon, Tsundoku and Aniyomi.
+
+**Answers of the owner:** pushing `main`, using the tablet and the S22, and using several agents are allowed. **Publishing a release
+was not allowed: do not publish 0.2.8 without asking.** Card design: Claude chooses, closest to the approved boards. Switch: smoother,
+with the same simple fades. Upstream: also big features and database changes.
+
+| Part | State | Result |
+|---|---|---|
+| N31-downloads | done | One download list for novels, manga, translations and anime (`presentation/tsuzuki/download/TsuzukiQueue.kt`): same header, rows, drag, menus, failed and paused texts. The player got subtitle speed and a delay for the second subtitle (from Aniyomi) |
+| N31-cards | done | Updates, History, sources, extensions, repositories, covers, global search, shelves, filter sheet, resume tile and episode rows are the same parts for all three types. Still different: notes (books have a full page, anime a dialog), the totals line of the Save sheet |
+| N31-switch | done | Books and anime change in one 150 ms fade with their content ready (`WarmFlows.kt`); no blank page, no title jump, scroll positions stay |
+
 ## Owner 2026-12-25, night: finish the list while they sleep
 
 The owner's answers, given in one go so that nothing waits overnight:
