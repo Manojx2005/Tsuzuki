@@ -63,9 +63,10 @@ internal fun FavouriteBookPresetChips(
 internal fun FavouriteAnimePresetChips(
     presets: List<FilterPreset>,
     applied: AnimeFilterList?,
+    query: String?,
     onApply: (FilterPreset) -> Unit,
 ) {
-    val favourites = favouritePresets(presets) { applied?.let(::encodeAnimeFilters) }.ifEmpty { return }
+    val favourites = favouritePresets(presets, query) { applied?.let(::encodeAnimeFilters) }.ifEmpty { return }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
             .padding(horizontal = MaterialTheme.padding.small),

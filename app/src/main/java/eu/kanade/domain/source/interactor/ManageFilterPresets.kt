@@ -48,16 +48,24 @@ class ManageFilterPresets(
         filters: FilterList,
         setAsDefault: Boolean = false,
         searchQuery: String? = null,
+    ): Result<Unit> = savePreset(sourceId, name, setAsDefault, searchQuery) { serializeFilters(filters) }
+
+    /** [filterState] is asked for the stored form of the filters, which anime sources encode their own way. */
+    fun savePreset(
+        sourceId: Long,
+        name: String,
+        setAsDefault: Boolean,
+        searchQuery: String?,
+        filterState: () -> String,
     ): Result<Unit> {
         return runCatching {
-            val filterState = serializeFilters(filters)
             val currentPresets = preferences.filterPresets(sourceId).get()
 
             val newPreset = FilterPreset(
                 id = System.currentTimeMillis(),
                 sourceId = sourceId,
                 name = name,
-                filterState = filterState,
+                filterState = filterState(),
                 isDefault = setAsDefault,
             )
 

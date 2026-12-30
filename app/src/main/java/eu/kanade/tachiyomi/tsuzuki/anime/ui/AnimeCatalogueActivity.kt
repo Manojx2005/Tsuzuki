@@ -363,6 +363,8 @@ private fun AnimeCatalogueScreen(
         Unit
     }
     var showPresets by rememberSaveable { mutableStateOf(false) }
+    // The search text of a preset that is open in the filters, used once they are applied
+    var presetQuery by rememberSaveable { mutableStateOf<String?>(null) }
     val presets = rememberAnimeFilterPresets(source.id)
     fun loadPreset(preset: String, onLoaded: (AnimeFilterList) -> Unit) {
         filterScope.launch {
@@ -476,9 +478,11 @@ private fun AnimeCatalogueScreen(
             FavouriteAnimePresetChips(
                 presets = presets,
                 applied = appliedFilters.takeIf { mode == AnimeCatalogueMode.SEARCH },
+                query = appliedQuery,
                 onApply = { preset ->
                     loadPreset(preset.filterState) {
                         onApplyFilters(it)
+                        preset.searchQuery?.let { text -> query = text }
                         submitSearch()
                     }
                 },
@@ -568,21 +572,33 @@ private fun AnimeCatalogueScreen(
             sourceId = source.id,
             presets = presets,
             appliedFilters = appliedFilters,
+            appliedQuery = appliedQuery.takeIf { mode == AnimeCatalogueMode.SEARCH },
             onDismiss = { showPresets = false },
             // As for books, a picked preset opens in the filters; the chips are the ones that apply at once.
             onLoad = { preset ->
                 showPresets = false
-                loadPreset(preset) { editingFilters = it }
+                loadPreset(preset.filterState) {
+                    presetQuery = preset.searchQuery
+                    editingFilters = it
+                }
             },
         )
     }
     editingFilters?.let { filters ->
         AnimeFilterDialog(
             filters = filters,
-            onDismiss = { editingFilters = null },
-            onReset = { editFilters(reset = true) },
+            onDismiss = {
+                presetQuery = null
+                editingFilters = null
+            },
+            onReset = {
+                presetQuery = null
+                editFilters(reset = true)
+            },
             onApply = {
                 onApplyFilters(filters)
+                presetQuery?.let { query = it }
+                presetQuery = null
                 submitSearch()
                 editingFilters = null
             },
