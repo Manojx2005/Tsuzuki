@@ -1,7 +1,5 @@
 package eu.kanade.presentation.tsuzuki.history
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +33,8 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
+import eu.kanade.presentation.theme.tsuzuki.tileFill
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiSelectedTile
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import tachiyomi.domain.history.model.HistoryWithRelations
@@ -59,10 +59,6 @@ fun TsuzukiHistoryItem(
     selectionMode: Boolean = false,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val t = TsuzukiTheme.tokens
-    val shape = RoundedCornerShape(18.dp)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-
     // Novels store scroll progress as a percent; manga store a page index we can't turn into a
     // fraction here, so they only show a full bar once read.
     val progress: Float? = when {
@@ -79,42 +75,82 @@ fun TsuzukiHistoryItem(
         null
     }
 
+    TsuzukiHistoryRow(
+        title = history.title,
+        detail = listOfNotNull(chapter, readAt.takeIf { it.isNotEmpty() }).joinToString(" · "),
+        cover = history.coverData,
+        progress = progress,
+        onClick = onClickResume,
+        onClickCover = onClickCover,
+        onClickRemove = onClickDelete,
+        modifier = modifier,
+        isSelected = isSelected,
+        selectionMode = selectionMode,
+        onLongClick = onLongClick,
+    ) {
+        if (!selectionMode && !history.coverData.isMangaFavorite) {
+            IconButton(onClick = onClickFavorite) {
+                Icon(
+                    Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(MR.strings.add_to_library),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The tile of a read chapter or a watched episode. [action] stands before the remove button. */
+@Composable
+internal fun TsuzukiHistoryRow(
+    title: String,
+    detail: String,
+    cover: Any?,
+    progress: Float?,
+    onClick: () -> Unit,
+    onClickCover: () -> Unit,
+    onClickRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSelected: Boolean = false,
+    selectionMode: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    action: @Composable () -> Unit = {},
+) {
+    val t = TsuzukiTheme.tokens
+    val shape = RoundedCornerShape(18.dp)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier
             .padding(horizontal = 12.dp, vertical = 3.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(t.tile)
-            .then(
-                when {
-                    isSelected -> Modifier.border(2.dp, t.accent, shape)
-                    t.tileBorder != null -> Modifier.border(1.dp, t.tileBorder, shape)
-                    else -> Modifier
-                },
-            )
+            .then(tileFill(t, shape))
+            .tsuzukiSelectedTile(isSelected, shape)
             .semantics { if (selectionMode) selected = isSelected }
-            .combinedClickable(role = Role.Button, onClick = onClickResume, onLongClick = onLongClick)
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
             .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MangaCover.Book(
-            data = history.coverData,
-            contentDescription = if (selectionMode) "" else history.title,
+            data = cover,
+            contentDescription = if (selectionMode) "" else title,
             modifier = Modifier.width(44.dp),
             shape = RoundedCornerShape(6.dp),
             onClick = if (selectionMode) null else onClickCover,
+            generatedTitle = title,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = t.case(history.title),
+                text = t.case(title),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = t.case(listOfNotNull(chapter, readAt.takeIf { it.isNotEmpty() }).joinToString(" · ")),
+                text = t.case(detail),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = muted,
                 maxLines = 2,
@@ -122,20 +158,11 @@ fun TsuzukiHistoryItem(
             )
             progress?.let { TsuzukiProgressBar(it, dots = 16, thickness = 4.dp) }
         }
-        if (!selectionMode && !history.coverData.isMangaFavorite) {
-            IconButton(onClick = onClickFavorite) {
-                Icon(
-                    Icons.Outlined.FavoriteBorder,
-                    contentDescription = stringResource(MR.strings.add_to_library),
-                    tint = muted,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
+        action()
         if (isSelected) {
             Icon(Icons.Outlined.Check, null, Modifier.padding(horizontal = 12.dp), tint = t.accent)
         } else if (!selectionMode) {
-            IconButton(onClick = onClickDelete) {
+            IconButton(onClick = onClickRemove) {
                 Icon(
                     Icons.Outlined.Close,
                     contentDescription = stringResource(MR.strings.action_delete),
