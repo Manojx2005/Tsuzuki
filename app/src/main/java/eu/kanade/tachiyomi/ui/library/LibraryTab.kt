@@ -206,7 +206,7 @@ data object LibraryTab : Tab {
                     onMigrateClicked = {
                         val selection = state.selection
                         viewModel.clearSelection()
-                        navigator.push(MigrationConfigScreen(selection))
+                        navigator.push(MigrationConfigScreen(selection.toList()))
                     },
                     onCopyLinksClicked = {
                         val urls = viewModel.getSelectedMangaUrls()
