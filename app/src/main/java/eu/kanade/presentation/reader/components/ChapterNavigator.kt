@@ -82,10 +82,12 @@ fun ChapterNavigator(
     val haptic = LocalHapticFeedback.current
 
     val state = remember(totalPages) {
+        // Only shown from two pages on, but a shorter range would be an empty one
+        val lastPage = totalPages.coerceAtLeast(2)
         SliderState(
             value = currentPage.toFloat(),
-            steps = totalPages - 2,
-            valueRange = 1f..totalPages.toFloat(),
+            steps = lastPage - 2,
+            valueRange = 1f..lastPage.toFloat(),
         )
     }
     state.value = currentPage.toFloat()
