@@ -5,7 +5,12 @@ import android.webkit.WebView
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import eu.kanade.presentation.reader.settings.CodeSnippet
+import eu.kanade.presentation.reader.settings.SnippetJson
+import eu.kanade.presentation.reader.settings.categoryGatePasses
+import eu.kanade.presentation.reader.settings.decodeCategoriesOrEmpty
+import eu.kanade.presentation.reader.settings.inDisplayOrder
 import eu.kanade.presentation.reader.settings.safeTitle
+import eu.kanade.presentation.reader.settings.withUniqueIds
 import eu.kanade.presentation.tsuzuki.reader.chapterEndDownloaded
 import eu.kanade.presentation.tsuzuki.reader.webChapterEndPayload
 import eu.kanade.tachiyomi.tsuzuki.reader.failedPictureCss
@@ -29,7 +34,6 @@ import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewChapterMeta.quoteForJson
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewHosts.FONT_URL_PREFIX
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.core.common.i18n.stringResource
@@ -79,13 +83,17 @@ internal class NovelWebViewStyler(
         val bgColorHex = ThemeUtils.colorToHex(finalBgColor)
         val textColorHex = ThemeUtils.colorToHex(finalTextColor)
 
-        val customCss = preferences.novelCustomCss.get()
+        val cssEnabled = preferences.novelCssSnippetsEnabled.get()
+        val customCss = if (cssEnabled) preferences.novelCustomCss.get() else ""
         val useOriginalFonts = preferences.novelUseOriginalFonts.get()
 
-        val cssSnippetsJson = preferences.novelCustomCssSnippets.get()
+        val cssSnippetsJson = if (cssEnabled) preferences.novelCustomCssSnippets.get() else "[]"
+        val cssCategories = decodeCategoriesOrEmpty(preferences.novelCssCategories.get())
         val enabledSnippetsCss = try {
-            val snippets = Json.decodeFromString<List<CodeSnippet>>(cssSnippetsJson)
-            snippets.filter { it.enabled }.joinToString("\n") { it.code }
+            SnippetJson.decodeFromString<List<CodeSnippet>>(cssSnippetsJson)
+                .inDisplayOrder(cssCategories) { it.categoryId }
+                .filter { it.enabled && categoryGatePasses(it.categoryId, cssCategories) }
+                .joinToString("\n") { it.code }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR) { "Failed to parse CSS snippets: ${e.message}" }
             ""
@@ -267,20 +275,27 @@ internal class NovelWebViewStyler(
         buildTsundokuScript: () -> String,
     ) {
         evaluateJs(buildTsundokuScript())
+        val jsEnabled = preferences.novelJsSnippetsEnabled.get()
 
         // Appends re-run only runOnAppend snippets; one-shot code stays on the initial load so it
         // doesn't fire again on every appended chapter.
         if (!isAppend) {
-            val customJs = preferences.novelCustomJs.get()
+            val customJs = if (jsEnabled) preferences.novelCustomJs.get() else ""
             val shouldRunCustomJs = !reapplyChangedOnly || lastAppliedCustomJs != customJs
             if (customJs.isNotBlank() && shouldRunCustomJs) evaluateJs(customJs)
             lastAppliedCustomJs = customJs
         }
 
-        val jsSnippetsJson = preferences.novelCustomJsSnippets.get()
+        val jsSnippetsJson = if (jsEnabled) preferences.novelCustomJsSnippets.get() else "[]"
+        val jsCategories = decodeCategoriesOrEmpty(preferences.novelJsCategories.get())
         val enabledSnippets = try {
-            Json.decodeFromString<List<CodeSnippet>>(jsSnippetsJson)
-                .filter { it.enabled && (!isAppend || it.runOnAppend) }
+            // Same id repair as the settings, so saving there doesn't make a snippet look new
+            SnippetJson.decodeFromString<List<CodeSnippet>>(jsSnippetsJson)
+                .withUniqueIds({ it.id }) { snippet, id -> snippet.copy(id = id) }
+                .inDisplayOrder(jsCategories) { it.categoryId }
+                .filter {
+                    it.enabled && (!isAppend || it.runOnAppend) && categoryGatePasses(it.categoryId, jsCategories)
+                }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR) { "Failed to parse JS snippets: ${e.message}" }
             emptyList()

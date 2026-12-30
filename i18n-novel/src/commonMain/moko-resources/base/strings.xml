@@ -1113,4 +1113,10 @@
     <string name="error_cant_edit_while_loading">Can\'t edit while the chapter is loading</string>
     <string name="error_cant_edit_no_chapter">Nothing to edit in this chapter</string>
     <string name="pref_translation_models_failed">Couldn\'t load the models. Check the key, the address and your connection</string>
+    <string name="novel_category_add_item">Add to this category</string>
+    <string name="novel_category_counts">%1$d of %2$d on</string>
+    <string name="novel_category_picker_label">Category</string>
+    <string name="novel_category_none">No category</string>
+    <string name="novel_delete_category_confirm">Delete this category? What is in it stays, without a category.</string>
+    <string name="novel_snippets_load_failed">The saved list could not be read. It can’t be edited, so that nothing in it is lost.</string>
 </resources>

@@ -298,6 +298,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     val editModeEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var docState = DocState.LOADING
 
+    // A style changed while a chapter loads is put into the new page once it is there.
+    private var styleGeneration = 0
+    private var loadedStyleGeneration = 0
+
     // Real content or an error placeholder is committed. Error counts as ready so a failed load
     // can't block infinite-scroll appends forever; webChapterIsError then suppresses the append.
     private val webChapterContentReady get() = docState == DocState.READY || docState == DocState.ERROR
@@ -869,6 +873,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     docState = DocState.READY
                     operationState.clear()
                     pagedChapterSwitchPending = false
+                    if (loadedStyleGeneration != styleGeneration) styler.injectStyles()
 
                     styler.injectScript { buildTsundokuScript() }
                     styler.injectScrollTracking()
@@ -1035,6 +1040,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             preferences = preferences,
             scope = scope,
             onStyleChanged = {
+                styleGeneration++
                 styler.injectStyles()
                 if (isPagedModeActive()) {
                     evaluateJavascriptSafe("if (window.__tdPagedRepaginate) window.__tdPagedRepaginate();")
@@ -1860,6 +1866,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         val chapterId = chapterModel?.id ?: -1L
         val chapterPath = chapterModel?.url.orEmpty()
 
+        loadedStyleGeneration = styleGeneration
         val stylePayload = styler.buildPayload()
         webView.setBackgroundColor(stylePayload.backgroundColor)
         container.setBackgroundColor(stylePayload.backgroundColor)

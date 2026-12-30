@@ -304,6 +304,14 @@ class ReaderPreferences(
     val novelCustomCssSnippets: Preference<String> = preferenceStore.getString("pref_novel_css_snippets", "[]")
     val novelCustomJsSnippets: Preference<String> = preferenceStore.getString("pref_novel_js_snippets", "[]")
 
+    val novelCssCategories: Preference<String> = preferenceStore.getString("pref_novel_css_categories", "[]")
+    val novelJsCategories: Preference<String> = preferenceStore.getString("pref_novel_js_categories", "[]")
+    val novelRegexCategories: Preference<String> = preferenceStore.getString("pref_novel_regex_categories", "[]")
+    val novelRegexEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_regex_enabled", true)
+    val novelCssSnippetsEnabled: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_novel_css_snippets_enabled", true)
+    val novelJsSnippetsEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_js_snippets_enabled", true)
+
     // Global CSS/JS presets stored as JSON array of {name, css, js} objects
     val novelGlobalPresets: Preference<String> = preferenceStore.getString("pref_novel_global_presets", "[]")
 

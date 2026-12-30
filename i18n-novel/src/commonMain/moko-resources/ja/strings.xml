@@ -975,4 +975,10 @@
     <string name="pref_translation_thinking_level">思考レベル</string>
     <string name="pref_translation_models_failed">モデルを読み込めませんでした。キー、アドレス、接続を確認してください</string>
     <string name="selector_setup_language_hint">空欄にすると、サイトが指定している言語を使います</string>
+    <string name="novel_category_add_item">このカテゴリに追加</string>
+    <string name="novel_category_counts">%2$d件中%1$d件がオン</string>
+    <string name="novel_category_picker_label">カテゴリ</string>
+    <string name="novel_category_none">カテゴリなし</string>
+    <string name="novel_delete_category_confirm">このカテゴリを削除しますか？中の項目はカテゴリなしで残ります。</string>
+    <string name="novel_snippets_load_failed">保存されたリストを読み込めませんでした。内容が失われないよう、編集はできません。</string>
 </resources>

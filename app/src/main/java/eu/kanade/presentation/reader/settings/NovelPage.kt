@@ -85,7 +85,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
@@ -98,34 +97,6 @@ import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.StepperItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-
-@Serializable
-data class CodeSnippet(
-    val title: String,
-    val code: String,
-    val enabled: Boolean = true,
-    // JS only. Default off so one-shot snippets don't re-run on every infinite-scroll append.
-    val runOnAppend: Boolean = false,
-    val id: String = "legacy-${java.util.Objects.hash(title, code)}",
-)
-
-private val UNSAFE_TITLE_CHARS = Regex("[^A-Za-z0-9._-]")
-
-fun safeTitleOf(title: String): String = title.replace(UNSAFE_TITLE_CHARS, "-")
-
-fun CodeSnippet.safeTitle(): String = safeTitleOf(title)
-
-@Serializable
-data class RegexReplacement(
-    val title: String,
-    val pattern: String,
-    val replacement: String,
-    val enabled: Boolean = true,
-    val isRegex: Boolean = true,
-    val matchWholeWord: Boolean = false,
-    val caseSensitive: Boolean = false,
-    val id: String = java.util.UUID.randomUUID().toString(),
-)
 
 // System fonts - always available
 private val systemFonts = listOf(
@@ -763,6 +734,13 @@ internal fun ColumnScope.NovelAdvancedTab(viewModel: ReaderSettingsViewModel, re
         pref = viewModel.preferences.novelSourceCssPriority,
     )
 
+    if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
+        eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
+    ) {
+        eu.kanade.presentation.tsuzuki.novel.TsuzukiSnippets(viewModel.preferences)
+        return
+    }
+
     val cssSnippetsJson by viewModel.preferences.novelCustomCssSnippets.collectAsState()
     val jsSnippetsJson by viewModel.preferences.novelCustomJsSnippets.collectAsState()
 
@@ -1046,7 +1024,7 @@ private fun SnippetSection(
 }
 
 @Composable
-private fun SnippetEditDialog(
+internal fun SnippetEditDialog(
     title: String,
     initialSnippet: CodeSnippet?,
     focusCodeFieldByDefault: Boolean,
@@ -1054,10 +1032,15 @@ private fun SnippetEditDialog(
     existingSafeTitles: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (CodeSnippet) -> Unit,
+    categories: List<SnippetCategory> = emptyList(),
+    newCategoryId: String? = null,
 ) {
     var snippetTitle by rememberSavedFor(initialSnippet?.id) { initialSnippet?.title ?: "" }
     var snippetCode by retain { mutableStateOf(initialSnippet?.code ?: "") }
     var runOnAppend by rememberSavedFor(initialSnippet?.id) { initialSnippet?.runOnAppend ?: false }
+    var categoryId by rememberSavedFor(initialSnippet?.id) {
+        if (initialSnippet != null) initialSnippet.categoryId else newCategoryId
+    }
     val codeFocusRequester = remember { FocusRequester() }
     val trimmedSafeTitle = safeTitleOf(snippetTitle.trim())
     val isDuplicateTitle = existingSafeTitles.contains(trimmedSafeTitle)
@@ -1072,7 +1055,7 @@ private fun SnippetEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = snippetTitle,
                     onValueChange = { snippetTitle = it },
@@ -1116,6 +1099,7 @@ private fun SnippetEditDialog(
                         )
                     }
                 }
+                eu.kanade.presentation.tsuzuki.novel.RuleCategoryChoice(categories, categoryId, { categoryId = it })
             }
         },
         confirmButton = {
@@ -1129,6 +1113,7 @@ private fun SnippetEditDialog(
                             enabled = initialSnippet?.enabled ?: true,
                             runOnAppend = runOnAppend,
                             id = initialSnippet?.id ?: java.util.UUID.randomUUID().toString(),
+                            categoryId = categoryId,
                         ),
                     )
                 },
@@ -1153,7 +1138,7 @@ private fun ColumnScope.RegexReplacementSection(viewModel: ReaderSettingsViewMod
     if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
         eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
     ) {
-        eu.kanade.presentation.tsuzuki.novel.TsuzukiReplaceRulesSection(viewModel.preferences.novelRegexReplacements)
+        eu.kanade.presentation.tsuzuki.novel.TsuzukiReplaceRulesSection(viewModel.preferences)
         return
     }
     val regexJson by viewModel.preferences.novelRegexReplacements.collectAsState()
@@ -1572,6 +1557,7 @@ private fun RegexEditDialog(
                                 matchWholeWord = if (isRegex) false else matchWholeWord,
                                 caseSensitive = if (isRegex) false else caseSensitive,
                                 id = initialRule?.id ?: java.util.UUID.randomUUID().toString(),
+                                categoryId = initialRule?.categoryId,
                             ),
                         )
                     }
