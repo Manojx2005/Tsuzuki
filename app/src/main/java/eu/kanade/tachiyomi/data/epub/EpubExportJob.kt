@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.download.writeOrDelete
@@ -247,7 +248,7 @@ class EpubExportJob(private val context: Context, workerParams: WorkerParameters
                             val chapterTranslations = if (translationMode != TranslationMode.ORIGINAL) {
                                 try {
                                     translatedChapterRepository.getAllTranslationsForChapter(
-                                        TranslationLocator(source.toString(), manga.title, chapter.name, chapter.url),
+                                        TranslationLocator(source.displayName, manga.title, chapter.name, chapter.url),
                                     )
                                 } catch (e: Exception) {
                                     logcat(LogPriority.WARN, e) {

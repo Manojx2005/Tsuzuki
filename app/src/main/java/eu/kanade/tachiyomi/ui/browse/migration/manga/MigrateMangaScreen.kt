@@ -131,7 +131,7 @@ data class MigrateMangaScreen(
                     onClick = {
                         val selection = state.selection
                         viewModel.clearSelection()
-                        navigator.push(MigrationConfigScreen(selection))
+                        navigator.push(MigrationConfigScreen(selection.toList()))
                     },
                     expanded = lazyListState.shouldExpandFAB(),
                     modifier = Modifier.animateFloatingActionButton(

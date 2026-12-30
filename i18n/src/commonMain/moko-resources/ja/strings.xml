@@ -2026,6 +2026,7 @@
     <string name="tsz_no_novels_selected">小説が選択されていません</string>
     <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
     <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
+    <string name="tsz_track_anilist_expired">AniListのログインの有効期限が切れました。設定の「同期」からもう一度ログインしてください。</string>
     <string name="tsz_no_scanlator">スキャンレーターなし</string>
     <string name="duplicate_listing_truncated_search">該当する %2$d 件のうち %1$d 件を表示しています。検索の対象は表示中の項目だけなので、「すべて選択」は表示中の一致項目に適用されます。</string>
     <string name="duplicate_hidden_entries_excluded">フィルターの使用中は、非表示の項目は「すべて選択」や一括操作に含まれません。含めるにはフィルターを解除してください。</string>
@@ -2037,6 +2038,7 @@
     <string name="tsz_reader_quote_saved">引用を保存しました</string>
     <string name="tsz_reader_no_text_selected">テキストが選択されていません</string>
     <string name="tsz_translation_failed">翻訳できませんでした</string>
+    <string name="tsz_download_archive_failed">この章のファイルを作成できませんでした</string>
     <string name="tsz_pages_load_range">ページ範囲を読み込む</string>
     <string name="tsz_pages_jump">ページへ移動</string>
     <string name="tsz_pages_loaded_to">%1$d ページまで読み込み済み</string>

@@ -1804,6 +1804,7 @@
     <string name="tsz_no_novels_selected">Aucun roman sélectionné</string>
     <string name="tsz_track_on_add">Proposer le suivi à l’ajout à la bibliothèque</string>
     <string name="tsz_track_on_add_summary">Ouvre le suivi d’un nouveau livre ou animé si vous êtes connecté à un service</string>
+    <string name="tsz_track_anilist_expired">La connexion à AniList a expiré. Reconnectez-vous dans Paramètres, Suivi.</string>
     <string name="tsz_no_scanlator">Sans team de scantrad</string>
     <string name="label_extension_repos">Dépôts d’extensions</string>
     <string name="information_empty_repos">Vous n’avez configuré aucun dépôt.</string>
@@ -2000,6 +2001,7 @@
     <string name="tsz_reader_quote_saved">Citation enregistrée</string>
     <string name="tsz_reader_no_text_selected">Aucun texte sélectionné</string>
     <string name="tsz_translation_failed">Échec de la traduction</string>
+    <string name="tsz_download_archive_failed">Impossible de créer le fichier de ce chapitre</string>
     <string name="tsz_pages_load_range">Charger une plage de pages</string>
     <string name="tsz_pages_jump">Aller à la page</string>
     <string name="tsz_pages_loaded_to">Chargé jusqu’à la page %1$d</string>

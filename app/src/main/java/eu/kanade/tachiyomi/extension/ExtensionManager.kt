@@ -12,6 +12,8 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.tsuzuki.extension.findListing
+import eu.kanade.tachiyomi.tsuzuki.extension.findUpdate
 import eu.kanade.tachiyomi.tsuzuki.update.extensionsAfterRefresh
 import eu.kanade.tachiyomi.tsuzuki.update.storesOfOtherType
 import eu.kanade.tachiyomi.util.system.toast
@@ -82,6 +84,11 @@ class ExtensionManager(
 
     private val availableExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Available>())
     val availableExtensionsFlow = availableExtensionMapFlow.mapExtensions(scope)
+
+    /** What every store lists: more than one can have the same extension, signed with another key. */
+    @Volatile
+    internal var storeListings = emptyList<Extension.Available>()
+        private set
 
     private val untrustedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Untrusted>())
     val untrustedExtensionsFlow = untrustedExtensionMapFlow.mapExtensions(scope)
@@ -175,7 +182,7 @@ class ExtensionManager(
     }
 
     private suspend fun fetchAvailableExtensions(isNovel: Boolean?) {
-        val known = availableExtensionMapFlow.value.values
+        val known = storeListings
         val skippedStores = isNovel?.let { storesOfOtherType(known, it) }.orEmpty()
         val fetched = try {
             api.findExtensions(skippedStores)
@@ -196,9 +203,9 @@ class ExtensionManager(
 
         enableAdditionalSubLanguages(extensions)
 
-        val byPackage = extensions.associateBy { it.pkgName }
-        availableExtensionMapFlow.value = byPackage
-        updatedInstalledExtensionsStatuses(byPackage, fetched.failedIndexUrls)
+        storeListings = extensions
+        availableExtensionMapFlow.value = extensions.associateBy { it.pkgName }
+        updatedInstalledExtensionsStatuses(extensions, fetched.failedIndexUrls)
         setupAvailableExtensionsSourcesDataMap(extensions)
     }
 
@@ -235,11 +242,11 @@ class ExtensionManager(
     /**
      * Sets the update field of the installed extensions with the given [availableExtensions].
      *
-     * @param availableExtensions The available entries keyed by package name.
+     * @param availableExtensions The available entries of all stores.
      * @param failedStores Stores whose absence cannot be used to decide whether an extension is obsolete.
      */
     private fun updatedInstalledExtensionsStatuses(
-        availableExtensions: Map<String, Extension.Available>,
+        availableExtensions: List<Extension.Available>,
         failedStores: Set<String>,
     ) {
         if (availableExtensions.isEmpty()) {
@@ -247,28 +254,28 @@ class ExtensionManager(
             return
         }
 
+        val availablePackages = availableExtensions.mapTo(HashSet()) { it.pkgName }
         val installedExtensionsMap = installedExtensionMapFlow.value.toMutableMap()
         var changed = false
         for ((pkgName, extension) in installedExtensionsMap) {
-            val availableExt = availableExtensions[pkgName]
+            val listed = pkgName in availablePackages
 
             val absenceConfirmed = failedStores.isEmpty() ||
                 extension.store?.indexUrl?.let { it !in failedStores } == true
-            if (availableExt == null && !extension.isObsolete && absenceConfirmed) {
+            if (!listed && !extension.isObsolete && absenceConfirmed) {
                 installedExtensionsMap[pkgName] = extension.copy(isObsolete = true)
                 changed = true
-            } else if (availableExt != null) {
-                val hasUpdate = extension.updateExists(availableExt)
+            } else if (listed) {
+                val store = extension.findListing(availableExtensions)?.store ?: extension.store
+                val hasUpdate = extension.findUpdate(availableExtensions) != null
                 if (extension.hasUpdate != hasUpdate || extension.isObsolete) {
                     installedExtensionsMap[pkgName] = extension.copy(
                         hasUpdate = hasUpdate,
-                        store = availableExt.store,
+                        store = store,
                         isObsolete = false,
                     )
                 } else {
-                    installedExtensionsMap[pkgName] = extension.copy(
-                        store = availableExt.store,
-                    )
+                    installedExtensionsMap[pkgName] = extension.copy(store = store)
                 }
                 changed = true
             }
@@ -298,7 +305,7 @@ class ExtensionManager(
      * @param extension The extension to be updated.
      */
     fun updateExtension(extension: Extension.Installed): Flow<InstallStep> {
-        val availableExt = availableExtensionMapFlow.value[extension.pkgName] ?: return emptyFlow()
+        val availableExt = extension.findUpdate(storeListings) ?: return emptyFlow()
         val isUpdateForPrivatelyInstalled = !extension.isShared
         return installer.downloadAndInstall(availableExt, isUpdateForPrivatelyInstalled)
     }
@@ -422,19 +429,11 @@ class ExtensionManager(
      * Extension method to set the update field of an installed extension.
      */
     private fun Extension.Installed.withUpdateCheck(): Extension.Installed {
-        return if (updateExists()) {
+        return if (findUpdate(storeListings) != null) {
             copy(hasUpdate = true)
         } else {
             this
         }
-    }
-
-    private fun Extension.Installed.updateExists(availableExtension: Extension.Available? = null): Boolean {
-        val availableExt = availableExtension
-            ?: availableExtensionMapFlow.value[pkgName]
-            ?: return false
-
-        return (availableExt.versionCode > versionCode || availableExt.libVersion > libVersion)
     }
 
     private fun updatePendingUpdatesCount() {

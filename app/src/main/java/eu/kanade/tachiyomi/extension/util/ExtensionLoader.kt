@@ -412,6 +412,7 @@ internal object ExtensionLoader {
             pkgFactory = appInfo.metaData.getString("$metaNs.factory"),
             icon = appInfo.loadIcon(pkgManager),
             isShared = extensionInfo.isShared,
+            signatures = signatures,
         )
         return LoadResult.Success(extension)
     }

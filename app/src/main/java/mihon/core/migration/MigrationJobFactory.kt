@@ -1,10 +1,12 @@
 package mihon.core.migration
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 
 class MigrationJobFactory(
@@ -21,7 +23,16 @@ class MigrationJobFactory(
                     }
                     async(start = CoroutineStart.UNDISPATCHED) {
                         val prev = acc.await()
-                        migration(migrationContext) || prev
+                        // A failure would cancel the rest of the chain, and the app would wait for it without end
+                        val ran = try {
+                            migration(migrationContext)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            logcat(LogPriority.ERROR, e) { "Migration failed: ${migration::class.simpleName}" }
+                            false
+                        }
+                        ran || prev
                     }
                 } else {
                     logcat {

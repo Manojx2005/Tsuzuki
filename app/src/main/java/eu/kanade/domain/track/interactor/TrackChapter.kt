@@ -60,7 +60,8 @@ class TrackChapter(
                 async {
                     runCatching {
                         try {
-                            insertTrack.await(service.raiseProgress(track, chapterNumber))
+                            val days = delayedTrackingStore.readDays(track.id, chapterNumber)
+                            insertTrack.await(service.raiseProgress(track, chapterNumber, days))
                             delayedTrackingStore.removeUpTo(track.id, chapterNumber)
                         } catch (e: Exception) {
                             delayedTrackingStore.add(track.id, chapterNumber)

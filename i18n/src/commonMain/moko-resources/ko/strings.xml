@@ -1810,6 +1810,7 @@
     <string name="tsz_no_novels_selected">선택한 소설이 없습니다</string>
     <string name="tsz_track_on_add">서재에 추가할 때 동기화 제안</string>
     <string name="tsz_track_on_add_summary">트래커에 로그인되어 있으면 새 책이나 애니메이션을 추가할 때 동기화 화면을 엽니다</string>
+    <string name="tsz_track_anilist_expired">AniList 로그인이 만료되었습니다. 설정의 동기화에서 다시 로그인하세요.</string>
     <string name="tsz_no_scanlator">스캔레이터 없음</string>
     <string name="label_extension_repos">확장 앱 저장소</string>
     <string name="information_empty_repos">설정된 저장소가 없습니다.</string>
@@ -2002,6 +2003,7 @@
     <string name="tsz_reader_quote_saved">인용문을 저장했습니다</string>
     <string name="tsz_reader_no_text_selected">선택한 텍스트가 없습니다</string>
     <string name="tsz_translation_failed">번역하지 못했습니다</string>
+    <string name="tsz_download_archive_failed">이 회차의 파일을 만들지 못했습니다</string>
     <string name="tsz_pages_load_range">페이지 범위 불러오기</string>
     <string name="tsz_pages_jump">페이지로 이동</string>
     <string name="tsz_pages_loaded_to">%1$d페이지까지 불러옴</string>

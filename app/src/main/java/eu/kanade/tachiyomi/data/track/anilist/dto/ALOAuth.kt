@@ -14,4 +14,8 @@ data class ALOAuth(
     val expiresIn: Long,
 )
 
-fun ALOAuth.isExpired() = System.currentTimeMillis() > expires
+/** A minute early, so that a request does not run out on its way. Old logins can have the time in seconds. */
+fun ALOAuth.isExpired(now: Long = System.currentTimeMillis()): Boolean {
+    val expiresAt = if (expires < 100_000_000_000) expires * 1000 else expires
+    return now > expiresAt - 60_000
+}

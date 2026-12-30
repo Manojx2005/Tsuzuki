@@ -15,6 +15,7 @@ class ShikimoriInterceptor(private val shikimori: Shikimori) : Interceptor {
     /**
      * OAuth object used for authenticated requests.
      */
+    @Volatile
     private var oauth: SMOAuth? = shikimori.restoreToken()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -22,17 +23,21 @@ class ShikimoriInterceptor(private val shikimori: Shikimori) : Interceptor {
 
         val currAuth = oauth ?: throw Exception("Not authenticated with Shikimori")
 
-        val refreshToken = currAuth.refreshToken!!
-
-        // Refresh access token if expired.
+        // Refresh access token if expired, once for all requests that found it expired.
         if (currAuth.isExpired()) {
-            val response = chain.proceed(ShikimoriApi.refreshTokenRequest(refreshToken))
-            if (response.isSuccessful) {
-                newAuth(json.decodeFromString<SMOAuth>(response.body.string()))
-            } else {
-                response.close()
+            synchronized(this) {
+                val latest = oauth ?: throw Exception("Not authenticated with Shikimori")
+                if (latest.isExpired()) {
+                    val response = chain.proceed(ShikimoriApi.refreshTokenRequest(latest.refreshToken!!))
+                    if (response.isSuccessful) {
+                        newAuth(json.decodeFromString<SMOAuth>(response.body.string()))
+                    } else {
+                        response.close()
+                    }
+                }
             }
         }
+
         // Add the authorization header to the original request.
         val authRequest = originalRequest.newBuilder()
             .addHeader("Authorization", "Bearer ${oauth!!.accessToken}")

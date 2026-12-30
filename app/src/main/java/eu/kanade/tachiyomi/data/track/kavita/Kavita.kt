@@ -92,6 +92,12 @@ class Kavita(id: Long) : BaseTracker(id, "Kavita"), EnhancedTracker {
 
     override fun getAcceptedSources() = listOf("eu.kanade.tachiyomi.extension.all.kavita.Kavita")
 
+    override fun getAcceptedSourceIds() = listOf(
+        7266875667263635239L,
+        3764816291200082561L,
+        778637366235559582L,
+    )
+
     override suspend fun match(manga: Manga): TrackSearch? =
         try {
             api.getTrackSearch(manga.url)

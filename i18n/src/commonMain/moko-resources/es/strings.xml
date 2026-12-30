@@ -1798,6 +1798,7 @@
     <string name="tsz_no_novels_selected">No hay novelas seleccionadas</string>
     <string name="tsz_track_on_add">Ofrecer seguimiento al añadir a la biblioteca</string>
     <string name="tsz_track_on_add_summary">Abre el seguimiento de un libro o anime nuevo si has iniciado sesión en un servicio</string>
+    <string name="tsz_track_anilist_expired">La sesión de AniList ha caducado. Vuelve a iniciar sesión en Ajustes, Seguimiento.</string>
     <string name="tsz_no_scanlator">Sin equipo de traducción</string>
     <string name="label_extension_repos">Repositorios de extensiones</string>
     <string name="information_empty_repos">No tienes ningún repositorio configurado.</string>
@@ -1994,6 +1995,7 @@
     <string name="tsz_reader_quote_saved">Cita guardada</string>
     <string name="tsz_reader_no_text_selected">No hay texto seleccionado</string>
     <string name="tsz_translation_failed">Error al traducir</string>
+    <string name="tsz_download_archive_failed">No se pudo crear el archivo de este capítulo</string>
     <string name="tsz_pages_load_range">Cargar varias páginas</string>
     <string name="tsz_pages_jump">Ir a la página</string>
     <string name="tsz_pages_loaded_to">Cargado hasta la página %1$d</string>

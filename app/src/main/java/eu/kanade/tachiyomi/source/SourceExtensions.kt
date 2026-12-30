@@ -17,12 +17,20 @@ fun Source.getNameForMangaInfo(): String {
     val isInEnabledLanguages = lang in enabledLanguages
     return when {
         // For edge cases where user disables a source they got manga of in their library.
-        hasOneActiveLanguages && !isInEnabledLanguages -> toString()
+        hasOneActiveLanguages && !isInEnabledLanguages -> displayName
         // Hide the language tag when only one language is used, but keep the type tag.
         hasOneActiveLanguages && isInEnabledLanguages -> nameWithTypeTag()
-        else -> toString()
+        else -> displayName
     }
 }
+
+/**
+ * The name with its language, as our sources give it in [toString]. A source of an extension that has none would get
+ * Java's, which differs on each start: its downloads would be in a new folder every time.
+ */
+val Source.displayName: String
+    get() = toString().takeUnless { it == "${javaClass.name}@${Integer.toHexString(hashCode())}" }
+        ?: "$name (${lang.uppercase()})"
 
 fun Source.isLocalOrStub(): Boolean = isLocal() || id == LocalNovelSource.ID || this is StubSource
 

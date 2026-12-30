@@ -56,8 +56,9 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.tsuzuki.track.TrackSelectableDates
+import eu.kanade.tachiyomi.tsuzuki.track.setLastChapterByHand
 import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
-import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -436,7 +437,7 @@ private data class TrackChapterSelectorScreen(
 
         fun setChapter() {
             viewModelScope.launchNonCancellable {
-                tracker.setRemoteLastChapterRead(track.toDbTrack(), state.value.selection)
+                tracker.setLastChapterByHand(track, state.value.selection)
             }
         }
 
@@ -539,14 +540,6 @@ private data class TrackDateSelectorScreen(
         } else {
             track.finishDate > 0
         }
-        val selectableDates = remember(track, start) {
-            TrackSelectableDates(
-                start = start,
-                startDate = track.startDate.takeIf { it > 0 }?.toLocalDate(),
-                finishDate = track.finishDate.takeIf { it > 0 }?.toLocalDate(),
-                today = Clock.System.now().toEpochMilliseconds().toLocalDate(),
-            )
-        }
         TrackDateSelector(
             title = if (start) {
                 stringResource(MR.strings.track_started_reading_date)
@@ -554,7 +547,7 @@ private data class TrackDateSelectorScreen(
                 stringResource(MR.strings.track_finished_reading_date)
             },
             initialSelectedDateMillis = viewModel.initialSelection,
-            selectableDates = selectableDates,
+            selectableDates = remember { TrackSelectableDates(start, track.startDate, track.finishDate) },
             onConfirm = {
                 viewModel.setDate(it)
                 navigator.pop()

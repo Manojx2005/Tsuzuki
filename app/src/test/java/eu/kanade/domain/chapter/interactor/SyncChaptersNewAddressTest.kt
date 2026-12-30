@@ -3,6 +3,7 @@ package eu.kanade.domain.chapter.interactor
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.online.HttpSource
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
@@ -21,7 +22,10 @@ import tachiyomi.domain.manga.model.Manga
 class SyncChaptersNewAddressTest {
     private val chapters = mockk<ChapterRepository>(relaxed = true)
 
-    private suspend fun sync(vararg now: SChapter) {
+    private suspend fun sync(
+        vararg now: SChapter,
+        source: Source = mockk(relaxed = true) { every { id } returns 9 },
+    ) {
         val getChapters = mockk<GetChaptersByMangaId>()
         coEvery { getChapters.await(any(), any()) } returns listOf(
             Chapter.create().copy(id = 1, mangaId = 1, url = "old", name = "old", chapterNumber = 1.0, read = true),
@@ -42,7 +46,7 @@ class SyncChaptersNewAddressTest {
             getExcludedScanlators = excluded,
             libraryPreferences = preferences,
             translatedChapterRepository = mockk(relaxed = true),
-        ).await(now.toList(), Manga.create().copy(id = 1), mockk<Source>(relaxed = true) { every { id } returns 9 })
+        ).await(now.toList(), Manga.create().copy(id = 1), source)
     }
 
     private fun listed(url: String, number: Float) = SChapter.create().apply {
@@ -69,6 +73,21 @@ class SyncChaptersNewAddressTest {
 
         sync(listed("new", 1f))
 
+        coVerify(exactly = 0) { chapters.removeChaptersWithIds(any()) }
+    }
+
+    @Test
+    fun `an address the source changes while it is read is not a new chapter`() = runTest {
+        coEvery { chapters.addAll(any()) } answers { firstArg() }
+        val source = mockk<HttpSource>(relaxed = true) {
+            every { id } returns 9
+            @Suppress("DEPRECATION")
+            every { prepareNewChapter(any(), any()) } answers { firstArg<SChapter>().url = "old" }
+        }
+
+        sync(listed("raw/1", 1f), listed("raw/2", 1f), source = source)
+
+        coVerify(exactly = 0) { chapters.addAll(any()) }
         coVerify(exactly = 0) { chapters.removeChaptersWithIds(any()) }
     }
 }

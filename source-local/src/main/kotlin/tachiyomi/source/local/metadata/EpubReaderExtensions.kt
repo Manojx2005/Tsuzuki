@@ -4,9 +4,11 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.normalizeHtmlDescription
 import mihon.core.archive.EpubReader
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.util.Locale
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /**
  * Fills manga and chapter metadata using this epub file's metadata.
@@ -74,16 +76,7 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
         chapter.scanlator = creator.text()
     }
 
-    if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
-        try {
-            val parsedDate = dateFormat.parse(date.text())
-            if (parsedDate != null) {
-                chapter.date_upload = parsedDate.time
-            }
-        } catch (e: ParseException) {
-        }
-    }
+    date?.let { epubDate(it.text()) }?.let { chapter.date_upload = it }
 
     extractCoverUrl(manga, doc, ref)
 }
@@ -124,3 +117,19 @@ private fun EpubReader.extractCoverUrl(manga: SManga, doc: org.jsoup.nodes.Docum
     } catch (e: Exception) {
     }
 }
+
+/** The time in [text] of a `dc:date`: with an offset such as `+0900`, `+09:00` or `Z`, or only a day. */
+internal fun epubDate(text: String, zone: ZoneId = ZoneId.systemDefault()): Long? {
+    val date = text.trim()
+    return try {
+        OffsetDateTime.parse(date, EPUB_TIME).toInstant().toEpochMilli()
+    } catch (_: DateTimeException) {
+        try {
+            LocalDate.parse(date.substringBefore('T')).atStartOfDay(zone).toInstant().toEpochMilli()
+        } catch (_: DateTimeException) {
+            null
+        }
+    }
+}
+
+private val EPUB_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss[.SSS][XXX][XX]")

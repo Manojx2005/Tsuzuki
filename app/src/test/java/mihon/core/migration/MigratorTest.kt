@@ -65,6 +65,19 @@ class MigratorTest {
     }
 
     @Test
+    fun `a migration that fails does not stop the others`() = runBlocking {
+        var ran = false
+        val strategy = migrationStrategyFactory.create(1, 3)
+
+        val execute = strategy(
+            listOf(Migration.of(2f) { error("broken") }, Migration.of(3f) { true.also { ran = it } }),
+        )
+
+        assertEquals(true, execute.await())
+        assertEquals(true, ran)
+    }
+
+    @Test
     fun noMigrations() = runBlocking {
         val strategy = migrationStrategyFactory.create(1, 2)
         assertInstanceOf(VersionRangeMigrationStrategy::class.java, strategy)

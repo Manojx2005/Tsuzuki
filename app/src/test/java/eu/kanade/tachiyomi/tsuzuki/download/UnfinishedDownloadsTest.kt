@@ -59,6 +59,25 @@ class UnfinishedDownloadsTest {
     }
 
     @Test
+    fun `a chapter that already has its real name is finished and its leftovers go`() {
+        saved("Book/A.cbz", "Book/A_tmp/001.jpg", "Book/B.zip", "Book/B.zip_tmp", "Book/C/001.jpg", "Book/D_tmp/001.jpg")
+        val book = UniFile.fromFile(File(downloads, "Book"))!!
+
+        listOf("A", "B", "C", "D").map { unfinished.isFinished(book, it) } shouldBe listOf(true, true, true, false)
+
+        left() shouldBe setOf("Book/A.cbz", "Book/B.zip", "Book/C/001.jpg", "Book/D_tmp/001.jpg")
+    }
+
+    @Test
+    fun `an empty folder is not a finished chapter`() {
+        val folder = File(downloads, "Book/A").apply { mkdirs() }
+
+        unfinished.isFinished(UniFile.fromFile(File(downloads, "Book"))!!, "A") shouldBe false
+
+        folder.exists() shouldBe false
+    }
+
+    @Test
     fun `it waits until the stopped job wrote its last page`() = runTest {
         saved("Book/Chapter 1_tmp/001.jpg")
         val stopping = Job()
