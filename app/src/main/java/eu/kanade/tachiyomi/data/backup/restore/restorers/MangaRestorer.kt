@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
+import eu.kanade.tachiyomi.tsuzuki.backup.restoreTarget
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import tachiyomi.data.AlternativeTitlesColumnAdapter
@@ -370,15 +371,8 @@ class MangaRestorer(
 
         val mangaCategoriesToUpdate = categories.mapNotNull { backupCategoryOrder ->
             backupCategoriesByOrder[backupCategoryOrder]?.let { backupCategory ->
-                val dbCategory = if (backupCategory.contentType !=
-                    tachiyomi.domain.category.model.Category.CONTENT_TYPE_ALL
-                ) {
-                    dbCategoriesByName[backupCategory.name]?.firstOrNull {
-                        it.contentType == backupCategory.contentType
-                    }
-                } else {
-                    dbCategoriesByName[backupCategory.name]?.firstOrNull()
-                }
+                val dbCategory = dbCategoriesByName[backupCategory.name].orEmpty()
+                    .restoreTarget(backupCategory.contentType, manga.isNovel)
                 dbCategory?.let { Pair(manga.id, it.id) }
             }
         }
