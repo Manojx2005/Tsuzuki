@@ -59,20 +59,20 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
 
     override fun getCompletionStatus(): Long = COMPLETED
 
-    override fun getScoreList(): ImmutableList<String> {
-        return when (scorePreference.get()) {
-            // 1, 2, ..., 99, 100
-            STEP_1 -> IntRange(0, 100).map(Int::toString).toImmutableList()
-            // 5, 10, ..., 95, 100
-            STEP_5 -> IntRange(0, 100).step(5).map(Int::toString).toImmutableList()
-            // 10, 20, ..., 90, 100
-            STEP_10 -> IntRange(0, 100).step(10).map(Int::toString).toImmutableList()
-            // 20, 40, ..., 80, 100
-            STEP_20 -> IntRange(0, 100).step(20).map(Int::toString).toImmutableList()
-            // 25, 50, 75, 100
-            STEP_25 -> IntRange(0, 100).step(25).map(Int::toString).toImmutableList()
-            else -> throw Exception("Unknown score type")
-        }
+    override fun getScoreList(): ImmutableList<String> = scores().map(Int::toString).toImmutableList()
+
+    // The preference is only the step; scores are always 0 to 100
+    override fun indexToScore(index: Int): Double = scores().elementAt(index).toDouble()
+
+    override fun get10PointScore(track: DomainTrack): Double = track.score / 10
+
+    private fun scores(): IntProgression = when (scorePreference.get()) {
+        STEP_1 -> 0..100
+        STEP_5 -> 0..100 step 5
+        STEP_10 -> 0..100 step 10
+        STEP_20 -> 0..100 step 20
+        STEP_25 -> 0..100 step 25
+        else -> throw Exception("Unknown score type")
     }
 
     override fun displayScore(track: DomainTrack): String = track.score.toInt().toString()
@@ -84,10 +84,10 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
         if (track.status != COMPLETED && didReadChapter) {
             if (track.total_chapters > 0 && track.last_chapter_read.toLong() == track.total_chapters) {
                 track.status = COMPLETED
-                track.finished_reading_date = System.currentTimeMillis()
+                if (track.finished_reading_date == 0L) track.finished_reading_date = System.currentTimeMillis()
             } else if (track.status != REREADING) {
                 track.status = READING
-                if (track.last_chapter_read == 1.0) {
+                if (track.last_chapter_read == 1.0 && track.started_reading_date == 0L) {
                     track.started_reading_date = System.currentTimeMillis()
                 }
             }
@@ -126,7 +126,7 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
 
     override suspend fun search(query: String): List<TrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
-            query.substringAfter(SEARCH_ID_PREFIX).toIntOrNull()?.let { id ->
+            query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
                 return api.getMangaDetails(id)?.let { listOf(it) } ?: emptyList()
             }
         }
@@ -136,7 +136,7 @@ class MangaBaka(id: Long) : BaseTracker(id, "MangaBaka"), DeletableTracker {
 
     override suspend fun searchNovels(query: String): List<TrackSearch> {
         if (query.startsWith(SEARCH_ID_PREFIX)) {
-            query.substringAfter(SEARCH_ID_PREFIX).toIntOrNull()?.let { id ->
+            query.substringAfter(SEARCH_ID_PREFIX).trim().toIntOrNull()?.let { id ->
                 return api.getMangaDetails(id)?.let { listOf(it) } ?: emptyList()
             }
         }

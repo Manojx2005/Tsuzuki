@@ -39,7 +39,8 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
 
     private val authClient = client.newBuilder()
         .addInterceptor(interceptor)
-        .rateLimit(permits = 85, period = 1.minutes)
+        // AniList allows 30 a minute
+        .rateLimit(permits = 25, period = 1.minutes)
         .build()
 
     internal val anime by lazy { AniListAnimeApi(authClient, json) }
