@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.tsuzuki.backup
 
+import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.data.backup.create.BackupCreator
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -20,6 +22,8 @@ class TsuzukiBackupNameTest {
         regex.matches("io.github.manojx2005.tsuzuki_2026-11-07_22-00-05-123.tachibk") shouldBe true
         regex.matches("Tsuzuki-preview_2026-11-07_22-00-05-123.tachibk") shouldBe false
         regex.matches("my-own-backup.tachibk") shouldBe false
+        regex.matches(BackupCreator.getFilename()) shouldBe false
+        backupFileRegex(BuildConfig.APPLICATION_ID).matches(BackupCreator.getFilename()) shouldBe false
     }
 
     @Test

@@ -209,8 +209,11 @@ class MangaRestorer(
             .associateBy { it.url }
 
         val (existingChapters, newChapters) = backupChapters
+            .map { it.toChapterImpl() }
+            .groupBy { it.url }
+            .map { (_, copies) -> copies.reduce { kept, other -> kept.withProgressOf(other) } }
             .mapNotNull {
-                val chapter = it.toChapterImpl().copy(mangaId = manga.id)
+                val chapter = it.copy(mangaId = manga.id)
 
                 val dbChapter = dbChaptersByUrl[chapter.url]
                     ?: // New chapter
@@ -246,6 +249,14 @@ class MangaRestorer(
         insertNewChapters(newChapters)
         updateExistingChapters(existingChapters)
     }
+
+    /** A backup can list a chapter twice; it comes back once, with what was read in either. */
+    private fun Chapter.withProgressOf(other: Chapter) = copy(
+        read = read || other.read,
+        bookmark = bookmark || other.bookmark,
+        lastPageRead = max(lastPageRead, other.lastPageRead),
+        version = max(version, other.version),
+    )
 
     private fun Chapter.forComparison() =
         this.copy(id = 0L, mangaId = 0L, dateFetch = 0L, dateUpload = 0L, lastModifiedAt = 0L, version = 0L)
@@ -401,7 +412,11 @@ class MangaRestorer(
             .awaitAsList()
             .associateBy { it.chapter_id }
 
-        val toUpdate = backupHistory.mapNotNull { history ->
+        // One entry per copy of a chapter would be compared with the same row each, and count the time twice
+        val historyByUrl = backupHistory.groupBy { it.url }.map { (url, copies) ->
+            BackupHistory(url, copies.maxOf { it.lastRead }, copies.sumOf { it.readDuration })
+        }
+        val toUpdate = historyByUrl.mapNotNull { history ->
             val chapter = chaptersByUrl[history.url] ?: return@mapNotNull null
             val item = history.getHistoryImpl()
             val dbHistory = existingHistory[chapter.id]
@@ -412,9 +427,7 @@ class MangaRestorer(
                 item.copy(
                     id = dbHistory._id,
                     chapterId = dbHistory.chapter_id,
-                    readAt = max(item.readAt?.time ?: 0L, dbHistory.last_read?.time ?: 0L)
-                        .takeIf { it > 0L }
-                        ?.let { Date(it) },
+                    readAt = Date(max(item.readAt?.time ?: 0L, dbHistory.last_read?.time ?: 0L)),
                     readDuration = max(item.readDuration, dbHistory.time_read) - dbHistory.time_read,
                 )
             }

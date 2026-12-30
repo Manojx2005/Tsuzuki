@@ -90,6 +90,8 @@ class BackupNotifier(private val context: Context) {
         }
     }
 
+    // Books and settings are restored at the same time and share one builder
+    @Synchronized
     fun showRestoreProgress(
         content: String = "",
         progress: Int = 0,

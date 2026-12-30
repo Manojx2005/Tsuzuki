@@ -13,8 +13,8 @@ internal fun backupFilePrefix(applicationId: String): String = when {
 
 /**
  * Matches only the scheduler's own files (`…_yyyy-MM-dd_HH-mm-ss-SSS.tachibk`), so rotation never deletes a manual
- * export. Manual exports use the shorter `…_yyyy-MM-dd_HH-mm.tachibk` name, which older automatic backups shared:
- * those can't be told apart, so they are kept rather than rotated.
+ * export. Manual exports have no milliseconds (`…_yyyy-MM-dd_HH-mm-ss.tachibk`, until 0.2.7 without seconds, a name
+ * older automatic backups shared): they are kept rather than rotated.
  */
 internal fun backupFileRegex(applicationId: String): Regex {
     val prefixes = listOf(Regex.escape(backupFilePrefix(applicationId)), Regex.escape(applicationId))

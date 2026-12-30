@@ -60,7 +60,8 @@ C.content_type
 FROM categories C
 JOIN mangas_categories MC
 ON C._id = MC.category_id
-WHERE MC.manga_id = :mangaId;
+WHERE MC.manga_id = :mangaId
+ORDER BY C.sort;
 
 -- Batch fetch categories for multiple manga IDs - optimized for duplicate detection
 getCategoriesByMangaIds:

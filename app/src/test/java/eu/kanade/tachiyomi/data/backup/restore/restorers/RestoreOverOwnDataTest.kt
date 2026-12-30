@@ -204,6 +204,40 @@ class RestoreOverOwnDataTest {
     }
 
     @Test
+    fun `a chapter listed twice in the backup comes back once and its time counts once`() = runBlocking {
+        val doubled = backup().apply {
+            chapters = listOf(
+                BackupChapter("/1", "Chapter 1", lastPageRead = 20),
+                BackupChapter("/1", "Chapter 1", read = true),
+            )
+            history = listOf(
+                BackupHistory("/1", lastRead = 2_000L, readDuration = 40_000L),
+                BackupHistory("/1", lastRead = 1_000L, readDuration = 60_000L),
+            )
+        }
+
+        val id = restore(doubled)
+        repeat(2) { restore(doubled) }
+
+        val chapter = chapters.await(id).single()
+        assertTrue(chapter.read)
+        assertEquals(20, chapter.lastPageRead)
+        val history = db.historyQueries.getHistoryByMangaId(id).awaitAsList().single()
+        assertEquals(100_000L, history.time_read)
+        assertEquals(2_000L, history.last_read?.time)
+    }
+
+    @Test
+    fun `saving a tracker again keeps its row so waiting progress still finds it`() = runBlocking {
+        val id = restore(backup())
+        val track = tracks.await(id).single()
+
+        InsertTrack(TrackRepositoryImpl(db)).await(track.copy(id = 0, lastChapterRead = 9.0, title = "New"))
+
+        assertEquals(track.copy(lastChapterRead = 9.0, title = "New"), tracks.await(id).single())
+    }
+
+    @Test
     fun `reading after a restore still makes the book newer`() = runBlocking {
         val id = restore(backup())
         restore(backup())
