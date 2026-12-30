@@ -1,6 +1,7 @@
 package mihon.data.extension.repository
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import eu.kanade.tachiyomi.extension.model.Extension
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -42,16 +43,8 @@ class ExtensionStoreRepositoryImpl(
         try {
             database.extension_storeQueries.getAll().awaitAsList().forEach { store ->
                 service.fetch(store.index_url)
-                    .mapCatching {
-                        database.transaction {
-                            // Preserve the content-type tag across a refresh; the fetched store
-                            // doesn't carry it.
-                            upsert(it.copy(isNovel = store.is_novel))
-                            if (store.index_url != it.indexUrl) {
-                                database.extension_storeQueries.delete(store.index_url)
-                            }
-                        }
-                    }
+                    // Preserve the content-type tag across a refresh; the fetched store doesn't carry it.
+                    .mapCatching { replaceIfKept(store.index_url, it.copy(isNovel = store.is_novel)) }
                     .onFailure {
                         logcat(LogPriority.ERROR, it) {
                             "Failed to refresh extension store '${store.name} (${store.index_url})'"
@@ -60,6 +53,15 @@ class ExtensionStoreRepositoryImpl(
             }
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
+        }
+    }
+
+    /** Saves [store] over the one at [indexUrl], unless that one was removed while its site was asked. */
+    private suspend fun replaceIfKept(indexUrl: String, store: ExtensionStore) {
+        database.transaction {
+            if (database.extension_storeQueries.get(indexUrl).awaitAsOneOrNull() == null) return@transaction
+            upsert(store)
+            if (indexUrl != store.indexUrl) database.extension_storeQueries.delete(indexUrl)
         }
     }
 
@@ -111,7 +113,7 @@ class ExtensionStoreRepositoryImpl(
         if (extensions.isEmpty()) return
         val derivedIsNovel = extensions.count { it.isNovel } > extensions.size / 2
         if (derivedIsNovel != store.isNovel) {
-            upsert(store.copy(isNovel = derivedIsNovel))
+            replaceIfKept(store.indexUrl, store.copy(isNovel = derivedIsNovel))
         }
     }
 
@@ -119,12 +121,7 @@ class ExtensionStoreRepositoryImpl(
         if (store.isLegacy || !store.indexUrl.endsWith("/repo.json")) return store
         return service.fetch(store.indexUrl).mapCatching { resolved ->
             val fixed = resolved.copy(isNovel = store.isNovel)
-            database.transaction {
-                upsert(fixed)
-                if (store.indexUrl != fixed.indexUrl) {
-                    database.extension_storeQueries.delete(store.indexUrl)
-                }
-            }
+            replaceIfKept(store.indexUrl, fixed)
             fixed
         }.onFailure {
             logcat(LogPriority.ERROR, it) {
