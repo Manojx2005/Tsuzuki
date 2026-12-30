@@ -9,7 +9,9 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.source.interactor.SetMigrateSorting
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.TabContent
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.presentation.tsuzuki.anime.animeLibrary
+import eu.kanade.presentation.tsuzuki.anime.hasAnimeFavorites
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeMigrationActivity
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -23,8 +25,8 @@ import uy.kohesive.injekt.api.get
 
 @Composable
 internal fun rememberHasAnimeMigration(): Boolean {
-    val hasLibrary by remember { Injekt.get<AnimeLibraryStore>().observeHasFavorites() }.collectAsState(false)
-    return hasLibrary
+    val warm = rememberWarmFlows()
+    return remember(warm) { warm.hasAnimeFavorites() }.collectAsState().value ?: false
 }
 
 @Composable
@@ -38,7 +40,9 @@ internal fun rememberAnimeSourceStubs(sources: List<RegisteredAnimeSource>): Map
 @Composable
 internal fun animeMigrateSourceTab(sources: List<RegisteredAnimeSource>): TabContent {
     val context = LocalContext.current
-    val entries by remember { Injekt.get<AnimeLibraryStore>().observeLibrary() }.collectAsState(emptyList())
+    val warm = rememberWarmFlows()
+    val library by remember(warm) { warm.animeLibrary() }.collectAsState()
+    val entries = library.orEmpty()
     val stubs = rememberAnimeSourceStubs(sources)
     val preferences = remember { Injekt.get<SourcePreferences>() }
     val mode by preferences.migrationSortingMode.collectAsState()

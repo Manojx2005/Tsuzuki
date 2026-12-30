@@ -50,6 +50,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.components.rememberWarm
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
@@ -78,7 +79,7 @@ internal fun rememberAnimeBrowseSources(): State<List<RegisteredAnimeSource>> {
     val appContext = LocalContext.current.applicationContext
     val owner = LocalLifecycleOwner.current
     val manager = remember { Injekt.get<AnimeSourceManager>() }
-    return produceState(emptyList(), manager, owner) {
+    return produceState(manager.loaded(), manager, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             AnimeSourceManager.extensionChanges.collect {
                 try {
@@ -94,10 +95,11 @@ internal fun rememberAnimeBrowseSources(): State<List<RegisteredAnimeSource>> {
 }
 
 @Composable
-internal fun rememberAnimeBrowseRepos(): State<List<AnimeExtensionRepo>> {
+internal fun rememberAnimeBrowseRepos(): List<AnimeExtensionRepo> {
     val context = LocalContext.current.applicationContext
-    val repository = remember(context) { AnimeExtensionRepos(Injekt.get(), AnimeExtensionInstaller(context)) }
-    return remember(repository) { repository.observe() }.collectAsState(emptyList())
+    return rememberWarm("anime-repos") {
+        AnimeExtensionRepos(Injekt.get(), AnimeExtensionInstaller(context)).observe()
+    }.orEmpty()
 }
 
 @Composable
@@ -184,7 +186,8 @@ private fun animeSourcesTabContent(
                 }
             }
         }
-        if (sources.none { it.extensionPackage != localPackage }) {
+        // The local source is always among them, so an empty list has not been loaded yet.
+        if (sources.isNotEmpty() && sources.none { it.extensionPackage != localPackage }) {
             item {
                 val navigator = LocalNavigator.currentOrThrow
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
