@@ -1119,4 +1119,5 @@
     <string name="novel_category_none">No category</string>
     <string name="novel_delete_category_confirm">Delete this category? What is in it stays, without a category.</string>
     <string name="novel_snippets_load_failed">The saved list could not be read. It can’t be edited, so that nothing in it is lost.</string>
+    <string name="pref_novel_hide_webview_scrollbar">Hide the page’s own scroll bar (web view)</string>
 </resources>

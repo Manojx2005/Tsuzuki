@@ -346,6 +346,12 @@ class ReaderPreferences(
     // Brightness value for novel reader (-75 to 100, 0 = system)
     val novelCustomBrightnessValue: Preference<Int> = preferenceStore.getInt("pref_novel_custom_brightness_value", 0)
 
+    // Hides the page's own scroll bar in the web view, next to the progress slider
+    val novelHideWebViewScrollbar: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_novel_hide_webview_scrollbar",
+        false,
+    )
+
     // Show progress slider in novel reader (allows scrolling to position in current chapter)
     val novelShowProgressSlider: Preference<Boolean> = preferenceStore.getBoolean(
         "pref_novel_show_progress_slider",

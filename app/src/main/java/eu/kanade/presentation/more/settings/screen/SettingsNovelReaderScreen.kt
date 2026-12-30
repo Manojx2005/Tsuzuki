@@ -8,6 +8,8 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.Preference.PreferenceItem.SliderPreference.Stepper
+import eu.kanade.presentation.reader.settings.NovelScrollbarMode
+import eu.kanade.presentation.reader.settings.applyScrollbarMode
 import eu.kanade.presentation.tsuzuki.novel.volumeKeyScrollPreference
 import eu.kanade.tachiyomi.ui.reader.setting.NovelReaderLimits
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -28,6 +30,11 @@ object SettingsNovelReaderScreen : SearchableSettings {
         val readerPref = remember { Injekt.get<ReaderPreferences>() }
         return listOf(
             readerPref.novelFontSize,
+            readerPref.novelHideWebViewScrollbar,
+            readerPref.novelShowProgressSlider,
+            readerPref.novelVerticalScrollbar,
+            readerPref.novelVerticalScrollbarPosition,
+            readerPref.novelVerticalProgressSliderSize,
             readerPref.novelLineHeight,
             readerPref.novelAutoScrollSpeed,
             readerPref.novelVolumeKeysScrollAmount,
@@ -142,9 +149,15 @@ object SettingsNovelReaderScreen : SearchableSettings {
 
     @Composable
     private fun getDisplayGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val scrollbarMode = NovelScrollbarMode.from(
+            showSlider = readerPreferences.novelShowProgressSlider.collectAsState().value,
+            vertical = readerPreferences.novelVerticalScrollbar.collectAsState().value,
+            position = readerPreferences.novelVerticalScrollbarPosition.collectAsState().value,
+        )
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
-            preferenceItems = listOf(
+            preferenceItems = listOfNotNull(
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.tsz_rs_page_colour),
                 ) {
@@ -162,10 +175,33 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.fullscreen,
                     title = stringResource(MR.strings.pref_fullscreen),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.novelShowProgressSlider,
-                    title = stringResource(TDMR.strings.pref_novel_progress_slider),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = scrollbarMode.key,
+                    entries = mapOf(
+                        NovelScrollbarMode.NONE.key to stringResource(TDMR.strings.novel_scrollbar_none),
+                        NovelScrollbarMode.HORIZONTAL.key to stringResource(TDMR.strings.novel_scrollbar_horizontal),
+                        NovelScrollbarMode.VERTICAL_LEFT.key to
+                            stringResource(TDMR.strings.novel_vertical_scrollbar_left),
+                        NovelScrollbarMode.VERTICAL_RIGHT.key to
+                            stringResource(TDMR.strings.novel_vertical_scrollbar_right),
+                    ),
+                    title = stringResource(TDMR.strings.pref_novel_scrollbar_mode),
+                    onValueChanged = { key ->
+                        readerPreferences.applyScrollbarMode(NovelScrollbarMode.entries.first { it.key == key })
+                    },
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.novelVerticalProgressSliderSize,
+                    entries = mapOf(
+                        "half" to stringResource(TDMR.strings.novel_vertical_progress_slider_half),
+                        "full" to stringResource(TDMR.strings.novel_vertical_progress_slider_full),
+                    ),
+                    title = stringResource(TDMR.strings.pref_novel_vertical_progress_slider_size),
+                ).takeIf { scrollbarMode.isVertical },
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.novelHideWebViewScrollbar,
+                    title = stringResource(TDMR.strings.pref_novel_hide_webview_scrollbar),
+                ).takeIf { scrollbarMode != NovelScrollbarMode.NONE },
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelKeepScreenOn,
                     title = stringResource(TDMR.strings.pref_novel_keep_screen_on),

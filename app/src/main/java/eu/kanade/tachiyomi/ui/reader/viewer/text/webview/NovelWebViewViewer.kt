@@ -98,7 +98,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1036,6 +1038,12 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     }
 
     private fun observePreferences() {
+        scope.launch {
+            merge(
+                preferences.novelHideWebViewScrollbar.changes().drop(1),
+                preferences.novelShowProgressSlider.changes().drop(1),
+            ).collect { styler.applyScrollbarSettings() }
+        }
         NovelWebViewPreferenceObserver(
             preferences = preferences,
             scope = scope,

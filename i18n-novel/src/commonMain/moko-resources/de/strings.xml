@@ -907,4 +907,5 @@
     <string name="novel_category_none">Keine Kategorie</string>
     <string name="novel_delete_category_confirm">Diese Kategorie löschen? Ihr Inhalt bleibt ohne Kategorie erhalten.</string>
     <string name="novel_snippets_load_failed">Die gespeicherte Liste konnte nicht gelesen werden. Sie lässt sich nicht bearbeiten, damit nichts verloren geht.</string>
+    <string name="pref_novel_hide_webview_scrollbar">Eigene Bildlaufleiste der Seite ausblenden (WebView)</string>
 </resources>

@@ -462,7 +462,7 @@
     <string name="novel_scrollbar_horizontal">Horizontal</string>
     <string name="pref_novel_vertical_progress_slider_size">Tamanho vertical</string>
     <string name="novel_vertical_progress_slider_half">Meia tela</string>
-    <string name="novel_vertical_progress_slider_full">Tela cheia</string>
+    <string name="novel_vertical_progress_slider_full">Altura toda</string>
     <string name="novel_vertical_scrollbar_left">Vertical à esquerda</string>
     <string name="novel_vertical_scrollbar_right">Vertical à direita</string>
     <string name="pref_novel_css_snippets">Trechos CSS</string>
@@ -907,4 +907,5 @@
     <string name="novel_category_none">Sem categoria</string>
     <string name="novel_delete_category_confirm">Excluir esta categoria? O conteúdo dela é mantido, sem categoria.</string>
     <string name="novel_snippets_load_failed">Não foi possível ler a lista salva. Ela não pode ser editada, para que nada se perca.</string>
+    <string name="pref_novel_hide_webview_scrollbar">Ocultar a barra de rolagem da página (WebView)</string>
 </resources>

@@ -462,7 +462,7 @@
     <string name="novel_scrollbar_horizontal">水平</string>
     <string name="pref_novel_vertical_progress_slider_size">垂直大小</string>
     <string name="novel_vertical_progress_slider_half">半屏</string>
-    <string name="novel_vertical_progress_slider_full">全屏</string>
+    <string name="novel_vertical_progress_slider_full">整个高度</string>
     <string name="novel_vertical_scrollbar_left">垂直靠左</string>
     <string name="novel_vertical_scrollbar_right">垂直靠右</string>
     <string name="pref_novel_css_snippets">CSS 代码片段</string>
@@ -907,4 +907,5 @@
     <string name="novel_category_none">无分类</string>
     <string name="novel_delete_category_confirm">删除此分类？其中的内容会保留，但不再属于任何分类。</string>
     <string name="novel_snippets_load_failed">无法读取已保存的列表。为避免丢失内容，暂时无法编辑。</string>
+    <string name="pref_novel_hide_webview_scrollbar">隐藏页面自带的滚动条（网页视图）</string>
 </resources>

@@ -981,4 +981,5 @@
     <string name="novel_category_none">カテゴリなし</string>
     <string name="novel_delete_category_confirm">このカテゴリを削除しますか？中の項目はカテゴリなしで残ります。</string>
     <string name="novel_snippets_load_failed">保存されたリストを読み込めませんでした。内容が失われないよう、編集はできません。</string>
+    <string name="pref_novel_hide_webview_scrollbar">ページ自体のスクロールバーを隠す（WebView）</string>
 </resources>
