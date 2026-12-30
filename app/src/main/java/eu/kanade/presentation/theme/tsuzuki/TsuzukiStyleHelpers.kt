@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.util.selectedBackground
 
 /** Dot writes interface text in capitals; Colour leaves it as it is. */
 internal fun TsuzukiTokens.case(s: String): String = if (isDot) s.uppercase() else s
@@ -31,3 +32,8 @@ internal fun Modifier.fadedWhile(faded: Boolean, alpha: Float): Modifier =
 @Composable
 internal fun bodyStyle(size: TextUnit, weight: FontWeight): TextStyle =
     MaterialTheme.typography.bodyMedium.copy(fontSize = size, fontWeight = weight)
+
+/** A selected row or tile, the same for books and anime: tinted and outlined in the accent (board "Q9Selection"). */
+@Composable
+internal fun Modifier.tsuzukiSelectedTile(selected: Boolean, shape: Shape): Modifier =
+    if (selected) selectedBackground(true).border(2.dp, TsuzukiTheme.tokens.accent, shape) else this

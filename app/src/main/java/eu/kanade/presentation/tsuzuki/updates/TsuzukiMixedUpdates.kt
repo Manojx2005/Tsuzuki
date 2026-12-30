@@ -46,13 +46,25 @@ internal data class AnimeUpdateGroup(
     val count: Int,
     val latestName: String,
     val latest: Long,
+    val episodeIds: Set<Long> = emptySet(),
+    val allSeen: Boolean = false,
 )
 
 /** Groups new episodes by anime, newest group first. */
 internal fun animeUpdateGroups(episodes: List<AnimeUpdateEpisode>): List<AnimeUpdateGroup> =
     episodes.groupBy { it.animeId }.map { (animeId, list) ->
         val newest = list.maxBy { it.timestamp }
-        AnimeUpdateGroup(animeId, newest.title, newest.previewUrl, list.size, newest.name, newest.timestamp)
+        AnimeUpdateGroup(
+            animeId,
+            newest.title,
+            // The anime's own cover, as for books; an episode's picture only when there is none.
+            newest.coverUrl ?: newest.previewUrl,
+            list.size,
+            newest.name,
+            newest.timestamp,
+            list.mapTo(linkedSetOf()) { it.episodeId },
+            list.all { it.seen },
+        )
     }.sortedByDescending { it.latest }
 
 /** Book groups and anime groups by their latest update, newest first (books win ties). */
