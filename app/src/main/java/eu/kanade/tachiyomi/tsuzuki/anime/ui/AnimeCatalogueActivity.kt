@@ -77,6 +77,7 @@ import eu.kanade.presentation.tsuzuki.browse.ANIME_OPEN_LATEST
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SEARCH_QUERY
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SOURCE_ID
 import eu.kanade.presentation.tsuzuki.browse.FavouriteAnimePresetChips
+import eu.kanade.presentation.tsuzuki.components.TsuzukiErrorScreen
 import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -105,6 +106,7 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -501,6 +503,16 @@ private fun AnimeCatalogueScreen(
                         },
                     )
                 }
+            }
+            // As the book catalogue: nothing to show yet takes the whole page.
+            val refreshing = shows.loadState.refresh
+            if (shows.itemCount == 0 && refreshing is LoadState.Loading) {
+                LoadingScreen()
+                return@Column
+            }
+            if (shows.itemCount == 0 && refreshing is LoadState.Error) {
+                TsuzukiErrorScreen(error = refreshing.error, whatFailed = source.name, onRetry = shows::retry)
+                return@Column
             }
             LazyVerticalGrid(
                 columns = animeCatalogueColumns(displayMode, columnCount),
