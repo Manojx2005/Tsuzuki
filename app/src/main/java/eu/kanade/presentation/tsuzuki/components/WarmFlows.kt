@@ -1,12 +1,15 @@
 package eu.kanade.presentation.tsuzuki.components
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,8 +45,12 @@ internal class WarmFlows(scope: CoroutineScope?) : ViewModel() {
     }
 }
 
+/** One for the whole activity: the tab that reads ahead is not the tab that shows it. */
 @Composable
-internal fun rememberWarmFlows(): WarmFlows = viewModel<WarmFlows>()
+internal fun rememberWarmFlows(): WarmFlows {
+    val owner = LocalActivity.current as? ViewModelStoreOwner ?: checkNotNull(LocalViewModelStoreOwner.current)
+    return viewModel<WarmFlows>(owner)
+}
 
 /** The last value of [flow], also on the first frame after coming back; null only before the first one ever. */
 @Composable
