@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionInstallReceiver
 import eu.kanade.tachiyomi.extension.util.ExtensionInstaller
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
+import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.tsuzuki.update.extensionsAfterRefresh
 import eu.kanade.tachiyomi.tsuzuki.update.storesOfOtherType
 import eu.kanade.tachiyomi.util.system.toast
@@ -74,6 +75,10 @@ class ExtensionManager(
 
     private val installedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Installed>())
     val installedExtensionsFlow = installedExtensionMapFlow.mapExtensions(scope)
+
+    /** Read from the map itself: the list flow is a moment behind it right after the first scan. */
+    fun installedSources(pkgName: String): List<Source> =
+        installedExtensionMapFlow.value[pkgName]?.sources.orEmpty()
 
     /** Tsuzuki (PERF-START-2-F2): the installed extensions once the first scan has finished, else null. */
     val installedExtensionsAfterScan = eu.kanade.tachiyomi.tsuzuki.update

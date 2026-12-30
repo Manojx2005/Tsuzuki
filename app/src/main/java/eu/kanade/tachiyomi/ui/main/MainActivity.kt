@@ -72,12 +72,11 @@ import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.data.updater.isAppUpdateSkipped
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.api.ExtensionApi
-import eu.kanade.tachiyomi.source.isNovelSource
+import eu.kanade.tachiyomi.tsuzuki.search.INTENT_SEARCH_NOVEL
+import eu.kanade.tachiyomi.tsuzuki.search.externalSearchScreen
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.browse.extension.NovelExtensionReposScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.deeplink.DeepLinkScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.library.ImportEpubScreen
@@ -89,6 +88,7 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -627,15 +627,18 @@ class MainActivity : BaseActivity() {
                 }
                 null
             }
-            INTENT_SEARCH -> {
+            INTENT_SEARCH, INTENT_SEARCH_NOVEL -> {
                 val query = intent.getStringExtra(INTENT_SEARCH_QUERY)
                 if (!query.isNullOrEmpty()) {
                     val filter = intent.getStringExtra(INTENT_SEARCH_FILTER)
                     navigator.popUntilRoot()
-                    if (filter != null && isNovelExtensionPackage(filter)) {
-                        navigator.push(NovelGlobalSearchScreen(query, filter))
-                    } else {
-                        navigator.push(GlobalSearchScreen(query, filter))
+                    val start = navigator.lastItem
+                    val novelAction = intent.action == INTENT_SEARCH_NOVEL
+                    pendingSearch?.cancel()
+                    pendingSearch = lifecycleScope.launch {
+                        val screen = externalSearchScreen(query, filter, novelAction, extensionManager)
+                        // Someone who opened another screen while the extensions loaded stays there.
+                        if (navigator.lastItem == start) navigator.push(screen)
                     }
                 }
                 null
@@ -673,12 +676,8 @@ class MainActivity : BaseActivity() {
         return true
     }
 
-    private fun isNovelExtensionPackage(pkgName: String): Boolean {
-        return extensionManager.installedExtensionsFlow.value
-            .firstOrNull { it.pkgName == pkgName }
-            ?.sources
-            ?.any { it.isNovelSource() } == true
-    }
+    /** A search waiting for the extensions to load; a newer one replaces it. */
+    private var pendingSearch: Job? = null
 
     /**
      * Return the URIs of any EPUB files attached to [intent], or an empty list
