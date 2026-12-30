@@ -245,6 +245,21 @@ internal object NovelWebViewChapterMeta {
         val loadingChapter: Boolean = false,
     )
 
+    /** Every event of the reader is also sent as `td:…`, the name newer Tsundoku snippets listen for. */
+    private val eventAliasScript = listOf(
+        EVENT_MENU_VISIBILITY,
+        EVENT_CHAPTER_NAVIGATE,
+        EVENT_CHAPTER_LOADING,
+        EVENT_TTS_STATE,
+        EVENT_PAGE_CHANGE,
+        EVENT_PROGRESS,
+    ).joinToString(
+        separator = ",",
+        prefix = "if (!window.__tdEventAliases) { window.__tdEventAliases = true; [",
+        postfix = "].forEach(function(name) { window.addEventListener(name, function(e) { window.dispatchEvent(" +
+            "new CustomEvent(name.replace('tsundoku:', 'td:'), { detail: e.detail })); }); }); }",
+    ) { "'$it'" }
+
     fun buildTsundokuScript(context: TsundokuScriptContext): String {
         val novelUrl = quoteForJson(HtmlUtils.normalizeUrl(context.novelUrl).orEmpty())
         val currentChapterJson = buildChapterJson(context.currentChapter, context.novelUrl)
@@ -279,6 +294,7 @@ internal object NovelWebViewChapterMeta {
                     else el.scrollIntoView({ block: 'start' });
                 },
             };
+            $eventAliasScript
         """.trimIndent()
     }
 }

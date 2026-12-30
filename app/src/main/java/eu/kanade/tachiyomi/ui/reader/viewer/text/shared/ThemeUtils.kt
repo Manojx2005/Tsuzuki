@@ -238,6 +238,17 @@ object ThemeUtils {
                 --md-sys-color-outline: $mdHexColorOutline;
                 --tsundoku-reader-background: $readerBgHex;
                 --tsundoku-reader-text: $readerTextHex;
+                --td-reader-background: $readerBgHex;
+                --td-reader-text: $readerTextHex;
+                --td-app-background: $mdHexColorBackground;
+                --td-app-on-background: $mdHexColorOnBackground;
+                --td-app-surface: $mdHexColorSurface;
+                --td-app-on-surface: $mdHexColorOnSurface;
+                --td-app-surface-variant: $mdHexColorSurfaceVariant;
+                --td-app-on-surface-variant: $mdHexColorOnSurfaceVariant;
+                --td-app-outline: $mdHexColorOutline;
+                --td-safe-top: var(--tsundoku-safe-top, 0px);
+                --td-safe-bottom: var(--tsundoku-safe-bottom, 0px);
             }
         """.trimIndent()
 
@@ -267,7 +278,16 @@ object ThemeUtils {
                 "mdSysColorOnSurfaceVariant": "$mdHexColorOnSurfaceVariant",
                 "mdSysColorOutline": "$mdHexColorOutline",
                 "tsundokuReaderBackground": "$readerBgHex",
-                "tsundokuReaderText": "$readerTextHex"
+                "tsundokuReaderText": "$readerTextHex",
+                "tdReaderBackground": "$readerBgHex",
+                "tdReaderText": "$readerTextHex",
+                "tdAppBackground": "$mdHexColorBackground",
+                "tdAppOnBackground": "$mdHexColorOnBackground",
+                "tdAppSurface": "$mdHexColorSurface",
+                "tdAppOnSurface": "$mdHexColorOnSurface",
+                "tdAppSurfaceVariant": "$mdHexColorSurfaceVariant",
+                "tdAppOnSurfaceVariant": "$mdHexColorOnSurfaceVariant",
+                "tdAppOutline": "$mdHexColorOutline"
             }
         """.trimIndent()
 
