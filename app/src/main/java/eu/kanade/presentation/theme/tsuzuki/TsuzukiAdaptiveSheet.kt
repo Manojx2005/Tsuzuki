@@ -8,8 +8,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidthIn
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import eu.kanade.presentation.components.dialogProperties
+import eu.kanade.presentation.components.imeAwareDialogProperties
 import eu.kanade.presentation.util.isTabletUi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,7 +78,7 @@ fun TsuzukiAdaptiveSheet(
             progress.animateTo(1f, enter)
         }
     }
-    Dialog(onDismissRequest = { close(onDismissRequest) }, properties = dialogProperties) {
+    Dialog(onDismissRequest = { close(onDismissRequest) }, properties = imeAwareDialogProperties) {
         BackHandler { close(onDismissRequest) }
         Box(
             // A11Y1: tap detectors instead of clickable, so TalkBack sees the sheet, not a screen-sized button.
@@ -86,9 +86,9 @@ fun TsuzukiAdaptiveSheet(
             contentAlignment = Alignment.Center,
         ) {
             Surface(
-                modifier = Modifier.requiredWidthIn(max = 460.dp)
+                modifier = Modifier.widthIn(max = 460.dp)
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .systemBarsPadding().padding(vertical = 16.dp)
+                    .safeDrawingPadding().padding(vertical = 16.dp)
                     .graphicsLayer {
                         alpha = progress.value.coerceIn(0f, 1f)
                         translationY = if (reduced) 0f else (1f - progress.value) * 32.dp.toPx()

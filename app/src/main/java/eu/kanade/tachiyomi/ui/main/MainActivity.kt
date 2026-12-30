@@ -262,7 +262,7 @@ class MainActivity : BaseActivity() {
 
                 HandleOnNewIntent(context = context, navigator = navigator)
 
-                CheckForUpdates()
+                if (isLaunch) CheckForUpdates()
                 ShowOnboarding()
                 // ShowDonationCampaign()
             }
@@ -298,6 +298,14 @@ class MainActivity : BaseActivity() {
                 chapterCache.clear()
             }
         }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // Setting the attributes again after the window is added clears a flag that tells the system the app works out
+        // the progress of a back gesture from its own touches. ColorOS 17 keeps the touches at the screen edges, so
+        // without this nobody sends any progress and the back animation doesn't follow the finger.
+        window.attributes = window.attributes
     }
 
     override fun onProvideAssistContent(outContent: AssistContent) {

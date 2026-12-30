@@ -140,7 +140,6 @@
     <string name="creating_backup">Datensicherung wird erstellt</string>
     <string name="pref_clear_chapter_cache">Kapitel-Zwischenspeicher leeren</string>
     <string name="used_cache">Belegt: %1$s</string>
-    <string name="cache_deleted">Zwischenspeicher geleert, %1$d Dateien gelöscht</string>
     <string name="cache_delete_error">Fehler während des Leerens aufgetreten</string>
     <string name="pref_clear_cookies">Cookies löschen</string>
     <string name="cookies_cleared">Cookies gelöscht</string>
@@ -544,7 +543,6 @@
     <string name="ext_update_all">Alle aktualisieren</string>
     <string name="channel_app_updates">App-Updates</string>
     <string name="pref_auto_clear_chapter_cache">Kapitel-Zwischenspeicher beim Öffnen der App löschen</string>
-    <string name="clear_database_source_item_count">%1$d Nicht-Bibliothekseinträge in der Datenbank</string>
     <string name="database_clean">Nichts zu bereinigen</string>
     <string name="extension_api_error">Laden der verfügbaren Erweiterungen ist fehlgeschlagen</string>
     <string name="privacy_policy">Datenschutzbestimmungen</string>
@@ -2113,4 +2111,11 @@
     <string name="tsz_duplicate_one_stays">Von jedem Buch bleibt ein Exemplar unverändert in der Bibliothek.</string>
     <string name="tsz_epub_other_file">Keine EPUB-Datei: %1$s</string>
     <string name="tsz_translator_cut_off">Die Antwort wurde abgeschnitten. Verringere „Größe der Übersetzungsblöcke“ in den Einstellungen</string>
+    <string name="tsz_auto_scroll_controls">Tasten für Auto-Scroll</string>
+    <string name="tsz_auto_scroll_controls_summary">Fügt dem Menü des Readers Tasten hinzu, die einen langen Streifen scrollen oder die Seiten von selbst umblättern. Zum Anhalten den Bildschirm berühren.</string>
+    <string name="tsz_auto_scroll_speed">Auto-Scroll-Tempo</string>
+    <string name="tsz_auto_scroll_start">Auto-Scroll starten</string>
+    <string name="tsz_auto_scroll_faster">Schneller</string>
+    <string name="tsz_auto_scroll_slower">Langsamer</string>
+    <string name="tsz_volume_keys_hold">Taste halten, um in einem langen Streifen weiterzuscrollen</string>
 </resources>

@@ -163,7 +163,6 @@
     <string name="creating_backup">S’està creant la còpia de seguretat</string>
     <string name="pref_clear_chapter_cache">Buida la memòria cau de capítols</string>
     <string name="used_cache">Ús: %1$s</string>
-    <string name="cache_deleted">S’ha buidat la memòria cau i s’han suprimit %1$d fitxers</string>
     <string name="cache_delete_error">S’ha produït un error en netejar</string>
     <string name="pref_clear_cookies">Esborra les galetes</string>
     <string name="cookies_cleared">S’han esborrat les galetes</string>
@@ -534,7 +533,6 @@
     <string name="pref_auto_clear_chapter_cache">Buida la memòria cau de capítols en obrir l’aplicació</string>
     <string name="enhanced_tracking_info">Proporciona funcionalitats millorades per a fonts específiques. Els elements se segueixen automàticament en afegir-los a la vostra biblioteca.</string>
     <string name="about_dont_kill_my_app">Alguns fabricants tenen restriccions addicionals per a les aplicacions que finalitzen els serveis en segon pla. Aquest lloc web té més informació de com solucionar-ho.</string>
-    <string name="clear_database_source_item_count">Hi ha %1$d elements a la base de dades que no són a la biblioteca</string>
     <string name="cancelled">Cancel·lada</string>
     <string name="library_errors_help">Per a obtenir ajuda per a resoldre errors d’actualització de la biblioteca, vegeu %1$s</string>
     <string name="extension_api_error">No s’han pogut obtenir les extensions disponibles</string>

@@ -64,4 +64,7 @@
         <item quantity="one">1 روز</item>
         <item quantity="other">%d روز</item>
     </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="other">حافظه نهان پاک شد. %1$d فایل پاک شدند</item>
+    </plurals>
 </resources>
