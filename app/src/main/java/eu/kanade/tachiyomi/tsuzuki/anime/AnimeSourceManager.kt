@@ -98,6 +98,9 @@ internal class AnimeSourceManager(
         return registered
     }
 
+    /** The sources as last loaded, without waiting; empty before the first load. */
+    fun loaded(): List<RegisteredAnimeSource> = installed.values.toList()
+
     fun get(id: Long): RegisteredAnimeSource? = installed[id]
 
     suspend fun stub(id: Long): StubAnimeSource? = repository.awaitById(id)

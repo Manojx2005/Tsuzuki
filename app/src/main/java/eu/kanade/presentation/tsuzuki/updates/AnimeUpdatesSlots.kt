@@ -31,6 +31,9 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
+import eu.kanade.presentation.tsuzuki.anime.animeNewEpisodes
+import eu.kanade.presentation.tsuzuki.anime.hasAnimeFavorites
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
@@ -47,9 +50,7 @@ import eu.kanade.tachiyomi.ui.updates.UpdatesFilter
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
@@ -58,7 +59,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import kotlin.time.Clock
 
 internal class AnimeUpdatesSlots(
     val mediaPills: (@Composable (twoPane: Boolean) -> Unit)?,
@@ -144,7 +144,9 @@ internal fun rememberAnimeUpdatesSlots(
 ): AnimeUpdatesSlots? {
     if (!TsuzukiAnime.enabled || !isTsuzukiStyle()) return null
     val store = remember { Injekt.get<AnimeLibraryStore>() }
-    val hasAnime by remember(store) { store.observeHasFavorites() }.collectAsState(null)
+    // Kept while other tabs are open: a saved Anime page would first show the books, without its pill (N31).
+    val warm = rememberWarmFlows()
+    val hasAnime by remember(warm) { warm.hasAnimeFavorites() }.collectAsState()
     var animeFilter by rememberSaveable { mutableStateOf(false) }
     val animeSelected = hasAnime == true && animeFilter
     BackHandler(enabled = animeSelected) { animeFilter = false }
@@ -153,11 +155,8 @@ internal fun rememberAnimeUpdatesSlots(
     }
     if (hasAnime != true) return null
 
-    val airing = rememberAnimeAiringToday(store)
-    val since = remember {
-        Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()).toEpochMilliseconds()
-    }
-    val newEpisodes by remember(store, since) { store.observeNewEpisodes(since) }.collectAsState(emptyList())
+    val airing = rememberAnimeAiringToday()
+    val newEpisodes = remember(warm) { warm.animeNewEpisodes() }.collectAsState().value.orEmpty()
     val downloads = remember { Injekt.get<AnimeDownloads>() }
     val queue by downloads.state.collectAsState()
     val toSave = remember(newEpisodes, queue) {

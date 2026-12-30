@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.tsuzuki.navigation
 
+import eu.kanade.presentation.tsuzuki.anime.AnimeLibraryTab
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -80,5 +81,22 @@ class TsuzukiNavigationTest {
         TsuzukiNavigation.destination(HomeScreen.Tab.Updates) shouldBe UpdatesTab
         TsuzukiNavigation.destination(HomeScreen.Tab.Browse(toExtensions = true)) shouldBe BrowseTab
         TsuzukiNavigation.destination(HomeScreen.Tab.More(toDownloads = true)) shouldBe MoreTab
+    }
+
+    @Test
+    fun `libraries always lie on each other in the same order, above every other tab`() {
+        val libraries = listOf(NovelsTab, LibraryTab, AnimeLibraryTab)
+        libraries.map(::libraryLayer).zipWithNext().all { (upper, lower) -> upper > lower } shouldBe true
+        libraries.all { libraryLayer(it) > libraryLayer(TsuzukiHomeTab) } shouldBe true
+    }
+
+    @Test
+    fun `only a change between two libraries keeps the header still`() {
+        isLibraryMediaSwitch(NovelsTab, AnimeLibraryTab) shouldBe true
+        isLibraryMediaSwitch(AnimeLibraryTab, LibraryTab) shouldBe true
+        isLibraryMediaSwitch(NovelsTab, LibraryTab) shouldBe true
+        isLibraryMediaSwitch(NovelsTab, NovelsTab) shouldBe false
+        isLibraryMediaSwitch(TsuzukiHomeTab, AnimeLibraryTab) shouldBe false
+        isLibraryMediaSwitch(NovelsTab, BrowseTab) shouldBe false
     }
 }

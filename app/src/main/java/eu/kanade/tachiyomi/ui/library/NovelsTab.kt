@@ -221,7 +221,10 @@ data object NovelsTab : Tab {
                                 },
                             )
                         } else {
-                            eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(isManga = false)
+                            eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(
+                                isManga = false,
+                                onLeave = clearSelection,
+                            )
                         }
                     },
                     hasActiveFilters = state.hasActiveFilters,

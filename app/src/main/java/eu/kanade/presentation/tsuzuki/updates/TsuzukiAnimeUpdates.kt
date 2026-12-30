@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,11 +48,12 @@ import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiCoverFilter
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
-import eu.kanade.presentation.tsuzuki.anime.openAnime
+import eu.kanade.presentation.tsuzuki.anime.animeAiring
+import eu.kanade.presentation.tsuzuki.anime.animeLibrary
 import eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.presentation.util.rememberTimestampFormatter
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
@@ -61,9 +61,6 @@ import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimePlayback
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.delay
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
 import kotlinx.datetime.toKotlinLocalDate
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -71,7 +68,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.Instant
 import java.time.ZoneId
-import kotlin.time.Clock
 
 internal fun airingDay(now: Instant, zone: ZoneId): LongRange {
     val day = now.atZone(zone).toLocalDate()
@@ -80,7 +76,7 @@ internal fun airingDay(now: Instant, zone: ZoneId): LongRange {
 }
 
 @Composable
-internal fun rememberAnimeAiringToday(store: AnimeLibraryStore): AnimeUpdateEpisode? {
+internal fun rememberAnimeAiringToday(): AnimeUpdateEpisode? {
     val now by produceState(Instant.now()) {
         while (true) {
             delay(30_000)
@@ -88,13 +84,13 @@ internal fun rememberAnimeAiringToday(store: AnimeLibraryStore): AnimeUpdateEpis
         }
     }
     val day = airingDay(now, ZoneId.systemDefault())
-    val schedule by remember(store, day) {
-        store.observeAiringEpisodes(day.first, day.last + 1)
-    }.collectAsState(emptyList())
+    val warm = rememberWarmFlows()
+    val schedule = remember(warm, day) { warm.animeAiring(day) }.collectAsState().value.orEmpty()
     // A6.6: AniList's real times win over the source's dates for the same anime.
     val tracking = remember { Injekt.get<eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking>() }
-    val aniList by remember(tracking) { tracking.airing.observe() }.collectAsState(emptyMap())
-    val library by remember(store) { store.observeLibrary() }.collectAsState(emptyList())
+    val aniList by remember(tracking) { tracking.airing.observe() }
+        .collectAsState(remember(tracking) { tracking.airing.get() })
+    val library = remember(warm) { warm.animeLibrary() }.collectAsState().value.orEmpty()
     val titles = library.associate { it.anime.id to it.anime.title }
     val episodeLabel = androidx.compose.ui.platform.LocalContext.current
     val today = mergeAiringToday(schedule, aniList, titles, day) { number ->

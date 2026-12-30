@@ -66,6 +66,7 @@ import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.tsuzuki.home.TsuzukiHomeTab
 import eu.kanade.tachiyomi.ui.tsuzuki.navigation.TsuzukiNavigation
+import eu.kanade.tachiyomi.ui.tsuzuki.navigation.tsuzukiTabTransition
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
@@ -240,17 +241,7 @@ object HomeScreen : Screen() {
                             AnimatedContent(
                                 targetState = tabNavigator.current,
                                 transitionSpec = {
-                                    // Tsuzuki: books <-> anime library is a media switch, not a tab change.
-                                    eu.kanade.tachiyomi.ui.tsuzuki.navigation.libraryMediaTransition(
-                                        initialState,
-                                        targetState,
-                                    )
-                                        ?.let { return@AnimatedContent it }
-                                    if (isTsuzuki) {
-                                        return@AnimatedContent eu.kanade.presentation.theme.tsuzuki.tsuzukiScreenFade(
-                                            eu.kanade.presentation.theme.tsuzuki.TsuzukiMotion.TAB_MS,
-                                        )
-                                    }
+                                    if (isTsuzuki) return@AnimatedContent tsuzukiTabTransition()
                                     materialFadeThroughIn(
                                         initialScale = 1f,
                                         durationMillis = TabFadeDuration,

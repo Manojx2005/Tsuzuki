@@ -140,7 +140,12 @@ data object LibraryTab : Tab {
                     page = state.coercedActiveCategoryIndex,
                 )
                 LibraryToolbar(
-                    below = { eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(isManga = true) },
+                    below = {
+                        eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(
+                            isManga = true,
+                            onLeave = viewModel::clearSelection,
+                        )
+                    },
                     hasActiveFilters = state.hasActiveFilters,
                     selectedCount = state.selection.size,
                     title = if (isTsuzukiStyle()) {
