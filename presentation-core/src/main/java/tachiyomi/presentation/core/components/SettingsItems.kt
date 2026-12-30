@@ -312,6 +312,7 @@ fun StepperItem(
     verticalPadOverride: Int = 8,
     displayValue: String = value.toString(),
     decimalInput: Boolean = false,
+    inputTitle: String? = null,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val stackedLabel = LocalStackedSettingsLabel.current
@@ -321,7 +322,7 @@ fun StepperItem(
             value = value,
             valueRange = valueRange,
             defaultValue = defaultValue,
-            title = stackedLabel?.invoke(label),
+            title = inputTitle ?: stackedLabel?.invoke(label) ?: label,
             decimalInput = decimalInput,
             onDismiss = { showDialog = false },
             onConfirm = {

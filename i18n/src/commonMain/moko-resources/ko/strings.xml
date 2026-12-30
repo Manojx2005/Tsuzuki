@@ -2120,4 +2120,7 @@
     <string name="tsz_auto_scroll_faster">빠르게</string>
     <string name="tsz_auto_scroll_slower">느리게</string>
     <string name="tsz_volume_keys_hold">긴 스트립에서는 키를 누르고 있으면 계속 스크롤됩니다</string>
+    <string name="tsz_preset_include_search">검색어도 저장</string>
+    <string name="tsz_preset_search_text">검색: %1$s</string>
+    <string name="tsz_preset_search_not_default">검색어가 있어 기본값으로 설정할 수 없습니다</string>
 </resources>

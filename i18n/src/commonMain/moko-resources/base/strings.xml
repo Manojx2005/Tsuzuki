@@ -2316,4 +2316,7 @@
     <string name="tsz_auto_scroll_faster">Faster</string>
     <string name="tsz_auto_scroll_slower">Slower</string>
     <string name="tsz_volume_keys_hold">Hold a key to keep scrolling in a long strip</string>
+    <string name="tsz_preset_include_search">Also save the search text</string>
+    <string name="tsz_preset_search_text">Search: %1$s</string>
+    <string name="tsz_preset_search_not_default">Has search text, so it cannot be the default</string>
 </resources>

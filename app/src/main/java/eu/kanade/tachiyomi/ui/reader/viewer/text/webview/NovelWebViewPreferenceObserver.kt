@@ -38,6 +38,8 @@ internal class NovelWebViewPreferenceObserver(
                 preferences.novelParagraphSpacing.changes().drop(1),
                 preferences.novelCustomCss.changes().drop(1),
                 preferences.novelCustomCssSnippets.changes().drop(1),
+                preferences.novelCssCategories.changes().drop(1),
+                preferences.novelCssSnippetsEnabled.changes().drop(1),
                 preferences.novelHideChapterTitle.changes().drop(1),
                 preferences.novelTextSelectable.changes().drop(1),
             ).debounce(STYLE_DEBOUNCE_MS).collect { onStyleChanged() }
@@ -47,6 +49,7 @@ internal class NovelWebViewPreferenceObserver(
             merge(
                 preferences.novelCustomJs.changes().drop(1),
                 preferences.novelCustomJsSnippets.changes().drop(1),
+                preferences.novelJsCategories.changes().drop(1),
             ).collect { onScriptChanged() }
         }
 
@@ -56,6 +59,9 @@ internal class NovelWebViewPreferenceObserver(
                 preferences.enableEpubJs.changes().drop(1),
                 preferences.novelForceTextLowercase.changes().drop(1),
                 preferences.novelRegexReplacements.changes().drop(1),
+                preferences.novelRegexCategories.changes().drop(1),
+                preferences.novelRegexEnabled.changes().drop(1),
+                preferences.novelJsSnippetsEnabled.changes().drop(1),
                 preferences.novelSourceCssPriority.changes().drop(1),
                 preferences.novelUseOriginalFonts.changes().drop(1),
             ).collect { onChapterReloadRequested() }

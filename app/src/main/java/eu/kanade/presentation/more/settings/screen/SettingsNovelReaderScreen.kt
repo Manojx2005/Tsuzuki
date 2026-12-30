@@ -7,7 +7,11 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.Preference.PreferenceItem.SliderPreference.Stepper
+import eu.kanade.presentation.reader.settings.NovelScrollbarMode
+import eu.kanade.presentation.reader.settings.applyScrollbarMode
 import eu.kanade.presentation.tsuzuki.novel.volumeKeyScrollPreference
+import eu.kanade.tachiyomi.ui.reader.setting.NovelReaderLimits
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
@@ -15,6 +19,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import kotlin.math.roundToInt
 
 object SettingsNovelReaderScreen : SearchableSettings {
 
@@ -25,6 +30,11 @@ object SettingsNovelReaderScreen : SearchableSettings {
         val readerPref = remember { Injekt.get<ReaderPreferences>() }
         return listOf(
             readerPref.novelFontSize,
+            readerPref.novelHideWebViewScrollbar,
+            readerPref.novelShowProgressSlider,
+            readerPref.novelVerticalScrollbar,
+            readerPref.novelVerticalScrollbarPosition,
+            readerPref.novelVerticalProgressSliderSize,
             readerPref.novelLineHeight,
             readerPref.novelAutoScrollSpeed,
             readerPref.novelVolumeKeysScrollAmount,
@@ -139,9 +149,15 @@ object SettingsNovelReaderScreen : SearchableSettings {
 
     @Composable
     private fun getDisplayGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+        val scrollbarMode = NovelScrollbarMode.from(
+            showSlider = readerPreferences.novelShowProgressSlider.collectAsState().value,
+            vertical = readerPreferences.novelVerticalScrollbar.collectAsState().value,
+            position = readerPreferences.novelVerticalScrollbarPosition.collectAsState().value,
+        )
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
-            preferenceItems = listOf(
+            preferenceItems = listOfNotNull(
                 Preference.PreferenceItem.CustomPreference(
                     title = stringResource(MR.strings.tsz_rs_page_colour),
                 ) {
@@ -159,10 +175,33 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     preference = readerPreferences.fullscreen,
                     title = stringResource(MR.strings.pref_fullscreen),
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.novelShowProgressSlider,
-                    title = stringResource(TDMR.strings.pref_novel_progress_slider),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = scrollbarMode.key,
+                    entries = mapOf(
+                        NovelScrollbarMode.NONE.key to stringResource(TDMR.strings.novel_scrollbar_none),
+                        NovelScrollbarMode.HORIZONTAL.key to stringResource(TDMR.strings.novel_scrollbar_horizontal),
+                        NovelScrollbarMode.VERTICAL_LEFT.key to
+                            stringResource(TDMR.strings.novel_vertical_scrollbar_left),
+                        NovelScrollbarMode.VERTICAL_RIGHT.key to
+                            stringResource(TDMR.strings.novel_vertical_scrollbar_right),
+                    ),
+                    title = stringResource(TDMR.strings.pref_novel_scrollbar_mode),
+                    onValueChanged = { key ->
+                        readerPreferences.applyScrollbarMode(NovelScrollbarMode.entries.first { it.key == key })
+                    },
                 ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = readerPreferences.novelVerticalProgressSliderSize,
+                    entries = mapOf(
+                        "half" to stringResource(TDMR.strings.novel_vertical_progress_slider_half),
+                        "full" to stringResource(TDMR.strings.novel_vertical_progress_slider_full),
+                    ),
+                    title = stringResource(TDMR.strings.pref_novel_vertical_progress_slider_size),
+                ).takeIf { scrollbarMode.isVertical },
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.novelHideWebViewScrollbar,
+                    title = stringResource(TDMR.strings.pref_novel_hide_webview_scrollbar),
+                ).takeIf { scrollbarMode != NovelScrollbarMode.NONE },
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelKeepScreenOn,
                     title = stringResource(TDMR.strings.pref_novel_keep_screen_on),
@@ -188,7 +227,8 @@ object SettingsNovelReaderScreen : SearchableSettings {
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
                     value = fontSize,
-                    valueRange = 10..40,
+                    valueRange = NovelReaderLimits.FONT_SIZE,
+                    stepper = Stepper(readerPreferences.novelFontSize.defaultValue()),
                     title = stringResource(TDMR.strings.pref_font_size),
                     valueString = "${fontSize}px",
                     onValueChanged = {
@@ -214,8 +254,12 @@ object SettingsNovelReaderScreen : SearchableSettings {
                     onClick = { navigator.push(FontManagerScreen()) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = (lineHeight * 10).toInt(),
-                    valueRange = 10..30,
+                    value = (lineHeight * 10).roundToInt(),
+                    valueRange = NovelReaderLimits.LINE_HEIGHT,
+                    stepper = Stepper(
+                        default = (readerPreferences.novelLineHeight.defaultValue() * 10).roundToInt(),
+                        tenths = true,
+                    ),
                     title = stringResource(TDMR.strings.pref_novel_line_height),
                     valueString = "${lineHeight}x",
                     onValueChanged = {
@@ -306,43 +350,55 @@ object SettingsNovelReaderScreen : SearchableSettings {
             title = stringResource(TDMR.strings.pref_novel_formatting_group),
             preferenceItems = listOf(
                 Preference.PreferenceItem.SliderPreference(
-                    value = (paragraphIndent * 10).toInt(),
-                    valueRange = 0..50,
+                    value = (paragraphIndent * 10).roundToInt(),
+                    valueRange = NovelReaderLimits.PARAGRAPH_INDENT,
+                    stepper = Stepper(
+                        default = (readerPreferences.novelParagraphIndent.defaultValue() * 10).roundToInt(),
+                        tenths = true,
+                    ),
                     title = stringResource(TDMR.strings.pref_novel_paragraph_indent),
                     valueString = "${paragraphIndent}em",
                     onValueChanged = { readerPreferences.novelParagraphIndent.set(it / 10f) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = (paragraphSpacing * 10).toInt(),
-                    valueRange = 0..30,
+                    value = (paragraphSpacing * 10).roundToInt(),
+                    valueRange = NovelReaderLimits.PARAGRAPH_SPACING,
+                    stepper = Stepper(
+                        default = (readerPreferences.novelParagraphSpacing.defaultValue() * 10).roundToInt(),
+                        tenths = true,
+                    ),
                     title = stringResource(TDMR.strings.pref_novel_paragraph_spacing),
                     valueString = "${paragraphSpacing}em",
                     onValueChanged = { readerPreferences.novelParagraphSpacing.set(it / 10f) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = marginLeft,
-                    valueRange = 0..64,
+                    valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
+                    stepper = Stepper(readerPreferences.novelMarginLeft.defaultValue()),
                     title = stringResource(TDMR.strings.pref_novel_margin_left),
                     valueString = "${marginLeft}dp",
                     onValueChanged = { readerPreferences.novelMarginLeft.set(it) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = marginRight,
-                    valueRange = 0..64,
+                    valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
+                    stepper = Stepper(readerPreferences.novelMarginRight.defaultValue()),
                     title = stringResource(TDMR.strings.pref_novel_margin_right),
                     valueString = "${marginRight}dp",
                     onValueChanged = { readerPreferences.novelMarginRight.set(it) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = marginTop,
-                    valueRange = 0..64,
+                    valueRange = NovelReaderLimits.MARGIN_VERTICAL,
+                    stepper = Stepper(readerPreferences.novelMarginTop.defaultValue()),
                     title = stringResource(TDMR.strings.pref_novel_margin_top),
                     valueString = "${marginTop}dp",
                     onValueChanged = { readerPreferences.novelMarginTop.set(it) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
                     value = marginBottom,
-                    valueRange = 0..64,
+                    valueRange = NovelReaderLimits.MARGIN_VERTICAL,
+                    stepper = Stepper(readerPreferences.novelMarginBottom.defaultValue()),
                     title = stringResource(TDMR.strings.pref_novel_margin_bottom),
                     valueString = "${marginBottom}dp",
                     onValueChanged = { readerPreferences.novelMarginBottom.set(it) },

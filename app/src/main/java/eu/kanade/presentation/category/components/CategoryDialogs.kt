@@ -131,7 +131,7 @@ fun CategoryCreateDialog(
 }
 
 @Composable
-private fun ContentTypeOption(
+internal fun ContentTypeOption(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,

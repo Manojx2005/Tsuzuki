@@ -15,4 +15,7 @@
     <plurals name="translation_queued">
         <item quantity="other">챕터 %d개를 번역 대기열에 추가했습니다</item>
     </plurals>
+    <plurals name="category_content_type_change_message">
+        <item quantity="other">\"%2$s\"의 책 %1$d권은 새 유형에 맞지 않아 카테고리에서 빠집니다. 서재에는 남습니다.</item>
+    </plurals>
 </resources>

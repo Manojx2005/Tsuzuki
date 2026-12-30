@@ -77,7 +77,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             IconButton(onClick = onRename) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(MR.strings.action_rename_category),
+                    contentDescription = stringResource(TDMR.strings.action_edit_category),
                 )
             }
             IconButton(onClick = onDelete) {

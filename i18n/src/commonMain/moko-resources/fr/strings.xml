@@ -2118,4 +2118,7 @@
     <string name="tsz_auto_scroll_faster">Plus vite</string>
     <string name="tsz_auto_scroll_slower">Moins vite</string>
     <string name="tsz_volume_keys_hold">Maintenez un bouton pour continuer à défiler dans une longue bande</string>
+    <string name="tsz_preset_include_search">Enregistrer aussi le texte recherché</string>
+    <string name="tsz_preset_search_text">Recherche : %1$s</string>
+    <string name="tsz_preset_search_not_default">Contient un texte recherché et ne peut donc pas être utilisé par défaut</string>
 </resources>

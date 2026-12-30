@@ -5,6 +5,7 @@ import eu.kanade.domain.source.model.FilterPresetList
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -24,13 +25,21 @@ class ManageFilterPresets(
     private val preferences: SourcePreferences,
 ) {
     fun getPresets(sourceId: Long): FilterPresetList {
-        val presets = preferences.filterPresets(sourceId).get()
-        return presets
+        return withQueries(preferences.filterPresets(sourceId).get(), preferences.filterPresetQueries(sourceId).get())
     }
 
     fun getPresetsFlow(sourceId: Long): Flow<List<FilterPreset>> {
-        return preferences.filterPresets(sourceId).changes()
+        return combine(
+            preferences.filterPresets(sourceId).changes(),
+            preferences.filterPresetQueries(sourceId).changes(),
+            ::withQueries,
+        )
             .map { it.presets }
+    }
+
+    private fun withQueries(list: FilterPresetList, queries: Map<Long, String>): FilterPresetList {
+        if (queries.isEmpty()) return list
+        return FilterPresetList(list.presets.map { it.copy(searchQuery = queries[it.id]) })
     }
 
     fun savePreset(
@@ -38,6 +47,7 @@ class ManageFilterPresets(
         name: String,
         filters: FilterList,
         setAsDefault: Boolean = false,
+        searchQuery: String? = null,
     ): Result<Unit> {
         return runCatching {
             val filterState = serializeFilters(filters)
@@ -57,6 +67,14 @@ class ManageFilterPresets(
                 currentPresets.presets + newPreset
             }
 
+            // Query first: a query whose preset failed to save is never read, a preset without its
+            // query would load as a plain filter preset.
+            // Auto-apply only restores filters, so the default can't carry search text
+            val query = searchQuery.takeIf { !setAsDefault }
+            if (query != null) {
+                val queries = preferences.filterPresetQueries(sourceId)
+                queries.set(queries.get() + (newPreset.id to query))
+            }
             preferences.filterPresets(sourceId).set(
                 FilterPresetList(updatedPresets),
             )
@@ -66,12 +84,8 @@ class ManageFilterPresets(
         }
     }
 
-    fun loadPresetState(sourceId: Long, presetId: Long): String? {
-        val preset = getPresets(sourceId).presets.find { it.id == presetId }
-        if (preset == null) {
-            logcat(LogPriority.WARN) { "FilterPresets: Preset $presetId not found for sourceId=$sourceId" }
-        }
-        return preset?.filterState
+    fun getPreset(sourceId: Long, presetId: Long): FilterPreset? {
+        return getPresets(sourceId).presets.find { it.id == presetId }
     }
 
     fun deletePreset(sourceId: Long, presetId: Long) {
@@ -81,10 +95,15 @@ class ManageFilterPresets(
         preferences.filterPresets(sourceId).set(
             FilterPresetList(updatedPresets),
         )
+        val queries = preferences.filterPresetQueries(sourceId)
+        val storedQueries = queries.get()
+        if (presetId in storedQueries) queries.set(storedQueries - presetId)
         logcat(LogPriority.INFO) { "FilterPresets: Deleted preset ${presetToDelete?.name ?: presetId}" }
     }
 
     fun setDefaultPreset(sourceId: Long, presetId: Long?) {
+        // Auto-apply only restores filters, so a preset with search text can't be the default
+        if (presetId != null && getPreset(sourceId, presetId)?.searchQuery != null) return
         val currentPresets = preferences.filterPresets(sourceId).get()
         val updatedPresets = currentPresets.presets.map { preset ->
             preset.copy(isDefault = preset.id == presetId)
@@ -107,8 +126,7 @@ class ManageFilterPresets(
     }
 
     fun getDefaultPresetState(sourceId: Long): String? {
-        val preset = getPresets(sourceId).presets.find { it.isDefault }
-        return preset?.filterState
+        return preferences.filterPresets(sourceId).get().presets.find { it.isDefault }?.filterState
     }
 
     fun getAutoApplyEnabled(): Boolean {

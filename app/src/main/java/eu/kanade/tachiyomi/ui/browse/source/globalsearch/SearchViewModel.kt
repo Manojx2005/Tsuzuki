@@ -119,9 +119,7 @@ abstract class SearchViewModel(
             return enabledSources
         }
 
-        return extensionManager.installedExtensionsFlow.value
-            .filter { it.pkgName == filter }
-            .flatMap { it.sources }
+        return extensionManager.installedSources(filter)
             .filter { it in enabledSources }
     }
 

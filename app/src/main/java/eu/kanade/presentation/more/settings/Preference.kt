@@ -58,8 +58,13 @@ sealed class Preference {
             override val enabled: Boolean = true,
             override val onValueChanged: suspend (value: Int) -> Unit = {},
             val preference: PreferenceData<*>? = null,
+            /** Shows minus and plus buttons and a field to type in instead of a slider. */
+            val stepper: Stepper? = null,
         ) : PreferenceItem<Int, Unit>() {
             override val icon: ImageVector? = null
+
+            /** [tenths] is for a value stored as ten times what is shown: 16 is typed as 1.6. */
+            data class Stepper(val default: Int, val tenths: Boolean = false)
         }
 
         /**

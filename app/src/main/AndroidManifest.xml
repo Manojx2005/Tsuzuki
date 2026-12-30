@@ -7,6 +7,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- Dictionary apps for a word selected in the novel reader -->
+        <intent>
+            <action android:name="android.intent.action.DEFINE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
         </intent>
@@ -264,6 +268,7 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="eu.kanade.tachiyomi.SEARCH" />
+                <action android:name="eu.kanade.tachiyomi.novel.SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>

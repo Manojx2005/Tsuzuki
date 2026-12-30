@@ -104,4 +104,31 @@ class ManageFilterPresetsTest {
         manager.setFavorite(2, 3, favorite = false)
         manager.getPresets(2).presets.none { it.isFavorite } shouldBe true
     }
+
+    @Test
+    fun `search text is kept apart from the presets, stays through a change and goes with its preset`() {
+        val preferences = SourcePreferences(InMemoryPreferenceStore())
+        val manager = ManageFilterPresets(preferences)
+        manager.savePreset(2, "A", filters(), searchQuery = "sword")
+        val id = manager.getPresets(2).presets.single().id
+        manager.setFavorite(2, id, favorite = true)
+
+        manager.getPreset(2, id)?.searchQuery shouldBe "sword"
+        preferences.filterPresets(2).get().presets.single().searchQuery shouldBe null
+
+        manager.deletePreset(2, id)
+        preferences.filterPresetQueries(2).get() shouldBe emptyMap()
+    }
+
+    @Test
+    fun `the default preset never carries search text`() {
+        val preferences = SourcePreferences(InMemoryPreferenceStore())
+        val manager = ManageFilterPresets(preferences)
+        manager.savePreset(2, "A", filters(), setAsDefault = true, searchQuery = "sword")
+        manager.getPresets(2).presets.single().searchQuery shouldBe null
+
+        manager.savePreset(3, "B", filters(), searchQuery = "sword")
+        manager.setDefaultPreset(3, manager.getPresets(3).presets.single().id)
+        manager.getDefaultPresetState(3) shouldBe null
+    }
 }

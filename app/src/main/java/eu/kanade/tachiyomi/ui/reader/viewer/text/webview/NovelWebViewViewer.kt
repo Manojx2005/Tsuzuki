@@ -98,7 +98,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -297,6 +299,10 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     /** Emits when edit mode ends without the user leaving it, e.g. the chapter failed to load. */
     val editModeEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var docState = DocState.LOADING
+
+    // A style changed while a chapter loads is put into the new page once it is there.
+    private var styleGeneration = 0
+    private var loadedStyleGeneration = 0
 
     // Real content or an error placeholder is committed. Error counts as ready so a failed load
     // can't block infinite-scroll appends forever; webChapterIsError then suppresses the append.
@@ -841,6 +847,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 ): android.webkit.WebResourceResponse? {
                     val url = request?.url?.toString() ?: return null
                     styler.interceptFont(url)?.let { return it }
+                    interceptStorageAsset(url)?.let { return it }
                     if (NovelWebViewHosts.isReserved(url)) return emptyNotFound()
                     val fallbackChapterId =
                         currentPage?.chapter?.chapter?.id ?: currentChapters?.currChapter?.chapter?.id
@@ -869,6 +876,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                     docState = DocState.READY
                     operationState.clear()
                     pagedChapterSwitchPending = false
+                    if (loadedStyleGeneration != styleGeneration) styler.injectStyles()
 
                     styler.injectScript { buildTsundokuScript() }
                     styler.injectScrollTracking()
@@ -1031,10 +1039,17 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
     }
 
     private fun observePreferences() {
+        scope.launch {
+            merge(
+                preferences.novelHideWebViewScrollbar.changes().drop(1),
+                preferences.novelShowProgressSlider.changes().drop(1),
+            ).collect { styler.applyScrollbarSettings() }
+        }
         NovelWebViewPreferenceObserver(
             preferences = preferences,
             scope = scope,
             onStyleChanged = {
+                styleGeneration++
                 styler.injectStyles()
                 if (isPagedModeActive()) {
                     evaluateJavascriptSafe("if (window.__tdPagedRepaginate) window.__tdPagedRepaginate();")
@@ -1860,6 +1875,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         val chapterId = chapterModel?.id ?: -1L
         val chapterPath = chapterModel?.url.orEmpty()
 
+        loadedStyleGeneration = styleGeneration
         val stylePayload = styler.buildPayload()
         webView.setBackgroundColor(stylePayload.backgroundColor)
         container.setBackgroundColor(stylePayload.backgroundColor)
@@ -1981,6 +1997,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
             response?.close()
             logcat(LogPriority.DEBUG) { "NovelWebViewViewer: remote image proxy failed for $url (${e.message})" }
             null
+        }
+    }
+
+    private val storage = NovelWebViewStorage.create(activity) { preferences.novelWebViewStorageEnabled.get() }
+
+    private fun interceptStorageAsset(url: String): android.webkit.WebResourceResponse? {
+        val (mime, input) = storage.openAsset(url) ?: return null
+        return android.webkit.WebResourceResponse(mime, null, input).apply {
+            responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
         }
     }
 
@@ -2889,6 +2914,35 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         fun requestStopTts() {
             activity.runOnUiThread { stopTts() }
         }
+
+        @JavascriptInterface
+        fun storageEnabled(): Boolean = storage.enabled
+
+        @JavascriptInterface
+        fun storageGet(key: String): String? = storage.get(key)
+
+        @JavascriptInterface
+        fun storageSet(key: String, value: String): Boolean = storage.set(key, value)
+
+        @JavascriptInterface
+        fun storageRemove(key: String) = storage.remove(key)
+
+        @JavascriptInterface
+        fun storageKeys(): String = storage.keys().joinToString(",", "[", "]") { quoteForJson(it) }
+
+        @JavascriptInterface
+        fun storageSetAsset(key: String, dataUrl: String): String? = try {
+            storage.putAsset(key, dataUrl)
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN) { "NovelWebViewViewer: storageSetAsset($key) failed: ${e.message}" }
+            null
+        }
+
+        @JavascriptInterface
+        fun storageAssetUrl(key: String): String? = storage.assetUrl(key)
+
+        @JavascriptInterface
+        fun storageRemoveAsset(key: String) = storage.removeAsset(key)
 
         @JavascriptInterface
         fun requestSetProgress(percent: Int) {

@@ -2120,4 +2120,7 @@
     <string name="tsz_auto_scroll_faster">加快</string>
     <string name="tsz_auto_scroll_slower">减慢</string>
     <string name="tsz_volume_keys_hold">在长条模式下按住按键可持续滚动</string>
+    <string name="tsz_preset_include_search">同时保存搜索文字</string>
+    <string name="tsz_preset_search_text">搜索：%1$s</string>
+    <string name="tsz_preset_search_not_default">包含搜索文字，不能设为默认</string>
 </resources>

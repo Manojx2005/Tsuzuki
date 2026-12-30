@@ -2119,4 +2119,7 @@
     <string name="tsz_auto_scroll_faster">Mais rápido</string>
     <string name="tsz_auto_scroll_slower">Mais devagar</string>
     <string name="tsz_volume_keys_hold">Segure um botão para continuar rolando em uma tira longa</string>
+    <string name="tsz_preset_include_search">Salvar também o texto da busca</string>
+    <string name="tsz_preset_search_text">Busca: %1$s</string>
+    <string name="tsz_preset_search_not_default">Tem texto de busca, por isso não pode ser o padrão</string>
 </resources>

@@ -2120,4 +2120,7 @@
     <string name="tsz_auto_scroll_faster">Schneller</string>
     <string name="tsz_auto_scroll_slower">Langsamer</string>
     <string name="tsz_volume_keys_hold">Taste halten, um in einem langen Streifen weiterzuscrollen</string>
+    <string name="tsz_preset_include_search">Suchtext mitspeichern</string>
+    <string name="tsz_preset_search_text">Suche: %1$s</string>
+    <string name="tsz_preset_search_not_default">Enthält einen Suchtext und kann daher nicht der Standard sein</string>
 </resources>

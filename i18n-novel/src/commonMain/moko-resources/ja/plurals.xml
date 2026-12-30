@@ -15,4 +15,7 @@
     <plurals name="translation_queued">
         <item quantity="other">%d 件のチャプターを翻訳キューに追加しました</item>
     </plurals>
+    <plurals name="category_content_type_change_message">
+        <item quantity="other">「%2$s」の%1$d冊は新しい種類に合わないため、カテゴリから外れます。ライブラリには残ります。</item>
+    </plurals>
 </resources>

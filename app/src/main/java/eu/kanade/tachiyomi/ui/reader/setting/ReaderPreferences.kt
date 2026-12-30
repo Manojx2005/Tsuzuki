@@ -307,7 +307,22 @@ class ReaderPreferences(
     val novelCustomCss: Preference<String> = preferenceStore.getString("pref_novel_custom_css", "")
     val novelCustomJs: Preference<String> = preferenceStore.getString("pref_novel_custom_js", "")
     val novelCustomCssSnippets: Preference<String> = preferenceStore.getString("pref_novel_css_snippets", "[]")
+
+    // Off by default: once on, every script of a chapter can read and write what the snippets keep
+    val novelWebViewStorageEnabled: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_novel_webview_storage_enabled",
+        false,
+    )
+
     val novelCustomJsSnippets: Preference<String> = preferenceStore.getString("pref_novel_js_snippets", "[]")
+
+    val novelCssCategories: Preference<String> = preferenceStore.getString("pref_novel_css_categories", "[]")
+    val novelJsCategories: Preference<String> = preferenceStore.getString("pref_novel_js_categories", "[]")
+    val novelRegexCategories: Preference<String> = preferenceStore.getString("pref_novel_regex_categories", "[]")
+    val novelRegexEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_regex_enabled", true)
+    val novelCssSnippetsEnabled: Preference<Boolean> =
+        preferenceStore.getBoolean("pref_novel_css_snippets_enabled", true)
+    val novelJsSnippetsEnabled: Preference<Boolean> = preferenceStore.getBoolean("pref_novel_js_snippets_enabled", true)
 
     // Global CSS/JS presets stored as JSON array of {name, css, js} objects
     val novelGlobalPresets: Preference<String> = preferenceStore.getString("pref_novel_global_presets", "[]")
@@ -342,6 +357,12 @@ class ReaderPreferences(
 
     // Brightness value for novel reader (-75 to 100, 0 = system)
     val novelCustomBrightnessValue: Preference<Int> = preferenceStore.getInt("pref_novel_custom_brightness_value", 0)
+
+    // Hides the page's own scroll bar in the web view, next to the progress slider
+    val novelHideWebViewScrollbar: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_novel_hide_webview_scrollbar",
+        false,
+    )
 
     // Show progress slider in novel reader (allows scrolling to position in current chapter)
     val novelShowProgressSlider: Preference<Boolean> = preferenceStore.getBoolean(

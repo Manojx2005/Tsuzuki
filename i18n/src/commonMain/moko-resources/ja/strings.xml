@@ -2155,4 +2155,7 @@
     <string name="tsz_auto_scroll_faster">速く</string>
     <string name="tsz_auto_scroll_slower">遅く</string>
     <string name="tsz_volume_keys_hold">縦長ページではキーを押し続けるとスクロールし続けます</string>
+    <string name="tsz_preset_include_search">検索語も保存する</string>
+    <string name="tsz_preset_search_text">検索：%1$s</string>
+    <string name="tsz_preset_search_not_default">検索語を含むため、既定にはできません</string>
 </resources>

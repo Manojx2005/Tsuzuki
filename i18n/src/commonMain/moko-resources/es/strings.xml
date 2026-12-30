@@ -2112,4 +2112,7 @@
     <string name="tsz_auto_scroll_faster">Más rápido</string>
     <string name="tsz_auto_scroll_slower">Más lento</string>
     <string name="tsz_volume_keys_hold">Mantén pulsada una tecla para seguir desplazando una tira larga</string>
+    <string name="tsz_preset_include_search">Guardar también el texto de búsqueda</string>
+    <string name="tsz_preset_search_text">Búsqueda: %1$s</string>
+    <string name="tsz_preset_search_not_default">Incluye texto de búsqueda, así que no puede ser el predeterminado</string>
 </resources>

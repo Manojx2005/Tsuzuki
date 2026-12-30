@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -96,6 +97,7 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
         onRename = onRename,
         onDelete = onDelete,
         modifier = modifier,
+        editLabel = TDMR.strings.action_edit_category,
     ) {
         val updateLabel = stringResource(MR.strings.pref_category_library_update)
         Switch(
@@ -124,6 +126,7 @@ internal fun TsuzukiShelfTile(
     onRename: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    editLabel: StringResource = MR.strings.action_rename_category,
     trailing: @Composable () -> Unit = {},
 ) {
     val t = TsuzukiTheme.tokens
@@ -203,7 +206,7 @@ internal fun TsuzukiShelfTile(
                 DropdownMenu(expanded = menu, onDismissRequest = {
                     menu = false
                 }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
-                    TsuzukiMenuItem(stringResource(MR.strings.action_rename_category), onClick = {
+                    TsuzukiMenuItem(stringResource(editLabel), onClick = {
                         menu = false
                         onRename()
                     })

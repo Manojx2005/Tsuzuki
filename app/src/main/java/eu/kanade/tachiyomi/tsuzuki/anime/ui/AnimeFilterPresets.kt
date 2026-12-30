@@ -10,7 +10,6 @@ import eu.kanade.domain.source.model.FilterPresetList
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
-import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.ui.browse.source.browse.FilterPresetsDialog
 import kotlinx.serialization.json.Json
@@ -143,10 +142,10 @@ internal fun AnimeFilterPresetsSheet(
     FilterPresetsDialog(
         onDismissRequest = onDismiss,
         presets = presets,
-        // The sheet only names the current filters; the book type has no anime equivalent to pass.
-        currentFilters = FilterList(),
+        // An anime preset holds the filters only.
+        currentSearchQuery = null,
         autoApplyEnabled = autoApply,
-        onSavePreset = { name, setAsDefault ->
+        onSavePreset = { name, setAsDefault, _ ->
             val stored = preferences.filterPresets(sourceId)
             val current = stored.get().presets
             val added = FilterPreset(

@@ -36,6 +36,13 @@ the others, or write down why not. No layout was changed for this card: only nam
 | More order | Mark until last read, Mark as unread, Migrate, Delete, Update selected, Copy links, (translate, EPUB) | Mark until last watched, Mark as unwatched, Migrate, Delete, Copy links | Fixed: order, plus the two missing entries. "Update selected" was called "Update library" |
 | Books and anime selected together | – | No Shelf, Migrate or Mark until last | **Kept.** Shelves and sources are separate for each kind |
 
+## Categories page
+
+| Action | Books | Anime | Same? |
+|---|---|---|---|
+| Change the name | ⋮ › Edit category | ⋮ › Rename category | Different on purpose: a category of books also has a type |
+| Change the type (manga, novels, both) | ⋮ › Edit category. Asks first when books would leave the category | – | Shelves have no type |
+
 ## A source's catalogue
 
 | Action | Books | Anime | Same? |
@@ -43,6 +50,7 @@ the others, or write down why not. No layout was changed for this card: only nam
 | Mark a filter preset as favourite | Heart in the presets list | The same list | Yes (P3.3) |
 | Use a favourite preset | Chip beside Filter, shows the results at once | Chip on a line under Popular / Latest / Search, only there while a favourite exists | Yes (P3.3). Anime has no chip line to put it in |
 | Pick a preset in the list | Opens it in the filters, to change before applying | The same | Fixed (P3.3): anime applied it at once |
+| Keep the search text in a preset | Switch in "Save preset", when something is typed | The same switch | Yes |
 | Search a long filter list | Field over a group with more than 15 filters; what is set stays in sight | The same field | Yes (P3.3) |
 
 ## Extensions
