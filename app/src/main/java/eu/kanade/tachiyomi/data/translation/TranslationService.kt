@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.translation.engine.LibreTranslateEngine
 import eu.kanade.tachiyomi.data.translation.engine.NvidiaNimTranslateEngine
 import eu.kanade.tachiyomi.data.translation.engine.OllamaTranslateEngine
 import eu.kanade.tachiyomi.data.translation.engine.OpenAITranslateEngine
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.tsuzuki.translation.text
@@ -460,7 +461,7 @@ class TranslationService(
             )
 
         val locator = TranslationLocator(
-            sourceName = sourceManager.getOrStub(manga.source).toString(),
+            sourceName = sourceManager.getOrStub(manga.source).displayName,
             novelTitle = manga.title,
             chapterName = chapter.name,
             chapterUrl = chapter.url,

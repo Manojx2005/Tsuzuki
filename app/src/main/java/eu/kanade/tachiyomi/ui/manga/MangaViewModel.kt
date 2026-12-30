@@ -53,6 +53,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.data.translation.loadMangaDetailsTranslation
 import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.rateLimitHost
 import eu.kanade.tachiyomi.tsuzuki.library.RenameBook
@@ -1477,7 +1478,7 @@ class MangaViewModel(
 
     private suspend fun translatedChapterIdsFor(manga: Manga, chapters: List<Chapter>): Set<Long> =
         translatedChapterRepository.filterTranslatedChapters(
-            sourceName = sourceManager.getOrStub(manga.source).toString(),
+            sourceName = sourceManager.getOrStub(manga.source).displayName,
             novelTitle = manga.title,
             targetLanguage = translationService.getLastTargetLanguage(),
             chapters = chapters.map { ChapterRef(it.id, it.name, it.url) },
@@ -1488,7 +1489,7 @@ class MangaViewModel(
         viewModelScope.launchNonCancellable {
             val chapterIds = chapters.map { it.id }.toSet()
             translatedChapterRepository.deleteAllForChapters(
-                sourceName = sourceManager.getOrStub(manga.source).toString(),
+                sourceName = sourceManager.getOrStub(manga.source).displayName,
                 novelTitle = manga.title,
                 chapters = chapters.map { ChapterRef(it.id, it.name, it.url) },
             )

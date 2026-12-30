@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.storage
 
+import eu.kanade.tachiyomi.source.displayName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import logcat.LogPriority
@@ -52,7 +53,7 @@ object TranslationsPortableMigrator {
                 }
                 val manga = mangaRepository.getMangaByIdOrNull(chapter.mangaId) ?: continue
                 val locator = TranslationLocator(
-                    sourceName = sourceManager.getOrStub(manga.source).toString(),
+                    sourceName = sourceManager.getOrStub(manga.source).displayName,
                     novelTitle = manga.title,
                     chapterName = chapter.name,
                     chapterUrl = chapter.url,

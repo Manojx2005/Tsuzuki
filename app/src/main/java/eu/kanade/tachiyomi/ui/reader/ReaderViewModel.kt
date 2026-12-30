@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -694,7 +695,7 @@ class ReaderViewModel @JvmOverloads constructor(
             translationPreferences.smartAutoTranslate().get()
         ) {
             val locator = TranslationLocator(
-                sourceName = sourceManager.getOrStub(currentManga.source).toString(),
+                sourceName = sourceManager.getOrStub(currentManga.source).displayName,
                 novelTitle = currentManga.title,
                 chapterName = chapter.chapter.name,
                 chapterUrl = chapter.chapter.url,
@@ -1513,7 +1514,7 @@ class ReaderViewModel @JvmOverloads constructor(
             ?: getCurrentChapter()?.chapter
             ?: return null
         return TranslationLocator(
-            sourceName = sourceManager.getOrStub(currentManga.source).toString(),
+            sourceName = sourceManager.getOrStub(currentManga.source).displayName,
             novelTitle = currentManga.title,
             chapterName = chapter.name,
             chapterUrl = chapter.url,
@@ -2054,7 +2055,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     // Quotes functionality
-    private fun quoteSourceName(): String? = getSource()?.toString()
+    private fun quoteSourceName(): String? = getSource()?.displayName
 
     fun getQuotes(): List<Quote> {
         val manga = manga ?: return emptyList()

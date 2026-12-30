@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.translation.TranslationJob
 import eu.kanade.tachiyomi.data.translation.TranslationService
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -1045,7 +1046,7 @@ class LibraryViewModel(
             if (deleteTranslations) {
                 mangas.forEach { manga ->
                     translatedChapterRepository.deleteAllForManga(
-                        sourceManager.getOrStub(manga.source).toString(),
+                        sourceManager.getOrStub(manga.source).displayName,
                         manga.title,
                     )
                 }
@@ -1111,7 +1112,7 @@ class LibraryViewModel(
                 if (deleteTranslations) {
                     mangas.forEach { manga ->
                         translatedChapterRepository.deleteAllForManga(
-                            sourceManager.getOrStub(manga.source).toString(),
+                            sourceManager.getOrStub(manga.source).displayName,
                             manga.title,
                         )
                     }
@@ -1670,7 +1671,7 @@ class LibraryViewModel(
                         var firstChapterNum = Double.MAX_VALUE
                         var lastChapterNum = Double.MIN_VALUE
 
-                        val exportSourceName = sourceManager.getOrStub(manga.source).toString()
+                        val exportSourceName = sourceManager.getOrStub(manga.source).displayName
 
                         // Resolve every chapter's translations in a single novel scan instead of one
                         // directory scan per chapter (O(chapters) SAF walks on large novels).

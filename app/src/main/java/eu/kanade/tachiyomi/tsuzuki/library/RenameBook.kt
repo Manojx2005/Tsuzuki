@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.tsuzuki.library
 
 import android.app.Application
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -31,7 +32,7 @@ internal class RenameBook(
      */
     suspend fun await(manga: Manga, newTitle: String, saveTitle: suspend () -> Unit) {
         if (manga.title == newTitle) return saveTitle()
-        val sourceName = sourceManager.getOrStub(manga.source).toString()
+        val sourceName = sourceManager.getOrStub(manga.source).displayName
         withContext(NonCancellable) {
             downloadManager.keepQueuedWhile(manga, newTitle) {
                 attempt("downloads") { downloadManager.renameManga(manga, newTitle) }

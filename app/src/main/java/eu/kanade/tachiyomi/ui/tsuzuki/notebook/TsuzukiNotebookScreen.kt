@@ -13,6 +13,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.tsuzuki.details.TsuzukiNotebook
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.ui.manga.notes.MangaNotesScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.quote.Quote
@@ -51,7 +52,7 @@ class TsuzukiNotebookScreen(private val mangaId: Long) : Screen() {
         val quotes by produceState(emptyList<Quote>(), manga?.id, reload) {
             val current = manga ?: return@produceState
             value = withIOContext {
-                quoteManager.getQuotes(sourceManager.getOrStub(current.source).toString(), current.title)
+                quoteManager.getQuotes(sourceManager.getOrStub(current.source).displayName, current.title)
             }
         }
         val current = manga ?: return
@@ -69,7 +70,7 @@ class TsuzukiNotebookScreen(private val mangaId: Long) : Screen() {
                 scope.launch {
                     withIOContext {
                         quoteManager.removeQuote(
-                            sourceManager.getOrStub(current.source).toString(),
+                            sourceManager.getOrStub(current.source).displayName,
                             current.title,
                             quote.id,
                         )
