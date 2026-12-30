@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,7 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -58,11 +58,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -75,15 +73,18 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.library.components.DownloadsBadge
 import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.LibrarySelectionToolbar
+import eu.kanade.presentation.library.components.MangaComfortableGridItem
+import eu.kanade.presentation.library.components.MangaCompactGridItem
+import eu.kanade.presentation.library.components.MangaListItem
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
+import eu.kanade.presentation.theme.tsuzuki.fadedWhile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackEnabled
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
@@ -93,7 +94,6 @@ import eu.kanade.presentation.tsuzuki.library.LibrarySearchOptionsButton
 import eu.kanade.presentation.tsuzuki.library.TsuzukiLibraryTitle
 import eu.kanade.presentation.tsuzuki.library.libraryTitleText
 import eu.kanade.presentation.tsuzuki.library.swipeCategories
-import eu.kanade.presentation.tsuzuki.selection.TsuzukiSelectedCover
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.updates.AnimeAiringStrip
 import eu.kanade.presentation.tsuzuki.updates.rememberAnimeAiringToday
@@ -124,7 +124,6 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
-import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -642,71 +641,68 @@ internal fun AnimeLibraryCover(
     onOpen: () -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
-    Column(
-        modifier
-            .alpha(if (selectionMode && !selected) 0.55f else 1f)
-            .then(if (selectionMode) Modifier.semantics { this.selected = selected } else Modifier)
-            .tsuzukiClickable(role = Role.Button, onClick = onOpen, onLongClick = onLongClick),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(Modifier.fillMaxWidth()) {
-            MangaCover.Book(
-                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
-                modifier = Modifier.fillMaxWidth(),
-                shape = coverShape,
-                generatedTitle = anime.title,
-            )
-            // AP8: the book covers' badges, following Library settings' download / unread badge switches.
-            if (badges.unwatched > 0 || badges.downloaded > 0) {
-                BadgeGroup(Modifier.padding(4.dp).align(Alignment.TopStart)) {
-                    DownloadsBadge(badges.downloaded)
-                    UnreadBadge(badges.unwatched)
-                }
-            }
-            if (badges.isLocal || badges.language.isNotEmpty()) {
-                BadgeGroup(Modifier.padding(4.dp).align(Alignment.TopEnd)) {
-                    LanguageBadge(isLocal = badges.isLocal, sourceLanguage = badges.language)
-                }
-            }
-            if (display == AnimeLibraryDisplay.COMPACT) {
-                // AP8: compact grid, the title over the cover's lower edge as in the book library.
-                Box(
-                    Modifier.matchParentSize().background(
-                        Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f)),
-                    ),
-                )
-                Text(
-                    tsuzukiMenuLabel(anime.title),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
-                        .padding(end = if (onContinue != null) 36.dp else 0.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (onContinue != null) {
-                AnimeContinueButton(onContinue, Modifier.align(Alignment.BottomEnd).padding(6.dp))
-            }
-            if (selected) TsuzukiSelectedCover()
-        }
-        if (display != AnimeLibraryDisplay.GRID) return@Column
-        Text(
-            tsuzukiMenuLabel(anime.title),
-            style = MaterialTheme.typography.titleSmall,
-            color = tokens.dotOn,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    // The book library's grid items, with the anime's own cover image.
+    val cover: @Composable (Modifier) -> Unit = {
+        MangaCover.Book(
+            rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
+            modifier = it,
+            shape = coverShape,
+            generatedTitle = anime.title,
         )
-        if (anime.totalCount > 0) {
-            Text(
-                tsuzukiMenuLabel(
-                    stringResource(MR.strings.tsz_anime_episode_progress, anime.seenCount, anime.totalCount),
-                ),
-                color = tokens.mutedText,
-                style = MaterialTheme.typography.labelSmall,
+    }
+    val badgesStart: @Composable RowScope.() -> Unit = {
+        DownloadsBadge(badges.downloaded)
+        UnreadBadge(badges.unwatched)
+    }
+    val badgesEnd: @Composable RowScope.() -> Unit = {
+        LanguageBadge(isLocal = badges.isLocal, sourceLanguage = badges.language)
+    }
+    Column(modifier.fadedWhile(selectionMode && !selected, 0.55f)) {
+        if (display == AnimeLibraryDisplay.GRID) {
+            MangaComfortableGridItem(
+                coverData = null,
+                title = anime.title,
+                titleMaxLines = 1,
+                onClick = onOpen,
+                onLongClick = onLongClick,
+                isSelected = selected,
+                coverBadgeStart = badgesStart,
+                coverBadgeEnd = badgesEnd,
+                onClickContinueReading = onContinue,
+                cover = cover,
+                itemPadding = 0.dp,
             )
-            TsuzukiProgressBar(anime.seenCount.toFloat() / anime.totalCount, dots = 12, thickness = 4.dp)
+        } else {
+            MangaCompactGridItem(
+                coverData = null,
+                title = anime.title.takeIf { display == AnimeLibraryDisplay.COMPACT },
+                onClick = onOpen,
+                onLongClick = onLongClick,
+                isSelected = selected,
+                coverBadgeStart = badgesStart,
+                coverBadgeEnd = badgesEnd,
+                onClickContinueReading = onContinue,
+                cover = cover,
+                itemPadding = 0.dp,
+            )
+        }
+        if (anime.totalCount > 0) {
+            if (display == AnimeLibraryDisplay.GRID) {
+                Text(
+                    tsuzukiMenuLabel(
+                        stringResource(MR.strings.tsz_anime_episode_progress, anime.seenCount, anime.totalCount),
+                    ),
+                    color = tokens.mutedText,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            TsuzukiProgressBar(
+                anime.seenCount.toFloat() / anime.totalCount,
+                dots = 12,
+                thickness = 4.dp,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp),
+            )
         }
     }
 }
@@ -722,48 +718,29 @@ internal fun AnimeLibraryListRow(
     onLongClick: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val tokens = TsuzukiTheme.tokens
-    Row(
-        Modifier.fillMaxWidth()
-            .alpha(if (selectionMode && !selected) 0.55f else 1f)
-            .then(if (selectionMode) Modifier.semantics { this.selected = selected } else Modifier)
-            .tsuzukiClickable(role = Role.Button, onClick = onOpen, onLongClick = onLongClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.width(48.dp)) {
-            MangaCover.Book(
-                rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl),
-                modifier = Modifier.fillMaxWidth(),
-                generatedTitle = anime.title,
-            )
-            if (selected) TsuzukiSelectedCover()
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                tsuzukiMenuLabel(anime.title),
-                style = MaterialTheme.typography.titleSmall,
-                color = tokens.dotOn,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (anime.totalCount > 0) {
-                Text(
-                    tsuzukiMenuLabel(
-                        stringResource(MR.strings.tsz_anime_episode_progress, anime.seenCount, anime.totalCount),
-                    ),
-                    color = tokens.mutedText,
-                    style = MaterialTheme.typography.labelSmall,
-                )
-            }
-        }
-        BadgeGroup {
+    val coverUrl = rememberAnimeCoverUrl(anime.id, anime.thumbnailUrl)
+    MangaListItem(
+        title = anime.title,
+        onClick = onOpen,
+        onLongClick = onLongClick,
+        badge = {
             DownloadsBadge(badges.downloaded)
             UnreadBadge(badges.unwatched)
             LanguageBadge(isLocal = badges.isLocal, sourceLanguage = badges.language)
-        }
-        if (onContinue != null) AnimeContinueButton(onContinue)
-    }
+        },
+        isSelected = selected,
+        coverAlpha = if (selectionMode && !selected) 0.55f else 1f,
+        onClickContinueReading = onContinue,
+        // The second line, which holds the address for books.
+        url = tsuzukiMenuLabel(
+            stringResource(MR.strings.tsz_anime_episode_progress, anime.seenCount, anime.totalCount),
+        ),
+        showUrl = anime.totalCount > 0,
+        urlMaxLines = 1,
+        cover = { MangaCover.Square(coverUrl, modifier = it, generatedTitle = anime.title) },
+        // The grid around it has its own.
+        sidePadding = 0.dp,
+    )
 }
 
 @Composable

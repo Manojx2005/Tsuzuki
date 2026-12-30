@@ -76,7 +76,7 @@ private fun MangaItem(
 }
 
 @Composable
-private fun EmptyResultItem() {
+internal fun EmptyResultItem() {
     Text(
         text = stringResource(MR.strings.no_results_found),
         modifier = Modifier

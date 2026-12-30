@@ -1,24 +1,23 @@
 package eu.kanade.presentation.tsuzuki.browse
 
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,33 +25,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
+import eu.kanade.presentation.browse.components.EmptyResultItem
+import eu.kanade.presentation.browse.components.InLibraryBadge
+import eu.kanade.presentation.library.components.CommonMangaItemDefaults
+import eu.kanade.presentation.library.components.MangaComfortableGridItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiCoverFilter
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.components.TsuzukiErrorState
+import eu.kanade.presentation.tsuzuki.components.TsuzukiLoadingStages
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
-import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeImage
+import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCover
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchStats
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -61,6 +61,7 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -80,6 +81,7 @@ internal data class AnimeSearchSourceResult(
     val titles: List<SAnime>? = null,
     val elapsedMillis: Long? = null,
     val failed: Boolean = false,
+    val error: Throwable? = null,
 ) {
     val loading: Boolean get() = titles == null && !failed
 }
@@ -137,6 +139,18 @@ internal class AnimeGlobalSearch {
             }
         }
     }
+
+    /** Asks one source again after it failed. */
+    suspend fun retry(entry: RegisteredAnimeSource) {
+        val asked = revision
+        put(AnimeSearchSourceResult(entry))
+        val item = searchAnimeSource(entry, query)
+        if (asked == revision) put(item)
+    }
+
+    private fun put(item: AnimeSearchSourceResult) {
+        results = results.map { if (it.entry.source.id == item.entry.source.id) item else it }
+    }
 }
 
 private suspend fun searchAnimeSource(entry: RegisteredAnimeSource, query: String): AnimeSearchSourceResult {
@@ -152,10 +166,10 @@ private suspend fun searchAnimeSource(entry: RegisteredAnimeSource, query: Strin
         throw e
     } catch (e: Exception) {
         source.logcat(LogPriority.WARN) { "Anime search failed for source ${source.id} (${e.javaClass.simpleName})" }
-        AnimeSearchSourceResult(entry, failed = true)
+        AnimeSearchSourceResult(entry, failed = true, error = e)
     } catch (e: LinkageError) {
         source.logcat(LogPriority.WARN) { "Incompatible anime source ${source.id} (${e.javaClass.simpleName})" }
-        AnimeSearchSourceResult(entry, failed = true)
+        AnimeSearchSourceResult(entry, failed = true, error = e)
     }
 }
 
@@ -227,6 +241,9 @@ internal fun AnimeGlobalSearchResults(
     val openDetails = eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener()
     val scope = rememberCoroutineScope()
     val library = remember { Injekt.get<AnimeLibraryStore>() }
+    val saved by remember(library) {
+        library.observeLibrary().map { entries -> entries.mapTo(hashSetOf()) { it.anime.source to it.anime.url } }
+    }.collectAsState(emptySet<Pair<Long, String>>())
     val openError = stringResource(MR.strings.unknown_error)
     var opening by remember { mutableStateOf(false) }
     val results = model.results
@@ -261,15 +278,17 @@ internal fun AnimeGlobalSearchResults(
         }
         items(visible, key = { it.entry.source.id }) { result ->
             val source = result.entry.source
-            val subtitle = when {
-                result.loading -> stringResource(MR.strings.loading)
-                result.failed -> stringResource(MR.strings.unknown_error)
-                else -> stringResource(
+            val found = result.elapsedMillis?.let {
+                stringResource(
                     MR.strings.tsz_search_results_time,
                     result.titles.orEmpty().size,
-                    GlobalSearchStats.formatSeconds(checkNotNull(result.elapsedMillis)),
+                    GlobalSearchStats.formatSeconds(it),
                 )
             }
+            val subtitle = listOfNotNull(
+                LocaleHelper.getLocalizedDisplayName(source.lang).takeIf(String::isNotBlank),
+                found,
+            ).joinToString(" · ")
             TsuzukiGlobalSearchResultItem(
                 title = "${source.name} · ${stringResource(MR.strings.tsz_anime_media)}",
                 subtitle = subtitle,
@@ -281,19 +300,48 @@ internal fun AnimeGlobalSearchResults(
                     null
                 },
             ) {
-                if (result.loading) GlobalSearchLoadingResultItem()
+                if (result.loading) {
+                    TsuzukiLoadingStages(
+                        what = source.name,
+                        steps = listOf(stringResource(MR.strings.tsz_error_fetch)),
+                        currentStep = 0,
+                        operationKey = model.revision to source.id,
+                        onRetry = null,
+                    )
+                }
+                result.error?.let { error ->
+                    TsuzukiErrorState(
+                        error = error,
+                        whatFailed = source.name,
+                        onRetry = { scope.launch { model.retry(result.entry) } },
+                    )
+                }
+                if (result.titles?.isEmpty() == true) EmptyResultItem()
                 if (!result.titles.isNullOrEmpty()) {
+                    // As the row of a book source.
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(MaterialTheme.padding.small),
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                     ) {
                         items(result.titles, key = SAnime::url) { title ->
-                            Column(
-                                Modifier.size(width = 96.dp, height = 156.dp)
-                                    .tsuzukiClickable(role = Role.Button) {
+                            val inLibrary = (source.id to title.url) in saved
+                            Box(Modifier.width(96.dp)) {
+                                MangaComfortableGridItem(
+                                    coverData = null,
+                                    title = title.title,
+                                    titleMaxLines = 3,
+                                    coverBadgeStart = { InLibraryBadge(enabled = inLibrary) },
+                                    coverAlpha = if (inLibrary) {
+                                        CommonMangaItemDefaults.BrowseFavoriteCoverAlpha
+                                    } else {
+                                        1f
+                                    },
+                                    cover = { AnimeCover(source, title, it) },
+                                    onLongClick = null,
+                                    onClick = {
                                         if (onSelect != null) {
                                             onSelect(result.entry, title)
-                                            return@tsuzukiClickable
+                                            return@MangaComfortableGridItem
                                         }
                                         if (!opening) {
                                             opening = true
@@ -311,22 +359,6 @@ internal fun AnimeGlobalSearchResults(
                                             }
                                         }
                                     },
-                                verticalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                AsyncImage(
-                                    model = rememberAnimeImage(source, title.thumbnail_url),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth().size(height = 132.dp, width = 96.dp)
-                                        .clip(RoundedCornerShape(6.dp)).background(tokens.track),
-                                    contentScale = ContentScale.Crop,
-                                    colorFilter = tsuzukiCoverFilter(),
-                                )
-                                Text(
-                                    tsuzukiMenuLabel(title.title),
-                                    color = tokens.dotOn,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
