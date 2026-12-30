@@ -50,8 +50,8 @@ internal fun TsuzukiCatalogueFilters(
     onFilter: () -> Unit,
     onUpdate: (FilterList) -> Unit,
     onOpenPresets: () -> Unit,
-    onSavePreset: (String, Boolean) -> Unit,
-    savePresetDialog: @Composable (onDismiss: () -> Unit, onSave: (String, Boolean) -> Unit) -> Unit,
+    onSavePreset: (String, Boolean, Boolean) -> Unit,
+    savePresetDialog: @Composable (onDismiss: () -> Unit, onSave: (String, Boolean, Boolean) -> Unit) -> Unit,
 ) {
     val tokens = TsuzukiTheme.tokens
     // Source filters are mutable models. Recompose rows even when the filter list retains its identity.
@@ -128,8 +128,8 @@ internal fun TsuzukiCatalogueFilters(
     }
 
     if (showSaveDialog) {
-        savePresetDialog({ showSaveDialog = false }) { name, setAsDefault ->
-            onSavePreset(name, setAsDefault)
+        savePresetDialog({ showSaveDialog = false }) { name, setAsDefault, includeSearchText ->
+            onSavePreset(name, setAsDefault, includeSearchText)
             showSaveDialog = false
         }
     }

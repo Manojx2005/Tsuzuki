@@ -35,6 +35,7 @@ data class WordDensity(
             "ins", "kbd", "label", "mark", "nobr", "q", "rb", "rp", "rt", "rtc", "ruby", "s", "samp", "small", "span",
             "strike", "strong", "sub", "sup", "time", "tt", "u", "var", "wbr",
         )
+
         // Named references to whitespace, lowercased like the lookup.
         private val SPACE_ENTITIES = setOf(
             "nbsp", "nonbreakingspace", "ensp", "emsp", "emsp13", "emsp14", "numsp", "puncsp", "thinsp",

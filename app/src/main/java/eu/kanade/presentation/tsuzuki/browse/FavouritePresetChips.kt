@@ -29,17 +29,32 @@ import tachiyomi.presentation.core.components.material.padding
 /** A preset with a chip: [active] while the catalogue shows exactly its filters. */
 internal data class FavouritePreset(val preset: FilterPreset, val active: Boolean)
 
-/** The favourites among [presets]. [appliedState] is only asked for when there is one, as it encodes every filter. */
-internal fun favouritePresets(presets: List<FilterPreset>, appliedState: () -> String?): List<FavouritePreset> {
+/**
+ * The favourites among [presets]. [appliedState] is only asked for when there is one, as it encodes every filter.
+ * A preset saved with search text is only active while the catalogue searches for that text, [query].
+ */
+internal fun favouritePresets(
+    presets: List<FilterPreset>,
+    query: String? = null,
+    appliedState: () -> String?,
+): List<FavouritePreset> {
     val favourites = presets.filter { it.isFavorite }.ifEmpty { return emptyList() }
     val applied = appliedState()
-    return favourites.map { FavouritePreset(it, it.filterState == applied) }
+    return favourites.map {
+        val sameSearch = it.searchQuery == null || it.searchQuery == query
+        FavouritePreset(it, it.filterState == applied && sameSearch)
+    }
 }
 
 /** Books: the favourites' chips, for the catalogue's own chip row. [applied] is null while no filters apply. */
 @Composable
-internal fun FavouriteBookPresetChips(presets: List<FilterPreset>, applied: FilterList?, onApply: (Long) -> Unit) {
-    favouritePresets(presets) { applied?.let(ManageFilterPresets::serializeFilters) }
+internal fun FavouriteBookPresetChips(
+    presets: List<FilterPreset>,
+    applied: FilterList?,
+    query: String?,
+    onApply: (Long) -> Unit,
+) {
+    favouritePresets(presets, query) { applied?.let(ManageFilterPresets::serializeFilters) }
         .forEach { PresetChip(it, onClick = { onApply(it.preset.id) }) }
 }
 

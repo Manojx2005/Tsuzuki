@@ -2112,4 +2112,7 @@
     <string name="tsz_duplicate_one_stays">Uma cópia de cada livro fica na biblioteca, sem alterações.</string>
     <string name="tsz_epub_other_file">Não é um arquivo EPUB: %1$s</string>
     <string name="tsz_translator_cut_off">A resposta foi cortada. Diminua “Tamanho dos blocos de tradução” nas configurações</string>
+    <string name="tsz_preset_include_search">Salvar também o texto da busca</string>
+    <string name="tsz_preset_search_text">Busca: %1$s</string>
+    <string name="tsz_preset_search_not_default">Tem texto de busca, por isso não pode ser o padrão</string>
 </resources>
