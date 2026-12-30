@@ -8,8 +8,10 @@ import androidx.compose.ui.Modifier
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterDownloadIndicator
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import uy.kohesive.injekt.Injekt
@@ -61,18 +63,25 @@ internal suspend fun AnimeDownloads.runAction(
     status: AnimeDownloadStatus?,
     enqueue: suspend () -> Unit,
 ) {
-    when (action) {
-        ChapterDownloadAction.START, ChapterDownloadAction.START_NOW -> {
-            when (status) {
-                null -> enqueue()
-                AnimeDownloadStatus.Failed -> retryAndAwait(episodeId)
-                else -> Unit
+    try {
+        when (action) {
+            ChapterDownloadAction.START, ChapterDownloadAction.START_NOW -> {
+                when (status) {
+                    null -> enqueue()
+                    AnimeDownloadStatus.Failed -> retryAndAwait(episodeId)
+                    else -> Unit
+                }
+                if (action == ChapterDownloadAction.START_NOW) {
+                    move(episodeId, top = true)
+                    if (state.value.paused) setPaused(false)
+                }
             }
-            if (action == ChapterDownloadAction.START_NOW) {
-                move(episodeId, top = true)
-                if (state.value.paused) setPaused(false)
-            }
+            ChapterDownloadAction.CANCEL, ChapterDownloadAction.DELETE -> remove(episodeId)
         }
-        ChapterDownloadAction.CANCEL, ChapterDownloadAction.DELETE -> remove(episodeId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // The row keeps its old state, so the button can be tapped again.
+        AnimeLog.w("Could not change the download of an episode", e)
     }
 }

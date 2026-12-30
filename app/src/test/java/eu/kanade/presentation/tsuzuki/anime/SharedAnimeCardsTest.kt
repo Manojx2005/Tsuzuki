@@ -62,4 +62,11 @@ class SharedAnimeCardsTest {
         assertEquals(AnimeEpisodeSort.SOURCE, back.sort)
         assertEquals(true, back.ascending)
     }
+
+    @Test
+    fun aQueueThatCannotBeSavedDoesNotCloseTheApp() = runTest {
+        val downloads = mockk<AnimeDownloads>(relaxed = true)
+        downloads.runAction(ChapterDownloadAction.START, 1, null) { error("disk full") }
+        verify(exactly = 0) { downloads.move(any(), any()) }
+    }
 }
