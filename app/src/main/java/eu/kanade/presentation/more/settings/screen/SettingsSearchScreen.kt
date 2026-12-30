@@ -38,12 +38,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -166,8 +164,6 @@ private fun SearchResult(
 ) {
     if (searchKey.isEmpty()) return
 
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-
     val basePreferences = remember { Injekt.get<BasePreferences>() }
     val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
 
@@ -181,7 +177,6 @@ private fun SearchResult(
                     breadcrumbs = getLocalizedBreadcrumb(
                         path = settingsData.title,
                         node = categoryTitle,
-                        isLtr = isLtr,
                     ),
                     highlightKey = title,
                 )
@@ -295,17 +290,11 @@ private fun getIndex(hideMangaUi: Boolean) = settingScreens
     SettingsData(title, route, contents)
 }
 
-private fun getLocalizedBreadcrumb(path: String, node: String?, isLtr: Boolean): String {
+private fun getLocalizedBreadcrumb(path: String, node: String?): String {
     return if (node == null) {
         path
     } else {
-        if (isLtr) {
-            // This locale reads left to right.
-            "$path > $node"
-        } else {
-            // This locale reads right to left.
-            "$node < $path"
-        }
+        "$path > $node"
     }
 }
 

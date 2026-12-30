@@ -86,8 +86,10 @@ import eu.kanade.presentation.reader.appbars.bottomBarItemInfo
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.deserializeStatusBarOrder
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
+import eu.kanade.presentation.tsuzuki.components.rememberPictureStorageGate
 import eu.kanade.presentation.tsuzuki.dictionary.ReaderDictionarySelection
 import eu.kanade.presentation.tsuzuki.dictionary.ReaderDictionarySheet
+import eu.kanade.presentation.tsuzuki.manga.MangaAutoScrollControls
 import eu.kanade.presentation.tsuzuki.novel.novelReaderChapterLabel
 import eu.kanade.presentation.tsuzuki.novel.titleOrNumber
 import eu.kanade.presentation.tsuzuki.reader.NovelResumeRecapOverlay
@@ -105,7 +107,9 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.tsuzuki.reader.MangaAutoScroll
 import eu.kanade.tachiyomi.tsuzuki.reader.novelSafeInsets
 import eu.kanade.tachiyomi.tsuzuki.reader.withNovelStatusBar
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
@@ -246,6 +250,14 @@ class ReaderActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    private val autoScroll by lazy {
+        MangaAutoScroll(binding.root, viewer = { viewModel.state.value.viewer }, isPageLoaded = {
+            val state = viewModel.state.value
+            val page = state.viewerChapters?.currChapter?.pages?.getOrNull(state.currentPage - 1)
+            page == null || page.status == Page.State.Ready
+        })
     }
 
     var isScrollingThroughPages = false
@@ -611,6 +623,7 @@ class ReaderActivity : BaseActivity() {
         }
 
         val onDismissRequest = viewModel::closeDialog
+        val savePicture = rememberPictureStorageGate()
         when (state.dialog) {
             is ReaderViewModel.Dialog.Loading -> {
                 AlertDialog(
@@ -684,7 +697,10 @@ class ReaderActivity : BaseActivity() {
                     onDismissRequest = onDismissRequest,
                     onSetAsCover = viewModel::setAsCover,
                     onShare = viewModel::shareImage,
-                    onSave = viewModel::saveImage,
+                    onSave = {
+                        val page = (state.dialog as? ReaderViewModel.Dialog.PageActions)?.page
+                        savePicture { viewModel.saveImage(page) }
+                    },
                 )
             }
             null -> {}
@@ -762,6 +778,7 @@ class ReaderActivity : BaseActivity() {
     }
 
     override fun onPause() {
+        autoScroll.stop()
         viewModel.listeningSession.setReaderVisible(false)
         when (val viewer = viewModel.state.value.viewer) {
             is NovelViewer -> viewer.flushProgress()
@@ -862,7 +879,12 @@ class ReaderActivity : BaseActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val handled = viewModel.state.value.viewer?.handleKeyEvent(event) ?: false
+        autoScroll.onKey(event.keyCode, handled)
         return handled || super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        return autoScroll.takesTouch(event.actionMasked) || super.dispatchTouchEvent(event)
     }
 
     /**
@@ -870,6 +892,7 @@ class ReaderActivity : BaseActivity() {
      * implementation.
      */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_SCROLL) autoScroll.stop()
         val handled = viewModel.state.value.viewer?.handleGenericMotionEvent(event) ?: false
         return handled || super.dispatchGenericMotionEvent(event)
     }
@@ -1491,6 +1514,12 @@ class ReaderActivity : BaseActivity() {
                     menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
                 },
                 onClickSettings = viewModel::openSettingsDialog,
+                autoScroll = {
+                    MangaAutoScrollControls(readerPreferences) { seconds ->
+                        hideMenu()
+                        autoScroll.start(seconds)
+                    }
+                },
             )
         }
     }
@@ -1501,6 +1530,7 @@ class ReaderActivity : BaseActivity() {
     private fun setMenuVisibility(visible: Boolean) {
         viewModel.showMenus(visible)
         if (visible) {
+            autoScroll.stop()
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
         } else if (readerPreferences.fullscreen.get()) {
             windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
@@ -1706,6 +1736,7 @@ class ReaderActivity : BaseActivity() {
             setOrientation(viewModel.getMangaOrientation())
         }
 
+        autoScroll.stop()
         // Destroy previous viewer if there was one
         if (prevViewer != null) {
             prevViewer.destroy()

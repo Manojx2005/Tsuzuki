@@ -167,6 +167,11 @@ class ReaderPreferences(
 
     val readWithLongTap: Preference<Boolean> = preferenceStore.getBoolean("reader_long_tap", true)
 
+    // Same keys as Mihon, so a backup carries them over
+    val autoScroll: Preference<Boolean> = preferenceStore.getBoolean("pref_reader_auto_scroll", false)
+
+    val autoScrollSeconds: Preference<Int> = preferenceStore.getInt("pref_reader_auto_scroll_interval", 8)
+
     val readWithVolumeKeys: Preference<Boolean> = preferenceStore.getBoolean("reader_volume_keys", false)
 
     val readWithVolumeKeysInverted: Preference<Boolean> = preferenceStore.getBoolean(

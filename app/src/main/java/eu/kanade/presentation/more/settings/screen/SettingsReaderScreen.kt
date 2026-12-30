@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.tsuzuki.manga.mangaAutoScrollPreferences
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -30,6 +31,7 @@ object SettingsReaderScreen : SearchableSettings {
             readerPref.flashDurationMillis,
             readerPref.flashPageInterval,
             readerPref.webtoonSidePadding,
+            readerPref.autoScrollSeconds,
         )
     }
 
@@ -419,6 +421,7 @@ object SettingsReaderScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readWithVolumeKeysPref,
                     title = stringResource(MR.strings.pref_read_with_volume_keys),
+                    subtitle = stringResource(MR.strings.tsz_volume_keys_hold),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.readWithVolumeKeysInverted,
@@ -444,7 +447,7 @@ object SettingsReaderScreen : SearchableSettings {
                     onValueChanged = { verticalNavigatorHeightPref.set(it) },
                     enabled = verticalNavigator.isNotEmpty(),
                 ),
-            ),
+            ) + mangaAutoScrollPreferences(readerPreferences),
         )
     }
 

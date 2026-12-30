@@ -64,6 +64,7 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -458,7 +459,9 @@ object SettingsDataScreen : SearchableSettings {
                             try {
                                 val deletedFiles = chapterCache.clear()
                                 withUIContext {
-                                    context.toast(context.stringResource(MR.strings.cache_deleted, deletedFiles))
+                                    context.toast(
+                                        context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
+                                    )
                                     cacheReadableSizeSema++
                                 }
                             } catch (e: Throwable) {

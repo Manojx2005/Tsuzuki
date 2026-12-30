@@ -245,7 +245,10 @@ class UpdatesViewModel(
                     prefs.filterStarted,
                     prefs.filterBookmarked,
                 )
-                    .any { it != TriState.DISABLED }
+                    .any { it != TriState.DISABLED } ||
+                    prefs.filterExcludedScanlators ||
+                    prefs.filterIncludedCategories.isNotEmpty() ||
+                    prefs.filterExcludedCategories.isNotEmpty()
             }
             .distinctUntilChanged()
             .onEach {

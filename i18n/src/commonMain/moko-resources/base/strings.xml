@@ -601,7 +601,6 @@
     <string name="available_disk_space_info">Available: %1$s / Total: %2$s</string>
     <string name="pref_clear_chapter_cache">Clear chapter cache</string>
     <string name="used_cache">Used: %1$s</string>
-    <string name="cache_deleted">Cache cleared, %1$d files deleted</string>
     <string name="cache_delete_error">Error occurred while clearing</string>
     <string name="pref_auto_clear_chapter_cache">Clear chapter cache on app launch</string>
     <string name="export">Export</string>
@@ -627,7 +626,6 @@
     <string name="download_cache_invalidated">Recreating download index</string>
     <string name="pref_clear_database">Clear database</string>
     <string name="pref_clear_database_summary">Delete history for entries that are not saved in your library</string>
-    <string name="clear_database_source_item_count">%1$d non-library entries in database</string>
     <string name="clear_database_text">You’re about to remove entries from the database</string>
     <string name="clear_database_history_warning">Read chapters and progress of non-library entries will be lost</string>
     <string name="clear_db_exclude_read">Keep entries with read chapters</string>
@@ -2309,4 +2307,11 @@
     <string name="tsz_duplicate_one_stays">One copy of each book stays in your library, unchanged.</string>
     <string name="tsz_epub_other_file">Not an EPUB file: %1$s</string>
     <string name="tsz_translator_cut_off">The answer was cut off. Lower “Translation chunk size” in the settings</string>
+    <string name="tsz_auto_scroll_controls">Auto scroll buttons</string>
+    <string name="tsz_auto_scroll_controls_summary">Adds buttons to the reader’s menu that scroll a long strip or turn the pages by themselves. Touch the screen to stop.</string>
+    <string name="tsz_auto_scroll_speed">Auto scroll speed</string>
+    <string name="tsz_auto_scroll_start">Start auto scroll</string>
+    <string name="tsz_auto_scroll_faster">Faster</string>
+    <string name="tsz_auto_scroll_slower">Slower</string>
+    <string name="tsz_volume_keys_hold">Hold a key to keep scrolling in a long strip</string>
 </resources>

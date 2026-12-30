@@ -1,6 +1,5 @@
 package eu.kanade.presentation.tsuzuki.settings
 
-import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +41,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tileFill
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiPress
+import eu.kanade.presentation.util.rememberTimestampFormatter
 import eu.kanade.tachiyomi.tsuzuki.backup.BackupExport
 import eu.kanade.tachiyomi.tsuzuki.backup.TsuzukiBackupPreferences
 import tachiyomi.i18n.MR
@@ -49,7 +49,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * Backup's manual actions in the Tsuzuki themes (board 07-system "Backup"): "Create backup" and "Restore backup" as
@@ -87,13 +88,12 @@ fun TsuzukiBackupTiles(lastAutoBackup: Long, onCreate: () -> Unit, onRestore: ()
 private fun BackupStatusTile(export: BackupExport?) {
     val context = LocalContext.current
     val tokens = TsuzukiTheme.tokens
+    val formatter = rememberTimestampFormatter(includeDate = true)
     val title = stringResource(MR.strings.tsz_backup_last_export)
     val detail = if (export == null) {
         stringResource(MR.strings.relative_time_span_never)
     } else {
-        val date = Date(export.timestamp)
-        val dateTime = DateFormat.getMediumDateFormat(context).format(date) + " " +
-            DateFormat.getTimeFormat(context).format(date)
+        val dateTime = Instant.ofEpochMilli(export.timestamp).atZone(ZoneId.systemDefault()).format(formatter)
         export.sizeBytes?.let { "$dateTime · ${Formatter.formatFileSize(context, it)}" } ?: dateTime
     }
     TsuzukiTile(

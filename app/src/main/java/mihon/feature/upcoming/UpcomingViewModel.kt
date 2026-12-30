@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -41,6 +42,11 @@ class UpcomingViewModel(
         viewModelScope.launchIO {
             getUpcomingItemPreferenceFlow()
                 .distinctUntilChanged()
+                .onEach { prefs ->
+                    val isFiltered = prefs.filterExcludedCategories.isNotEmpty() ||
+                        prefs.filterIncludedCategories.isNotEmpty()
+                    mutableState.update { it.copy(hasActiveFilters = isFiltered) }
+                }
                 .flatMapLatest {
                     getUpcomingManga.subscribe(
                         excludedCategories = it.filterExcludedCategories,

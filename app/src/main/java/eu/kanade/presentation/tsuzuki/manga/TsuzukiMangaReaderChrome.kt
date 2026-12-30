@@ -6,11 +6,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,6 +60,7 @@ internal fun TsuzukiMangaReaderTopBar(
     Row(
         modifier = modifier
             .statusBarsPadding()
+            .mangaReaderSideInsets()
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .padding(horizontal = 8.dp),
@@ -78,6 +86,12 @@ internal fun TsuzukiMangaReaderTopBar(
     }
 }
 
+/** Keeps the controls clear of a camera cutout and navigation buttons at the sides, as when the phone is turned. */
+@Composable
+internal fun Modifier.mangaReaderSideInsets(): Modifier = windowInsetsPadding(
+    WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+)
+
 @Composable
 internal fun MangaReaderFooter(content: @Composable ColumnScope.() -> Unit) {
     val tokens = TsuzukiTheme.tokens
@@ -89,6 +103,7 @@ internal fun MangaReaderFooter(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            .mangaReaderSideInsets()
             .padding(horizontal = 12.dp, vertical = 8.dp),
         shape = RoundedCornerShape(28.dp),
         color = tokens.background,
