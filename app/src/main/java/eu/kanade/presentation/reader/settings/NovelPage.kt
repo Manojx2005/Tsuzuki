@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.novel.VolumeKeyScrollSlider
 import eu.kanade.tachiyomi.data.font.FontManager
+import eu.kanade.tachiyomi.ui.reader.setting.NovelReaderLimits
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.RegexDisabledException
@@ -192,7 +193,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     StepperItem(
         label = stringResource(TDMR.strings.pref_font_size),
         pref = viewModel.preferences.novelFontSize,
-        valueRange = 10..40,
+        valueRange = NovelReaderLimits.FONT_SIZE,
     )
 
     // Line Height — 1..50 / 10 = 0.1x..5.0x. Below ~0.5x both TextView and
@@ -201,7 +202,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_line_height),
         pref = viewModel.preferences.novelLineHeight,
-        valueRange = 1..50,
+        valueRange = NovelReaderLimits.LINE_HEIGHT,
         multiplier = 10,
     )
 
@@ -241,7 +242,7 @@ internal fun NovelParagraphSettings(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_paragraph_indent),
         pref = viewModel.preferences.novelParagraphIndent,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.PARAGRAPH_INDENT,
         multiplier = 10,
     )
 
@@ -249,7 +250,7 @@ internal fun NovelParagraphSettings(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_paragraph_spacing),
         pref = viewModel.preferences.novelParagraphSpacing,
-        valueRange = 0..30,
+        valueRange = NovelReaderLimits.PARAGRAPH_SPACING,
         multiplier = 10,
     )
 }
@@ -260,22 +261,22 @@ internal fun NovelIndividualMargins(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_left),
         pref = viewModel.preferences.novelMarginLeft,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_right),
         pref = viewModel.preferences.novelMarginRight,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_top),
         pref = viewModel.preferences.novelMarginTop,
-        valueRange = 0..300,
+        valueRange = NovelReaderLimits.MARGIN_VERTICAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_bottom),
         pref = viewModel.preferences.novelMarginBottom,
-        valueRange = 0..300,
+        valueRange = NovelReaderLimits.MARGIN_VERTICAL,
     )
 }
 
