@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">%2$s 章中有 %1$s 章未下载，未计入统计。</string>
     <string name="word_count_unreadable_some">%2$s 章中有 %1$s 章无法读取，已跳过。</string>
     <string name="word_density_indicator">文字密度 %1$d</string>
-    <string name="word_density_indicator_range">文字密度 %1$d/%2$d：平均每章 %3$s–%4$s 字。</string>
-    <string name="word_density_indicator_range_top">文字密度 %1$d/%2$d：平均每章超过 %3$s 字。</string>
+    <string name="word_density_indicator_range">文字密度 %1$d：平均每章 %2$s–%3$s 字。</string>
     <string name="action_clear_covers">清除封面</string>
     <string name="action_clear_descriptions">清除简介</string>
     <string name="action_clear_tags">清除标签</string>

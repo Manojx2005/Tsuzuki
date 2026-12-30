@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">%1$s de %2$s capítulos no están descargados y no se han contado.</string>
     <string name="word_count_unreadable_some">%1$s de %2$s capítulos no se pudieron leer y se han omitido.</string>
     <string name="word_density_indicator">Densidad de texto %1$d</string>
-    <string name="word_density_indicator_range">Densidad de texto %1$d de %2$d: una media de %3$s–%4$s palabras por capítulo.</string>
-    <string name="word_density_indicator_range_top">Densidad de texto %1$d de %2$d: una media de más de %3$s palabras por capítulo.</string>
+    <string name="word_density_indicator_range">Densidad de texto %1$d: una media de %2$s–%3$s palabras por capítulo.</string>
     <string name="action_clear_covers">Quitar portadas</string>
     <string name="action_clear_descriptions">Quitar descripciones</string>
     <string name="action_clear_tags">Quitar etiquetas</string>

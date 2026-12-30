@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">챕터 %2$s개 중 %1$s개는 다운로드되지 않아 세지 않았습니다.</string>
     <string name="word_count_unreadable_some">챕터 %2$s개 중 %1$s개는 읽을 수 없어 건너뛰었습니다.</string>
     <string name="word_density_indicator">텍스트 밀도 %1$d</string>
-    <string name="word_density_indicator_range">텍스트 밀도 %2$d단계 중 %1$d: 챕터당 평균 %3$s~%4$s단어.</string>
-    <string name="word_density_indicator_range_top">텍스트 밀도 %2$d단계 중 %1$d: 챕터당 평균 %3$s단어 초과.</string>
+    <string name="word_density_indicator_range">텍스트 밀도 %1$d: 챕터당 평균 %2$s~%3$s단어.</string>
     <string name="action_clear_covers">표지 지우기</string>
     <string name="action_clear_descriptions">설명 지우기</string>
     <string name="action_clear_tags">태그 지우기</string>

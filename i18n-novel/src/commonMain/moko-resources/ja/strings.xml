@@ -219,8 +219,7 @@
     <string name="word_count_not_downloaded">%2$s 件中 %1$s 件のチャプターは未ダウンロードのため、集計しませんでした。</string>
     <string name="word_count_unreadable_some">%2$s 件中 %1$s 件のチャプターは読み込めなかったため、スキップしました。</string>
     <string name="word_density_indicator">単語密度 %1$d</string>
-    <string name="word_density_indicator_range">単語密度 %1$d／%2$d。チャプターあたり平均 %3$s–%4$s 語です。</string>
-    <string name="word_density_indicator_range_top">単語密度 %1$d／%2$d。チャプターあたり平均 %3$s 語を超えます。</string>
+    <string name="word_density_indicator_range">単語密度 %1$d。チャプターあたり平均 %2$s–%3$s 語です。</string>
     <string name="action_remove_chapters">チャプターを削除</string>
     <string name="action_clear_covers">表紙を消去</string>
     <string name="action_clear_descriptions">あらすじを消去</string>

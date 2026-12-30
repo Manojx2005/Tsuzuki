@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">%1$s von %2$s Kapiteln sind nicht heruntergeladen und wurden nicht gezählt.</string>
     <string name="word_count_unreadable_some">%1$s von %2$s Kapiteln konnten nicht gelesen werden und wurden übersprungen.</string>
     <string name="word_density_indicator">Textdichte %1$d</string>
-    <string name="word_density_indicator_range">Textdichte %1$d von %2$d: im Schnitt %3$s–%4$s Wörter pro Kapitel.</string>
-    <string name="word_density_indicator_range_top">Textdichte %1$d von %2$d: im Schnitt über %3$s Wörter pro Kapitel.</string>
+    <string name="word_density_indicator_range">Textdichte %1$d: im Schnitt %2$s–%3$s Wörter pro Kapitel.</string>
     <string name="action_clear_covers">Cover entfernen</string>
     <string name="action_clear_descriptions">Beschreibungen entfernen</string>
     <string name="action_clear_tags">Tags entfernen</string>
