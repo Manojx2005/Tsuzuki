@@ -6,18 +6,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
@@ -48,7 +43,6 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
@@ -208,86 +202,56 @@ private fun animeSourcesTabContent(
                 TsuzukiSectionLabel(stringResource(MR.strings.label_sources))
             }
             val source = entry.source
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(tsuzukiGroupedTile(first = true, last = true))
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .tsuzukiClickable(role = Role.Button) { openAnimeCatalogue(context, source.id, latest = false) }
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        modifier = Modifier.size(44.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = tokens.track,
-                        contentColor = tokens.dotOn,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            val icon = icons[entry.extensionPackage]
-                            if (icon != null) {
-                                Image(icon, contentDescription = null, modifier = Modifier.matchParentSize())
-                            } else {
-                                Text(
-                                    source.name.trim().take(1).uppercase(),
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                            }
-                        }
-                    }
-                    Column {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SourceHealthDot(source.id, anime = true)
-                            Text(
-                                text = tsuzukiMenuLabel(source.name),
-                                color = tokens.dotOn,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (source.lang.isNotBlank()) {
-                            Text(
-                                tsuzukiMenuLabel(LocaleHelper.getSourceDisplayName(source.lang, context)),
-                                color = tokens.mutedText,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
-                    }
-                }
-                val id = source.id.toString()
-                val pinned = id in pins
-                IconButton(onClick = {
-                    val current = pinPreference.get()
-                    pinPreference.set(if (id in current) current - id else current + id)
-                }) {
-                    Icon(
-                        Icons.Outlined.PushPin,
-                        stringResource(if (pinned) MR.strings.action_unpin else MR.strings.action_pin),
-                        tint = if (pinned) tokens.accent else tokens.mutedText,
-                    )
-                }
-                if (source.supportsLatest) {
-                    TextButton(
-                        onClick = { openAnimeCatalogue(context, source.id, latest = true) },
-                        colors = ButtonDefaults.textButtonColors(contentColor = tokens.accent),
-                    ) {
-                        Text(
-                            tsuzukiMenuLabel(stringResource(MR.strings.latest)),
-                            style = MaterialTheme.typography.labelLarge,
+            val id = source.id.toString()
+            val pinned = id in pins
+            // The book rows' content; each row keeps its own tile (board "BrowseAnime").
+            TsuzukiSourceRow(
+                name = source.name,
+                language = source.lang.takeIf(String::isNotBlank)
+                    ?.let { LocaleHelper.getSourceDisplayName(it, context) },
+                icon = { AnimeSourceIcon(source.name, icons[entry.extensionPackage]) },
+                onOpen = { openAnimeCatalogue(context, source.id, latest = false) },
+                onOptions = null,
+                onPreset = null,
+                onLatest = if (source.supportsLatest) {
+                    { openAnimeCatalogue(context, source.id, latest = true) }
+                } else {
+                    null
+                },
+                pin = {
+                    IconButton(onClick = {
+                        val current = pinPreference.get()
+                        pinPreference.set(if (id in current) current - id else current + id)
+                    }) {
+                        Icon(
+                            if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                            stringResource(if (pinned) MR.strings.action_unpin else MR.strings.action_pin),
+                            tint = if (pinned) tokens.accent else tokens.mutedText,
                         )
                     }
-                }
+                },
+                modifier = tsuzukiGroupedTile(first = true, last = true),
+                health = { SourceHealthDot(source.id, anime = true) },
+            )
+        }
+    }
+}
+
+/** The extension's icon, or the first letter of the source; the size of a book source's icon. */
+@Composable
+private fun AnimeSourceIcon(name: String, icon: ImageBitmap?) {
+    val tokens = TsuzukiTheme.tokens
+    Surface(
+        modifier = Modifier.size(40.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = tokens.track,
+        contentColor = tokens.dotOn,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (icon != null) {
+                Image(icon, contentDescription = null, modifier = Modifier.matchParentSize())
+            } else {
+                Text(name.trim().take(1).uppercase(), style = MaterialTheme.typography.titleSmall)
             }
         }
     }
