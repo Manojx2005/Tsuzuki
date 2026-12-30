@@ -42,10 +42,12 @@ fun tsuzukiCategoryContainerColor(): Color =
 
 /** Categories board: a wide bottom action that opens the existing category creation dialog. */
 @Composable
-fun TsuzukiCategoryCreateBar(onCreate: () -> Unit) {
+fun TsuzukiCategoryCreateBar(
+    onCreate: () -> Unit,
+    label: String = stringResource(MR.strings.tsz_category_new_shelf),
+) {
     val tokens = TsuzukiTheme.tokens
     if (tokens.style == TsuzukiStyle.NONE) return
-    val label = stringResource(MR.strings.tsz_category_new_shelf)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
         Row(
             modifier = Modifier

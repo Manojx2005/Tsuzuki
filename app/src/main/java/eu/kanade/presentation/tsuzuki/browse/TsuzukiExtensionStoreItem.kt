@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,52 +63,27 @@ fun TsuzukiExtensionStoreItem(
     counts: TsuzukiRepoCounts? = null,
 ) {
     val t = TsuzukiTheme.tokens
-    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
-    val shape = RoundedCornerShape(24.dp)
     var menu by remember { mutableStateOf(false) }
-    Column(
-        modifier
-            .padding(horizontal = 12.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .then(tileFill(t, shape))
-            .padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (enabled) t.accent else Color.White.copy(alpha = 0.08f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Extension,
-                    contentDescription = null,
-                    tint = if (enabled) t.onAccent else muted,
-                    modifier = Modifier.size(22.dp),
-                )
+    TsuzukiRepoTile(
+        name = store.name,
+        url = store.indexUrl,
+        active = enabled,
+        modifier = modifier,
+        pills = {
+            store.badgeLabel.takeIf { it.isNotBlank() }?.let { StorePill(t.case(it)) }
+            StorePill(
+                t.case(stringResource(if (store.isNovel) TDMR.strings.label_novels else TDMR.strings.label_manga)),
+            )
+            // Unknown until the index has loaded (or while the repository is disabled): show nothing.
+            counts?.let {
+                if (it.sources > 0) {
+                    StorePill(t.case(stringResource(MR.strings.tsz_repo_sources, it.sources)))
+                } else if (it.extensions > 0) {
+                    StorePill(t.case(stringResource(MR.strings.tsz_repo_extensions, it.extensions)))
+                }
             }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(
-                    t.case(store.name),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    ),
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    store.indexUrl.removePrefix("https://"),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = muted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        },
+        trailing = {
             Switch(
                 checked = enabled,
                 onCheckedChange = onSetEnabled,
@@ -149,26 +125,74 @@ fun TsuzukiExtensionStoreItem(
                     }, danger = true)
                 }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            store.badgeLabel.takeIf { it.isNotBlank() }?.let { StorePill(t.case(it)) }
-            StorePill(
-                t.case(stringResource(if (store.isNovel) TDMR.strings.label_novels else TDMR.strings.label_manga)),
-            )
-            // Unknown until the index has loaded (or while the repository is disabled): show nothing.
-            counts?.let {
-                if (it.sources > 0) {
-                    StorePill(t.case(stringResource(MR.strings.tsz_repo_sources, it.sources)))
-                } else if (it.extensions > 0) {
-                    StorePill(t.case(stringResource(MR.strings.tsz_repo_extensions, it.extensions)))
-                }
+        },
+    )
+}
+
+/** One tile for a repository of books or anime. */
+@Composable
+internal fun TsuzukiRepoTile(
+    name: String,
+    url: String,
+    active: Boolean,
+    pills: @Composable RowScope.() -> Unit,
+    trailing: @Composable RowScope.() -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val t = TsuzukiTheme.tokens
+    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier
+            .padding(horizontal = 12.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .then(tileFill(t, shape))
+            .padding(start = 14.dp, end = 6.dp, top = 14.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (active) t.accent else Color.White.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Outlined.Extension,
+                    contentDescription = null,
+                    tint = if (active) t.onAccent else muted,
+                    modifier = Modifier.size(22.dp),
+                )
             }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(
+                    t.case(name),
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    url.removePrefix("https://"),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            trailing()
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { pills() }
     }
 }
 
 @Composable
-private fun StorePill(text: String) {
+internal fun StorePill(text: String) {
     Text(
         text,
         modifier = Modifier

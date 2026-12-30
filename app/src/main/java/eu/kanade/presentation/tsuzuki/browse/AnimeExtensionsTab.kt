@@ -1,18 +1,10 @@
 package eu.kanade.presentation.tsuzuki.browse
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,11 +46,11 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.browse.ExtensionTrustDialog
+import eu.kanade.presentation.browse.components.BaseBrowseItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
@@ -82,6 +73,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.secondaryItemAlpha
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import androidx.compose.ui.res.stringResource as androidStringResource
@@ -212,17 +207,33 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
         val labelInstalled = stringResource(MR.strings.ext_installed)
         val labelAvailable = androidStringResource(R.string.tsz_anime_extensions_available)
 
+        if (rows.isEmpty() && catalogue == null) {
+            LoadingScreen(Modifier.padding(padding))
+            return@TabContent
+        }
+        if (shown.isEmpty() && updates.isEmpty() && catalogue?.failed == false && !operationFailed) {
+            EmptyScreen(
+                stringRes = if (query.isNullOrEmpty()) MR.strings.empty_screen else MR.strings.no_results_found,
+                modifier = Modifier.padding(padding),
+                actions = listOf(
+                    EmptyScreenAction(
+                        stringRes = MR.strings.extensionStores,
+                        icon = Icons.Outlined.Settings,
+                        onClick = { navigator.push(AnimeExtensionReposScreen) },
+                    ),
+                ),
+            )
+            return@TabContent
+        }
         LazyColumn(
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
                 top = 4.dp,
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),
         ) {
             if (updates.isNotEmpty()) {
                 item(key = "updates-summary") {
-                    AnimeUpdatesSummary(
+                    TsuzukiExtensionUpdatesSummary(
                         count = updates.size,
                         enabled = busy == null,
                         onUpdateAll = {
@@ -243,7 +254,7 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                         selected = language,
                         onSelect = { language = it },
                         labelFor = { LocaleHelper.getSourceDisplayName(it, activityContext) },
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
             }
@@ -261,26 +272,8 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                         tsuzukiMenuLabel(stringResource(error)),
                         color = tokens.mutedText,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                }
-            }
-            if (catalogue != null && shown.isEmpty() && updates.isEmpty()) {
-                item(key = "empty") {
-                    Column {
-                        Text(
-                            tsuzukiMenuLabel(stringResource(MR.strings.no_results_found)),
-                            color = tokens.mutedText,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
-                        // AP-18: with no repository yet, point straight at adding one.
-                        if (repos.isEmpty()) {
-                            TextButton(onClick = { navigator.push(AnimeExtensionReposScreen) }) {
-                                Text(tsuzukiMenuLabel(androidStringResource(R.string.tsz_anime_extension_repos)))
-                            }
-                        }
-                    }
                 }
             }
             listOf(
@@ -293,9 +286,7 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
                 itemsIndexed(group, key = { _, row -> "$key-${row.pkgName}" }) { index, row ->
                     AnimeStoreExtensionRow(
                         row = row,
-                        modifier = Modifier.then(
-                            tsuzukiGroupedTile(first = index == 0, last = index == group.lastIndex),
-                        ),
+                        modifier = tsuzukiGroupedTile(first = index == 0, last = index == group.lastIndex),
                         busy = busy == row.pkgName,
                         enabled = busy == null,
                         onAction = { onAction(row) },
@@ -387,40 +378,6 @@ internal fun animeExtensionsTab(repos: List<AnimeExtensionRepo>, query: String?)
     }
 }
 
-@Composable
-private fun AnimeUpdatesSummary(count: Int, enabled: Boolean, onUpdateAll: () -> Unit) {
-    val tokens = TsuzukiTheme.tokens
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        TsuzukiTile(Modifier.weight(1f).fillMaxHeight(), padding = 16.dp) {
-            Text(
-                tsuzukiMenuLabel(stringResource(MR.strings.ext_updates_pending)),
-                color = tokens.mutedText,
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Text(count.toString(), color = tokens.dotOn, style = MaterialTheme.typography.displaySmall)
-        }
-        Surface(
-            onClick = onUpdateAll,
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            enabled = enabled,
-            shape = RoundedCornerShape(24.dp),
-            color = tokens.accent,
-            contentColor = tokens.onAccent,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Outlined.Refresh, contentDescription = null)
-                Text(
-                    tsuzukiMenuLabel(stringResource(MR.strings.ext_update_all)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
-    }
-}
-
 /** Repos name every anime extension "Aniyomi: Name"; the prefix says nothing here. */
 internal fun cleanAnimeExtensionName(name: String): String {
     val trimmed = name.trim()
@@ -462,7 +419,7 @@ private fun AnimeExtensionIcon(row: AnimeStoreRow, modifier: Modifier = Modifier
         row.listed?.let { it.index.resolve("icon/${it.entry.packageName}.png")?.toString() }
     }
     Surface(
-        modifier = modifier.size(44.dp),
+        modifier = modifier.size(40.dp),
         shape = RoundedCornerShape(12.dp),
         color = tokens.track,
         contentColor = tokens.dotOn,
@@ -491,20 +448,49 @@ private fun AnimeStoreExtensionRow(
 ) {
     val tokens = TsuzukiTheme.tokens
     val context = LocalContext.current
-    Row(
-        modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
-            .heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // The row of the book extensions.
+    BaseBrowseItem(
+        modifier = modifier,
+        onClickItem = { if (enabled) (onClick ?: onAction)() },
+        onLongClickItem = { if (enabled && row.removable) onRemove() },
+        icon = { AnimeExtensionIcon(row) },
+        action = {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(28.dp), color = tokens.accent, strokeWidth = 3.dp)
+                return@BaseBrowseItem
+            }
+            val label = when (row.action) {
+                AnimeStoreAction.INSTALL -> MR.strings.ext_install
+                AnimeStoreAction.UPDATE -> MR.strings.ext_update
+                AnimeStoreAction.TRUST -> MR.strings.ext_trust
+                AnimeStoreAction.INSTALLED, AnimeStoreAction.BROKEN -> null
+            }
+            if (onSettings != null) {
+                IconButton(onClick = onSettings, enabled = enabled) {
+                    Icon(Icons.Outlined.Settings, stringResource(MR.strings.source_settings))
+                }
+            }
+            if (label != null) {
+                TsuzukiExtensionButton(
+                    text = stringResource(label),
+                    filled = row.action != AnimeStoreAction.INSTALL,
+                    onClick = onAction,
+                    enabled = enabled,
+                )
+            }
+            // A row with an action pill keeps its name readable: uninstall is in that action's dialog instead.
+            if (row.removable && label == null) {
+                IconButton(onClick = onRemove, enabled = enabled) {
+                    Icon(Icons.Outlined.Delete, stringResource(MR.strings.ext_uninstall))
+                }
+            }
+        },
     ) {
-        AnimeExtensionIcon(row)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
             Text(
                 tsuzukiMenuLabel(cleanAnimeExtensionName(row.name)),
-                color = tokens.dotOn,
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             val version = if (row.action == AnimeStoreAction.UPDATE) {
@@ -516,53 +502,15 @@ private fun AnimeStoreExtensionRow(
                 ?.let { LocaleHelper.getSourceDisplayName(it, context) }
                 .orEmpty()
             val broken = if (row.action == AnimeStoreAction.BROKEN) stringResource(MR.strings.unknown_error) else ""
-            val meta = listOf(version, language, broken).filter(String::isNotBlank).joinToString(" · ")
+            val meta = listOf(language, version, broken).filter(String::isNotBlank).joinToString(" · ")
             if (meta.isNotEmpty()) {
                 Text(
-                    tsuzukiMenuLabel(meta),
-                    color = tokens.mutedText,
-                    style = MaterialTheme.typography.labelSmall,
+                    meta,
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.secondaryItemAlpha(),
                 )
-            }
-        }
-        if (busy) {
-            CircularProgressIndicator(Modifier.size(28.dp), color = tokens.accent, strokeWidth = 3.dp)
-        } else {
-            val label = when (row.action) {
-                AnimeStoreAction.INSTALL -> MR.strings.ext_install
-                AnimeStoreAction.UPDATE -> MR.strings.ext_update
-                AnimeStoreAction.TRUST -> MR.strings.ext_trust
-                AnimeStoreAction.INSTALLED, AnimeStoreAction.BROKEN -> null
-            }
-            if (label != null) {
-                val filled = row.action != AnimeStoreAction.INSTALL
-                Surface(
-                    onClick = onAction,
-                    enabled = enabled,
-                    shape = RoundedCornerShape(50),
-                    color = if (filled) tokens.accent else Color.Transparent,
-                    contentColor = if (filled) tokens.onAccent else tokens.dotOn,
-                    border = if (filled) null else BorderStroke(1.dp, tokens.mutedText),
-                ) {
-                    Text(
-                        tsuzukiMenuLabel(stringResource(label)),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
-                }
-            }
-            if (onSettings != null) {
-                IconButton(onClick = onSettings, enabled = enabled) {
-                    Icon(Icons.Outlined.Settings, stringResource(MR.strings.source_settings), tint = tokens.mutedText)
-                }
-            }
-            // A row with an action pill keeps its name readable: uninstall is in that action's dialog instead.
-            if (row.removable && label == null) {
-                IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(Icons.Outlined.Delete, stringResource(MR.strings.ext_uninstall), tint = tokens.mutedText)
-                }
             }
         }
     }

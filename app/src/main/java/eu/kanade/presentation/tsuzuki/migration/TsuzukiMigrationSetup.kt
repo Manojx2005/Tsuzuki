@@ -57,6 +57,19 @@ internal fun TsuzukiMigrateBookRow(
     onClick: () -> Unit,
     onClickCover: () -> Unit,
 ) {
+    TsuzukiMigrateRow(manga.title, selected, onClick) {
+        MangaCover.Book(data = manga, modifier = it, onClick = onClickCover)
+    }
+}
+
+/** A title to move to another source, of books and anime. */
+@Composable
+internal fun TsuzukiMigrateRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    cover: @Composable (Modifier) -> Unit,
+) {
     val tokens = TsuzukiTheme.tokens
     TsuzukiTile(
         Modifier
@@ -71,9 +84,9 @@ internal fun TsuzukiMigrateBookRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MangaCover.Book(data = manga, modifier = Modifier.width(42.dp), onClick = onClickCover)
+            cover(Modifier.width(42.dp))
             Text(
-                tsuzukiMenuLabel(manga.title),
+                tsuzukiMenuLabel(title),
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,

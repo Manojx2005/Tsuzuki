@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -33,11 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarTitle
@@ -47,7 +43,6 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiAdaptiveSheet
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.applyAnimeScreenTransition
 import eu.kanade.presentation.tsuzuki.anime.openAnime
@@ -56,6 +51,7 @@ import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearchResults
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeBrowseSources
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeSourceStubs
 import eu.kanade.presentation.tsuzuki.components.errorHeading
+import eu.kanade.presentation.tsuzuki.migration.TsuzukiMigrateRow
 import eu.kanade.presentation.tsuzuki.migration.TsuzukiMigrationPreviewTile
 import eu.kanade.presentation.tsuzuki.migration.TsuzukiMigrationPrimaryAction
 import eu.kanade.tachiyomi.R
@@ -141,7 +137,7 @@ class AnimeMigrationActivity : BaseActivity() {
                     )
                 },
             ) { padding ->
-                LazyColumn(contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(contentPadding = padding) {
                     if (favorites == null) {
                         item { AnimeCatalogueStatus(null) }
                     } else {
@@ -150,26 +146,10 @@ class AnimeMigrationActivity : BaseActivity() {
                         }
                         if (titles.isEmpty()) item { AnimeCatalogueStatus(stringResource(MR.strings.no_results_found)) }
                         items(titles, key = Anime::id) { anime ->
-                            TsuzukiTile(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                                    .tsuzukiClickable(role = Role.Button) { selected = anime.id },
-                                padding = 10.dp,
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    val titleSource =
-                                        source ?: sources.firstOrNull { it.source.id == anime.source }?.source
-                                    AnimeCover(titleSource, anime.toSourceAnime(), Modifier.width(44.dp))
-                                    Text(
-                                        tsuzukiMenuLabel(anime.title),
-                                        color = TsuzukiTheme.tokens.dotOn,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            val titleSource =
+                                source ?: sources.firstOrNull { it.source.id == anime.source }?.source
+                            TsuzukiMigrateRow(anime.title, selected = false, onClick = { selected = anime.id }) {
+                                AnimeCover(titleSource, anime.toSourceAnime(), it)
                             }
                         }
                     }
