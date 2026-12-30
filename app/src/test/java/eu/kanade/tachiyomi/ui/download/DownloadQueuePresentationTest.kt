@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.download
 
+import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadEntry
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadQueue
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
@@ -75,6 +76,23 @@ class DownloadQueuePresentationTest {
         val empty = AnimeDownloadQueue()
         empty.hasQueuedEpisodes shouldBe false
         empty.hasFailedEpisodes shouldBe false
+    }
+
+    @Test
+    fun `the filter means the same for chapters and episodes`() {
+        val chapters = listOf(Download.State.DOWNLOADING, Download.State.QUEUE, Download.State.ERROR)
+        chapters.map { DownloadQueueFilter.Active.matches(it) } shouldBe listOf(true, true, false)
+        chapters.map { DownloadQueueFilter.Errors.matches(it) } shouldBe listOf(false, false, true)
+        val episodes = listOf(AnimeDownloadStatus.Queued, AnimeDownloadStatus.Saved, AnimeDownloadStatus.Failed)
+        episodes.map { DownloadQueueFilter.Active.matches(it) } shouldBe listOf(true, false, false)
+        episodes.map { DownloadQueueFilter.Errors.matches(it) } shouldBe listOf(false, false, true)
+        episodes.all { DownloadQueueFilter.All.matches(it) } shouldBe true
+    }
+
+    @Test
+    fun `an anime tab without matching episodes says so`() {
+        downloadQueueEmptyMessage(3, { true }, { true }, { true }, { false }, errorsOnly = true) { false } shouldBe
+            MR.strings.tsz_downloads_no_errors
     }
 
     private fun showAnimeControl(queue: AnimeDownloadQueue): Boolean =

@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimePlayerTrack
 import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimeTrackKind
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animeLanguageOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.player.chooseAnimeTrack
+import eu.kanade.tachiyomi.tsuzuki.anime.player.stepAnimeSubtitleSpeed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -53,6 +54,19 @@ class AnimePlayerSettingsTest {
             reloaded.get(),
         )
         assertEquals(AnimePlayerPreferences.SUBTITLES_OFF, reloaded.preferredSubtitle.get())
+    }
+
+    @Test
+    fun subtitleSpeedStepsThroughFrameRateRatios() {
+        assertEquals(24f / 23.976f, stepAnimeSubtitleSpeed(1f, 1))
+        assertEquals(1f, stepAnimeSubtitleSpeed(stepAnimeSubtitleSpeed(1f, -1), 1))
+        assertEquals(25f / 23.976f, stepAnimeSubtitleSpeed(1f, 10))
+        val options = AnimePlayerPreferences(InMemoryPreferenceStore())
+        options.set(AnimePlayerSettings(subtitleSpeed = 25f / 23.976f, secondSubtitleDelay = 99f))
+        assertEquals(25f / 23.976f, options.get().subtitleSpeed)
+        assertEquals(10f, options.get().secondSubtitleDelay)
+        options.set(AnimePlayerSettings(subtitleSpeed = Float.NaN))
+        assertEquals(1f, options.get().subtitleSpeed)
     }
 
     @Test

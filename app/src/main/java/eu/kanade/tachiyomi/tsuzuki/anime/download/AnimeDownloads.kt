@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.tsuzuki.anime.player.AnimePlayerPreferences
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animePlaybackOrder
 import eu.kanade.tachiyomi.tsuzuki.anime.player.animeResolution
 import eu.kanade.tachiyomi.tsuzuki.anime.toSourceEpisode
+import eu.kanade.tachiyomi.tsuzuki.download.reorderSubset
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.activeNetworkState
 import eu.kanade.tachiyomi.util.system.networkStateFlow
@@ -94,6 +95,7 @@ internal data class AnimeDownloadQueue(
         entries.filter { it.animeId == animeId }.mapTo(hashSetOf()) { it.episodeId }
 
     val hasQueuedEpisodes: Boolean get() = entries.any { it.status == AnimeDownloadStatus.Queued }
+    val queuedEpisodes: Int get() = entries.count { it.status == AnimeDownloadStatus.Queued }
     val hasFailedEpisodes: Boolean get() = entries.any { it.status == AnimeDownloadStatus.Failed }
 
     /** Anime with at least one finished download, for the library's "Downloaded only" filter (AY-INT item 5). */
@@ -139,6 +141,16 @@ internal data class AnimeDownloadQueue(
         val queued = rest.indices.filter { rest[it].status == AnimeDownloadStatus.Queued }
         val at = if (top) queued.firstOrNull() ?: rest.size else (queued.lastOrNull()?.plus(1)) ?: rest.size
         return copy(entries = rest.toMutableList().apply { add(at, entry) })
+    }
+
+    /** The queued episodes among [ids], in that order, before every other queued one or after them. */
+    fun moveAll(ids: List<Long>, top: Boolean): AnimeDownloadQueue =
+        (if (top) ids.asReversed() else ids).fold(this) { queue, id -> queue.move(id, top) }
+
+    /** Gives the queued episodes in [ids] this order. All other entries keep their places. */
+    fun reorder(ids: List<Long>): AnimeDownloadQueue {
+        val queued = entries.filter { it.status == AnimeDownloadStatus.Queued }.mapTo(hashSetOf()) { it.episodeId }
+        return copy(entries = reorderSubset(entries, ids.filter { it in queued }, AnimeDownloadEntry::episodeId))
     }
 
     fun retryFailed(): AnimeDownloadQueue = copy(
@@ -321,6 +333,10 @@ internal class AnimeDownloads(
     }
 
     fun move(id: Long, top: Boolean) = command { edit { it.move(id, top) } }
+
+    fun moveAll(ids: List<Long>, top: Boolean) = command { edit { it.moveAll(ids, top) } }
+
+    fun reorder(ids: List<Long>) = command { edit { it.reorder(ids) } }
 
     fun retryFailed() = command {
         if (edit(AnimeDownloadQueue::retryFailed) && !state.value.paused) {

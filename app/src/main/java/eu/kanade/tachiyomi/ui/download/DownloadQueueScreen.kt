@@ -76,8 +76,9 @@ import eu.kanade.presentation.components.NestedMenuItem
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.presentation.tsuzuki.download.TsuzukiAnimeDownloadQueue
-import eu.kanade.presentation.tsuzuki.download.TsuzukiMangaDownloadQueue
-import eu.kanade.presentation.tsuzuki.download.rememberMangaQueueStatuses
+import eu.kanade.presentation.tsuzuki.download.TsuzukiBookDownloadQueue
+import eu.kanade.presentation.tsuzuki.download.TsuzukiTranslationQueue
+import eu.kanade.presentation.tsuzuki.download.rememberQueueStatuses
 import eu.kanade.presentation.tsuzuki.novel.chapterTitleOrNumber
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.util.Screen
@@ -97,12 +98,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.roundToInt
 
-private enum class DownloadQueueFilter {
-    All,
-    Active,
-    Errors,
-}
-
 class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
 
     @Composable
@@ -113,7 +108,6 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
         val mangaList by viewModel.state.collectAsState()
         val novelList by viewModel.novelState.collectAsState()
         val pausedGroups by viewModel.pausedNovelMangaIds.collectAsState()
-        val pausedMangaSources by viewModel.pausedMangaSourceIds.collectAsState(initial = emptySet())
         val titleMaxLines by viewModel.titleMaxLines.collectAsState()
 
         val translationService = remember { Injekt.get<TranslationService>() }
@@ -131,24 +125,30 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
         var filterMode by remember { mutableStateOf(DownloadQueueFilter.All) }
         val canReorder = filterMode == DownloadQueueFilter.All
         val themed = isTsuzukiStyle()
-        val mangaStatuses = rememberMangaQueueStatuses(mangaList, themed && selectedTab == 1 && !canReorder)
+        val tabDownloads = remember(mangaList, novelList, selectedTab) {
+            when (selectedTab) {
+                0 -> novelList.flatMap { it.subItems }
+                1 -> mangaList.flatMap { header -> header.subItems.map { it.download } }
+                else -> emptyList()
+            }
+        }
+        val statuses = rememberQueueStatuses(tabDownloads, themed)
+        // Tsuzuki: every tab filters single chapters or episodes, novels too.
+        val shownDownloads = remember(tabDownloads, statuses, filterMode) {
+            tabDownloads.filter { filterMode.matches(statuses[it.chapterId] ?: it.status) }
+        }
+        val shownEpisodes = remember(animeQueue, filterMode) {
+            animeQueue?.entries.orEmpty().filter { filterMode.matches(it.status) }
+        }
 
-        val filteredMangaList by remember(mangaList, filterMode, mangaStatuses) {
+        val filteredMangaList by remember(mangaList, filterMode) {
             derivedStateOf {
                 if (filterMode == DownloadQueueFilter.All) return@derivedStateOf mangaList
 
                 mangaList.mapNotNull { header ->
                     val filteredDownloads = header.subItems
                         .map { it.download }
-                        .filter {
-                            val status = mangaStatuses[it.chapterId] ?: it.status
-                            when (filterMode) {
-                                DownloadQueueFilter.Active ->
-                                    status == Download.State.DOWNLOADING || status == Download.State.QUEUE
-                                DownloadQueueFilter.Errors -> status == Download.State.ERROR
-                                DownloadQueueFilter.All -> true
-                            }
-                        }
+                        .filter { filterMode.matches(it.status) }
 
                     if (filteredDownloads.isEmpty()) return@mapNotNull null
 
@@ -281,8 +281,9 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                                 }
                             }
                             AppBarActions(translationActions.toList())
-                        } else if ((selectedTab == 1 && filteredMangaList.isNotEmpty()) ||
-                            (selectedTab == 0 && filteredNovelList.isNotEmpty())
+                        } else if ((selectedTab == 1 && mangaList.isNotEmpty()) ||
+                            (selectedTab == 0 && novelList.isNotEmpty()) ||
+                            (animeSelected && !animeQueue?.entries.isNullOrEmpty())
                         ) {
                             var sortExpanded by remember { mutableStateOf(false) }
                             var filterExpanded by remember { mutableStateOf(false) }
@@ -484,20 +485,23 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                             }
 
                             AppBarActions(
-                                listOf(
+                                listOfNotNull(
                                     AppBar.Action(
                                         title = stringResource(MR.strings.action_filter),
                                         icon = Icons.Outlined.FilterList,
                                         onClick = { filterExpanded = true },
                                     ),
-                                    AppBar.Action(
+                                    // Episodes have no upload date or number in the queue to sort by.
+                                    if (animeSelected) null else AppBar.Action(
                                         title = stringResource(MR.strings.action_sort),
                                         icon = Icons.AutoMirrored.Outlined.Sort,
                                         onClick = { if (canReorder) sortExpanded = true },
                                     ),
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_cancel_all),
-                                        onClick = { viewModel.clearQueue() },
+                                        onClick = {
+                                            if (animeSelected) animeDownloads.cancelQueued() else viewModel.clearQueue()
+                                        },
                                         icon = eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons.cancel,
                                         destructive = true,
                                     ),
@@ -561,10 +565,8 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     eu.kanade.presentation.tsuzuki.settings.TsuzukiDownloadQueueHeader(
                         labels = labels,
                         counts = counts,
-                        showSharedSummary = !animeSelected,
-                        animeQueued = animeQueue?.entries?.count {
-                            it.status == eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus.Queued
-                        } ?: 0,
+                        queued = novelCount + mangaCount + (animeQueue?.queuedEpisodes ?: 0),
+                        animeDownloads = animeDownloads.takeIf { animeSelected },
                         selected = selectedTab,
                         onSelect = { requestedTab = it },
                     )
@@ -582,16 +584,19 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
 
                 val emptyMessage = downloadQueueEmptyMessage(
                     selectedTab = selectedTab,
-                    hasManga = { filteredMangaList.isNotEmpty() },
-                    hasNovels = { filteredNovelList.isNotEmpty() },
+                    hasManga = { if (themed) shownDownloads.isNotEmpty() else filteredMangaList.isNotEmpty() },
+                    hasNovels = { if (themed) shownDownloads.isNotEmpty() else filteredNovelList.isNotEmpty() },
+                    hasAnime = { shownEpisodes.isNotEmpty() },
                     hasTranslations = { translationQueue.isNotEmpty() },
                     translating = { translationProgress.isRunning },
                     errorsOnly = filterMode == DownloadQueueFilter.Errors,
                 )
-                if (animeSelected) {
-                    TsuzukiAnimeDownloadQueue(animeDownloads, contentPadding)
-                } else if (emptyMessage != null) {
+                if (emptyMessage != null) {
                     EmptyScreen(stringRes = emptyMessage)
+                } else if (animeSelected) {
+                    Box(Modifier.nestedScroll(nestedScrollConnection)) {
+                        TsuzukiAnimeDownloadQueue(animeDownloads, shownEpisodes, canReorder, contentPadding)
+                    }
                 } else {
                     val density = LocalDensity.current
                     val layoutDirection = LocalLayoutDirection.current
@@ -604,7 +609,16 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                     val bottom = with(density) { contentPadding.calculateBottomPadding().toPx().roundToInt() }
 
                     Box(modifier = Modifier.nestedScroll(nestedScrollConnection)) {
-                        if (selectedTab == 2) {
+                        if (selectedTab == 2 && themed) {
+                            TsuzukiTranslationQueue(
+                                tasks = translationQueue,
+                                progress = translationProgress,
+                                status = translationStatusText(translationProgress, translationPaused),
+                                currentChapterId = currentTranslatingChapterId,
+                                contentPadding = contentPadding,
+                                service = translationService,
+                            )
+                        } else if (selectedTab == 2) {
                             TranslationQueueContent(
                                 progress = translationProgress,
                                 isPaused = translationPaused,
@@ -614,17 +628,15 @@ class DownloadQueueScreen(private val initialTab: Int = 0) : Screen() {
                                 onRemoveAllForManga = translationService::dequeueAllForManga,
                                 onRemoveTask = translationService::dequeue,
                             )
-                        } else if (selectedTab == 1 && themed) {
-                            TsuzukiMangaDownloadQueue(
-                                groups = filteredMangaList,
+                        } else if (themed) {
+                            TsuzukiBookDownloadQueue(
+                                downloads = shownDownloads,
+                                all = tabDownloads,
+                                statuses = statuses,
+                                novels = novelList.takeIf { selectedTab == 0 },
                                 canReorder = canReorder,
                                 contentPadding = contentPadding,
-                                onReorder = viewModel::reorder,
-                                onCancel = viewModel::cancel,
-                                coverFor = viewModel::coverFor,
-                                pausedSources = pausedMangaSources,
-                                onPauseSource = viewModel::setMangaSourcePaused,
-                                onRetry = { viewModel.retryFailedDownloads(listOf(it)) },
+                                viewModel = viewModel,
                             )
                         } else if (selectedTab == 1) {
                             AndroidView(
