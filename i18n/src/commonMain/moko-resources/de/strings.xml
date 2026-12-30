@@ -1813,6 +1813,7 @@
     <string name="tsz_no_novels_selected">Keine Romane ausgewählt</string>
     <string name="tsz_track_on_add">Tracking beim Hinzufügen zur Bibliothek anbieten</string>
     <string name="tsz_track_on_add_summary">Öffnet das Tracking für ein neues Buch oder einen neuen Anime, wenn du bei einem Tracker angemeldet bist</string>
+    <string name="tsz_track_anilist_expired">Die AniList-Anmeldung ist abgelaufen. Melde dich in den Einstellungen unter Tracking neu an.</string>
     <string name="tsz_no_scanlator">Ohne Scanlationgruppe</string>
     <string name="label_extension_repos">Erweiterungs-Repos</string>
     <string name="information_empty_repos">Du hast keine Repos eingerichtet.</string>
@@ -2004,6 +2005,7 @@
     <string name="tsz_reader_quote_saved">Zitat gespeichert</string>
     <string name="tsz_reader_no_text_selected">Kein Text ausgewählt</string>
     <string name="tsz_translation_failed">Übersetzung fehlgeschlagen</string>
+    <string name="tsz_download_archive_failed">Die Datei für dieses Kapitel konnte nicht erstellt werden</string>
     <string name="tsz_pages_load_range">Seitenbereich laden</string>
     <string name="tsz_pages_jump">Zu Seite springen</string>
     <string name="tsz_pages_loaded_to">Bis Seite %1$d geladen</string>

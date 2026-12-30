@@ -1813,6 +1813,7 @@
     <string name="tsz_no_novels_selected">未选择小说</string>
     <string name="tsz_track_on_add">添加到书架时提示进度记录</string>
     <string name="tsz_track_on_add_summary">已登录记录服务时，添加新书或动画后打开进度记录页面</string>
+    <string name="tsz_track_anilist_expired">AniList 登录已过期。请在设置的“进度记录”中重新登录。</string>
     <string name="tsz_no_scanlator">无翻译组</string>
     <string name="label_extension_repos">插件仓库</string>
     <string name="information_empty_repos">尚未设置任何仓库。</string>
@@ -2004,6 +2005,7 @@
     <string name="tsz_reader_quote_saved">已保存引文</string>
     <string name="tsz_reader_no_text_selected">未选择文本</string>
     <string name="tsz_translation_failed">翻译失败</string>
+    <string name="tsz_download_archive_failed">无法创建此章节的文件</string>
     <string name="tsz_pages_load_range">加载多页</string>
     <string name="tsz_pages_jump">跳转到页面</string>
     <string name="tsz_pages_loaded_to">已加载到第 %1$d 页</string>

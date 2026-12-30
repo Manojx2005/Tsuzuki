@@ -648,6 +648,14 @@ class Downloader(
             names.chapterScanlator,
             names.chapterUrl,
         )
+        if (unfinished.isFinished(mangaDir, chapterDirname)) {
+            val manga = getManga.await(download.mangaId)
+            cache.addChapter(chapterDirname, mangaDir, manga ?: download.toCacheManga())
+            download.status = Download.State.DOWNLOADED
+            if (download.source.isNovelSource()) novel.onDownloaded(manga, getChapter.await(download.chapterId))
+            return
+        }
+
         val tmpDir = unfinished.createFolder(mangaDir, chapterDirname)
 
         try {
@@ -747,12 +755,7 @@ class Downloader(
                 publishDownload(tmpDir, mangaDir, chapterDirname)
             }
 
-            val mangaForCache = manga ?: Manga.create().copy(
-                id = download.mangaId,
-                source = download.source.id,
-                title = download.mangaTitle,
-            )
-            cache.addChapter(chapterDirname, mangaDir, mangaForCache)
+            cache.addChapter(chapterDirname, mangaDir, manga ?: download.toCacheManga())
 
             DiskUtil.createNoMediaFile(tmpDir, context)
 
@@ -768,6 +771,8 @@ class Downloader(
             notifier.onError(error.message, download.chapterName, download.mangaTitle, download.mangaId)
         }
     }
+
+    private fun Download.toCacheManga() = Manga.create().copy(id = mangaId, source = source.id, title = mangaTitle)
 
     /**
      * Gets the image from the filesystem if it exists or downloads it otherwise.
@@ -999,7 +1004,8 @@ class Downloader(
         isNovel: Boolean = false,
     ) {
         val extension = if (isNovel) "zip" else "cbz"
-        val zip = mangaDir.createFile("$dirname.$extension$TMP_DIR_SUFFIX")!!
+        val zip = mangaDir.createFile("$dirname.$extension$TMP_DIR_SUFFIX")
+            ?: throw Exception(context.stringResource(MR.strings.tsz_download_archive_failed))
         val compressionLevel = if (isNovel) novel.archiveCompressionLevel() else 0
         ZipWriter(context, zip, compressionLevel).use { writer ->
             tmpDir.listFiles()?.forEach { file ->

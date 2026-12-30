@@ -2194,12 +2194,14 @@
     <string name="tsz_no_novels_selected">No novels are selected</string>
     <string name="tsz_track_on_add">Offer tracking when adding to the library</string>
     <string name="tsz_track_on_add_summary">Opens the tracking sheet for a new book or show while you are signed in to a tracker</string>
+    <string name="tsz_track_anilist_expired">The AniList login has run out. Sign in again in Settings, Tracking.</string>
     <string name="tsz_no_scanlator">No scanlator</string>
     <string name="tsz_nav_library">Library</string>
     <string name="tsz_nav_updates">Updates</string>
     <string name="tsz_reader_quote_saved">Quote saved</string>
     <string name="tsz_reader_no_text_selected">No text selected</string>
     <string name="tsz_translation_failed">Translation failed</string>
+    <string name="tsz_download_archive_failed">Couldn\'t create the file for this chapter</string>
     <string name="tsz_pages_load_range">Load page range</string>
     <string name="tsz_pages_jump">Go to page</string>
     <string name="tsz_pages_loaded_to">Loaded up to page %1$d</string>
