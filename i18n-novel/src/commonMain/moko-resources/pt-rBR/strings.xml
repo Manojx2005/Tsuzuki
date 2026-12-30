@@ -908,4 +908,10 @@
     <string name="novel_delete_category_confirm">Excluir esta categoria? O conteúdo dela é mantido, sem categoria.</string>
     <string name="novel_snippets_load_failed">Não foi possível ler a lista salva. Ela não pode ser editada, para que nada se perca.</string>
     <string name="pref_novel_hide_webview_scrollbar">Ocultar a barra de rolagem da página (WebView)</string>
+    <string name="pref_novel_webview_storage_enabled">Permitir que scripts guardem dados</string>
+    <string name="pref_novel_webview_storage_enabled_summary">Seus trechos de JavaScript podem guardar valores e arquivos pequenos entre capítulos. Scripts dentro de um capítulo também podem ler e alterar esses dados.</string>
+    <string name="pref_clear_webview_reader_data">Excluir dados dos scripts</string>
+    <string name="pref_clear_webview_reader_data_summary">O que os scripts do leitor de novels guardaram</string>
+    <string name="pref_clear_webview_reader_data_confirm">Excluir tudo o que os scripts do leitor de novels guardaram? Não é possível desfazer.</string>
+    <string name="webview_reader_data_cleared">Dados dos scripts excluídos</string>
 </resources>

@@ -1120,4 +1120,10 @@
     <string name="novel_delete_category_confirm">Delete this category? What is in it stays, without a category.</string>
     <string name="novel_snippets_load_failed">The saved list could not be read. It can’t be edited, so that nothing in it is lost.</string>
     <string name="pref_novel_hide_webview_scrollbar">Hide the page’s own scroll bar (web view)</string>
+    <string name="pref_novel_webview_storage_enabled">Let scripts keep data</string>
+    <string name="pref_novel_webview_storage_enabled_summary">Your JavaScript snippets can keep values and small files between chapters. Scripts inside a chapter can read and change them too.</string>
+    <string name="pref_clear_webview_reader_data">Delete script data</string>
+    <string name="pref_clear_webview_reader_data_summary">What the scripts in the novel reader have kept</string>
+    <string name="pref_clear_webview_reader_data_confirm">Delete everything the scripts in the novel reader have kept? This can’t be undone.</string>
+    <string name="webview_reader_data_cleared">Script data deleted</string>
 </resources>

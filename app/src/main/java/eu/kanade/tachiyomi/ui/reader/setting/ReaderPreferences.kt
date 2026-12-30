@@ -302,6 +302,13 @@ class ReaderPreferences(
     val novelCustomCss: Preference<String> = preferenceStore.getString("pref_novel_custom_css", "")
     val novelCustomJs: Preference<String> = preferenceStore.getString("pref_novel_custom_js", "")
     val novelCustomCssSnippets: Preference<String> = preferenceStore.getString("pref_novel_css_snippets", "[]")
+
+    // Off by default: once on, every script of a chapter can read and write what the snippets keep
+    val novelWebViewStorageEnabled: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_novel_webview_storage_enabled",
+        false,
+    )
+
     val novelCustomJsSnippets: Preference<String> = preferenceStore.getString("pref_novel_js_snippets", "[]")
 
     val novelCssCategories: Preference<String> = preferenceStore.getString("pref_novel_css_categories", "[]")

@@ -847,6 +847,7 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
                 ): android.webkit.WebResourceResponse? {
                     val url = request?.url?.toString() ?: return null
                     styler.interceptFont(url)?.let { return it }
+                    interceptStorageAsset(url)?.let { return it }
                     if (NovelWebViewHosts.isReserved(url)) return emptyNotFound()
                     val fallbackChapterId =
                         currentPage?.chapter?.chapter?.id ?: currentChapters?.currChapter?.chapter?.id
@@ -1999,6 +2000,15 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         }
     }
 
+    private val storage = NovelWebViewStorage.create(activity) { preferences.novelWebViewStorageEnabled.get() }
+
+    private fun interceptStorageAsset(url: String): android.webkit.WebResourceResponse? {
+        val (mime, input) = storage.openAsset(url) ?: return null
+        return android.webkit.WebResourceResponse(mime, null, input).apply {
+            responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
+        }
+    }
+
     private fun emptyNotFound(): android.webkit.WebResourceResponse =
         android.webkit.WebResourceResponse(
             "text/plain",
@@ -2904,6 +2914,35 @@ class NovelWebViewViewer(val activity: ReaderActivity) : Viewer {
         fun requestStopTts() {
             activity.runOnUiThread { stopTts() }
         }
+
+        @JavascriptInterface
+        fun storageEnabled(): Boolean = storage.enabled
+
+        @JavascriptInterface
+        fun storageGet(key: String): String? = storage.get(key)
+
+        @JavascriptInterface
+        fun storageSet(key: String, value: String): Boolean = storage.set(key, value)
+
+        @JavascriptInterface
+        fun storageRemove(key: String) = storage.remove(key)
+
+        @JavascriptInterface
+        fun storageKeys(): String = storage.keys().joinToString(",", "[", "]") { quoteForJson(it) }
+
+        @JavascriptInterface
+        fun storageSetAsset(key: String, dataUrl: String): String? = try {
+            storage.putAsset(key, dataUrl)
+        } catch (e: Exception) {
+            logcat(LogPriority.WARN) { "NovelWebViewViewer: storageSetAsset($key) failed: ${e.message}" }
+            null
+        }
+
+        @JavascriptInterface
+        fun storageAssetUrl(key: String): String? = storage.assetUrl(key)
+
+        @JavascriptInterface
+        fun storageRemoveAsset(key: String) = storage.removeAsset(key)
 
         @JavascriptInterface
         fun requestSetProgress(percent: Int) {

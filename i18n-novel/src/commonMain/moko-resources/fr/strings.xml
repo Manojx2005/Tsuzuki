@@ -908,4 +908,10 @@
     <string name="novel_delete_category_confirm">Supprimer cette catégorie ? Son contenu est conservé, sans catégorie.</string>
     <string name="novel_snippets_load_failed">La liste enregistrée est illisible. Elle ne peut pas être modifiée, pour que rien ne soit perdu.</string>
     <string name="pref_novel_hide_webview_scrollbar">Masquer la barre de défilement de la page (vue web)</string>
+    <string name="pref_novel_webview_storage_enabled">Autoriser les scripts à garder des données</string>
+    <string name="pref_novel_webview_storage_enabled_summary">Vos extraits JavaScript peuvent garder des valeurs et de petits fichiers d’un chapitre à l’autre. Les scripts d’un chapitre peuvent aussi les lire et les modifier.</string>
+    <string name="pref_clear_webview_reader_data">Supprimer les données des scripts</string>
+    <string name="pref_clear_webview_reader_data_summary">Ce que les scripts du lecteur de romans ont gardé</string>
+    <string name="pref_clear_webview_reader_data_confirm">Supprimer tout ce que les scripts du lecteur de romans ont gardé ? C’est irréversible.</string>
+    <string name="webview_reader_data_cleared">Données des scripts supprimées</string>
 </resources>
