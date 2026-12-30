@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
@@ -73,7 +72,6 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.text.NumberFormat
@@ -453,17 +451,13 @@ internal fun AnimeDetailsScreen(
                         onCopyLink = externalUrl?.let { url -> { context.copyToClipboard(url, url) } },
                     )
                     episodeState.resume?.let { next ->
-                        Box(Modifier.padding(vertical = 8.dp)) {
-                            AnimeResumeTile(next, selected.isEmpty()) { play(next) }
-                        }
+                        AnimeResumeTile(next, selected.isEmpty()) { play(next) }
                     } ?: run {
                         // A library entry almost always has a next episode: keep its tile's space while the
                         // episodes load, so the page does not jump when it arrives (owner 2026-11-28).
                         if (loadedEpisodes == null && saved?.favorite == true) {
                             Box(
-                                Modifier.padding(vertical = 8.dp)
-                                    .alpha(0f)
-                                    .clearAndSetSemantics {},
+                                Modifier.alpha(0f).clearAndSetSemantics {},
                             ) {
                                 AnimeResumeTile(Episode(animeId = saved.id, url = "", name = ""), false) {}
                             }
@@ -499,6 +493,7 @@ internal fun AnimeDetailsScreen(
             downloadStatuses = downloadStatuses,
             selected = selected,
             entry = entry,
+            animeTitle = shown.title,
             coverUrl = coverUrl,
             downloads = downloads,
             onRefresh = model::refresh,

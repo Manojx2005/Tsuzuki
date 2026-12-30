@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiSelectedTile
 import eu.kanade.tachiyomi.data.download.model.Download
 import me.saket.swipe.SwipeableActionsBox
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -117,7 +118,7 @@ fun MangaChapterListItem(
                         Modifier
                     },
                 )
-                .selectedBackground(selected)
+                .run { if (tsuzuki) tsuzukiSelectedTile(selected, tileShape) else selectedBackground(selected) }
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,

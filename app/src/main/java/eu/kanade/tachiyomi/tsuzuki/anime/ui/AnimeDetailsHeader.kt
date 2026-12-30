@@ -62,6 +62,7 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.tsuzuki.details.TsuzukiDetailsDescription
+import eu.kanade.presentation.tsuzuki.details.tidyPeopleNames
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -188,7 +189,7 @@ private fun ColumnScope.AnimeContentInfo(
 
     Spacer(modifier = Modifier.height(2.dp))
 
-    val author = anime.author?.trim()
+    val author = anime.author?.tidyPeopleNames()
     Row(
         modifier = Modifier.secondaryItemAlpha(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -206,7 +207,7 @@ private fun ColumnScope.AnimeContentInfo(
         )
     }
 
-    val artist = anime.artist?.trim()
+    val artist = anime.artist?.tidyPeopleNames()
     if (!artist.isNullOrBlank() && author != artist) {
         Row(
             modifier = Modifier.secondaryItemAlpha(),

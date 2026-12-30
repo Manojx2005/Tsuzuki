@@ -18,6 +18,8 @@ the others, or write down why not. No layout was changed for this card: only nam
 | Web page | WebView tile, long press copies the link | The same | Fixed: no long press, and a second entry in ⋮ |
 | Filter | Icon, coloured while a filter is on | The same | Fixed: anime never coloured it |
 | ⋮ order | Refresh, Edit categories, Migrate, Edit, Find duplicates, Share, (translate, search, EPUB, word count, notebook), Notes, (scroll) | Refresh, Edit categories, Migrate, Related shows, Edit, Share, Notes | Fixed: anime had its own order, names and no icons. Entries in brackets only make sense for text or pages |
+| Download one | Button on the row: tap to download, long press for Start now, Cancel or Delete | The same button | Fixed (N31): anime had its own icons and could only start or retry |
+| Filter sheet | One page: filters, sort, show as, mark up to here read, Done | The same page, with the subtitle groups | Fixed (N31): anime had tabs. The count above the list opens it for both |
 | Select chapters or episodes | Long press, shared bottom bar | The same bar | Yes |
 
 ## Library
