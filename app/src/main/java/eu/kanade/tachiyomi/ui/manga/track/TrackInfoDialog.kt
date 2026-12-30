@@ -16,7 +16,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,6 +57,7 @@ import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.util.lang.convertEpochMillisZone
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
@@ -68,7 +68,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import logcat.LogPriority
 import mihon.core.viewmodel.StateViewModel
 import tachiyomi.core.common.i18n.stringResource
@@ -89,7 +88,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 data class TrackInfoDialogHomeScreen(
     private val mangaId: Long,
@@ -524,53 +522,6 @@ private data class TrackDateSelectorScreen(
     private val start: Boolean,
 ) : Screen() {
 
-    @Transient
-    private val selectableDates = object : SelectableDates {
-        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-            val targetDate = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC)
-
-            // Disallow future dates
-            if (targetDate > Clock.System.now().toLocalDateTime(TimeZone.UTC)) return false
-
-            return when {
-                // Disallow setting start date after finish date
-                start && track.finishDate > 0 -> {
-                    val finishDate = Instant.fromEpochMilliseconds(track.finishDate).toLocalDateTime(TimeZone.UTC)
-                    targetDate <= finishDate
-                }
-                // Disallow setting finish date before start date
-                !start && track.startDate > 0 -> {
-                    val startDate = Instant.fromEpochMilliseconds(track.startDate).toLocalDateTime(TimeZone.UTC)
-                    startDate <= targetDate
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-
-        override fun isSelectableYear(year: Int): Boolean {
-            // Disallow future years
-            if (year > Clock.System.now().toLocalDateTime(TimeZone.UTC).year) return false
-
-            return when {
-                // Disallow setting start year after finish year
-                start && track.finishDate > 0 -> {
-                    val finishDate = Instant.fromEpochMilliseconds(track.finishDate).toLocalDateTime(TimeZone.UTC)
-                    year <= finishDate.year
-                }
-                // Disallow setting finish year before start year
-                !start && track.startDate > 0 -> {
-                    val startDate = Instant.fromEpochMilliseconds(track.startDate).toLocalDateTime(TimeZone.UTC)
-                    startDate.year <= year
-                }
-                else -> {
-                    true
-                }
-            }
-        }
-    }
-
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
@@ -587,6 +538,14 @@ private data class TrackDateSelectorScreen(
             track.startDate > 0
         } else {
             track.finishDate > 0
+        }
+        val selectableDates = remember(track, start) {
+            TrackSelectableDates(
+                start = start,
+                startDate = track.startDate.takeIf { it > 0 }?.toLocalDate(),
+                finishDate = track.finishDate.takeIf { it > 0 }?.toLocalDate(),
+                today = Clock.System.now().toEpochMilliseconds().toLocalDate(),
+            )
         }
         TrackDateSelector(
             title = if (start) {
