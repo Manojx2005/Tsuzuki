@@ -34,9 +34,10 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 
 ## Current state (2026-12-31, Claude)
 
-- Latest release: **0.2.7** (versionCode 33, tag `v0.2.7` on `c2142865a`), published 2026-12-26 after the owner's yes. The next one
-  needs versionCode 34 or higher; migrations 40 and 41 have shipped now, never renumber them. Updating from 0.2.6 was checked on the
-  S22 with a scratch copy and a filled database: books, categories and progress stayed, no crash.
+- Latest release: **0.2.8** (versionCode 34, tag `v0.2.8` on `eed53d429`), published 2026-12-31 after the owner's yes. The next one
+  needs versionCode 35 or higher; migrations 40 and 41 have shipped, never renumber them. The database did not change since 0.2.7.
+  A release build was tried on the S22 as a fresh copy (tabs, extensions, search over all kinds, a chapter, settings): no crash.
+  Updating over an installed 0.2.7 was not tried.
 - `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except
   P3.6b, P3.8 and Comick, and the night of 2026-12-31 (N31, below). It is pushed to GitHub. **No further release** until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
@@ -65,7 +66,7 @@ The owner asked for this before going to sleep: things that are the same should 
 example the download card), a better change from manga to anime, and the features and fixes of Mihon, Tsundoku and Aniyomi.
 
 **Answers of the owner:** pushing `main`, using the tablet and the S22, and using several agents are allowed. **Publishing a release
-was not allowed: do not publish 0.2.8 without asking.** Card design: Claude chooses, closest to the approved boards. Switch: smoother,
+was not allowed that night; the owner said yes to 0.2.8 later on 2026-12-31.** Card design: Claude chooses, closest to the approved boards. Switch: smoother,
 with the same simple fades. Upstream: also big features and database changes.
 
 | Part | State | Result |
@@ -145,7 +146,7 @@ take over watched episodes); P3.2 (weekly and monthly release patterns for books
 hand stays); P3.6a (hide chapters without a group, migration **41**); P3.9 Ctrl and wheel zoom. 2,145 tests, 0 failures. Installed
 over the old version on the S22: the database upgrade kept everything, no crash.
 
-- **Next free migration: 42.** **Next release: versionCode 33 or higher.**
+- **Next free migration: 42.** **Next release: versionCode 35 or higher.**
 - **Not checked on a device:** failed picture line, offer to track (needs a signed-in account), taking over watched episodes, preset
   chips, search in filter lists, hiding chapters without a group, wheel zoom (needs a mouse), anything on the tablet, Dot for tonight's changes.
 - **Left:** cards R1, R2, R3 and T1 below; C1 (split the player files).
