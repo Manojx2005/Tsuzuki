@@ -60,7 +60,14 @@ class UnfinishedDownloadsTest {
 
     @Test
     fun `a chapter that already has its real name is finished and its leftovers go`() {
-        saved("Book/A.cbz", "Book/A_tmp/001.jpg", "Book/B.zip", "Book/B.zip_tmp", "Book/C/001.jpg", "Book/D_tmp/001.jpg")
+        saved(
+            "Book/A.cbz",
+            "Book/A_tmp/001.jpg",
+            "Book/B.zip",
+            "Book/B.zip_tmp",
+            "Book/C/001.jpg",
+            "Book/D_tmp/001.jpg",
+        )
         val book = UniFile.fromFile(File(downloads, "Book"))!!
 
         listOf("A", "B", "C", "D").map { unfinished.isFinished(book, it) } shouldBe listOf(true, true, true, false)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
@@ -17,8 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
@@ -61,9 +66,13 @@ internal fun TsuzukiExtensionUpdatesSummary(count: Int, onUpdateAll: () -> Unit,
     }
 }
 
-/** Board "Extensions": Update and Trust are filled, Install is outlined. */
+/**
+ * Board "Extensions": Update and Trust are filled, Install is outlined. A word too long for the row, as in German or
+ * with large text, becomes [icon], so the name of the extension keeps its room.
+ */
 @Composable
 internal fun TsuzukiExtensionButton(
+    icon: ImageVector,
     text: String,
     filled: Boolean,
     onClick: () -> Unit,
@@ -71,6 +80,11 @@ internal fun TsuzukiExtensionButton(
     enabled: Boolean = true,
 ) {
     val tokens = TsuzukiTheme.tokens
+    val label = tsuzukiMenuLabel(text)
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val width = remember(measurer, label, style) { measurer.measure(label, style, maxLines = 1).size.width }
+    val fits = with(LocalDensity.current) { width.toDp() } <= MAX_BUTTON_LABEL
     Surface(
         onClick = onClick,
         modifier = modifier,
@@ -80,11 +94,12 @@ internal fun TsuzukiExtensionButton(
         contentColor = if (filled) tokens.onAccent else tokens.dotOn,
         border = if (filled) null else BorderStroke(1.dp, tokens.mutedText),
     ) {
-        Text(
-            tsuzukiMenuLabel(text),
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        )
+        if (fits) {
+            Text(label, style = style, maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+        } else {
+            Icon(icon, text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp).size(20.dp))
+        }
     }
 }
+
+private val MAX_BUTTON_LABEL = 88.dp

@@ -460,7 +460,11 @@ object SettingsDataScreen : SearchableSettings {
                                 val deletedFiles = chapterCache.clear()
                                 withUIContext {
                                     context.toast(
-                                        context.pluralStringResource(MR.plurals.cache_deleted, deletedFiles, deletedFiles),
+                                        context.pluralStringResource(
+                                            MR.plurals.cache_deleted,
+                                            deletedFiles,
+                                            deletedFiles,
+                                        ),
                                     )
                                     cacheReadableSizeSema++
                                 }

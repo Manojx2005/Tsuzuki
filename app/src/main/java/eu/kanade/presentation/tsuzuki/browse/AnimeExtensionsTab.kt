@@ -12,9 +12,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -472,6 +474,13 @@ private fun AnimeStoreExtensionRow(
             }
             if (label != null) {
                 TsuzukiExtensionButton(
+                    icon = if (row.action ==
+                        AnimeStoreAction.TRUST
+                    ) {
+                        Icons.Outlined.VerifiedUser
+                    } else {
+                        Icons.Outlined.GetApp
+                    },
                     text = stringResource(label),
                     filled = row.action != AnimeStoreAction.INSTALL,
                     onClick = onAction,
@@ -490,7 +499,7 @@ private fun AnimeStoreExtensionRow(
             Text(
                 tsuzukiMenuLabel(cleanAnimeExtensionName(row.name)),
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             val version = if (row.action == AnimeStoreAction.UPDATE) {

@@ -672,7 +672,7 @@ private fun ExtensionItemActions(
 @Composable
 private fun ExtensionActionButton(icon: ImageVector, text: String, filled: Boolean, onClick: () -> Unit) {
     if (isTsuzukiStyle()) {
-        TsuzukiExtensionButton(text, filled, onClick)
+        TsuzukiExtensionButton(icon, text, filled, onClick)
     } else {
         IconButton(onClick = onClick) {
             Icon(imageVector = icon, contentDescription = text)

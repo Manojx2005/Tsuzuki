@@ -84,7 +84,10 @@ class MangaAutoScrollTest {
         var pressed = 0
         var moved = 0
         val key = HeldKeyScroll(host, screenHeight = 2000, stopScroll = {}, scrollBy = { moved += it })
-        val press = { pressed++; Unit }
+        val press = {
+            pressed++
+            Unit
+        }
 
         key.onKey(isUp = false, repeatCount = 0, forward = true, press = press)
         key.onKey(isUp = true, repeatCount = 0, forward = true, press = press)
