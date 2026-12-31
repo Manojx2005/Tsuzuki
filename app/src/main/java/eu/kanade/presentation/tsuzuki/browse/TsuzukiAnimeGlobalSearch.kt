@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.browse.components.EmptyResultItem
 import eu.kanade.presentation.browse.components.InLibraryBadge
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
@@ -40,19 +45,24 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.components.TsuzukiErrorState
 import eu.kanade.presentation.tsuzuki.components.TsuzukiLoadingStages
+import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.AnimeCover
+import eu.kanade.tachiyomi.tsuzuki.search.BookSearchKind
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchStats
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -63,6 +73,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -86,7 +97,8 @@ internal data class AnimeSearchSourceResult(
     val loading: Boolean get() = titles == null && !failed
 }
 
-internal class AnimeGlobalSearch {
+/** Kept by the screen, so the results are still there after Back from a title. */
+internal class AnimeGlobalSearch : ViewModel() {
     var selected by mutableStateOf(false)
         private set
     var query by mutableStateOf("")
@@ -97,6 +109,21 @@ internal class AnimeGlobalSearch {
         private set
     var results by mutableStateOf(emptyList<AnimeSearchSourceResult>())
         private set
+
+    /** What [results] were searched with. */
+    var asked by mutableStateOf("")
+        private set
+
+    /** The search [results] are complete for. */
+    private var answered: Any? = null
+    private var searches = 0
+
+    val finished: Int get() = results.count { !it.loading }
+    val resultCount: Int get() = results.sumOf { it.titles.orEmpty().size }
+
+    /** The slowest source once all have answered; they are asked at the same time. */
+    val elapsedMillis: Long?
+        get() = if (finished < results.size) null else results.maxOfOrNull { it.elapsedMillis ?: 0 } ?: 0
 
     fun select(anime: Boolean, text: String?) {
         if (selected == anime) return
@@ -125,27 +152,33 @@ internal class AnimeGlobalSearch {
     }
 
     suspend fun search(sources: List<RegisteredAnimeSource>, submitted: String) = coroutineScope {
+        val request = Triple(submitted, revision, sources.map { it.source.id })
+        if (answered == request) return@coroutineScope
+        answered = null
+        searches++
+        this@AnimeGlobalSearch.asked = submitted
         if (submitted.isBlank()) {
             results = emptyList()
             return@coroutineScope
         }
         results = sources.map { AnimeSearchSourceResult(it) }
         val permits = Semaphore(5)
-        sources.forEachIndexed { index, entry ->
+        sources.mapIndexed { index, entry ->
             launch {
                 val item = permits.withPermit { searchAnimeSource(entry, submitted) }
                 ensureActive()
                 results = results.toMutableList().apply { this[index] = item }
             }
-        }
+        }.joinAll()
+        answered = request
     }
 
     /** Asks one source again after it failed. */
     suspend fun retry(entry: RegisteredAnimeSource) {
-        val asked = revision
+        val current = searches
         put(AnimeSearchSourceResult(entry))
-        val item = searchAnimeSource(entry, query)
-        if (asked == revision) put(item)
+        val item = searchAnimeSource(entry, this.asked)
+        if (current == searches) put(item)
     }
 
     private fun put(item: AnimeSearchSourceResult) {
@@ -173,35 +206,90 @@ private suspend fun searchAnimeSource(entry: RegisteredAnimeSource, query: Strin
     }
 }
 
+/** The anime part of a global search: alone on the Anime pill, or beside the books of [books] on All. */
 @Composable
-internal fun rememberAnimeGlobalSearch(allowed: Boolean): AnimeGlobalSearch? {
+internal fun rememberAnimeGlobalSearch(allowed: Boolean, books: SearchViewModel.State): AnimeGlobalSearch? {
     if (!allowed || !TsuzukiAnime.enabled || TsuzukiTheme.tokens.style == TsuzukiStyle.NONE) return null
     val available by rememberAnimeBrowseSources()
     val (_, pins) = rememberAnimeSourcePins()
-    val model = remember {
+    val model = viewModel {
         AnimeGlobalSearch().also { model -> AnimeGlobalSearch.consumeAnimeFirst()?.let { model.select(true, it) } }
     }
-    val selected = model.selected
-    val submitted = model.query
-    val sources = remember(available, pins, model.pinnedOnly) {
-        selectAnimeSearchSources(available, pins, model.pinnedOnly)
+    val alone = model.selected
+    val together = !alone && books.kind == BookSearchKind.ALL
+    val submitted = if (together) books.submittedQuery.orEmpty().trim() else model.query
+    val filter = books.sourceFilter
+    val sources = remember(available, pins, model.pinnedOnly, together, filter) {
+        when {
+            !together -> selectAnimeSearchSources(available, pins, model.pinnedOnly)
+            // Groups are made of book sources.
+            filter is SourceFilter.Group -> emptyList()
+            // Without a pinned anime source all are searched, as on the Anime pill.
+            else -> selectAnimeSearchSources(
+                available,
+                pins,
+                pinnedOnly = filter == SourceFilter.PinnedOnly && available.any { it.source.id.toString() in pins },
+            )
+        }
     }
-    LaunchedEffect(selected, submitted, model.revision, sources) {
-        if (selected) model.search(sources, submitted)
+    LaunchedEffect(alone, together, submitted, model.revision, sources) {
+        if (alone || together) model.search(sources, submitted)
     }
     return model.takeIf { showAnimeGlobalSearch(TsuzukiAnime.enabled, available.size) }
 }
 
+/** Says why the page is empty when "Pinned" was chosen and nothing is pinned. */
 @Composable
-internal fun AnimeSearchMediaPills(model: AnimeGlobalSearch, currentQuery: String?, booksAreNovels: Boolean) {
-    TsuzukiPillRow(
-        labels = listOf(
-            stringResource(if (booksAreNovels) TDMR.strings.label_novels else TDMR.strings.label_manga),
-            stringResource(MR.strings.tsz_anime_media),
-        ),
-        selected = if (model.selected) 1 else 0,
-        onClick = { model.select(it == 1, currentQuery) },
+internal fun NoPinnedSourcesText() {
+    Text(
+        tsuzukiMenuLabel(stringResource(MR.strings.no_pinned_sources)),
+        Modifier.padding(16.dp),
+        color = TsuzukiTheme.tokens.mutedText,
+        style = MaterialTheme.typography.bodyMedium,
     )
+}
+
+/** The time of a search in [books] and, on All, the [anime] sources beside them. Null while one is still running. */
+internal fun searchElapsed(books: Long?, anime: AnimeGlobalSearch?): Long? {
+    if (anime == null || anime.results.isEmpty()) return books
+    return anime.elapsedMillis?.let { millis -> books?.let { maxOf(it, millis) } }
+}
+
+/** All, Novels, Manga and Anime, without the kinds that are switched off. */
+@Composable
+internal fun SearchMediaPills(
+    anime: AnimeGlobalSearch?,
+    books: SearchViewModel.State,
+    onChangeKind: (BookSearchKind) -> Unit,
+) {
+    val hideManga by remember { Injekt.get<BasePreferences>().hideMangaUi }.collectAsState()
+    val kinds = searchKinds(hideManga, hasAnime = anime != null)
+    if (kinds.size < 2) return
+    TsuzukiPillRow(
+        labels = kinds.map { kind ->
+            stringResource(
+                when (kind) {
+                    BookSearchKind.ALL -> MR.strings.all
+                    BookSearchKind.NOVELS -> TDMR.strings.label_novels
+                    BookSearchKind.MANGA -> TDMR.strings.label_manga
+                    null -> MR.strings.tsz_anime_media
+                },
+            )
+        },
+        selected = kinds.indexOf(if (anime?.selected == true) null else books.kind),
+        onClick = { index ->
+            val kind = kinds[index]
+            anime?.select(kind == null, books.searchQuery)
+            if (kind != null) onChangeKind(kind)
+        },
+    )
+}
+
+/** The kinds to choose from; null is anime alone. With one kind there is nothing to choose. */
+internal fun searchKinds(hideManga: Boolean, hasAnime: Boolean): List<BookSearchKind?> {
+    val single = listOfNotNull(BookSearchKind.NOVELS, BookSearchKind.MANGA.takeIf { !hideManga }) +
+        if (hasAnime) listOf(null) else emptyList()
+    return if (single.size < 2) single else listOf(BookSearchKind.ALL) + single
 }
 
 @Composable
@@ -236,16 +324,7 @@ internal fun AnimeGlobalSearchResults(
     onSelect: ((RegisteredAnimeSource, SAnime) -> Unit)? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
-    val context = LocalContext.current
-    // In place from the main Global search, like book results; the details Activity elsewhere.
-    val openDetails = eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener()
-    val scope = rememberCoroutineScope()
-    val library = remember { Injekt.get<AnimeLibraryStore>() }
-    val saved by remember(library) {
-        library.observeLibrary().map { entries -> entries.mapTo(hashSetOf()) { it.anime.source to it.anime.url } }
-    }.collectAsState(emptySet<Pair<Long, String>>())
-    val openError = stringResource(MR.strings.unknown_error)
-    var opening by remember { mutableStateOf(false) }
+    val actions = rememberAnimeSearchActions(model, onSelect)
     val results = model.results
     val finished = results.count { !it.loading }
     val visible = if (model.hasResultsOnly) results.filter { !it.titles.isNullOrEmpty() } else results
@@ -276,92 +355,132 @@ internal fun AnimeGlobalSearchResults(
                 )
             }
         }
-        items(visible, key = { it.entry.source.id }) { result ->
-            val source = result.entry.source
-            val found = result.elapsedMillis?.let {
-                stringResource(
-                    MR.strings.tsz_search_results_time,
-                    result.titles.orEmpty().size,
-                    GlobalSearchStats.formatSeconds(it),
-                )
+        items(visible, key = { it.entry.source.id }) { result -> AnimeSearchRow(actions, result) }
+    }
+}
+
+/** What the rows of anime sources share: the titles in the library, and what a tap does. */
+internal class AnimeSearchActions(
+    val model: AnimeGlobalSearch,
+    val saved: State<Set<Pair<Long, String>>>,
+    /** Null where a title is chosen instead of opened. */
+    val openSource: ((AnimeSource) -> Unit)?,
+    val openTitle: (RegisteredAnimeSource, SAnime) -> Unit,
+    val retry: (RegisteredAnimeSource) -> Unit,
+)
+
+@Composable
+internal fun rememberAnimeSearchActions(
+    model: AnimeGlobalSearch,
+    onSelect: ((RegisteredAnimeSource, SAnime) -> Unit)? = null,
+): AnimeSearchActions {
+    val context = LocalContext.current
+    // In place from the main Global search, like book results; the details Activity elsewhere.
+    val openDetails = eu.kanade.presentation.tsuzuki.anime.rememberAnimeDetailsOpener()
+    val scope = rememberCoroutineScope()
+    val library = remember { Injekt.get<AnimeLibraryStore>() }
+    val saved = remember(library) {
+        library.observeLibrary().map { entries -> entries.mapTo(hashSetOf()) { it.anime.source to it.anime.url } }
+    }.collectAsState(emptySet<Pair<Long, String>>())
+    val openError = stringResource(MR.strings.unknown_error)
+    var opening by remember { mutableStateOf(false) }
+    return AnimeSearchActions(
+        model = model,
+        saved = saved,
+        openSource = if (onSelect == null) {
+            { source -> openAnimeCatalogue(context, source.id, query = model.asked) }
+        } else {
+            null
+        },
+        openTitle = onSelect ?: { entry, title ->
+            if (!opening) {
+                opening = true
+                scope.launch {
+                    try {
+                        openDetails(library.cacheSearchResult(entry.source.id, title))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logcat(LogPriority.WARN, e) { "Could not open the anime result" }
+                        Toast.makeText(context, openError, Toast.LENGTH_SHORT).show()
+                    } finally {
+                        opening = false
+                    }
+                }
             }
-            val subtitle = listOfNotNull(
-                LocaleHelper.getLocalizedDisplayName(source.lang).takeIf(String::isNotBlank),
-                found,
-            ).joinToString(" · ")
-            TsuzukiGlobalSearchResultItem(
-                title = "${source.name} · ${stringResource(MR.strings.tsz_anime_media)}",
-                subtitle = subtitle,
-                onClick = if (onSelect ==
-                    null
-                ) {
-                    ({ openAnimeCatalogue(context, source.id, query = model.query) })
-                } else {
-                    null
-                },
+        },
+        retry = { entry -> scope.launch { model.retry(entry) } },
+    )
+}
+
+/** The anime sources in a list of all kinds, those with results first. */
+internal fun LazyListScope.animeSearchRows(actions: AnimeSearchActions, hasResultsOnly: Boolean) {
+    val (found, rest) = actions.model.results.partition { !it.titles.isNullOrEmpty() }
+    // Books and anime have their own ids, so they could be the same.
+    items(if (hasResultsOnly) found else found + rest, key = { "anime-${it.entry.source.id}" }) { result ->
+        AnimeSearchRow(actions, result)
+    }
+}
+
+@Composable
+private fun AnimeSearchRow(actions: AnimeSearchActions, result: AnimeSearchSourceResult) {
+    val source = result.entry.source
+    val found = result.elapsedMillis?.let {
+        stringResource(
+            MR.strings.tsz_search_results_time,
+            result.titles.orEmpty().size,
+            GlobalSearchStats.formatSeconds(it),
+        )
+    }
+    val subtitle = listOfNotNull(
+        LocaleHelper.getLocalizedDisplayName(source.lang).takeIf(String::isNotBlank),
+        found,
+    ).joinToString(" · ")
+    TsuzukiGlobalSearchResultItem(
+        title = "${source.name} · ${stringResource(MR.strings.tsz_anime_media)}",
+        subtitle = subtitle,
+        onClick = actions.openSource?.let { open -> { open(source) } },
+    ) {
+        if (result.loading) {
+            TsuzukiLoadingStages(
+                what = source.name,
+                steps = listOf(stringResource(MR.strings.tsz_error_fetch)),
+                currentStep = 0,
+                operationKey = actions.model.revision to source.id,
+                onRetry = null,
+            )
+        }
+        result.error?.let { error ->
+            TsuzukiErrorState(
+                error = error,
+                whatFailed = source.name,
+                onRetry = { actions.retry(result.entry) },
+            )
+        }
+        if (result.titles?.isEmpty() == true) EmptyResultItem()
+        if (!result.titles.isNullOrEmpty()) {
+            // As the row of a book source.
+            LazyRow(
+                contentPadding = PaddingValues(MaterialTheme.padding.small),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
             ) {
-                if (result.loading) {
-                    TsuzukiLoadingStages(
-                        what = source.name,
-                        steps = listOf(stringResource(MR.strings.tsz_error_fetch)),
-                        currentStep = 0,
-                        operationKey = model.revision to source.id,
-                        onRetry = null,
-                    )
-                }
-                result.error?.let { error ->
-                    TsuzukiErrorState(
-                        error = error,
-                        whatFailed = source.name,
-                        onRetry = { scope.launch { model.retry(result.entry) } },
-                    )
-                }
-                if (result.titles?.isEmpty() == true) EmptyResultItem()
-                if (!result.titles.isNullOrEmpty()) {
-                    // As the row of a book source.
-                    LazyRow(
-                        contentPadding = PaddingValues(MaterialTheme.padding.small),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                    ) {
-                        items(result.titles, key = SAnime::url) { title ->
-                            val inLibrary = (source.id to title.url) in saved
-                            Box(Modifier.width(96.dp)) {
-                                MangaComfortableGridItem(
-                                    coverData = null,
-                                    title = title.title,
-                                    titleMaxLines = 3,
-                                    coverBadgeStart = { InLibraryBadge(enabled = inLibrary) },
-                                    coverAlpha = if (inLibrary) {
-                                        CommonMangaItemDefaults.BrowseFavoriteCoverAlpha
-                                    } else {
-                                        1f
-                                    },
-                                    cover = { AnimeCover(source, title, it) },
-                                    onLongClick = null,
-                                    onClick = {
-                                        if (onSelect != null) {
-                                            onSelect(result.entry, title)
-                                            return@MangaComfortableGridItem
-                                        }
-                                        if (!opening) {
-                                            opening = true
-                                            scope.launch {
-                                                try {
-                                                    openDetails(library.cacheSearchResult(source.id, title))
-                                                } catch (e: CancellationException) {
-                                                    throw e
-                                                } catch (e: Exception) {
-                                                    logcat(LogPriority.WARN, e) { "Could not open the anime result" }
-                                                    Toast.makeText(context, openError, Toast.LENGTH_SHORT).show()
-                                                } finally {
-                                                    opening = false
-                                                }
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-                        }
+                items(result.titles, key = SAnime::url) { title ->
+                    val inLibrary = (source.id to title.url) in actions.saved.value
+                    Box(Modifier.width(96.dp)) {
+                        MangaComfortableGridItem(
+                            coverData = null,
+                            title = title.title,
+                            titleMaxLines = 3,
+                            coverBadgeStart = { InLibraryBadge(enabled = inLibrary) },
+                            coverAlpha = if (inLibrary) {
+                                CommonMangaItemDefaults.BrowseFavoriteCoverAlpha
+                            } else {
+                                1f
+                            },
+                            cover = { AnimeCover(source, title, it) },
+                            onLongClick = null,
+                            onClick = { actions.openTitle(result.entry, title) },
+                        )
                     }
                 }
             }

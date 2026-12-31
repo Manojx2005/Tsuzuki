@@ -14,6 +14,7 @@ import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.tsuzuki.selection.tsuzukiScreenExtras
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.tsuzuki.search.SEARCH_ALL_KEY
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -21,6 +22,7 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 class NovelGlobalSearchScreen(
     val searchQuery: String = "",
     private val extensionFilter: String? = null,
+    private val searchAll: Boolean = false,
 ) : Screen() {
 
     @Composable
@@ -37,6 +39,7 @@ class NovelGlobalSearchScreen(
             extras = tsuzukiScreenExtras {
                 set(NovelGlobalSearchViewModel.INITIAL_QUERY_KEY, searchQuery)
                 set(NovelGlobalSearchViewModel.INITIAL_EXTENSION_FILTER_KEY, extensionFilter)
+                set(SEARCH_ALL_KEY, searchAll)
             },
         )
         val state by viewModel.state.collectAsState()
@@ -77,7 +80,7 @@ class NovelGlobalSearchScreen(
                 onClickItem = { navigator.push(MangaScreen(it.id, true)) },
                 onLongClickItem = { navigator.push(MangaScreen(it.id, true)) },
                 allowAnimeSearch = extensionFilter.isNullOrEmpty(),
-                booksAreNovels = true,
+                onChangeKind = viewModel::setKind,
                 onRetrySource = viewModel::retrySource,
             )
         }

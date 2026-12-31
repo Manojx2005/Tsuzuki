@@ -52,6 +52,7 @@ import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.NovelGlobalSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -66,6 +67,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.feature.migration.config.MigrationConfigScreen
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
@@ -397,7 +399,16 @@ data object NovelsTab : Tab {
                         },
                         onRefresh = { onGlobalUpdate(state.activeCategory) },
                         onGlobalSearchClicked = {
-                            navigator.push(NovelGlobalSearchScreen(viewModel.state.value.searchQuery ?: ""))
+                            val query = viewModel.state.value.searchQuery ?: ""
+                            // The kind of the open pill: All, Novels or Manga.
+                            val shown = libraryPreferences.filterNovel().get().takeIf { mixedLibrary }
+                            navigator.push(
+                                if (shown == TriState.ENABLED_NOT) {
+                                    GlobalSearchScreen(query)
+                                } else {
+                                    NovelGlobalSearchScreen(query, searchAll = shown == TriState.DISABLED)
+                                },
+                            )
                         },
                         getItemCountForCategory = state::getItemCountForCategory,
                         getDisplayMode = { viewModel.getDisplayMode() },
@@ -409,7 +420,7 @@ data object NovelsTab : Tab {
                         onCategoryFirstVisible = viewModel::onCategoryFirstVisible,
                         onLoadMore = viewModel::loadMoreForCategory,
                         getLoadMoreKey = { state.categoryLoadKey(it) },
-                        isCategoryLoading = { state.paginationLoadingCategories.contains(it.id) },
+                        isCategoryLoading = state::isCategoryLoading,
                     )
                 }
             }

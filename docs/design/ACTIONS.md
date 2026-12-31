@@ -26,7 +26,8 @@ the others, or write down why not. No layout was changed for this card: only nam
 
 | Action | Books | Anime | Same? |
 |---|---|---|---|
-| Change category | Tap the title, or swipe sideways. While searching: one line of categories | The same | Fixed (2026-12-25): anime had no swipe, and its list was in ⋮ |
+| Change category | Tap the title, or swipe sideways | The same | Fixed (2026-12-25): anime had no swipe, and its list was in ⋮ |
+| Search | Enter shows the matches of every category on one page; "All" adds the anime. The open category is back afterwards | The same, while typing | Fixed (2026-12-31): only the open category was shown |
 | Search options | Icon beside the search field, only while searching | The same, with the three options its search follows (other titles, URL, regular expressions) | Fixed (P2.5): they were in the filter sheet of books, which anime did not show |
 | ⋮ | Update library, Update category, Reload library, Open random entry, mass import, Import EPUB, Find duplicates, saved filters | Update library, Update category, Open random entry | Fixed: books had no Update category, anime no icons. The rest is for files and books only |
 | Pull down | Updates the open category | The same | Yes |
@@ -42,6 +43,12 @@ the others, or write down why not. No layout was changed for this card: only nam
 |---|---|---|---|
 | Change the name | ⋮ › Edit category | ⋮ › Rename category | Different on purpose: a category of books also has a type |
 | Change the type (manga, novels, both) | ⋮ › Edit category. Asks first when books would leave the category | – | Shelves have no type |
+
+## Search in all sources
+
+| Action | Books | Anime | Same? |
+|---|---|---|---|
+| Choose the kind | All, Novels, Manga, Anime | The same row | All is new (2026-12-31). The library's "All" opens it on All, Browse on the open kind |
 
 ## A source's catalogue
 

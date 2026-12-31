@@ -291,7 +291,7 @@ data object LibraryTab : Tab {
                         onCategoryFirstVisible = viewModel::onCategoryFirstVisible,
                         onLoadMore = viewModel::loadMoreForCategory,
                         getLoadMoreKey = { state.categoryLoadKey(it) },
-                        isCategoryLoading = { state.paginationLoadingCategories.contains(it.id) },
+                        isCategoryLoading = state::isCategoryLoading,
                     )
                 }
             }

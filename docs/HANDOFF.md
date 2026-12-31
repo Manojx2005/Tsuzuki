@@ -75,6 +75,7 @@ with the same simple fades. Upstream: also big features and database changes.
 | N31-switch | done | Books and anime change in one 150 ms fade with their content ready (`WarmFlows.kt`); no blank page, no title jump, scroll positions stay |
 | N31-mihon-ui | done | Auto scroll in the manga reader, held volume keys, side insets, tracker dates and more: see `docs/UPSTREAM.md`, 2026-12-31 |
 | N31-mihon-data | done | Downloads, restore, trackers, extension updates and migration made safer. No database migration (42 is still free) |
+| N31-search | done | Owner, 2026-12-31 morning: "search doesn't work on all of the titles together". A library search shows the matches of all categories on one page; the source search has "All" for novels, manga and anime |
 | N31-tsundoku | done | Search text in filter presets (also anime), type of a category, categories for replace rules and snippets, data kept by scripts (off by default), novel search from other apps |
 
 ## Owner 2026-12-25, night: finish the list while they sleep

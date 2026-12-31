@@ -79,7 +79,6 @@ import eu.kanade.presentation.library.components.MangaListItem
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuIcons
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
@@ -211,7 +210,9 @@ internal data object AnimeLibraryTab : Tab {
         val filtered =
             remember(library, shelfId, matchesSearch, groupSeasons, downloadedOnly, savedAnime, options, extras) {
                 val matches = library.filter {
-                    shelfId in it.shelfIds && (!downloadedOnly || it.anime.id in savedAnime) &&
+                    // A search looks in every shelf, as the book library does.
+                    (matchesSearch != null || shelfId in it.shelfIds) &&
+                        (!downloadedOnly || it.anime.id in savedAnime) &&
                         (matchesSearch == null || matchesSearch(it.anime))
                 }
                 val trackedIds = extras.trackerIds.keys
@@ -362,15 +363,6 @@ internal data object AnimeLibraryTab : Tab {
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
                 AnimeLibraryMedia(joined, onMediaChange = selection::clear)
-                // The search field covers the title, so the categories get a line while searching.
-                if (shelves.size > 1 && search.isNotEmpty()) {
-                    TsuzukiPillStrip(
-                        labels = shelfNames,
-                        selected = activeShelf,
-                        onClick = { showShelf(shelves[it].id) },
-                        counts = shelfCounts,
-                    )
-                }
                 if (filtered.isEmpty() && content != null) {
                     val message = if (library.isEmpty()) {
                         MR.strings.tsz_anime_library_empty
@@ -385,7 +377,7 @@ internal data object AnimeLibraryTab : Tab {
                 }
                 PullRefresh(
                     refreshing = pulled,
-                    enabled = !selecting,
+                    enabled = !selecting && search.isEmpty(),
                     onRefresh = {
                         startUpdate(shelfId)
                         scope.launch {
@@ -401,7 +393,9 @@ internal data object AnimeLibraryTab : Tab {
                     LazyVerticalGrid(
                         // The whole page can be pulled, also when the shelf is short or empty.
                         modifier = Modifier.fillMaxSize()
-                            .swipeCategories(activeShelf, shelves.size) { showShelf(shelves[it].id) },
+                            .swipeCategories(activeShelf, if (search.isEmpty()) shelves.size else 1) {
+                                showShelf(shelves[it].id)
+                            },
                         columns = when {
                             options.display == AnimeLibraryDisplay.LIST -> GridCells.Fixed(1)
                             columnCount > 0 -> GridCells.Fixed(columnCount)

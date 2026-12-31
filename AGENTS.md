@@ -326,7 +326,7 @@ done
   `NovelExtensionReposScreen.kt`, `JsPluginsTab.kt`, `FilterPresetsDialog.kt`, `SourceFilterDialog.kt`, `CustomSourcesScreen.kt`, `CreateCustomSourceScreen.kt`.
 - **Long EPUBs (2026-12-25):** `ArchiveReader.getInputStream` reads the archive from its start on every call, so **never call it once per
   chapter**. `EpubReader.kt` (`getFirstImageFromPages`), `EpubReaderExtensions.kt`, `LocalSource.kt`. `ImportEpub.kt` writes `details.json` for every
-  book through `MangaDetails`. `LibraryContent.kt`: one call to `presentation/tsuzuki/library/SearchShelfJump.kt`.
+  book through `MangaDetails`.
 - **Texts (G2, 2026-12-25):** every text a person sees or hears comes from the resources, also in notifications, messages and `contentDescription`.
   `SameWordForTwoChoicesTest` fails when two choices of one group read the same in a language. Texts moved to resources in:
   `BrowseSourceToolbar.kt`, `BrowseSourceScreen.kt`, `SettingsTrackingScreen.kt`, `NovelExtensionReposScreen.kt`, `NovelReaderAppBars.kt`, `NovelStatusBar.kt`,
@@ -408,3 +408,6 @@ done
   `ExtensionStoreRepositoryImpl.kt`, `manga_sync.sq` (queries), `DeleteCategory.kt`, `EpubReaderExtensions.kt`.
   **The name of a source in a folder or a stored key is `source.displayName`, never `source.toString()`**: a source without its own `toString()` gets a new name on every start.
   A login is renewed inside `synchronized`, after looking again whether it is still expired.
+- **Search over everything (owner 2026-12-31):** `LibraryViewModel.kt`, `LibraryContent.kt`, `LibraryTab.kt`, `NovelsTab.kt`, `presentation/browse/GlobalSearchScreen.kt`, `ui/browse/source/globalsearch/`.
+  A library search has one page for all categories (`groupAllMatches`, `Category.isAllMatches`). **That page is not a stored category:** use `activeCategory` and `shownCategories` of the state
+  for anything that changes a category, `pageItems` for what is on screen. The kinds of the source search are in `tsuzuki/search/BookSearchKind.kt`.
