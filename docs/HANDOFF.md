@@ -71,6 +71,9 @@ with the same simple fades. Upstream: also big features and database changes.
 | N31-downloads | done | One download list for novels, manga, translations and anime (`presentation/tsuzuki/download/TsuzukiQueue.kt`): same header, rows, drag, menus, failed and paused texts. The player got subtitle speed and a delay for the second subtitle (from Aniyomi) |
 | N31-cards | done | Updates, History, sources, extensions, repositories, covers, global search, shelves, filter sheet, resume tile and episode rows are the same parts for all three types. Still different: notes (books have a full page, anime a dialog), the totals line of the Save sheet |
 | N31-switch | done | Books and anime change in one 150 ms fade with their content ready (`WarmFlows.kt`); no blank page, no title jump, scroll positions stay |
+| N31-mihon-ui | done | Auto scroll in the manga reader, held volume keys, side insets, tracker dates and more: see `docs/UPSTREAM.md`, 2026-12-31 |
+| N31-mihon-data | done | Downloads, restore, trackers, extension updates and migration made safer. No database migration (42 is still free) |
+| N31-tsundoku | done | Search text in filter presets (also anime), type of a category, categories for replace rules and snippets, data kept by scripts (off by default), novel search from other apps |
 
 ## Owner 2026-12-25, night: finish the list while they sleep
 

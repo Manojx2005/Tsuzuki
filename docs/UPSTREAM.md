@@ -476,3 +476,41 @@ Mihon shows the book's cover for a chapter without a picture; the approved board
 | `08a548e6f`, `3d30b1f28`, `fb29a8d0e` | Left out: a new way to read ZIP and EPUB files, only for speed when searching chapters. |
 | `5ef02c318`, `3e68a1bd3` | Already ours. |
 | `8b2a05df8`, `dc9992776` | Not needed: our selection menu floats over the text, and our reader has its own page colours. |
+
+## Mihon, screens and reader, 2026-12-31 (Claude, `tsuzuki/n31-mihon-ui`)
+
+- **Taken or adapted (26):** auto scroll in the manga reader, held volume keys, side insets in landscape, dates in the tracker
+  dialog, one request for covers asked for twice, storage permission when saving a picture, app lock and reading time by the time
+  since the phone started, plural texts. The hashes are in `upstream-settled.txt`.
+- **Not taken:** the WebGPU / Compose reader, Metro, Navigation 3, Material Symbols and refactors without a gain for the reader.
+- **Open, each needs its own pass (14):** `b5856135c` (long strips, check the memory first), `c46317f09` and `260e31cd2` (order of
+  saving the reading progress), `01e3f8c60`, `dc9428d8d`, `2ca6961e1`, `46c8f07c1`, `e562a9b4f`, `ba16158b1`, `940272f75`, `f027de8c2`,
+  `179bfaca7`, `4bed7e663`, `73c521f71`.
+
+## Tsundoku, 2026-12-31 (Claude, `tsuzuki/n31-tsundoku`)
+
+| Commit | Disposition |
+|---|---|
+| `3a2318034` | Taken: word count. |
+| `35245b8b8` | Adapted: other apps can start a novel search (`eu.kanade.tachiyomi.novel.SEARCH`, `tsuzuki/search/ExternalSearch.kt`). |
+| `2fb557f23` | Adapted: a filter preset can keep the search text, for books and anime. |
+| `fba083b22` | Adapted: the type of a category can be changed; it asks before books leave the category. |
+| `29f86c046`, `17e4bd6a1` | Adapted with our own screens: categories and a switch per list for replace rules and snippets. |
+| `3cc287242`, `06fb50c65` | Adapted: sizes with minus and plus, one set of limits (`NovelReaderLimits`); place of the progress slider and the scroll bar. |
+| `4312d1317` | Adapted, **off by default**: scripts can keep data. Scripts of a chapter could read it too. Not in backups. |
+| `7416ecf85`, `590947998` | Adapted: `td:` names as extra names; ids and classes stay `tsundoku-*`. |
+| `5aced9c94`, `79aaac2ba`, `d718b34bb` | Partly: dictionary apps with Android's "define" action; no double category rows; Help for Local novels. |
+| `e69572118` | Not taken: the paged library's `36.sqm` clashes with our `36.sqm`. |
+| `33cd6cac6` | Not taken: EPUB narration, about 4,700 lines. |
+| `bcb53dcf5`, `080ad34e2` | Not taken: a refactor, and the full merge. |
+
+## Mihon, data, trackers and extensions, 2026-12-31 (Claude, `tsuzuki/n31-mihon-data`)
+
+- **Taken or adapted (43):** finished downloads are not fetched again after a restart, restore keeps tracker entries and history,
+  extension updates come from the store the extension is signed by, trackers get the day a chapter was read, one login renewal
+  at a time, migration also compares alternative titles, dates in EPUBs, notification actions run to their end. Only in part:
+  `9dbb7148c`, `4912e9477`, `f921ec07a`, and `c46317f09` (only the login renewal, so it stays open).
+- **Not taken:** `0974e787a`, `ea2b73ad7`, `1e142c425`, `298ed7128`, `32af6f9e3` (not needed or not in our app).
+- **Open:** `661483bf6` (how Komga requests log in; needs a Komga server to check), and the features `a7179805a`, `cc65d22f1`, `aa491cf63`.
+- **About 180 more were judged by their title only** (build, Metro, schema, refactors). They are not in `upstream-settled.txt`, so
+  `scripts/upstream-report.sh` still lists them.

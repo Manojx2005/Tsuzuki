@@ -392,3 +392,19 @@ done
   `MangaChapterListItem.kt`, `MissingChapterCountListItem.kt`, `UpdatesUiItem.kt`.
 - **N31 switch between books and anime (2026-12-31):** `HomeScreen.kt`, `NovelsTab.kt`, `LibraryTab.kt`, `BrowseTab.kt`, `HistoryScreen.kt`. A tab is thrown away when another opens, so what it shows
   first must come from `rememberWarm` / `WarmFlows` (`presentation/tsuzuki/components/`), **never from an empty list**: an empty first frame flashes and loses the scroll position.
+- **N31 Mihon screens and reader (2026-12-31), more upstream files touched:** `ReaderActivity.kt`, `ReaderViewModel.kt`, `ReaderPreferences.kt`, `ReaderPageImageView.kt`, `WebtoonViewer.kt`, `ReaderAppBars.kt`,
+  `ChapterNavigator.kt`, `GeneralSettingsPage.kt`, `SettingsReaderScreen.kt`, `SettingsSearchScreen.kt`, `SettingsDataScreen.kt`, `ClearDatabaseScreen.kt`, `App.kt`, `MainActivity.kt`, `SecureActivityDelegate.kt`,
+  `MangaCoverFetcher.kt`, `MangaCoverViewModel.kt`, `ui/manga/MangaScreen.kt`, `UpdatesViewModel.kt`, `UpcomingViewModel.kt`, `AppBar.kt`, both `AdaptiveSheet.kt`, `CircularProgressIndicator.kt`, `WheelPicker.kt`,
+  `TrackInfoDialog.kt`. Auto scroll: `tsuzuki/reader/MangaAutoScroll.kt`. **Measure how long something took with `SystemClock.elapsedRealtime()`**, never with the clock, which the user can set.
+- **N31 Tsundoku (2026-12-31), more upstream files touched:** `AndroidManifest.xml`, `DomainModule.kt`, `ManageFilterPresets.kt`, `FilterPreset.kt`, `SourcePreferences.kt`, `WordDensity.kt`, `WordCountDialog.kt`,
+  `BrowseSourceToolbar.kt`, `CategoryDialogs.kt`, `CategoryListItem.kt`, `Preference.kt`, `SettingsAdvancedScreen.kt`, `SettingsNovelReaderScreen.kt`, `NovelPage.kt`, `CategoriesRestorer.kt`, `MangaRestorer.kt`, `EpubExportJob.kt`,
+  `ExtensionManager.kt`, `MigrateSourceSearchScreen.kt`, `BrowseSourceScreen.kt`, `BrowseSourceViewModel.kt`, `FilterPresetsDialog.kt`, `SourceFilterDialog.kt`, `SearchViewModel.kt`, `CategoryScreen.kt`, `CategoryViewModel.kt`,
+  `MainActivity.kt`, `MangaViewModel.kt`, `ReaderPreferences.kt`, `RegexReplacementsProcessor.kt`, `ThemeUtils.kt`, `NovelTextViewPreferenceObserver.kt`, `NovelWebView{ChapterMeta,PreferenceObserver,Styler,Viewer}.kt`,
+  `CategoryRepository(Impl).kt`, `categories.sq` and `mangas_categories.sq` (queries), `SettingsItems.kt`. The type of a category can change, so a restore finds one through `restoreMatch` / `restoreTarget`
+  (`tsuzuki/backup/RestoredCategory.kt`). Data kept by scripts stays **off by default**: a chapter's own scripts could read it. Limits of the novel reader's sizes: `NovelReaderLimits`.
+- **N31 Mihon data (2026-12-31), more upstream files touched:** `domain/manga/model/Manga.kt`, `domain/track/interactor/{AddTracks,TrackChapter}.kt`, `DelayedTrackingStore.kt`, `SetReadStatus.kt`, `DeleteDownload.kt`,
+  `BackupNotifier.kt`, `NotificationReceiver.kt`, `data/track/` (`BaseTracker.kt`, `EnhancedTracker.kt` and most trackers and their interceptors), `PackageInstallerInstaller.kt`, `ExtensionLoader.kt`,
+  `SourceExtensions.kt`, `ExtensionFilterScreen.kt`, `MigrationJobFactory.kt`, `SmartSourceSearchEngine.kt`, `QuotesPortableMigrator.kt`, `TranslationsPortableMigrator.kt`, `CloudflareInterceptor.kt`,
+  `ExtensionStoreRepositoryImpl.kt`, `manga_sync.sq` (queries), `DeleteCategory.kt`, `EpubReaderExtensions.kt`.
+  **The name of a source in a folder or a stored key is `source.displayName`, never `source.toString()`**: a source without its own `toString()` gets a new name on every start.
+  A login is renewed inside `synchronized`, after looking again whether it is still expired.
