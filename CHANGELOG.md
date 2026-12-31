@@ -9,10 +9,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Manga reader: buttons that scroll a long strip or turn the pages by themselves (Settings › Reader › Manga, off by
+  default). A touch stops it. Holding a volume key keeps a long strip scrolling
+- A saved filter can keep the search text, for books and anime
+- The type of a category (manga, novels, both) can be changed later. It asks before books leave the category
+- Replace rules and snippets of the novel reader can be sorted into categories, with a switch per list
+- Sizes and margins of the novel reader can be set with buttons or typed in
+- Other apps can start a novel search in Tsuzuki
+- Anime player: subtitle speed, and a delay for the second subtitle
+
 ### Changed
+- Novels, manga and anime look the same where they do the same: downloads, Updates, History, sources, extensions,
+  covers, search results, the filter sheet, the resume tile and the rows of chapters and episodes
+- Changing between Read and Watch, or manga and anime, is one short fade. No blank page, and each list keeps its place
 - The reader settings open on the tab you used last
+- AniList asks you to sign in again when your sign-in is older than a year
 
 ### Fixed
+- Finished downloads are not fetched again after the app was closed
+- Restoring a backup keeps tracker entries, history and the order of categories
+- An extension is only updated from the store it came from
+- Trackers get the day a chapter was read, and today can be picked as a date in every time zone
+- Changing the clock of the phone no longer opens the app lock
+- Long names of extensions are readable in every language
 - A chapter added just as the last translation finished no longer waits until the next one is added
 - Downloading an anime episode again while its old files are still being deleted works
 - Listening in the web view no longer reads quotes and lists twice, and no longer skips text a site left outside its paragraphs

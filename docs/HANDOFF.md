@@ -32,13 +32,13 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
   At most two threads build with Gradle at the same time.
 - Log entries: newest first, one short paragraph, with commit hashes and evidence paths.
 
-## Current state (2026-12-26, Claude)
+## Current state (2026-12-31, Claude)
 
 - Latest release: **0.2.7** (versionCode 33, tag `v0.2.7` on `c2142865a`), published 2026-12-26 after the owner's yes. The next one
   needs versionCode 34 or higher; migrations 40 and 41 have shipped now, never renumber them. Updating from 0.2.6 was checked on the
   S22 with a scratch copy and a filled database: books, categories and progress stayed, no crash.
 - `main` holds the whole-app check, the anime gaps, Phase 1, Phase 2 (without the withdrawn screens) and Phase 3 except
-  P3.6b, P3.8 and Comick. It is pushed to GitHub. **No further release** until the owner asks.
+  P3.6b, P3.8 and Comick, and the night of 2026-12-31 (N31, below). It is pushed to GitHub. **No further release** until the owner asks.
 - The plan is `docs/PLAN-NEXT.md`. Finished parts are in the sections below; open cards are in the next list.
 
 **Device lock** (one thread on the devices at a time; edit this line before and after): `Devices: free`
@@ -55,6 +55,8 @@ Old handoffs (`docs/CODEX_PROMPT.md`, `docs/CLAUDE_HANDOFF.md`, the AGENTS.md ta
 | Owner tests Shikimori and Bangumi sign-in with real accounts (P0.3) | waits for the owner |
 | AllNovelFull, NovelFull, AllNovel (P1.4) | fixed in 0.2.7; the owner still has to update their phone and try the three sites |
 | Checks on the tablet for everything since 2026-12-24 | the tablet was not connected |
+| N31, not seen on a device | the tablet; holding a volume key; replace rule and snippet categories; app lock; CBZ and EPUB opening; tracker dates with an account |
+| Mihon and Tsundoku commits still open | listed in `docs/UPSTREAM.md`, 2026-12-31; the largest are the paged library and EPUB narration |
 | New Browse, Home and first run | withdrawn, kept on `tsuzuki/browse-b-parked` |
 
 ## Owner 2026-12-31, night: same cards for all types, a smooth switch, upstream fixes

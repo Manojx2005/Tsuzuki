@@ -74,6 +74,13 @@ the others, or write down why not. No layout was changed for this card: only nam
 - Most entries that only novels have (Search chapters, Word count, …) are translated only
   into Japanese. In German, Spanish, French, Korean, Portuguese and Chinese they show in English.
 
+## Reader and player running by themselves
+
+| Action | Novels | Manga | Anime |
+|---|---|---|---|
+| Auto scroll | In the reader's bar; speed in its settings | Row with slower, play and faster above the page slider, only when switched on in Settings › Reader › Manga | – |
+| Stop it | The same button | Any touch or key; the touch does not turn a page | – |
+
 ## Downloads (N31, 2026-12-31)
 
 One list for every tab (`presentation/tsuzuki/download/TsuzukiQueue.kt`).
