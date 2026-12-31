@@ -145,15 +145,16 @@ abstract class SearchViewModel(
         }
         val kind = savedState?.get<String>("kind")?.let(BookSearchKind::valueOf) ?: state.value.kind
         mutableState.update { it.copy(searchQuery = draft, sourceFilter = filter, kind = kind) }
-        showUnpinnedIfNoneIsPinned()
+        startOnUsefulFilter()
         search(savedState?.get<String>("submitted_query") ?: initialQuery)
     }
 
-    /** "Pinned" is only the start value: with nothing pinned it would search nowhere and show an empty page. */
-    private fun showUnpinnedIfNoneIsPinned() {
+    /** Until a filter is chosen, the search starts where it finds something. */
+    private fun startOnUsefulFilter() {
         if (extensionFilter != null || savedState?.get<String>("source_filter") != null) return
         mutableState.update { it.copy(sourceFilter = SourceFilter.PinnedOnly) }
-        if (getEnabledSources().isEmpty()) mutableState.update { it.copy(sourceFilter = SourceFilter.All) }
+        val filter = startFilter(state.value.kind, hasPinned = getEnabledSources().isNotEmpty())
+        mutableState.update { it.copy(sourceFilter = filter) }
     }
 
     fun updateSearchQuery(query: String?) {
@@ -178,7 +179,7 @@ abstract class SearchViewModel(
     fun setKind(kind: BookSearchKind) {
         savedState?.set("kind", kind.name)
         mutableState.update { it.copy(kind = kind) }
-        showUnpinnedIfNoneIsPinned()
+        startOnUsefulFilter()
         search()
     }
 
@@ -355,6 +356,13 @@ sealed interface SourceFilter {
     data object PinnedOnly : SourceFilter
     data class Group(val name: String) : SourceFilter
 }
+
+/**
+ * All kinds start on all sources: with only a novel source pinned, "Pinned" would leave manga and anime out unseen.
+ * One kind starts on its pinned sources, if it has any.
+ */
+internal fun startFilter(kind: BookSearchKind, hasPinned: Boolean): SourceFilter =
+    if (kind != BookSearchKind.ALL && hasPinned) SourceFilter.PinnedOnly else SourceFilter.All
 
 sealed interface SearchItemResult {
     data object Loading : SearchItemResult

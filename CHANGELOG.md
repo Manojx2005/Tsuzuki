@@ -13,7 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Searching the library shows the matches of all categories together, for novels, manga and anime. Before, only the
   open category was shown
 - "All" in the search of all sources looks for novels, manga and anime at once
-- The search of all sources no longer opens as an empty page when no source is pinned: it then searches all of them
+- The search of all sources no longer opens as an empty page when no source is pinned: it then searches all of them.
+  "All" starts on every source, also when some are pinned
 - Manga reader: buttons that scroll a long strip or turn the pages by themselves (Settings › Reader › Manga, off by
   default). A touch stops it. Holding a volume key keeps a long strip scrolling
 - A saved filter can keep the search text, for books and anime
