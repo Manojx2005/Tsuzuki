@@ -6,17 +6,21 @@ import androidx.compose.runtime.remember
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillStrip
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibraryTab
+import eu.kanade.presentation.tsuzuki.anime.PrewarmAnimeLibrary
+import eu.kanade.presentation.tsuzuki.library.LibraryMedia
+import eu.kanade.presentation.tsuzuki.library.LibraryMediaSegments
+import eu.kanade.presentation.tsuzuki.library.label
+import eu.kanade.presentation.tsuzuki.library.libraryMedia
+import eu.kanade.presentation.tsuzuki.library.openLibrary
+import eu.kanade.presentation.tsuzuki.library.selectedLibraryMedia
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.library.NovelsTab
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.i18n.MR
-import tachiyomi.i18n.novel.TDMR
-import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -28,32 +32,36 @@ import uy.kohesive.injekt.api.get
  * legacy themes. Anime joins once it lands.
  */
 @Composable
-fun TsuzukiLibraryMediaSwitch(isManga: Boolean) {
+fun TsuzukiLibraryMediaSwitch(isManga: Boolean, onLeave: () -> Unit) {
     if (TsuzukiTheme.tokens.style == TsuzukiStyle.NONE) return
     val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
     val basePreferences = remember { Injekt.get<BasePreferences>() }
     val joined by libraryPreferences.joinedLibrary.collectAsState()
     val hideMangaUi by basePreferences.hideMangaUi.collectAsState()
     val tabNavigator = LocalTabNavigator.current
+    PrewarmAnimeLibrary()
     androidx.compose.foundation.layout.Column {
         if ((!joined && !hideMangaUi) || TsuzukiAnime.enabled) {
-            val labels = buildList {
-                add(stringResource(TDMR.strings.label_novels))
-                if (!joined && !hideMangaUi) add(stringResource(TDMR.strings.label_manga))
-                if (TsuzukiAnime.enabled) add(stringResource(MR.strings.tsz_anime_media))
-            }
-            val selected = if (isManga && !joined && !hideMangaUi) 1 else 0
-            val onSelect: (Int) -> Unit = {
-                tabNavigator.current = when {
-                    TsuzukiAnime.enabled && it == labels.lastIndex -> AnimeLibraryTab
-                    it == 1 -> LibraryTab
+            val media = libraryMedia(joined = false, hideManga = joined || hideMangaUi, anime = TsuzukiAnime.enabled)
+            val own = if (isManga) LibraryTab else NovelsTab
+            val selected = selectedLibraryMedia(tabNavigator.current, own, false, hideMangaUi, TriState.DISABLED)
+            val onSelect: (LibraryMedia) -> Unit = {
+                val tab = when (it) {
+                    LibraryMedia.ANIME -> AnimeLibraryTab
+                    LibraryMedia.MANGA -> LibraryTab
                     else -> NovelsTab
                 }
+                if (tab != own) onLeave()
+                tabNavigator.openLibrary(tab, from = media.indexOf(selected).coerceAtLeast(0))
             }
             if (TsuzukiAnime.enabled) {
-                TsuzukiSegments(labels, selected, onSelect, compact = true)
+                LibraryMediaSegments(media, selected, own, onSelect)
             } else {
-                TsuzukiPillStrip(labels, selected, onSelect)
+                TsuzukiPillStrip(
+                    media.map { it.label() },
+                    media.indexOf(selected).coerceAtLeast(0),
+                    { onSelect(media[it]) },
+                )
             }
         }
         if (!isManga) eu.kanade.presentation.tsuzuki.library.TsuzukiLibraryQueryPills()

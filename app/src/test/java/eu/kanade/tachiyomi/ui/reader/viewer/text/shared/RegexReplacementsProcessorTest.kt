@@ -26,10 +26,14 @@ private fun CountDownLatch.awaitUninterruptibly() {
 
 class RegexReplacementsProcessorTest {
 
-    private fun prefs(rulesJson: String): ReaderPreferences {
+    private fun prefs(rulesJson: String, categoriesJson: String = "[]", enabled: Boolean = true): ReaderPreferences {
+        val categoriesPref: Preference<String> = mockk { every { get() } returns categoriesJson }
+        val enabledPref: Preference<Boolean> = mockk { every { get() } returns enabled }
         val pref: Preference<String> = mockk { every { get() } returns rulesJson }
         return mockk<ReaderPreferences>().apply {
             every { novelRegexReplacements } returns pref
+            every { novelRegexCategories } returns categoriesPref
+            every { novelRegexEnabled } returns enabledPref
         }
     }
 
@@ -63,6 +67,22 @@ class RegexReplacementsProcessorTest {
     fun `blank rules string returns input unchanged`() {
         val result = RegexReplacementsProcessor.apply("hello world", prefs(""))
         assertEquals("hello world", result)
+    }
+
+    @Test
+    fun `rules in a disabled category are skipped`() {
+        val off = rule("cat", "dog").replace("{", "{\"categoryId\":\"off\",")
+        val on = rule("red", "blue").replace("{", "{\"categoryId\":\"on\",")
+        val categories = """[{"id":"off","name":"Off","manuallyEnabled":false},{"id":"on","name":"On"}]"""
+        assertEquals("blue cat", RegexReplacementsProcessor.apply("red cat", prefs(rulesJson(off, on), categories)))
+        val reenabled = categories.replace("false", "true")
+        assertEquals("blue dog", RegexReplacementsProcessor.apply("red cat", prefs(rulesJson(off, on), reenabled)))
+    }
+
+    @Test
+    fun `rules leave the content unchanged while the list is off`() {
+        val rules = rulesJson(rule("cat", "dog"))
+        assertEquals("red cat", RegexReplacementsProcessor.apply("red cat", prefs(rules, enabled = false)))
     }
 
     @Test

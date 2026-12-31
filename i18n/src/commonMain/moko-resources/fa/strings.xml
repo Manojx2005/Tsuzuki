@@ -329,7 +329,6 @@
     <string name="cookies_cleared">کوکی ها پاک شدند</string>
     <string name="pref_clear_cookies">پاک کردن کوکی ها</string>
     <string name="cache_delete_error">هنگام پاک کردن حافظه نهان خطایی روی داد</string>
-    <string name="cache_deleted">حافظه نهان پاک شد. %1$d فایل پاک شدند</string>
     <string name="used_cache">مصرف شده: %1$s</string>
     <string name="pref_clear_chapter_cache">پاک کردن حافظه پنهان قسمت‌ها</string>
     <string name="label_data">اطلاعات</string>

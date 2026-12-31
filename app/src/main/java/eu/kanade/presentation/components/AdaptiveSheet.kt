@@ -71,7 +71,8 @@ fun AdaptiveSheet(
 
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = properties,
+        // Tablet sheets are in the middle of the screen, so the keyboard would cover their lower half
+        properties = if (isTabletUi && properties == dialogProperties) imeAwareDialogProperties else properties,
     ) {
         AdaptiveSheetImpl(
             isTabletUi = isTabletUi,

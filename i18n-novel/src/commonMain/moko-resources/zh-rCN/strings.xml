@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">%2$s 章中有 %1$s 章未下载，未计入统计。</string>
     <string name="word_count_unreadable_some">%2$s 章中有 %1$s 章无法读取，已跳过。</string>
     <string name="word_density_indicator">文字密度 %1$d</string>
-    <string name="word_density_indicator_range">文字密度 %1$d/%2$d：平均每章 %3$s–%4$s 字。</string>
-    <string name="word_density_indicator_range_top">文字密度 %1$d/%2$d：平均每章超过 %3$s 字。</string>
+    <string name="word_density_indicator_range">文字密度 %1$d：平均每章 %2$s–%3$s 字。</string>
     <string name="action_clear_covers">清除封面</string>
     <string name="action_clear_descriptions">清除简介</string>
     <string name="action_clear_tags">清除标签</string>
@@ -463,7 +462,7 @@
     <string name="novel_scrollbar_horizontal">水平</string>
     <string name="pref_novel_vertical_progress_slider_size">垂直大小</string>
     <string name="novel_vertical_progress_slider_half">半屏</string>
-    <string name="novel_vertical_progress_slider_full">全屏</string>
+    <string name="novel_vertical_progress_slider_full">整个高度</string>
     <string name="novel_vertical_scrollbar_left">垂直靠左</string>
     <string name="novel_vertical_scrollbar_right">垂直靠右</string>
     <string name="pref_novel_css_snippets">CSS 代码片段</string>
@@ -902,4 +901,19 @@
     <string name="error_cant_edit_no_chapter">本章没有可编辑的内容</string>
     <string name="pref_translation_models_failed">无法加载模型。请检查密钥、地址和网络连接</string>
     <string name="selector_setup_language_hint">留空则使用网站声明的语言</string>
+    <string name="novel_category_add_item">添加到此分类</string>
+    <string name="novel_category_counts">已启用 %1$d/%2$d</string>
+    <string name="novel_category_picker_label">分类</string>
+    <string name="novel_category_none">无分类</string>
+    <string name="novel_delete_category_confirm">删除此分类？其中的内容会保留，但不再属于任何分类。</string>
+    <string name="novel_snippets_load_failed">无法读取已保存的列表。为避免丢失内容，暂时无法编辑。</string>
+    <string name="pref_novel_hide_webview_scrollbar">隐藏页面自带的滚动条（网页视图）</string>
+    <string name="pref_novel_webview_storage_enabled">允许脚本保存数据</string>
+    <string name="pref_novel_webview_storage_enabled_summary">你的 JavaScript 片段可以在章节之间保存数值和小文件。章节中的脚本也能读取和修改它们。</string>
+    <string name="pref_clear_webview_reader_data">删除脚本数据</string>
+    <string name="pref_clear_webview_reader_data_summary">小说阅读器中脚本保存的内容</string>
+    <string name="pref_clear_webview_reader_data_confirm">删除小说阅读器中脚本保存的所有内容？此操作无法撤销。</string>
+    <string name="webview_reader_data_cleared">已删除脚本数据</string>
+    <string name="action_edit_category">编辑分类</string>
+    <string name="category_content_type_change_title">更改类型？</string>
 </resources>

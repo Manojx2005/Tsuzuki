@@ -1,6 +1,7 @@
 package eu.kanade.domain.download.interactor
 
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.source.displayName
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
@@ -18,7 +19,7 @@ class DeleteDownload(
         sourceManager.get(manga.source)?.let { source ->
             downloadManager.deleteChapters(chapters.toList(), manga, source)
         }
-        val sourceName = sourceManager.getOrStub(manga.source).toString()
+        val sourceName = sourceManager.getOrStub(manga.source).displayName
         chapters.forEach { chapter ->
             translatedChapterRepository.deleteAllForChapter(
                 TranslationLocator(sourceName, manga.title, chapter.name, chapter.url),

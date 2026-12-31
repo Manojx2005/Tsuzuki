@@ -142,7 +142,6 @@
     <string name="creating_backup">Criando backup</string>
     <string name="pref_clear_chapter_cache">Limpar o cache de capítulos</string>
     <string name="used_cache">Utilizado: %1$s</string>
-    <string name="cache_deleted">Cache limpo. %1$d arquivos excluídos</string>
     <string name="cache_delete_error">Ocorreu um erro ao limpar</string>
     <string name="pref_clear_cookies">Limpar os cookies</string>
     <string name="cookies_cleared">Cookies limpos</string>
@@ -544,7 +543,6 @@
     <string name="ext_update_all">Atualizar tudo</string>
     <string name="channel_app_updates">Atualizações do aplicativo</string>
     <string name="pref_auto_clear_chapter_cache">Limpar o cache de capítulos ao abrir o aplicativo</string>
-    <string name="clear_database_source_item_count">%1$d itens que não estão na biblioteca no banco de dados</string>
     <string name="database_clean">Nada a ser limpo</string>
     <string name="extension_api_error">Erro ao obter as extensões disponíveis</string>
     <string name="privacy_policy">Política de privacidade</string>
@@ -1810,6 +1808,7 @@
     <string name="tsz_no_novels_selected">Nenhuma novel selecionada</string>
     <string name="tsz_track_on_add">Oferecer monitoramento ao adicionar à biblioteca</string>
     <string name="tsz_track_on_add_summary">Abre o monitoramento de um livro ou anime novo quando você está conectado a um serviço</string>
+    <string name="tsz_track_anilist_expired">O login do AniList expirou. Entre novamente em Configurações, Monitoramento.</string>
     <string name="tsz_no_scanlator">Sem scanlator</string>
     <string name="label_extension_repos">Repositórios de extensões</string>
     <string name="information_empty_repos">Você não tem repositórios configurados.</string>
@@ -2003,6 +2002,7 @@
     <string name="tsz_reader_quote_saved">Citação salva</string>
     <string name="tsz_reader_no_text_selected">Nenhum texto selecionado</string>
     <string name="tsz_translation_failed">Falha na tradução</string>
+    <string name="tsz_download_archive_failed">Não foi possível criar o arquivo deste capítulo</string>
     <string name="tsz_pages_load_range">Carregar várias páginas</string>
     <string name="tsz_pages_jump">Ir para a página</string>
     <string name="tsz_pages_loaded_to">Carregado até a página %1$d</string>
@@ -2112,4 +2112,14 @@
     <string name="tsz_duplicate_one_stays">Uma cópia de cada livro fica na biblioteca, sem alterações.</string>
     <string name="tsz_epub_other_file">Não é um arquivo EPUB: %1$s</string>
     <string name="tsz_translator_cut_off">A resposta foi cortada. Diminua “Tamanho dos blocos de tradução” nas configurações</string>
+    <string name="tsz_auto_scroll_controls">Botões de rolagem automática</string>
+    <string name="tsz_auto_scroll_controls_summary">Adiciona ao menu do leitor botões que rolam uma tira longa ou viram as páginas sozinhos. Toque na tela para parar.</string>
+    <string name="tsz_auto_scroll_speed">Velocidade da rolagem automática</string>
+    <string name="tsz_auto_scroll_start">Iniciar rolagem automática</string>
+    <string name="tsz_auto_scroll_faster">Mais rápido</string>
+    <string name="tsz_auto_scroll_slower">Mais devagar</string>
+    <string name="tsz_volume_keys_hold">Segure um botão para continuar rolando em uma tira longa</string>
+    <string name="tsz_preset_include_search">Salvar também o texto da busca</string>
+    <string name="tsz_preset_search_text">Busca: %1$s</string>
+    <string name="tsz_preset_search_not_default">Tem texto de busca, por isso não pode ser o padrão</string>
 </resources>

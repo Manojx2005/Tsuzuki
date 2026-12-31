@@ -5,14 +5,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.tsuzuki.withSourceHealth
+import eu.kanade.tachiyomi.tsuzuki.search.BookSearchKind
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,7 +36,6 @@ import tachiyomi.source.local.LocalNovelSource
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.util.concurrent.Executors
 
 abstract class SearchViewModel(
     initialState: State = State(),
@@ -47,7 +48,7 @@ abstract class SearchViewModel(
     private val savedState: SavedStateHandle? = null,
 ) : StateViewModel<SearchViewModel.State>(initialState) {
 
-    private val coroutineDispatcher = Executors.newFixedThreadPool(5).asCoroutineDispatcher()
+    private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
     private var searchJob: Job? = null
     private val retryJobs = mutableMapOf<Source, Job>()
 
@@ -67,8 +68,14 @@ abstract class SearchViewModel(
 
     private var lastQuery: String? = null
     private var lastSourceFilter: SourceFilter? = null
+    private var lastKind: BookSearchKind? = null
 
     protected var extensionFilter: String? = null
+
+    private val hideManga = Injekt.get<BasePreferences>().hideMangaUi
+
+    protected fun isSearched(source: Source): Boolean =
+        state.value.kind.includes(source.isNovelSource(), hideManga.get())
 
     open val sortComparator = { map: Map<Source, SearchItemResult> ->
         compareBy<Source>(
@@ -120,9 +127,7 @@ abstract class SearchViewModel(
             return enabledSources
         }
 
-        return extensionManager.installedExtensionsFlow.value
-            .filter { it.pkgName == filter }
-            .flatMap { it.sources }
+        return extensionManager.installedSources(filter)
             .filter { it in enabledSources }
     }
 
@@ -138,8 +143,17 @@ abstract class SearchViewModel(
         } else {
             initialQuery
         }
-        mutableState.update { it.copy(searchQuery = draft, sourceFilter = filter) }
+        val kind = savedState?.get<String>("kind")?.let(BookSearchKind::valueOf) ?: state.value.kind
+        mutableState.update { it.copy(searchQuery = draft, sourceFilter = filter, kind = kind) }
+        showUnpinnedIfNoneIsPinned()
         search(savedState?.get<String>("submitted_query") ?: initialQuery)
+    }
+
+    /** "Pinned" is only the start value: with nothing pinned it would search nowhere and show an empty page. */
+    private fun showUnpinnedIfNoneIsPinned() {
+        if (extensionFilter != null || savedState?.get<String>("source_filter") != null) return
+        mutableState.update { it.copy(sourceFilter = SourceFilter.PinnedOnly) }
+        if (getEnabledSources().isEmpty()) mutableState.update { it.copy(sourceFilter = SourceFilter.All) }
     }
 
     fun updateSearchQuery(query: String?) {
@@ -161,6 +175,13 @@ abstract class SearchViewModel(
         search()
     }
 
+    fun setKind(kind: BookSearchKind) {
+        savedState?.set("kind", kind.name)
+        mutableState.update { it.copy(kind = kind) }
+        showUnpinnedIfNoneIsPinned()
+        search()
+    }
+
     fun toggleFilterResults() {
         preferences.globalSearchFilterState.toggle()
     }
@@ -173,7 +194,10 @@ abstract class SearchViewModel(
         savedState?.set("submitted_query", query)
 
         val sameQuery = this.lastQuery == query
-        if (sameQuery && this.lastSourceFilter == sourceFilter) return
+        val kind = state.value.kind
+        if (sameQuery && this.lastSourceFilter == sourceFilter && lastKind == kind) return
+        lastKind = kind
+        mutableState.update { it.copy(submittedQuery = query) }
 
         this.lastQuery = query
         this.lastSourceFilter = sourceFilter
@@ -305,6 +329,8 @@ abstract class SearchViewModel(
     data class State(
         val from: Manga? = null,
         val searchQuery: String? = null,
+        val submittedQuery: String? = null,
+        val kind: BookSearchKind = BookSearchKind.MANGA,
         val sourceFilter: SourceFilter = SourceFilter.PinnedOnly,
         val pinGroups: List<String> = emptyList(),
         val onlyShowHasResults: Boolean = false,

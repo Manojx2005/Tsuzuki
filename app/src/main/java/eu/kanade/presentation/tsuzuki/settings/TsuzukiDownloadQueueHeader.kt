@@ -1,29 +1,26 @@
 package eu.kanade.presentation.tsuzuki.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPillRow
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.case
-import eu.kanade.presentation.theme.tsuzuki.tileFill
+import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -32,69 +29,45 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 /**
- * Download queue header in the Tsuzuki themes (board 07-system "Downloads"): a Queued tile with the chapter count
- * across novels and manga plus queued anime episodes, a Wi-Fi only chip when that setting is on, then the Novels /
- * Manga / Translations tabs as pills with their counts. Left out (not measured): storage size, download speed.
+ * Download queue header in the Tsuzuki themes (board 07-system "Downloads"), the same on every tab: a Queued tile with
+ * everything still waiting, the Wi-Fi only switch, then the tabs as pills with their counts. [animeDownloads] is set
+ * on the Anime tab, whose Wi-Fi setting is its own. Left out (not measured): storage size, download speed.
  */
 @Composable
-fun TsuzukiDownloadQueueHeader(
+internal fun TsuzukiDownloadQueueHeader(
     labels: List<String>,
     counts: List<Int>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    showSharedSummary: Boolean = true,
-    // AY-INT item 5: anime episodes still waiting, added to the Queued tile (saved episodes are not queued).
-    animeQueued: Int = 0,
+    queued: Int,
+    animeDownloads: AnimeDownloads?,
 ) {
     val t = TsuzukiTheme.tokens
-    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
-    val wifiOnly by remember { Injekt.get<DownloadPreferences>().downloadOnlyOverWifi }.collectAsState()
-    val shape = RoundedCornerShape(t.tileRadius)
+    val bookPreference = remember { Injekt.get<DownloadPreferences>().downloadOnlyOverWifi }
+    val bookWifiOnly by bookPreference.collectAsState()
+    val wifiOnly = animeDownloads?.state?.collectAsState()?.value?.wifiOnly ?: bookWifiOnly
     Column {
-        if (showSharedSummary) {
-            Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    Modifier
-                        .clip(shape)
-                        .then(tileFill(t, shape))
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                ) {
-                    Text(
-                        stringResource(MR.strings.tsz_downloads_queued).uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = muted,
-                    )
-                    Text(
-                        "${counts.take(2).sum() + animeQueued}",
-                        style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                        color = Color.White,
-                    )
-                }
-                if (wifiOnly) {
-                    val wifiShape = RoundedCornerShape(19.dp)
-                    Box(
-                        Modifier
-                            .height(38.dp)
-                            .clip(wifiShape)
-                            .then(tileFill(t, wifiShape))
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val label = stringResource(MR.strings.connected_to_wifi)
-                        Text(
-                            t.case(label),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                        )
-                    }
-                }
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TsuzukiTile(padding = 14.dp) {
+                Text(
+                    t.case(stringResource(MR.strings.tsz_downloads_queued)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = t.mutedText,
+                )
+                Text("$queued", style = MaterialTheme.typography.displaySmall, color = t.dotOn)
             }
+            TsuzukiPill(
+                text = stringResource(MR.strings.tsz_download_wifi),
+                selected = wifiOnly,
+                onClick = {
+                    if (animeDownloads != null) animeDownloads.setWifiOnly(!wifiOnly) else bookPreference.set(!wifiOnly)
+                },
+                role = Role.Switch,
+            )
         }
         TsuzukiPillRow(
             labels = labels,

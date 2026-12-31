@@ -84,6 +84,8 @@ fun HistoryScreen(
     val hasAnimeHistory = showAnimeHistory(animeHistory.isNotEmpty())
     var animeSelected by rememberSaveable { mutableStateOf(false) }
     val showingAnime = hasAnimeHistory && animeSelected
+    // Each pill keeps its scroll position.
+    val lists = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val selection = remember { TsuzukiHistorySelection() }
     val rows = remember(state.list) { state.list.orEmpty().filterIsInstance<HistoryUiModel.Item>().map { it.item } }
     val selected = remember(rows, selection.ids) { rows.filter { it.id in selection.ids } }
@@ -241,7 +243,9 @@ fun HistoryScreen(
             }
 
             if (showingAnime) {
-                TsuzukiAnimeHistory(animeHistory, state.searchQuery, state.groupByNovel)
+                lists.SaveableStateProvider("anime") {
+                    TsuzukiAnimeHistory(animeHistory, state.searchQuery, state.groupByNovel)
+                }
                 return@Scaffold
             }
             val history = state.list?.let { books ->
@@ -271,7 +275,7 @@ fun HistoryScreen(
                         stringRes = msg,
                     )
                 }
-                else -> {
+                else -> lists.SaveableStateProvider(state.filter.name) {
                     HistoryScreenContent(
                         history = history,
                         onClickCover = { history -> onClickCover(history.mangaId) },

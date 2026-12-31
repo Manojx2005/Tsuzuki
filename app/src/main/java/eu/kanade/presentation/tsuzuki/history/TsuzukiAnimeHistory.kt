@@ -1,67 +1,32 @@
 package eu.kanade.presentation.tsuzuki.history
 
 import android.text.format.DateUtils
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
-import coil3.compose.AsyncImage
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.relativeDateText
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiProgressBar
+import eu.kanade.presentation.history.components.HistoryDeleteAllDialog
+import eu.kanade.presentation.history.components.HistoryDeleteDialog
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
-import eu.kanade.presentation.theme.tsuzuki.tileFill
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiCoverFilter
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeDetailsRoute
 import eu.kanade.presentation.tsuzuki.anime.openAnime
+import eu.kanade.presentation.tsuzuki.components.rememberWarm
 import eu.kanade.presentation.util.rememberTimestampFormatter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
@@ -146,9 +111,7 @@ internal fun animeHistoryResumeTarget(history: AnimeHistoryDisplay, episodes: Li
 @Composable
 internal fun rememberAnimeHistory(): List<AnimeHistoryDisplay> {
     if (!TsuzukiAnime.enabled || LocalInspectionMode.current) return emptyList()
-    val repository = remember { Injekt.get<AnimeHistoryRepository>() }
-    val rows by remember(repository) { repository.subscribeHistory() }.collectAsState(emptyList())
-    return rows
+    return rememberWarm("anime-history") { Injekt.get<AnimeHistoryRepository>().subscribeHistory() }.orEmpty()
 }
 
 @Composable
@@ -196,7 +159,6 @@ internal fun TsuzukiAnimeHistoryEntry(
     val library = remember { Injekt.get<AnimeLibraryStore>() }
     val repository = remember { Injekt.get<AnimeHistoryRepository>() }
     var confirming by remember { mutableStateOf(false) }
-    var removeAll by remember { mutableStateOf(false) }
 
     fun perform(operation: suspend () -> Unit) {
         scope.launch {
@@ -225,36 +187,16 @@ internal fun TsuzukiAnimeHistoryEntry(
                     AnimePlayback.launchEpisode(context, target, track)
                 }
             },
-            onRemove = {
-                confirming = true
-                removeAll = false
-            },
+            onRemove = { confirming = true },
             onOpenDetails = { navigator?.push(AnimeDetailsRoute(item.animeId)) ?: openAnime(context, item.animeId) },
         )
     }
     if (confirming) {
-        AlertDialog(
+        HistoryDeleteDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(MR.strings.action_remove)) },
-            text = {
-                Column {
-                    Text(item.title)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = removeAll, onCheckedChange = { removeAll = it })
-                        Text(androidStringResource(R.string.tsz_anime_history_remove_all))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val episodeId = if (removeAll) null else item.episodeId
-                    confirming = false
-                    perform { repository.removeHistory(item.animeId, episodeId) }
-                }) { Text(stringResource(MR.strings.action_remove)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(MR.strings.action_cancel)) }
-            },
+            onDelete = { all -> perform { repository.removeHistory(item.animeId, item.episodeId.takeUnless { all }) } },
+            description = item.title,
+            allLabel = androidStringResource(R.string.tsz_anime_history_remove_all),
         )
     }
 }
@@ -267,8 +209,6 @@ private fun AnimeHistoryRow(
     onRemove: () -> Unit,
     onOpenDetails: () -> Unit,
 ) {
-    val tokens = TsuzukiTheme.tokens
-    val shape = RoundedCornerShape(18.dp)
     val episode = if (item.episodeNumber.isFinite() && item.episodeNumber >= 0) {
         val number = NumberFormat.getNumberInstance().apply { isGroupingUsed = false }.format(item.episodeNumber)
         androidStringResource(R.string.tsz_anime_history_episode, number)
@@ -289,63 +229,16 @@ private fun AnimeHistoryRow(
         item.duration > 0 -> (item.position.toFloat() / item.duration).coerceIn(0f, 1f)
         else -> null
     }
-    // Same tile as a book history row (design board "History"): cover, title, "episode · time", progress, remove.
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 12.dp, vertical = 3.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .then(tileFill(tokens, shape))
-            .tsuzukiClickable(role = Role.Button, onClick = onResume)
-            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // As in book History, the cover opens the details; the rest of the row resumes.
-        Box(
-            Modifier.width(44.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(tokens.track)
-                .clickable(role = Role.Button, onClick = onOpenDetails),
-            contentAlignment = Alignment.Center,
-        ) {
-            val cover = rememberAnimeCoverUrl(item.animeId, item.thumbnailUrl) ?: item.previewUrl
-            if (cover == null) {
-                Icon(Icons.Outlined.PlayArrow, contentDescription = item.title, tint = tokens.mutedText)
-            } else {
-                AsyncImage(
-                    model = cover,
-                    contentDescription = item.title,
-                    modifier = Modifier.matchParentSize(),
-                    contentScale = ContentScale.Crop,
-                    colorFilter = tsuzukiCoverFilter(),
-                )
-            }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                tsuzukiMenuLabel(item.title),
-                color = tokens.dotOn,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                tsuzukiMenuLabel(listOfNotNull(episode, remaining, time).joinToString(" · ")),
-                color = tokens.mutedText,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            progress?.let { TsuzukiProgressBar(it, dots = 16, thickness = 4.dp) }
-        }
-        IconButton(onClick = onRemove) {
-            Icon(
-                Icons.Outlined.Close,
-                contentDescription = stringResource(MR.strings.action_remove),
-                tint = tokens.mutedText,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
+    // As in book History, the cover opens the details; the rest of the row resumes.
+    TsuzukiHistoryRow(
+        title = item.title,
+        detail = listOfNotNull(episode, remaining, time).joinToString(" · "),
+        cover = rememberAnimeCoverUrl(item.animeId, item.thumbnailUrl) ?: item.previewUrl,
+        progress = progress,
+        onClick = onResume,
+        onClickCover = onOpenDetails,
+        onClickRemove = onRemove,
+    )
 }
 
 /** History toolbar actions while the Anime pill is selected: clear the whole watch history, after a confirmation. */
@@ -372,28 +265,21 @@ internal fun TsuzukiAnimeHistoryActions(lastOnly: Boolean, onLastOnlyChanged: (B
         ),
     )
     if (confirming) {
-        AlertDialog(
+        HistoryDeleteAllDialog(
             onDismissRequest = { confirming = false },
-            title = { Text(stringResource(MR.strings.action_remove_everything)) },
-            text = { Text(androidStringResource(R.string.tsz_anime_history_clear_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirming = false
-                    scope.launch {
-                        try {
-                            Injekt.get<AnimeHistoryRepository>().removeAllHistory()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            logcat(LogPriority.WARN, e) { "Could not clear anime history" }
-                            context.toast(MR.strings.unknown_error)
-                        }
+            onDelete = {
+                scope.launch {
+                    try {
+                        Injekt.get<AnimeHistoryRepository>().removeAllHistory()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logcat(LogPriority.WARN, e) { "Could not clear anime history" }
+                        context.toast(MR.strings.unknown_error)
                     }
-                }) { Text(stringResource(MR.strings.action_ok)) }
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(MR.strings.action_cancel)) }
-            },
+            description = androidStringResource(R.string.tsz_anime_history_clear_confirm),
         )
     }
 }

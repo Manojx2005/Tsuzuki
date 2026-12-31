@@ -1,7 +1,8 @@
 package eu.kanade.presentation.tsuzuki.novel
 
 import eu.kanade.presentation.reader.settings.RegexReplacement
-import kotlinx.serialization.json.Json
+import eu.kanade.presentation.reader.settings.SnippetJson
+import eu.kanade.presentation.reader.settings.decodeRegexRulesOrNull
 
 /** Why a rule can't be saved. */
 internal enum class ReplaceRuleProblem { TitleEmpty, PatternEmpty, InvalidRegex }
@@ -13,17 +14,10 @@ internal enum class ReplaceRuleProblem { TitleEmpty, PatternEmpty, InvalidRegex 
  */
 internal object ReplaceRulesLogic {
 
-    fun decode(json: String): List<RegexReplacement> =
-        try {
-            Json.decodeFromString<List<RegexReplacement>>(json)
-        } catch (e: Exception) {
-            emptyList()
-        }
+    /** Null when the saved list can't be read, so it is never overwritten. */
+    fun decode(json: String): List<RegexReplacement>? = decodeRegexRulesOrNull(json)
 
-    fun encode(rules: List<RegexReplacement>): String = Json.encodeToString(rules)
-
-    fun toggle(rules: List<RegexReplacement>, id: String): List<RegexReplacement> =
-        rules.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }
+    fun encode(rules: List<RegexReplacement>): String = SnippetJson.encodeToString(rules)
 
     /** Replaces the rule with [editingId], or appends when it is null (or no longer in the list). */
     fun upsert(rules: List<RegexReplacement>, rule: RegexReplacement, editingId: String?): List<RegexReplacement> =
@@ -32,8 +26,6 @@ internal object ReplaceRulesLogic {
         } else {
             rules + rule
         }
-
-    fun delete(rules: List<RegexReplacement>, id: String): List<RegexReplacement> = rules.filterNot { it.id == id }
 
     fun compile(pattern: String, isRegex: Boolean, matchWholeWord: Boolean, caseSensitive: Boolean): Result<Regex> =
         runCatching {
@@ -82,6 +74,7 @@ internal object ReplaceRulesLogic {
         isRegex: Boolean,
         matchWholeWord: Boolean,
         caseSensitive: Boolean,
+        categoryId: String? = null,
     ): RegexReplacement = RegexReplacement(
         title = title.trim(),
         pattern = pattern,
@@ -91,5 +84,6 @@ internal object ReplaceRulesLogic {
         matchWholeWord = !isRegex && matchWholeWord,
         caseSensitive = !isRegex && caseSensitive,
         id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+        categoryId = categoryId,
     )
 }

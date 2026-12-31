@@ -33,6 +33,8 @@ sealed class Extension {
         val isObsolete: Boolean = false,
         val isShared: Boolean,
         val store: ExtensionStore? = null,
+        /** SHA-256 digests of the certificates its apk is signed with. */
+        val signatures: List<String> = emptyList(),
     ) : Extension()
 
     data class Available(

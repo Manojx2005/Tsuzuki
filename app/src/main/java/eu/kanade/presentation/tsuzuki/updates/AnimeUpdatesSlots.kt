@@ -31,6 +31,10 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.tsuzuki.anime.MixedTimelineRow
+import eu.kanade.presentation.tsuzuki.anime.animeNewEpisodes
+import eu.kanade.presentation.tsuzuki.anime.hasAnimeFavorites
+import eu.kanade.presentation.tsuzuki.anime.runAction
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.presentation.tsuzuki.selection.LocalSelectionEpisodes
 import eu.kanade.presentation.tsuzuki.selection.TsuzukiUndoSnackbarHost
 import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
@@ -47,9 +51,7 @@ import eu.kanade.tachiyomi.ui.updates.UpdatesFilter
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
@@ -58,7 +60,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import kotlin.time.Clock
 
 internal class AnimeUpdatesSlots(
     val mediaPills: (@Composable (twoPane: Boolean) -> Unit)?,
@@ -71,7 +72,12 @@ internal class AnimeUpdatesSlots(
     val saveEpisodes: () -> Unit = {},
     /** AP9-ALL-SELECT: the new-episode rows selected in Updates › All, next to the book selection. */
     val allSelection: AnimeAllSelection? = null,
-)
+    val savedEpisodes: Set<Long> = emptySet(),
+) {
+    /** Every new episode of the group is downloaded, as SAVED means for books. */
+    fun isSaved(group: AnimeUpdateGroup): Boolean =
+        group.episodeIds.isNotEmpty() && savedEpisodes.containsAll(group.episodeIds)
+}
 
 /** True when Updates › All will list new episodes (per-chapter list only; grouped mode has no anime rows yet). */
 @Suppress("UNUSED_PARAMETER") // Both list modes show anime now; kept so the call sites read the same.
@@ -120,7 +126,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.tsuzukiUpdateGroups(
                 eu.kanade.presentation.tsuzuki.novel.TsuzukiUpdatesGroupTile(row.item, {
                     onClickGroup(row.item.mangaId)
                 })
-            is MixedTimelineRow.Anime -> TsuzukiAnimeUpdateGroupEntry(row.item)
+            is MixedTimelineRow.Anime -> TsuzukiAnimeUpdateGroupEntry(row.item, anime?.isSaved(row.item) == true)
         }
     }
 }
@@ -144,7 +150,9 @@ internal fun rememberAnimeUpdatesSlots(
 ): AnimeUpdatesSlots? {
     if (!TsuzukiAnime.enabled || !isTsuzukiStyle()) return null
     val store = remember { Injekt.get<AnimeLibraryStore>() }
-    val hasAnime by remember(store) { store.observeHasFavorites() }.collectAsState(null)
+    // Kept while other tabs are open: a saved Anime page would first show the books, without its pill (N31).
+    val warm = rememberWarmFlows()
+    val hasAnime by remember(warm) { warm.hasAnimeFavorites() }.collectAsState()
     var animeFilter by rememberSaveable { mutableStateOf(false) }
     val animeSelected = hasAnime == true && animeFilter
     BackHandler(enabled = animeSelected) { animeFilter = false }
@@ -153,11 +161,8 @@ internal fun rememberAnimeUpdatesSlots(
     }
     if (hasAnime != true) return null
 
-    val airing = rememberAnimeAiringToday(store)
-    val since = remember {
-        Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()).toEpochMilliseconds()
-    }
-    val newEpisodes by remember(store, since) { store.observeNewEpisodes(since) }.collectAsState(emptyList())
+    val airing = rememberAnimeAiringToday()
+    val newEpisodes = remember(warm) { warm.animeNewEpisodes() }.collectAsState().value.orEmpty()
     val downloads = remember { Injekt.get<AnimeDownloads>() }
     val queue by downloads.state.collectAsState()
     val toSave = remember(newEpisodes, queue) {
@@ -186,7 +191,9 @@ internal fun rememberAnimeUpdatesSlots(
     }
     return AnimeUpdatesSlots(
         mediaPills = pills.takeUnless { allSelection.selecting },
-        airingStrip = airing?.let { entry -> { AnimeAiringStrip(entry, Modifier.padding(horizontal = 16.dp)) } },
+        airingStrip = airing?.let { entry ->
+            { AnimeAiringStrip(entry, Modifier.padding(horizontal = updatesTileSide())) }
+        },
         screen = if (animeSelected) {
             { snackbar -> AnimeUpdatesScreen(store, newEpisodes, toSave, snackbar, pills, airing) }
         } else {
@@ -196,6 +203,9 @@ internal fun rememberAnimeUpdatesSlots(
         episodesToSave = toSave,
         saveEpisodes = { scope.launchIO { queueAnimeUpdates(store, downloads, toSave, unwatchedOnly = true) } },
         allSelection = allSelection,
+        savedEpisodes = remember(queue) {
+            queue.entries.filter { it.status == AnimeDownloadStatus.Saved }.mapTo(hashSetOf()) { it.episodeId }
+        },
     )
 }
 
@@ -210,6 +220,10 @@ internal fun updatesTileCounts(
 } else {
     (unread + anime.newEpisodes.count { !it.seen }) to (chaptersToSave + anime.episodesToSave.size)
 }
+
+/** Space beside the tiles of the list; the tablet's list pane has its own. */
+@Composable
+internal fun updatesTileSide() = if (tsuzukiUpdatesTwoPaneEnabled()) 0.dp else 12.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -386,11 +400,11 @@ private fun AnimeUpdatesScreen(
                     },
                 )
             },
-            onDownload = { entry ->
-                if (status[entry.episodeId] == AnimeDownloadStatus.Failed) {
-                    downloads.retry(entry.episodeId)
-                } else {
-                    scope.launchIO { queueAnimeUpdates(store, downloads, listOf(entry)) }
+            onDownload = { entry, action ->
+                scope.launchIO {
+                    downloads.runAction(action, entry.episodeId, status[entry.episodeId]) {
+                        queueAnimeUpdates(store, downloads, listOf(entry))
+                    }
                 }
             },
             onMarkSeen = { entry, seen ->

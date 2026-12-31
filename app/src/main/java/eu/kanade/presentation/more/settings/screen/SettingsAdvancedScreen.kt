@@ -91,6 +91,7 @@ import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewImageCache
 import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewRemoteImageClient
+import eu.kanade.tachiyomi.ui.reader.viewer.text.webview.NovelWebViewStorage
 import eu.kanade.tachiyomi.util.CrashLogUtil
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -103,6 +104,7 @@ import kotlinx.coroutines.launch
 import logcat.LogPriority
 import okhttp3.Headers
 import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
@@ -255,6 +257,38 @@ object SettingsAdvancedScreen : SearchableSettings {
         val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
         val devToolsEnabled by readerPreferences.novelWebViewDevTools.collectAsState()
 
+        val context = LocalContext.current
+        val clearScope = rememberCoroutineScope()
+        var showClearReaderDataDialog by rememberSaveable { mutableStateOf(false) }
+
+        if (showClearReaderDataDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearReaderDataDialog = false },
+                title = { Text(text = stringResource(TDMR.strings.pref_clear_webview_reader_data)) },
+                text = { Text(text = stringResource(TDMR.strings.pref_clear_webview_reader_data_confirm)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showClearReaderDataDialog = false
+                            clearScope.launch {
+                                val cleared = withIOContext { NovelWebViewStorage.create(context).clearAll() }
+                                context.toast(
+                                    if (cleared) TDMR.strings.webview_reader_data_cleared else MR.strings.unknown_error,
+                                )
+                            }
+                        },
+                    ) {
+                        Text(text = stringResource(MR.strings.action_delete))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearReaderDataDialog = false }) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                },
+            )
+        }
+
         return Preference.PreferenceGroup(
             title = stringResource(TDMR.strings.pref_category_novel_webview),
             preferenceItems = listOf(
@@ -268,6 +302,16 @@ object SettingsAdvancedScreen : SearchableSettings {
                     title = stringResource(TDMR.strings.pref_novel_console_error_toast),
                     subtitle = stringResource(TDMR.strings.pref_novel_console_error_toast_summary),
                     enabled = devToolsEnabled,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = readerPreferences.novelWebViewStorageEnabled,
+                    title = stringResource(TDMR.strings.pref_novel_webview_storage_enabled),
+                    subtitle = stringResource(TDMR.strings.pref_novel_webview_storage_enabled_summary),
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(TDMR.strings.pref_clear_webview_reader_data),
+                    subtitle = stringResource(TDMR.strings.pref_clear_webview_reader_data_summary),
+                    onClick = { showClearReaderDataDialog = true },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = readerPreferences.novelTtsLegacyNotification,
@@ -397,6 +441,7 @@ object SettingsAdvancedScreen : SearchableSettings {
                                         val prefName = file.nameWithoutExtension
                                         // Skip source-specific preferences
                                         if (prefName.startsWith("source_")) return@forEach
+                                        if (prefName == NovelWebViewStorage.PREFS_NAME) return@forEach
                                         context.getSharedPreferences(prefName, 0)
                                             .edit()
                                             .clear()

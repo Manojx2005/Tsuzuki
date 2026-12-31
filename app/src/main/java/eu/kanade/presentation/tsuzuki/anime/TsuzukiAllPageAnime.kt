@@ -21,8 +21,7 @@ import eu.kanade.presentation.library.components.MangaListItem
 import eu.kanade.presentation.library.components.UnreadBadge
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
 import eu.kanade.tachiyomi.tsuzuki.anime.ui.rememberAnimeCoverUrl
@@ -48,8 +47,9 @@ internal fun rememberAllPageAnime(searchQuery: String? = null): List<Anime> {
     // Only the All pill: the Novels and Manga pills share this filter and never show anime.
     val filter by remember { Injekt.get<LibraryPreferences>().filterNovel() }.collectAsState()
     if (filter != TriState.DISABLED) return emptyList()
-    val store = remember { Injekt.get<AnimeLibraryStore>() }
-    val library by remember { store.observeLibrary() }.collectAsState(emptyList())
+    val warm = rememberWarmFlows()
+    val loaded by remember(warm) { warm.animeLibrary() }.collectAsState()
+    val library = loaded.orEmpty()
     val downloadedOnly by remember { Injekt.get<BasePreferences>().downloadedOnly }.collectAsState()
     val downloads by remember { Injekt.get<AnimeDownloads>().state }.collectAsState()
     val preferences = remember { Injekt.get<LibraryPreferences>() }
@@ -160,7 +160,7 @@ internal fun LazyListScope.allPageAnimeRows(
         val coverUrl = rememberAnimeCoverUrl(item.id, item.thumbnailUrl)
         AllPageAnimeItemActions(item.id, ids, selection, selecting) { open, longClick ->
             MangaListItem(
-                title = tsuzukiMenuLabel(item.title),
+                title = item.title,
                 onClick = open,
                 onLongClick = longClick ?: {},
                 badge = {

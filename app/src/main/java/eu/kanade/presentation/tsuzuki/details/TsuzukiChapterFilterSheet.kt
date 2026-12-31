@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -98,94 +97,65 @@ fun TsuzukiChapterFilterSheet(
             onSortModeChanged(mode)
         }
     }
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    TsuzukiAdaptiveSheet(onDismissRequest = onDismissRequest) { close ->
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 680.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(top = 10.dp, bottom = 20.dp),
-        ) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(tokens.tileBorder ?: tokens.track),
+    TsuzukiListFilterSheet(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(MR.strings.chapters),
+        menu = { closeMenu ->
+            DropdownMenuItem(
+                text = { Text(themedText(stringResource(MR.strings.set_chapter_settings_as_default))) },
+                onClick = {
+                    closeMenu()
+                    onSetAsDefault()
+                },
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = themedText(stringResource(MR.strings.chapters)),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontSize = 30.sp,
+            DropdownMenuItem(
+                text = { Text(themedText(stringResource(MR.strings.action_reset))) },
+                onClick = {
+                    closeMenu()
+                    onResetToDefault()
+                },
+            )
+            TsuzukiSectionLabel(stringResource(MR.strings.tsz_chapter_filter_sort_method))
+            sortModes.forEach { (label, mode) ->
+                DropdownMenuItem(
+                    text = { Text(themedText(stringResource(label))) },
+                    trailingIcon = if (sorting == mode) {
+                        { Icon(Icons.Filled.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        closeMenu()
+                        setOrder(mode, descending)
+                    },
                 )
-                Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Filled.MoreVert, stringResource(MR.strings.label_more))
-                    }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(themedText(stringResource(MR.strings.set_chapter_settings_as_default))) },
-                            onClick = {
-                                menuExpanded = false
-                                onSetAsDefault()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(themedText(stringResource(MR.strings.action_reset))) },
-                            onClick = {
-                                menuExpanded = false
-                                onResetToDefault()
-                            },
-                        )
-                        TsuzukiSectionLabel(stringResource(MR.strings.tsz_chapter_filter_sort_method))
-                        sortModes.forEach { (label, mode) ->
-                            DropdownMenuItem(
-                                text = { Text(themedText(stringResource(label))) },
-                                trailingIcon = if (sorting == mode) {
-                                    { Icon(Icons.Filled.Check, contentDescription = null) }
-                                } else {
-                                    null
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    setOrder(mode, descending)
-                                },
-                            )
-                        }
-                        DropdownMenuItem(
-                            text = { Text(themedText(stringResource(MR.strings.tsz_chapter_filter_both))) },
-                            trailingIcon = if (display == Manga.CHAPTER_DISPLAY_BOTH) {
-                                { Icon(Icons.Filled.Check, contentDescription = null) }
-                            } else {
-                                null
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onDisplayModeChanged(Manga.CHAPTER_DISPLAY_BOTH)
-                            },
-                        )
-                    }
-                }
             }
-            FilterGroup {
-                FilterRow(
+            DropdownMenuItem(
+                text = { Text(themedText(stringResource(MR.strings.tsz_chapter_filter_both))) },
+                trailingIcon = if (display == Manga.CHAPTER_DISPLAY_BOTH) {
+                    { Icon(Icons.Filled.Check, contentDescription = null) }
+                } else {
+                    null
+                },
+                onClick = {
+                    closeMenu()
+                    onDisplayModeChanged(Manga.CHAPTER_DISPLAY_BOTH)
+                },
+            )
+        },
+        filters = {
+            TsuzukiFilterGroup {
+                TsuzukiFilterRow(
                     label = stringResource(MR.strings.action_filter_unread),
                     value = manga?.unreadFilter ?: TriState.DISABLED,
                     onChange = onUnreadFilterChanged,
                 )
-                FilterRow(
+                TsuzukiFilterRow(
                     label = stringResource(MR.strings.tsz_chapter_filter_saved),
                     value = manga?.downloadedFilter ?: TriState.DISABLED,
                     onChange = onDownloadFilterChanged,
                 )
-                FilterRow(
+                TsuzukiFilterRow(
                     label = stringResource(MR.strings.action_filter_bookmarked),
                     value = manga?.bookmarkedFilter ?: TriState.DISABLED,
                     onChange = onBookmarkedFilterChanged,
@@ -223,16 +193,103 @@ fun TsuzukiChapterFilterSheet(
                     )
                 }
             }
+        },
+        byUploadDate = sorting == Manga.CHAPTER_SORTING_UPLOAD_DATE,
+        descending = descending,
+        onSort = { byUploadDate, newest ->
+            val mode = if (byUploadDate) {
+                Manga.CHAPTER_SORTING_UPLOAD_DATE
+            } else {
+                sorting.takeUnless { it == Manga.CHAPTER_SORTING_UPLOAD_DATE } ?: Manga.CHAPTER_SORTING_SOURCE
+            }
+            setOrder(mode, newest)
+        },
+        showAs = when (display) {
+            Manga.CHAPTER_DISPLAY_NAME -> 0
+            Manga.CHAPTER_DISPLAY_NUMBER -> 1
+            else -> -1
+        },
+        onShowAs = {
+            onDisplayModeChanged(if (it == 0) Manga.CHAPTER_DISPLAY_NAME else Manga.CHAPTER_DISPLAY_NUMBER)
+        },
+        note = stringResource(MR.strings.tsz_chapter_filter_both).takeIf { display == Manga.CHAPTER_DISPLAY_BOTH },
+        markLabel = stringResource(MR.strings.tsz_chapter_filter_mark_previous, markPreviousCount),
+        markEnabled = markPreviousCount > 0,
+        onMark = onMarkPreviousRead,
+        showAsLabels = listOf(
+            stringResource(MR.strings.tsz_chapter_filter_titles),
+            stringResource(MR.strings.tsz_chapter_filter_numbers),
+        ),
+    )
+}
+
+/**
+ * The one-page sheet for the chapters of a book and the episodes of an anime. [showAs] is 0 for titles, 1 for numbers;
+ * [onSort] gets whether to sort by upload date, and whether the newest come first.
+ */
+@Composable
+internal fun TsuzukiListFilterSheet(
+    onDismissRequest: () -> Unit,
+    title: String,
+    menu: @Composable ColumnScope.(closeMenu: () -> Unit) -> Unit,
+    filters: @Composable ColumnScope.() -> Unit,
+    byUploadDate: Boolean,
+    descending: Boolean,
+    onSort: (Boolean, Boolean) -> Unit,
+    showAs: Int,
+    onShowAs: (Int) -> Unit,
+    markLabel: String,
+    markEnabled: Boolean,
+    onMark: (() -> Unit)?,
+    showAsLabels: List<String>,
+    note: String? = null,
+) {
+    val tokens = TsuzukiTheme.tokens
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    TsuzukiAdaptiveSheet(onDismissRequest = onDismissRequest) { close ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 680.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(top = 10.dp, bottom = 20.dp),
+        ) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(tokens.tileBorder ?: tokens.track),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = themedText(title),
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontSize = 30.sp,
+                )
+                Box {
+                    IconButton(onClick = { menuExpanded = true }) {
+                        Icon(Icons.Filled.MoreVert, stringResource(MR.strings.label_more))
+                    }
+                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                        menu { menuExpanded = false }
+                    }
+                }
+            }
+            filters()
             TsuzukiSectionLabel(stringResource(MR.strings.action_sort))
-            val baseSorting = sorting.takeUnless { it == Manga.CHAPTER_SORTING_UPLOAD_DATE }
-                ?: Manga.CHAPTER_SORTING_SOURCE
             TsuzukiSegments(
                 labels = listOf(
                     stringResource(MR.strings.tsz_chapter_filter_newest),
                     stringResource(MR.strings.tsz_chapter_filter_oldest),
                     stringResource(MR.strings.tsz_chapter_filter_upload_date),
                 ),
-                selected = if (sorting == Manga.CHAPTER_SORTING_UPLOAD_DATE) {
+                selected = if (byUploadDate) {
                     2
                 } else if (descending) {
                     0
@@ -241,35 +298,22 @@ fun TsuzukiChapterFilterSheet(
                 },
                 onClick = { index ->
                     when (index) {
-                        0 -> setOrder(baseSorting, true)
-                        1 -> setOrder(baseSorting, false)
-                        2 -> setOrder(
-                            Manga.CHAPTER_SORTING_UPLOAD_DATE,
-                            sorting != Manga.CHAPTER_SORTING_UPLOAD_DATE || !descending,
-                        )
+                        0 -> onSort(false, true)
+                        1 -> onSort(false, false)
+                        // A second tap on the upload date turns the order round.
+                        2 -> onSort(true, !byUploadDate || !descending)
                     }
                 },
             )
             TsuzukiSectionLabel(stringResource(MR.strings.tsz_chapter_filter_show_as))
             TsuzukiSegments(
-                labels = listOf(
-                    stringResource(MR.strings.tsz_chapter_filter_titles),
-                    stringResource(MR.strings.tsz_chapter_filter_numbers),
-                ),
-                selected = when (display) {
-                    Manga.CHAPTER_DISPLAY_NAME -> 0
-                    Manga.CHAPTER_DISPLAY_NUMBER -> 1
-                    else -> -1
-                },
-                onClick = {
-                    onDisplayModeChanged(
-                        if (it == 0) Manga.CHAPTER_DISPLAY_NAME else Manga.CHAPTER_DISPLAY_NUMBER,
-                    )
-                },
+                labels = showAsLabels,
+                selected = showAs,
+                onClick = onShowAs,
             )
-            if (display == Manga.CHAPTER_DISPLAY_BOTH) {
+            if (note != null) {
                 Text(
-                    themedText(stringResource(MR.strings.tsz_chapter_filter_both)),
+                    themedText(note),
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -281,20 +325,18 @@ fun TsuzukiChapterFilterSheet(
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (onMarkPreviousRead != null) {
+                if (onMark != null) {
                     androidx.compose.material3.OutlinedButton(
                         onClick = {
-                            onMarkPreviousRead()
+                            onMark()
                             close(onDismissRequest)
                         },
-                        enabled = markPreviousCount > 0,
+                        enabled = markEnabled,
                         modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                         shape = RoundedCornerShape(28.dp),
                     ) {
                         Text(
-                            themedText(
-                                stringResource(MR.strings.tsz_chapter_filter_mark_previous, markPreviousCount),
-                            ),
+                            themedText(markLabel),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -329,7 +371,7 @@ fun TsuzukiChapterFilterSheet(
 }
 
 @Composable
-private fun FilterGroup(content: @Composable () -> Unit) {
+internal fun TsuzukiFilterGroup(content: @Composable () -> Unit) {
     val tokens = TsuzukiTheme.tokens
     val shape = RoundedCornerShape(24.dp)
     Column(
@@ -339,7 +381,7 @@ private fun FilterGroup(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun FilterRow(label: String, value: TriState, onChange: ((TriState) -> Unit)?) {
+internal fun TsuzukiFilterRow(label: String, value: TriState, onChange: ((TriState) -> Unit)?) {
     val tokens = TsuzukiTheme.tokens
     val enabled = onChange != null
     val active = value != TriState.DISABLED

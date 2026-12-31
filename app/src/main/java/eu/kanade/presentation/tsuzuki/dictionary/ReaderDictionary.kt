@@ -174,14 +174,15 @@ private fun DictionaryFallbacks(word: String) {
     val context = LocalContext.current
     val error = stringResource(MR.strings.tsz_dictionary_no_handler)
     val handlers = remember(context) {
-        context.packageManager.queryIntentActivities(processTextIntent(""), 0)
-            .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
-            .distinctBy { it.activityInfo.packageName to it.activityInfo.name }
-            .take(8)
+        val texts = appsFor(context, processTextIntent(""))
+        val shown = texts.mapTo(mutableSetOf()) { it.activityInfo.packageName }
+        // Dictionaries that only answer Android's "define" question.
+        val dictionaries = appsFor(context, defineIntent("")).filterNot { it.activityInfo.packageName in shown }
+        (dictionaries.map { it to ::defineIntent } + texts.map { it to ::processTextIntent }).take(8)
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        handlers.forEach { handler ->
-            TextButton(onClick = { openProcessText(context, handler, word, error) }) {
+        handlers.forEach { (handler, intentFor) ->
+            TextButton(onClick = { openIn(context, handler, intentFor(word), error) }) {
                 Text(handler.loadLabel(context.packageManager).toString())
             }
         }
@@ -196,12 +197,17 @@ private fun processTextIntent(word: String) = Intent(Intent.ACTION_PROCESS_TEXT)
     .putExtra(Intent.EXTRA_PROCESS_TEXT, word)
     .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
 
-private fun openProcessText(context: Context, handler: ResolveInfo, word: String, error: String) {
+private fun defineIntent(word: String) = Intent(Intent.ACTION_DEFINE).putExtra(Intent.EXTRA_TEXT, word)
+
+private fun appsFor(context: Context, intent: Intent): List<ResolveInfo> =
+    context.packageManager.queryIntentActivities(intent, 0)
+        .filter { it.activityInfo.exported && it.activityInfo.packageName != context.packageName }
+        .distinctBy { it.activityInfo.packageName to it.activityInfo.name }
+
+private fun openIn(context: Context, handler: ResolveInfo, intent: Intent, error: String) {
     try {
         context.startActivity(
-            processTextIntent(
-                word,
-            ).setComponent(ComponentName(handler.activityInfo.packageName, handler.activityInfo.name)),
+            intent.setComponent(ComponentName(handler.activityInfo.packageName, handler.activityInfo.name)),
         )
     } catch (_: ActivityNotFoundException) {
         context.toast(error)

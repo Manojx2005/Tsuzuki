@@ -78,6 +78,7 @@ internal fun ReaderPreferences.resetNovelSettings() {
         novelParagraphIndent,
         novelParagraphSpacing,
         novelRenderingMode,
+        novelHideWebViewScrollbar,
         novelShowProgressSlider,
         novelShowRawHtml,
         novelSourceCssPriority,

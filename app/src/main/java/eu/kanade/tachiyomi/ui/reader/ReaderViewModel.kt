@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.network.interceptor.InteractiveRateLimitBypass
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -51,6 +52,7 @@ import eu.kanade.tachiyomi.tsuzuki.reader.NovelJump
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLanding
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelLookUp
 import eu.kanade.tachiyomi.tsuzuki.reader.NovelNextChapterWarmup
+import eu.kanade.tachiyomi.tsuzuki.reader.withRequested
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
@@ -131,7 +133,8 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Date
 import kotlin.getValue
-import kotlin.time.Clock
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import tachiyomi.domain.chapter.model.Chapter as DomainChapter
 
 /**
@@ -237,7 +240,7 @@ class ReaderViewModel @JvmOverloads constructor(
     /**
      * The time the chapter was started reading
      */
-    private var chapterReadStartTime: Long? = null
+    private var chapterReadStartTime: TimeMark? = null
     private val novelReadingSession = NovelReadingSession()
     internal val listeningSession = eu.kanade.tachiyomi.tsuzuki.tts.ListeningSession(
         readingDays = { Injekt.get() },
@@ -262,6 +265,7 @@ class ReaderViewModel @JvmOverloads constructor(
     private val chapterList by lazy {
         val manga = manga!!
         val chapters = runBlocking { getChaptersByMangaId.await(manga.id, applyScanlatorFilter = true) }
+            .withRequested(chapterId, { it.id }) { unfilteredChapterList }
 
         val selectedChapter = chapters.find { it.id == chapterId }
             ?: error("Requested chapter of id $chapterId not found in chapter list")
@@ -694,7 +698,7 @@ class ReaderViewModel @JvmOverloads constructor(
             translationPreferences.smartAutoTranslate().get()
         ) {
             val locator = TranslationLocator(
-                sourceName = sourceManager.getOrStub(currentManga.source).toString(),
+                sourceName = sourceManager.getOrStub(currentManga.source).displayName,
                 novelTitle = currentManga.title,
                 chapterName = chapter.chapter.name,
                 chapterUrl = chapter.chapter.url,
@@ -1235,7 +1239,7 @@ class ReaderViewModel @JvmOverloads constructor(
         // The first resume can precede loading the book. Only non-incognito novel viewers
         // contribute progress, so the timer can start before the book is known.
         novelReadingSession.start()
-        chapterReadStartTime = Clock.System.now().toEpochMilliseconds()
+        chapterReadStartTime = TimeSource.Monotonic.markNow()
         listeningSession.beginReadingWindow()
     }
 
@@ -1272,7 +1276,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
         val chapterId = readerChapter.chapter.id!!
         val endTime = Date()
-        val sessionReadDuration = chapterReadStartTime?.let { endTime.time - it } ?: 0
+        val sessionReadDuration = chapterReadStartTime?.elapsedNow()?.inWholeMilliseconds ?: 0
         recordTsuzukiReadingTime(listeningSession.endReadingWindow())
         if (manga?.isNovel == true) {
             novelEstimates.recordSession(sessionReadDuration, novelReadingSession.finish())
@@ -1513,7 +1517,7 @@ class ReaderViewModel @JvmOverloads constructor(
             ?: getCurrentChapter()?.chapter
             ?: return null
         return TranslationLocator(
-            sourceName = sourceManager.getOrStub(currentManga.source).toString(),
+            sourceName = sourceManager.getOrStub(currentManga.source).displayName,
             novelTitle = currentManga.title,
             chapterName = chapter.name,
             chapterUrl = chapter.url,
@@ -1692,8 +1696,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Saves the image of the selected page on the pictures directory and notifies the UI of the result.
      * There's also a notification to allow sharing the image somewhere else or deleting it.
      */
-    fun saveImage() {
-        val page = (state.value.dialog as? Dialog.PageActions)?.page
+    fun saveImage(page: ReaderPage? = (state.value.dialog as? Dialog.PageActions)?.page) {
         if (page?.status != Page.State.Ready) return
         val manga = manga ?: return
 
@@ -2054,7 +2057,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     // Quotes functionality
-    private fun quoteSourceName(): String? = getSource()?.toString()
+    private fun quoteSourceName(): String? = getSource()?.displayName
 
     fun getQuotes(): List<Quote> {
         val manga = manga ?: return emptyList()

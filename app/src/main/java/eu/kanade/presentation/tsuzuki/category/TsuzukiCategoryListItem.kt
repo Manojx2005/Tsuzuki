@@ -5,9 +5,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiMenuItem
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
@@ -70,13 +73,64 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
     libraryPreferences: LibraryPreferences = remember { Injekt.get() },
 ) {
     val t = TsuzukiTheme.tokens
-    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val defaultCategory by libraryPreferences.defaultCategory.collectAsState()
     val include by libraryPreferences.updateCategories.collectAsState()
     val exclude by libraryPreferences.updateCategoriesExclude.collectAsState()
     val id = category.id.toString()
     val updates = includedInUpdates(id, include, exclude)
 
+    val type = when (category.contentType) {
+        Category.CONTENT_TYPE_MANGA -> stringResource(TDMR.strings.category_content_type_manga)
+        Category.CONTENT_TYPE_NOVEL -> stringResource(TDMR.strings.category_content_type_novel)
+        else -> stringResource(TDMR.strings.category_content_type_all)
+    }
+    val sub = if (defaultCategory.toLong() == category.id) {
+        "$type · ${stringResource(MR.strings.default_category)}"
+    } else {
+        type
+    }
+    TsuzukiShelfTile(
+        name = category.name,
+        detail = sub,
+        count = bookCount,
+        handle = Modifier.draggableHandle(),
+        onRename = onRename,
+        onDelete = onDelete,
+        modifier = modifier,
+        editLabel = TDMR.strings.action_edit_category,
+    ) {
+        val updateLabel = stringResource(MR.strings.pref_category_library_update)
+        Switch(
+            checked = updates,
+            onCheckedChange = { setIncludedInUpdates(libraryPreferences, id, it) },
+            modifier = Modifier.semantics { contentDescription = updateLabel },
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = t.accent,
+                checkedThumbColor = t.onAccent,
+                checkedBorderColor = t.accent,
+            ),
+        )
+    }
+}
+
+/**
+ * One tile for the categories of books and the shelves of anime. A shelf that can't be moved, renamed or deleted
+ * passes no [handle], [onRename] and [onDelete].
+ */
+@Composable
+internal fun TsuzukiShelfTile(
+    name: String,
+    detail: String,
+    count: Long?,
+    handle: Modifier?,
+    onRename: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    editLabel: StringResource = MR.strings.action_rename_category,
+    trailing: @Composable () -> Unit = {},
+) {
+    val t = TsuzukiTheme.tokens
+    val muted = if (t.isDot) Color(0xFF8A8A8A) else Color.White.copy(alpha = 0.72f)
     val shape = RoundedCornerShape(24.dp)
     val press = remember { MutableInteractionSource() }
     var menu by remember { mutableStateOf(false) }
@@ -86,19 +140,34 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
             .fillMaxWidth()
             .clip(shape)
             .then(tileFill(t, shape))
-            .clickable(interactionSource = press, indication = ripple(), role = Role.Button, onClick = onRename)
+            .then(
+                if (onRename == null) {
+                    Modifier
+                } else {
+                    Modifier.clickable(
+                        interactionSource = press,
+                        indication = ripple(),
+                        role = Role.Button,
+                        onClick = onRename,
+                    )
+                },
+            )
             .padding(start = 6.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Outlined.DragIndicator,
-            contentDescription = null,
-            tint = muted,
-            modifier = Modifier.padding(10.dp).size(22.dp).draggableHandle(),
-        )
-        if (bookCount != null) {
+        if (handle == null) {
+            Spacer(Modifier.width(42.dp))
+        } else {
+            Icon(
+                Icons.Outlined.DragIndicator,
+                contentDescription = null,
+                tint = muted,
+                modifier = Modifier.padding(10.dp).size(22.dp).then(handle),
+            )
+        }
+        if (count != null) {
             val locale = LocalConfiguration.current.locales[0]
-            val label = remember(locale, bookCount) { NumberFormat.getIntegerInstance(locale).format(bookCount) }
+            val label = remember(locale, count) { NumberFormat.getIntegerInstance(locale).format(count) }
             Text(
                 label,
                 modifier = Modifier.padding(end = 8.dp).widthIn(min = 30.dp, max = 64.dp),
@@ -111,59 +180,41 @@ fun ReorderableCollectionItemScope.TsuzukiCategoryListItem(
         }
         Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
             Text(
-                t.case(category.name),
+                t.case(name),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val type = when (category.contentType) {
-                Category.CONTENT_TYPE_MANGA -> stringResource(TDMR.strings.category_content_type_manga)
-                Category.CONTENT_TYPE_NOVEL -> stringResource(TDMR.strings.category_content_type_novel)
-                else -> stringResource(TDMR.strings.category_content_type_all)
-            }
-            val sub = if (defaultCategory.toLong() == category.id) {
-                "$type · ${stringResource(MR.strings.default_category)}"
-            } else {
-                type
-            }
             Text(
-                t.case(sub),
+                t.case(detail),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                 color = muted,
                 maxLines = 2,
             )
         }
-        val updateLabel = stringResource(MR.strings.pref_category_library_update)
-        Switch(
-            checked = updates,
-            onCheckedChange = { setIncludedInUpdates(libraryPreferences, id, it) },
-            modifier = Modifier.semantics { contentDescription = updateLabel },
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = t.accent,
-                checkedThumbColor = t.onAccent,
-                checkedBorderColor = t.accent,
-            ),
-        )
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    Icons.Outlined.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu),
-                    tint = Color.White,
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = {
-                menu = false
-            }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
-                TsuzukiMenuItem(stringResource(MR.strings.action_rename_category), onClick = {
+        trailing()
+        if (onRename != null && onDelete != null) {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(MR.strings.action_menu),
+                        tint = Color.White,
+                    )
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = {
                     menu = false
-                    onRename()
-                })
-                TsuzukiMenuItem(stringResource(MR.strings.action_delete), onClick = {
-                    menu = false
-                    onDelete()
-                }, danger = true)
+                }, offset = androidx.compose.ui.unit.DpOffset.Zero) {
+                    TsuzukiMenuItem(stringResource(editLabel), onClick = {
+                        menu = false
+                        onRename()
+                    })
+                    TsuzukiMenuItem(stringResource(MR.strings.action_delete), onClick = {
+                        menu = false
+                        onDelete()
+                    }, danger = true)
+                }
             }
         }
     }

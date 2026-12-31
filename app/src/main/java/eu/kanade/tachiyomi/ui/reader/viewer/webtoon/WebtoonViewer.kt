@@ -12,6 +12,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.tsuzuki.reader.HeldKeyScroll
 import eu.kanade.tachiyomi.tsuzuki.reader.MangaWheelZoom
 import eu.kanade.tachiyomi.tsuzuki.reader.isZoomWheel
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -54,6 +55,13 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Distance to scroll when the user taps on one side of the recycler view.
      */
     private val scrollDistance = activity.resources.displayMetrics.heightPixels * 3 / 4
+
+    private val heldKey = HeldKeyScroll(
+        host = frame,
+        screenHeight = activity.resources.displayMetrics.heightPixels,
+        stopScroll = recycler::stopScroll,
+        scrollBy = { recycler.scrollBy(0, it) },
+    )
 
     /**
      * Layout manager of the recycler view.
@@ -310,6 +318,10 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
         }
     }
 
+    /** Scrolls when the key comes up, or for as long as it is held. */
+    private fun scrollWith(event: KeyEvent, down: Boolean) =
+        heldKey.onKey(event, forward = down) { if (down) scrollDown() else scrollUp() }
+
     /**
      * Called from the containing activity when a key [event] is received. It should return true
      * if the event was handled, false otherwise.
@@ -321,15 +333,15 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
                 if (!config.volumeKeysEnabled || activity.viewModel.state.value.menuVisible) {
                     return false
-                } else if (isUp) {
-                    if (!config.volumeKeysInverted) scrollDown() else scrollUp()
+                } else {
+                    scrollWith(event, down = !config.volumeKeysInverted)
                 }
             }
             KeyEvent.KEYCODE_VOLUME_UP -> {
                 if (!config.volumeKeysEnabled || activity.viewModel.state.value.menuVisible) {
                     return false
-                } else if (isUp) {
-                    if (!config.volumeKeysInverted) scrollUp() else scrollDown()
+                } else {
+                    scrollWith(event, down = config.volumeKeysInverted)
                 }
             }
             KeyEvent.KEYCODE_MENU -> if (isUp) activity.toggleMenu()
@@ -337,12 +349,12 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
             KeyEvent.KEYCODE_DPAD_LEFT,
             KeyEvent.KEYCODE_DPAD_UP,
             KeyEvent.KEYCODE_PAGE_UP,
-            -> if (isUp) scrollUp()
+            -> scrollWith(event, down = false)
 
             KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_PAGE_DOWN,
-            -> if (isUp) scrollDown()
+            -> scrollWith(event, down = true)
             else -> return false
         }
         return true

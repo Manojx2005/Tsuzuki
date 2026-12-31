@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.LoadResult
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.tsuzuki.extension.countsAsCheck
+import eu.kanade.tachiyomi.tsuzuki.extension.findUpdate
 import mihon.domain.extension.interactor.UpdateExtensionStores
 import mihon.domain.extension.repository.ExtensionCatalogues
 import mihon.domain.extension.repository.ExtensionStoreRepository
@@ -50,7 +51,7 @@ internal class ExtensionApi {
         updateExtensionStores()
 
         val extensions = if (fromAvailableExtensionList) {
-            extensionManager.availableExtensionsFlow.value
+            extensionManager.storeListings
         } else {
             val found = findExtensions()
             if (found.countsAsCheck()) lastExtCheck.set(Instant.now().toEpochMilli())
@@ -61,17 +62,7 @@ internal class ExtensionApi {
             .filterIsInstance<LoadResult.Success>()
             .map { it.extension }
 
-        val extensionsWithUpdate = mutableListOf<Extension.Installed>()
-        for (installedExt in installedExtensions) {
-            val pkgName = installedExt.pkgName
-            val availableExt = extensions.find { it.pkgName == pkgName } ?: continue
-            val hasUpdatedVer = availableExt.versionCode > installedExt.versionCode
-            val hasUpdatedLib = availableExt.libVersion > installedExt.libVersion
-            val hasUpdate = hasUpdatedVer || hasUpdatedLib
-            if (hasUpdate) {
-                extensionsWithUpdate.add(installedExt)
-            }
-        }
+        val extensionsWithUpdate = installedExtensions.filter { it.findUpdate(extensions) != null }
 
         if (extensionsWithUpdate.isNotEmpty()) {
             ExtensionUpdateNotifier(context).promptUpdates(extensionsWithUpdate.map { it.name })

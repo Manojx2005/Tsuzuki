@@ -314,6 +314,12 @@ private class MpvAnimePlayerBackend : AnimePlayerBackend, AnimePlayerExtras {
         if (settings.subtitleDelay != previous?.subtitleDelay) {
             MPVLib.setPropertyDouble("sub-delay", settings.subtitleDelay.toDouble())
         }
+        if (settings.secondSubtitleDelay != (previous ?: AnimePlayerSettings()).secondSubtitleDelay) {
+            MpvPlayer.property("secondary-sub-delay", settings.secondSubtitleDelay.toString())
+        }
+        if (settings.subtitleSpeed != (previous ?: AnimePlayerSettings()).subtitleSpeed) {
+            MpvPlayer.property("sub-speed", settings.subtitleSpeed.toString())
+        }
         // mpv logs a rejected value itself (e.g. sub-border-style on an older libmpv).
         changedSubtitleStyleOptions(previous?.subtitleStyle, settings.subtitleStyle).forEach { (name, value) ->
             MpvPlayer.property(name, value)

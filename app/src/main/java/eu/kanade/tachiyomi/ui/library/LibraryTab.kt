@@ -140,7 +140,12 @@ data object LibraryTab : Tab {
                     page = state.coercedActiveCategoryIndex,
                 )
                 LibraryToolbar(
-                    below = { eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(isManga = true) },
+                    below = {
+                        eu.kanade.tachiyomi.ui.tsuzuki.library.TsuzukiLibraryMediaSwitch(
+                            isManga = true,
+                            onLeave = viewModel::clearSelection,
+                        )
+                    },
                     hasActiveFilters = state.hasActiveFilters,
                     selectedCount = state.selection.size,
                     title = if (isTsuzukiStyle()) {
@@ -206,7 +211,7 @@ data object LibraryTab : Tab {
                     onMigrateClicked = {
                         val selection = state.selection
                         viewModel.clearSelection()
-                        navigator.push(MigrationConfigScreen(selection))
+                        navigator.push(MigrationConfigScreen(selection.toList()))
                     },
                     onCopyLinksClicked = {
                         val urls = viewModel.getSelectedMangaUrls()
@@ -286,7 +291,7 @@ data object LibraryTab : Tab {
                         onCategoryFirstVisible = viewModel::onCategoryFirstVisible,
                         onLoadMore = viewModel::loadMoreForCategory,
                         getLoadMoreKey = { state.categoryLoadKey(it) },
-                        isCategoryLoading = { state.paginationLoadingCategories.contains(it.id) },
+                        isCategoryLoading = state::isCategoryLoading,
                     )
                 }
             }

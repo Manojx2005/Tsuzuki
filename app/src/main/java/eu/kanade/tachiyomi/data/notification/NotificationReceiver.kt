@@ -236,22 +236,14 @@ class NotificationReceiver : BroadcastReceiver() {
         val downloadPreferences: DownloadPreferences = Injekt.get()
         val sourceManager: SourceManager = Injekt.get()
 
-        launchIO {
-            val toUpdate = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
-                .map {
-                    val chapter = it.copy(read = true)
-                    if (downloadPreferences.removeAfterMarkedAsRead.get()) {
-                        val manga = getManga.await(mangaId)
-                        if (manga != null) {
-                            val source = sourceManager.get(manga.source)
-                            if (source != null) {
-                                downloadManager.deleteChapters(listOf(it), manga, source)
-                            }
-                        }
-                    }
-                    chapter.toChapterUpdate()
-                }
-            updateChapter.awaitAll(toUpdate)
+        launchUntilDone {
+            val read = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
+            updateChapter.awaitAll(read.map { it.copy(read = true).toChapterUpdate() })
+            if (downloadPreferences.removeAfterMarkedAsRead.get() && read.isNotEmpty()) {
+                val manga = getManga.await(mangaId)
+                val source = manga?.let { sourceManager.get(it.source) }
+                if (source != null) downloadManager.deleteChapters(read, manga, source)
+            }
 
             val chapters = getChaptersByMangaId.await(mangaId)
             getLibraryManga.applyChapterUpdates(
@@ -269,10 +261,22 @@ class NotificationReceiver : BroadcastReceiver() {
      * @param mangaId id of manga
      */
     private fun downloadChapters(chapterUrls: Array<String>, mangaId: Long) {
-        launchIO {
-            val manga = getManga.await(mangaId) ?: return@launchIO
+        launchUntilDone {
+            val manga = getManga.await(mangaId) ?: return@launchUntilDone
             val chapters = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
             downloadManager.downloadChapters(manga, chapters)
+        }
+    }
+
+    /** Android can close the app as soon as [onReceive] returns, unless it is told that work goes on. */
+    private fun launchUntilDone(block: suspend () -> Unit) {
+        val pending = goAsync()
+        launchIO {
+            try {
+                block()
+            } finally {
+                pending?.finish()
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.theme.tsuzuki.fadedWhile
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
@@ -42,7 +43,10 @@ internal fun LibraryCompactGrid(
             val tsuzuki = eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
                 eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
             val total = libraryItem.libraryManga.totalChapters
-            androidx.compose.foundation.layout.Column {
+            androidx.compose.foundation.layout.Column(
+                // Board "Q9Selection": the others fade while something is selected.
+                Modifier.fadedWhile(tsuzuki && selection.isNotEmpty() && manga.id !in selection, 0.55f),
+            ) {
                 MangaCompactGridItem(
                     isSelected = manga.id in selection,
                     title = manga.title.takeIf { showTitle },

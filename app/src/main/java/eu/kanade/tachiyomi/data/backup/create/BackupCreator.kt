@@ -275,7 +275,7 @@ class BackupCreator(
 
     companion object {
         fun getFilename(): String {
-            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ENGLISH).format(Date())
+            val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
             return "${eu.kanade.tachiyomi.tsuzuki.backup.backupFilePrefix(BuildConfig.APPLICATION_ID)}_$date.tachibk"
         }
     }

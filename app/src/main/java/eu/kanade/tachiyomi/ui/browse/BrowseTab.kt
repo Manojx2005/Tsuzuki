@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -117,7 +118,7 @@ data object BrowseTab : Tab {
 
         val animeEnabled = themed && TsuzukiAnime.enabled
         val animeSources = if (animeEnabled) rememberAnimeBrowseSources().value else emptyList()
-        val animeRepos = if (animeEnabled) rememberAnimeBrowseRepos().value else emptyList()
+        val animeRepos = if (animeEnabled) rememberAnimeBrowseRepos() else emptyList()
         val hasAnimeRepos = animeRepos.isNotEmpty()
         val hasAnimeLibrary = animeEnabled && rememberHasAnimeMigration()
         val allPages = remember(hideMangaUi, animeEnabled, hasAnimeRepos, hasAnimeLibrary) {
@@ -130,8 +131,11 @@ data object BrowseTab : Tab {
         val pages = if (themed) browsePagesFor(allPages, activeMedia) else allPages
         val state = rememberPagerState { pages.size }
         val scope = rememberCoroutineScope()
-        val tabs = pages.map { page ->
-            when (page) {
+        // The media pills swap the pages in place; each one keeps its scroll position. The index is part of the key
+        // because a page can move to another place, where it is composed before the old one is gone.
+        val pageStates = rememberSaveableStateHolder()
+        val tabs = pages.mapIndexed { index, page ->
+            val tab = when (page) {
                 BrowsePage.NOVEL_SOURCES -> novelSourcesTab()
                 BrowsePage.MANGA_SOURCES -> sourcesTab(extensionsState.updates) {
                     scope.launch {
@@ -148,6 +152,11 @@ data object BrowseTab : Tab {
                 BrowsePage.ANIME_EXTENSIONS -> animeExtensionsTab(animeRepos, animeQuery)
                 BrowsePage.ANIME_MIGRATION -> animeMigrateSourceTab(animeSources)
             }
+            tab.copy(
+                content = { padding, snackbar ->
+                    pageStates.SaveableStateProvider("$page-$index") { tab.content(padding, snackbar) }
+                },
+            )
         }
         val novelExtensionsTabIndex = pages.indexOf(BrowsePage.NOVEL_EXTENSIONS)
         val mangaExtensionsTabIndex = pages.indexOf(BrowsePage.MANGA_EXTENSIONS)

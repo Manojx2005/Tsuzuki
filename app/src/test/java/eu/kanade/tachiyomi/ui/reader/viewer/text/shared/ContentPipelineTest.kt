@@ -33,6 +33,8 @@ class ContentPipelineTest {
     ): ContentPipeline {
         val prefs = mockk<ReaderPreferences>()
         every { prefs.novelRegexReplacements } returns fakePref(regexRulesJson)
+        every { prefs.novelRegexCategories } returns fakePref("[]")
+        every { prefs.novelRegexEnabled } returns fakeBoolPref(true)
         every { prefs.novelAutoSplitText } returns fakeBoolPref(autoSplit)
         every { prefs.novelAutoSplitWordCount } returns fakeIntPref(autoSplitWordCount)
         return ContentPipeline(prefs)

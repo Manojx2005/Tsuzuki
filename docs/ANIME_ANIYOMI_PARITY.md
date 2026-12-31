@@ -22,6 +22,12 @@ and device verification.
   shelf ID collisions, the watched threshold, hidden release groups, and applying episode settings to all shows.
   Device evidence and any remaining checks are recorded in [AG4](HANDOFF.md#codex-finish-the-anime-gaps-owner-2026-12-24--start-here).
 
+## Checked again 2026-12-31 (N31)
+
+Aniyomi has nothing newer than `97414446b`. Subtitle speed and a delay for the second subtitle were added. Small things still
+missing: own keys for media buttons, words to prefer or avoid when choosing subtitles, extra buttons in picture-in-picture, and
+showing servers that failed. Left out on purpose: torrents, casting, Lua buttons and gpu-next.
+
 ## 1. The reference
 
 - Aniyomi: `https://github.com/aniyomiorg/aniyomi`, commit `97414446b8a95994c72dd33c41c971a89d4d25b8`

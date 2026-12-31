@@ -26,18 +26,11 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.components.rememberWarmFlows
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import eu.kanade.tachiyomi.tsuzuki.currentDays
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.time.LocalDate
-import kotlin.time.Clock
 
 /** New episodes (the count Updates › Anime shows) and the number of shows they belong to. */
 internal fun newEpisodeSummary(entries: List<AnimeUpdateEpisode>): Pair<Int, Int> =
@@ -48,14 +41,11 @@ internal fun newEpisodeSummary(entries: List<AnimeUpdateEpisode>): Pair<Int, Int
  * (the last three months, as in Updates) and the watch time recorded today.
  */
 @Composable
-internal fun WatchActivityTiles(store: AnimeLibraryStore, modifier: Modifier = Modifier) {
-    val since = remember {
-        Clock.System.now().minus(3, DateTimeUnit.MONTH, TimeZone.currentSystemDefault()).toEpochMilliseconds()
-    }
-    val updates by remember(store, since) { store.observeNewEpisodes(since) }.collectAsState(emptyList())
+internal fun WatchActivityTiles(modifier: Modifier = Modifier) {
+    val warm = rememberWarmFlows()
+    val updates = remember(warm) { warm.animeNewEpisodes() }.collectAsState().value.orEmpty()
     val today by remember { currentDays() }.collectAsState(initial = LocalDate.now())
-    val watchDays by remember(today) { Injekt.get<AnimeHistoryRepository>().subscribeWatchDays(today, today) }
-        .collectAsState(emptyMap())
+    val watchDays = remember(warm, today) { warm.animeWatchDays(today) }.collectAsState().value.orEmpty()
     val (newEpisodes, shows) = newEpisodeSummary(updates)
     val minutes = (watchDays[today] ?: 0L) / 60
     val tokens = TsuzukiTheme.tokens

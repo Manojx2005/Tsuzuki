@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.ui
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,12 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.Pager
@@ -70,7 +68,6 @@ import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSegments
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.AnimeScreenOverlay
 import eu.kanade.presentation.tsuzuki.anime.RESUME_ANIME_EPISODE_ID
@@ -80,6 +77,7 @@ import eu.kanade.presentation.tsuzuki.browse.ANIME_OPEN_LATEST
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SEARCH_QUERY
 import eu.kanade.presentation.tsuzuki.browse.ANIME_SOURCE_ID
 import eu.kanade.presentation.tsuzuki.browse.FavouriteAnimePresetChips
+import eu.kanade.presentation.tsuzuki.components.TsuzukiErrorScreen
 import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
@@ -105,8 +103,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -363,6 +363,8 @@ private fun AnimeCatalogueScreen(
         Unit
     }
     var showPresets by rememberSaveable { mutableStateOf(false) }
+    // The search text of a preset that is open in the filters, used once they are applied
+    var presetQuery by rememberSaveable { mutableStateOf<String?>(null) }
     val presets = rememberAnimeFilterPresets(source.id)
     fun loadPreset(preset: String, onLoaded: (AnimeFilterList) -> Unit) {
         filterScope.launch {
@@ -396,6 +398,10 @@ private fun AnimeCatalogueScreen(
     val tokens = TsuzukiTheme.tokens
     val displayPreference = remember { Injekt.get<SourcePreferences>().sourceDisplayMode }
     val displayMode by displayPreference.collectAsState()
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val columnCount by remember(landscape) {
+        Injekt.get<LibraryPreferences>().run { if (landscape) landscapeColumns else portraitColumns }
+    }.collectAsState()
     var displayMenu by remember { mutableStateOf(false) }
     val savedByUrl by rememberAnimeCatalogueLibrary(library, source.id)
     val (longPress, onLongPress) = rememberAnimeCatalogueLongPress(source, library)
@@ -472,9 +478,11 @@ private fun AnimeCatalogueScreen(
             FavouriteAnimePresetChips(
                 presets = presets,
                 applied = appliedFilters.takeIf { mode == AnimeCatalogueMode.SEARCH },
+                query = appliedQuery,
                 onApply = { preset ->
                     loadPreset(preset.filterState) {
                         onApplyFilters(it)
+                        preset.searchQuery?.let { text -> query = text }
                         submitSearch()
                     }
                 },
@@ -500,9 +508,19 @@ private fun AnimeCatalogueScreen(
                     )
                 }
             }
+            // As the book catalogue: nothing to show yet takes the whole page.
+            val refreshing = shows.loadState.refresh
+            if (shows.itemCount == 0 && refreshing is LoadState.Loading) {
+                LoadingScreen()
+                return@Column
+            }
+            if (shows.itemCount == 0 && refreshing is LoadState.Error) {
+                TsuzukiErrorScreen(error = refreshing.error, whatFailed = source.name, onRetry = shows::retry)
+                return@Column
+            }
             LazyVerticalGrid(
-                columns = animeCatalogueColumns(displayMode),
-                contentPadding = PaddingValues(12.dp),
+                columns = animeCatalogueColumns(displayMode, columnCount),
+                contentPadding = PaddingValues(8.dp),
                 verticalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridVerticalSpacer),
                 horizontalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridHorizontalSpacer),
                 modifier = Modifier.weight(1f),
@@ -554,21 +572,33 @@ private fun AnimeCatalogueScreen(
             sourceId = source.id,
             presets = presets,
             appliedFilters = appliedFilters,
+            appliedQuery = appliedQuery.takeIf { mode == AnimeCatalogueMode.SEARCH },
             onDismiss = { showPresets = false },
             // As for books, a picked preset opens in the filters; the chips are the ones that apply at once.
             onLoad = { preset ->
                 showPresets = false
-                loadPreset(preset) { editingFilters = it }
+                loadPreset(preset.filterState) {
+                    presetQuery = preset.searchQuery
+                    editingFilters = it
+                }
             },
         )
     }
     editingFilters?.let { filters ->
         AnimeFilterDialog(
             filters = filters,
-            onDismiss = { editingFilters = null },
-            onReset = { editFilters(reset = true) },
+            onDismiss = {
+                presetQuery = null
+                editingFilters = null
+            },
+            onReset = {
+                presetQuery = null
+                editFilters(reset = true)
+            },
             onApply = {
                 onApplyFilters(filters)
+                presetQuery?.let { query = it }
+                presetQuery = null
                 submitSearch()
                 editingFilters = null
             },

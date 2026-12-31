@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -17,27 +19,31 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.anime.runAction
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeEpisodes
 import eu.kanade.tachiyomi.tsuzuki.anime.RegisteredAnimeSource
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloads
+import kotlinx.coroutines.launch
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.material.PullRefresh
+import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.ui.res.stringResource as androidStringResource
 
@@ -56,6 +62,7 @@ internal fun AnimeDetailsEpisodeList(
     downloadStatuses: Map<Long, AnimeDownloadStatus>,
     selected: List<Episode>,
     entry: RegisteredAnimeSource,
+    animeTitle: String,
     coverUrl: String?,
     downloads: AnimeDownloads,
     onRefresh: () -> Unit,
@@ -68,7 +75,7 @@ internal fun AnimeDetailsEpisodeList(
     enqueue: (List<Episode>) -> Unit,
     overview: LazyListScope.(Boolean) -> Unit,
 ) {
-    val tokens = TsuzukiTheme.tokens
+    val scope = rememberCoroutineScope()
     PullRefresh(
         refreshing = details.refreshing,
         enabled = selected.isEmpty(),
@@ -79,16 +86,25 @@ internal fun AnimeDetailsEpisodeList(
             if (episodeState.items.isNotEmpty() || episodeState.groups.isNotEmpty()) {
                 item {
                     Row(
-                        Modifier.fillMaxWidth().padding(end = 12.dp),
+                        // Opens the filters, as the chapter count of a book does.
+                        Modifier.fillMaxWidth()
+                            .clickable(enabled = !ui.saving) { ui.showFilter = true }
+                            .heightIn(min = 48.dp)
+                            .padding(start = 16.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            TsuzukiSectionLabel(
-                                text = stringResource(
-                                    MR.strings.tsz_anime_episode_progress,
-                                    episodeState.items.count(Episode::seen),
-                                    episodeState.items.size,
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                tsuzukiMenuLabel(
+                                    stringResource(
+                                        MR.strings.tsz_anime_episode_progress,
+                                        episodeState.items.count(Episode::seen),
+                                        episodeState.items.size,
+                                    ),
                                 ),
+                                modifier = Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             val missing = gaps.sumOf { it.count }
                             if (missing > 0) {
@@ -96,9 +112,8 @@ internal fun AnimeDetailsEpisodeList(
                                     tsuzukiMenuLabel(
                                         pluralStringResource(R.plurals.tsz_anime_more_missing, missing, missing),
                                     ),
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 6.dp),
-                                    color = tokens.accent,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error.copy(alpha = SECONDARY_ALPHA),
+                                    style = MaterialTheme.typography.bodySmall,
                                 )
                             }
                         }
@@ -174,9 +189,20 @@ internal fun AnimeDetailsEpisodeList(
                             onMarkSeen = { mutate { markSeen(setOf(episode.id), it) } },
                             onBookmark = { mutate { bookmark(setOf(episode.id), it) } },
                             onMarkPrevious = { markPrevious(episode) },
-                            downloadStatus = downloadStatuses[episode.id],
+                            downloadStatus = status,
                             onOptions = { ui.optionsForId = episode.id },
-                            onDownload = { enqueue(listOf(episode)) },
+                            onDownload = { action ->
+                                scope.launch {
+                                    downloads.runAction(action, episode.id, status) {
+                                        downloads.enqueueAndAwait(
+                                            entry.source.id,
+                                            entry.source.name,
+                                            animeTitle,
+                                            listOf(episode),
+                                        )
+                                    }
+                                }
+                            },
                         )
                     }
                 }

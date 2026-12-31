@@ -73,6 +73,7 @@ import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.reader.LastSettingsTab
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.font.FontManager
+import eu.kanade.tachiyomi.ui.reader.setting.NovelReaderLimits
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.ThemeUtils
@@ -217,7 +218,7 @@ internal fun ReaderTextMetrics(preferences: ReaderPreferences, quick: Boolean = 
         StepperItem(
             label = stringResource(MR.strings.tsz_q11_size),
             value = size,
-            valueRange = 10..40,
+            valueRange = NovelReaderLimits.FONT_SIZE,
             onChange = { preferences.novelFontSize.set(it) },
             defaultValue = preferences.novelFontSize.defaultValue(),
             displayValue = formatReaderSize(size),
@@ -227,7 +228,7 @@ internal fun ReaderTextMetrics(preferences: ReaderPreferences, quick: Boolean = 
         StepperItem(
             label = stringResource(MR.strings.tsz_q11_spacing),
             value = tenths,
-            valueRange = 1..50,
+            valueRange = NovelReaderLimits.LINE_HEIGHT,
             onChange = { preferences.novelLineHeight.set(it / 10f) },
             defaultValue = (preferences.novelLineHeight.defaultValue() * 10).roundToInt(),
             displayValue = formatReaderSpacing(tenths, locale),
@@ -349,8 +350,16 @@ private fun ReaderTabs(labels: List<String>, selected: Int, onSelect: (Int) -> U
 /** Paragraph indent and spacing with their unit (stored in em; Tsundoku's stepper showed tenths with no unit). */
 @Composable
 private fun ReaderParagraphSettings(preferences: ReaderPreferences) {
-    EmStepper(stringResource(TDMR.strings.pref_novel_paragraph_indent), preferences.novelParagraphIndent, 0..100)
-    EmStepper(stringResource(TDMR.strings.pref_novel_paragraph_spacing), preferences.novelParagraphSpacing, 0..30)
+    EmStepper(
+        stringResource(TDMR.strings.pref_novel_paragraph_indent),
+        preferences.novelParagraphIndent,
+        NovelReaderLimits.PARAGRAPH_INDENT,
+    )
+    EmStepper(
+        stringResource(TDMR.strings.pref_novel_paragraph_spacing),
+        preferences.novelParagraphSpacing,
+        NovelReaderLimits.PARAGRAPH_SPACING,
+    )
 }
 
 @Composable

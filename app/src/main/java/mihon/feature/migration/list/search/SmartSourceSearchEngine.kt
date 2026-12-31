@@ -11,17 +11,19 @@ class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngin
 
     override fun getTitle(result: SManga) = result.title
 
-    suspend fun regularSearch(source: Source, title: String): Manga? {
-        return regularSearch(makeSearchAction(source), title).let {
+    suspend fun regularSearch(source: Source, manga: Manga): Manga? {
+        return regularSearch(makeSearchAction(source), manga.allTitles()).let {
             it?.toDomainManga(source.id, source.isNovelSource())
         }
     }
 
-    suspend fun deepSearch(source: Source, title: String): Manga? {
-        return deepSearch(makeSearchAction(source), title).let {
+    suspend fun deepSearch(source: Source, manga: Manga): Manga? {
+        return deepSearch(makeSearchAction(source), manga.allTitles()).let {
             it?.toDomainManga(source.id, source.isNovelSource())
         }
     }
+
+    private fun Manga.allTitles() = (listOf(title) + alternativeTitles.filter(String::isNotBlank)).distinct()
 
     private fun makeSearchAction(source: Source): SearchAction<SManga> = { query ->
         source.withSourceHealth(listing = true) { source.getSearchManga(1, query, source.getFilterList()).mangas }

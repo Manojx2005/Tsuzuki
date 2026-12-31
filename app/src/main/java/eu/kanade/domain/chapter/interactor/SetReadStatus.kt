@@ -2,6 +2,7 @@ package eu.kanade.domain.chapter.interactor
 
 import eu.kanade.domain.download.interactor.DeleteDownload
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
+import eu.kanade.tachiyomi.source.displayName
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.withNonCancellableContext
 import tachiyomi.core.common.util.system.logcat
@@ -62,7 +63,7 @@ class SetReadStatus(
                 if (manga == null) {
                     logcat(LogPriority.WARN) { "Skipping translation cleanup: manga $mangaId not found" }
                 } else {
-                    val sourceName = sourceManager.getOrStub(manga.source).toString()
+                    val sourceName = sourceManager.getOrStub(manga.source).displayName
                     chapters.forEach { chapter ->
                         try {
                             translatedChapterRepository.deleteAllForChapter(

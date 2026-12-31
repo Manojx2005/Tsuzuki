@@ -1,19 +1,11 @@
 package eu.kanade.presentation.tsuzuki.anime
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryExtras
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLibraryStore
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeUpdateEpisode
 import eu.kanade.tachiyomi.tsuzuki.anime.meanAnimeScores
-import eu.kanade.tachiyomi.tsuzuki.anime.track.AnimeTracking
 import eu.kanade.tachiyomi.tsuzuki.anime.track.upcoming
-import kotlinx.coroutines.flow.flowOf
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
  * Tracker entries, mean scores over the signed-in [trackers] and, while the library is sorted by it ([airing]), each
@@ -21,16 +13,14 @@ import uy.kohesive.injekt.api.get
  */
 @Composable
 internal fun rememberAnimeLibraryExtras(
-    store: AnimeLibraryStore,
+    content: AnimeLibraryContent?,
     trackers: List<Tracker>,
     airing: Boolean,
 ): AnimeLibraryExtras {
-    val tracks by remember { store.observeTrackSummaries() }.collectAsState(emptyList())
     val now = remember(airing) { System.currentTimeMillis() }
-    val aniList by remember { Injekt.get<AnimeTracking>().airing.observe() }.collectAsState(emptyMap())
-    val dated by remember(airing) {
-        if (airing) store.observeAiringEpisodes(now, Long.MAX_VALUE) else flowOf(emptyList<AnimeUpdateEpisode>())
-    }.collectAsState(emptyList())
+    val tracks = content?.tracks.orEmpty()
+    val aniList = content?.aniList.orEmpty()
+    val dated = content?.dated.orEmpty()
     return remember(tracks, trackers, airing, aniList, dated) {
         val fromSource = dated.groupBy { it.animeId }.mapValues { (_, episodes) -> episodes.minOf { it.timestamp } }
         val fromAniList = aniList.mapNotNull { (id, next) -> next.upcoming(now)?.let { id to it.airingAt } }.toMap()

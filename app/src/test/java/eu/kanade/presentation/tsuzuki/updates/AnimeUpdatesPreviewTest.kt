@@ -30,4 +30,17 @@ class AnimeUpdatesPreviewTest {
         assertEquals(5L, resolveUpdatesSelection(entries, 99L) { it.episodeId }?.episodeId)
         assertNull(resolveUpdatesSelection(emptyList<AnimeUpdateEpisode>(), 6L) { it.episodeId })
     }
+
+    @Test
+    fun aGroupShowsTheAnimesCoverAndIsDoneOnlyWhenEveryEpisodeIsWatched() {
+        val first = episode(1, 5).copy(coverUrl = "cover", previewUrl = "frame", seen = true)
+        val second = episode(1, 6).copy(previewUrl = "frame", seen = false)
+        val group = animeUpdateGroups(listOf(first, second)).single()
+        assertEquals(setOf(5L, 6L), group.episodeIds)
+        assertEquals(false, group.allSeen)
+        assertEquals("frame", group.cover)
+        val watched = animeUpdateGroups(listOf(first)).single()
+        assertEquals(true, watched.allSeen)
+        assertEquals("cover", watched.cover)
+    }
 }

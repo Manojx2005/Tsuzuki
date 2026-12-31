@@ -26,7 +26,10 @@ import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
 import eu.kanade.presentation.manga.DownloadAction
+import eu.kanade.presentation.tsuzuki.library.groupAllMatches
 import eu.kanade.presentation.tsuzuki.library.groupLibraryItems
+import eu.kanade.presentation.tsuzuki.library.isAllMatches
+import eu.kanade.presentation.tsuzuki.library.shown
 import eu.kanade.presentation.tsuzuki.selection.awaitTsuzukiUndo
 import eu.kanade.presentation.tsuzuki.selection.savedSelection
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -39,6 +42,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.translation.TranslationJob
 import eu.kanade.tachiyomi.data.translation.TranslationService
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -168,7 +172,7 @@ class LibraryViewModel(
         savedState?.setSavedStateProvider("tsuzuki_library_ui") {
             val current = state.value
             bundleOf(
-                "shelf" to current.coercedActiveCategoryIndex,
+                "shelf" to current.openCategoryIndex,
                 "draft_query" to current.toolbarQuery,
                 "search_query" to current.searchQuery,
                 "selected" to current.selection.savedSelection(),
@@ -339,7 +343,7 @@ class LibraryViewModel(
                     }
                 }
 
-                filteredData.copy(favorites = searchedFavorites)
+                filteredData.copy(favorites = searchedFavorites, isSearched = spec != null)
             }
                 .collectLatest { libraryData ->
                     mutableState.update { state ->
@@ -359,8 +363,13 @@ class LibraryViewModel(
                     }
                 }
                 .map { data ->
-                    data.favorites
-                        .groupLibraryItems(data.categories, data.showSystemCategory)
+                    val groups = if (data.isSearched) {
+                        data.favorites
+                            .groupAllMatches(data.categories, data.showSystemCategory, state.value.activeCategory)
+                    } else {
+                        data.favorites.groupLibraryItems(data.categories, data.showSystemCategory)
+                    }
+                    groups
                         .applySort(itemCache, data.tracksMap, data.loggedInTrackerIds)
                 }
                 .collectLatest {
@@ -1045,7 +1054,7 @@ class LibraryViewModel(
             if (deleteTranslations) {
                 mangas.forEach { manga ->
                     translatedChapterRepository.deleteAllForManga(
-                        sourceManager.getOrStub(manga.source).toString(),
+                        sourceManager.getOrStub(manga.source).displayName,
                         manga.title,
                     )
                 }
@@ -1111,7 +1120,7 @@ class LibraryViewModel(
                 if (deleteTranslations) {
                     mangas.forEach { manga ->
                         translatedChapterRepository.deleteAllForManga(
-                            sourceManager.getOrStub(manga.source).toString(),
+                            sourceManager.getOrStub(manga.source).displayName,
                             manga.title,
                         )
                     }
@@ -1182,7 +1191,7 @@ class LibraryViewModel(
 
     fun getRandomLibraryItemForCurrentCategory(): LibraryItem? {
         val state = state.value
-        return state.getItemsForCategoryId(state.activeCategory?.id).randomOrNull()
+        return state.pageItems.randomOrNull()
     }
 
     /** Experimental: whether per-category DB pagination is active for this library. */
@@ -1320,6 +1329,7 @@ class LibraryViewModel(
     /** Load the first page of a category when it scrolls into view (paginated mode only). */
     fun onCategoryFirstVisible(category: Category) {
         if (!paginationEnabled) return
+        if (category.isAllMatches) return state.value.shownCategories.forEach(::onCategoryFirstVisible)
         val flags = novelFlagsFor(category)
         mutableState.update { it.copy(paginationLoadingCategories = it.paginationLoadingCategories + category.id) }
         viewModelScope.launchIO {
@@ -1349,6 +1359,7 @@ class LibraryViewModel(
      */
     fun loadMoreForCategory(category: Category) {
         if (!paginationEnabled) return
+        if (category.isAllMatches) return state.value.shownCategories.forEach(::loadMoreForCategory)
         if (!loadingMoreCategories.add(category.id)) return
         viewModelScope.launchIO {
             try {
@@ -1415,7 +1426,7 @@ class LibraryViewModel(
         lastSelection = null
         mutableState.update { state ->
             val newSelection = state.selection.mutate { list ->
-                state.getItemsForCategoryId(state.activeCategory?.id).map { it.id }.let(list::addAll)
+                state.pageItems.map { it.id }.let(list::addAll)
             }
             state.copy(selection = newSelection)
         }
@@ -1425,7 +1436,7 @@ class LibraryViewModel(
         lastSelection = null
         mutableState.update { state ->
             val newSelection = state.selection.mutate { list ->
-                val itemIds = state.getItemsForCategoryId(state.activeCategory?.id).fastMap { it.id }
+                val itemIds = state.pageItems.fastMap { it.id }
                 val (toRemove, toAdd) = itemIds.partition { it in list }
                 list.removeAll(toRemove)
                 list.addAll(toAdd)
@@ -1488,6 +1499,8 @@ class LibraryViewModel(
     fun search(query: String?) {
         // Update toolbar display, don't trigger filtering
         mutableState.update { it.copy(toolbarQuery = query) }
+        // An emptied field shows the library again, not the results of the last search.
+        if (query != null && query.isEmpty() && state.value.searchQuery != null) commitSearch(query)
     }
 
     fun commitSearch(query: String) {
@@ -1501,6 +1514,8 @@ class LibraryViewModel(
     }
 
     fun updateActiveCategoryIndex(index: Int) {
+        // The page of a search is no category: the one that was open comes back after it.
+        if (state.value.showsAllMatches) return
         val newIndex = mutableState.updateAndGet { state ->
             state.copy(activeCategoryIndex = index)
         }
@@ -1515,7 +1530,7 @@ class LibraryViewModel(
             val mangaList = state.value.selectedManga
 
             // Hide the default category because it has a different behavior than the ones from db.
-            val categories = state.value.displayedCategories.filter { it.id != 0L }
+            val categories = state.value.shownCategories.filter { it.id != 0L }
 
             val perManga = mangaList.map { manga -> getCategories.await(manga.id).mapTo(HashSet()) { it.id } }
             val preselected = categories.toCommonCheckboxState({ it.id }, perManga)
@@ -1670,7 +1685,7 @@ class LibraryViewModel(
                         var firstChapterNum = Double.MAX_VALUE
                         var lastChapterNum = Double.MIN_VALUE
 
-                        val exportSourceName = sourceManager.getOrStub(manga.source).toString()
+                        val exportSourceName = sourceManager.getOrStub(manga.source).displayName
 
                         // Resolve every chapter's translations in a single novel scan instead of one
                         // directory scan per chapter (O(chapters) SAF walks on large novels).
@@ -2120,6 +2135,7 @@ class LibraryViewModel(
         val favorites: List<LibraryItem> = emptyList(),
         val tracksMap: Map</* Manga */ Long, List<Track>> = emptyMap(),
         val loggedInTrackerIds: Set<Long> = emptySet(),
+        val isSearched: Boolean = false,
     ) {
         val favoritesById: Map<Long, LibraryItem> by lazy {
             HashMap<Long, LibraryItem>(favorites.size * 2).also { map ->
@@ -2161,7 +2177,22 @@ class LibraryViewModel(
             maximumValue = displayedCategories.lastIndex.coerceAtLeast(0),
         )
 
-        val activeCategory: Category? = displayedCategories.getOrNull(coercedActiveCategoryIndex)
+        /** A search shows the matches of every category together, on one page. */
+        val showsAllMatches: Boolean = displayedCategories.singleOrNull()?.isAllMatches == true
+
+        /** The real categories, also during a search. */
+        val shownCategories: List<Category> by lazy {
+            if (showsAllMatches) libraryData.categories.shown(libraryData.showSystemCategory) else displayedCategories
+        }
+
+        val openCategoryIndex: Int
+            get() = activeCategoryIndex.coerceIn(0, shownCategories.lastIndex.coerceAtLeast(0))
+
+        val activeCategory: Category? by lazy { shownCategories.getOrNull(openCategoryIndex) }
+
+        /** What the page on screen shows. */
+        val pageItems: List<LibraryItem>
+            get() = displayedCategories.getOrNull(coercedActiveCategoryIndex)?.let(::getItemsForCategory).orEmpty()
 
         val isLibraryEmpty = libraryData.favorites.isEmpty()
 
@@ -2195,7 +2226,15 @@ class LibraryViewModel(
         fun categoryLoadKey(category: Category): Long =
             // Long + wide multiplier so a high per-category generation (deep drain) can't collide
             // with a later reset token and silence the sentinel.
-            (paginationResetToken.toLong() * 10_000_019L) + (paginationGeneration[category.id] ?: 0)
+            (paginationResetToken.toLong() * 10_000_019L) +
+                if (category.isAllMatches) paginationGeneration.values.sum() else paginationGeneration[category.id] ?: 0
+
+        fun isCategoryLoading(category: Category): Boolean =
+            if (category.isAllMatches) {
+                paginationLoadingCategories.isNotEmpty()
+            } else {
+                category.id in paginationLoadingCategories
+            }
 
         fun getToolbarTitle(
             defaultTitle: String,

@@ -62,4 +62,6 @@
     <string name="tsz_anime_player_mpv_conf">Modifier mpv.conf</string>
     <string name="tsz_anime_player_mpv_conf_warning">Pour utilisateurs avancés. Une ligne incorrecte peut empêcher la lecture. Les changements s\'appliquent à la prochaine ouverture du lecteur, et les réglages de cette page passent avant le fichier.</string>
     <string name="tsz_anime_player_statistics">Statistiques de lecture</string>
+    <string name="tsz_anime_player_second_subtitle_delay">Décalage du deuxième sous-titre</string>
+    <string name="tsz_anime_player_subtitle_speed">Vitesse des sous-titres</string>
 </resources>

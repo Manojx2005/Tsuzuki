@@ -15,11 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.library.components.ContinueReadingButton
 import eu.kanade.presentation.library.components.DownloadsBadge
 import eu.kanade.presentation.library.components.LanguageBadge
 import eu.kanade.presentation.library.components.UnreadBadge
@@ -159,16 +155,10 @@ internal fun TsuzukiMixedLibraryGrid(
                         LanguageBadge(badges.isLocal, badges.sourceLanguage)
                     }
                     if (animeSelection?.ids.isNullOrEmpty() && onContinueReading != null && item.unreadCount > 0) {
-                        FilledIconButton(
+                        ContinueReadingButton(
                             onClick = { onContinueReading(book) },
-                            modifier = Modifier.align(Alignment.BottomEnd),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = tokens.accent,
-                                contentColor = tokens.onAccent,
-                            ),
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, stringResource(MR.strings.action_resume))
-                        }
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                        )
                     }
                     if (manga.id in selection) TsuzukiSelectedCover()
                 }

@@ -15,6 +15,7 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
     /**
      * OAuth object used for authenticated requests.
      */
+    @Volatile
     private var oauth: BGMOAuth? = bangumi.restoreToken()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -23,12 +24,17 @@ class BangumiInterceptor(private val bangumi: Bangumi) : Interceptor {
         var currAuth: BGMOAuth = oauth ?: throw Exception("Not authenticated with Bangumi")
 
         if (currAuth.isExpired()) {
-            val response = chain.proceed(BangumiApi.refreshTokenRequest(currAuth.refreshToken!!))
-            if (response.isSuccessful) {
-                currAuth = json.decodeFromString<BGMOAuth>(response.body.string())
-                newAuth(currAuth)
-            } else {
-                response.close()
+            // Once for all requests that found it expired
+            currAuth = synchronized(this) {
+                val latest = oauth ?: throw Exception("Not authenticated with Bangumi")
+                if (!latest.isExpired()) return@synchronized latest
+                val response = chain.proceed(BangumiApi.refreshTokenRequest(latest.refreshToken!!))
+                if (response.isSuccessful) {
+                    json.decodeFromString<BGMOAuth>(response.body.string()).also(::newAuth)
+                } else {
+                    response.close()
+                    latest
+                }
             }
         }
 

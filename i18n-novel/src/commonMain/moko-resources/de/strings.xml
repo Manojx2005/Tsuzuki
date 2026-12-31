@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">%1$s von %2$s Kapiteln sind nicht heruntergeladen und wurden nicht gezählt.</string>
     <string name="word_count_unreadable_some">%1$s von %2$s Kapiteln konnten nicht gelesen werden und wurden übersprungen.</string>
     <string name="word_density_indicator">Textdichte %1$d</string>
-    <string name="word_density_indicator_range">Textdichte %1$d von %2$d: im Schnitt %3$s–%4$s Wörter pro Kapitel.</string>
-    <string name="word_density_indicator_range_top">Textdichte %1$d von %2$d: im Schnitt über %3$s Wörter pro Kapitel.</string>
+    <string name="word_density_indicator_range">Textdichte %1$d: im Schnitt %2$s–%3$s Wörter pro Kapitel.</string>
     <string name="action_clear_covers">Cover entfernen</string>
     <string name="action_clear_descriptions">Beschreibungen entfernen</string>
     <string name="action_clear_tags">Tags entfernen</string>
@@ -902,4 +901,19 @@
     <string name="error_cant_edit_no_chapter">In diesem Kapitel gibt es nichts zu bearbeiten</string>
     <string name="pref_translation_models_failed">Modelle konnten nicht geladen werden. Prüfe Schlüssel, Adresse und Verbindung</string>
     <string name="selector_setup_language_hint">Leer lassen, um die von der Seite angegebene Sprache zu verwenden</string>
+    <string name="novel_category_add_item">Zu dieser Kategorie hinzufügen</string>
+    <string name="novel_category_counts">%1$d von %2$d an</string>
+    <string name="novel_category_picker_label">Kategorie</string>
+    <string name="novel_category_none">Keine Kategorie</string>
+    <string name="novel_delete_category_confirm">Diese Kategorie löschen? Ihr Inhalt bleibt ohne Kategorie erhalten.</string>
+    <string name="novel_snippets_load_failed">Die gespeicherte Liste konnte nicht gelesen werden. Sie lässt sich nicht bearbeiten, damit nichts verloren geht.</string>
+    <string name="pref_novel_hide_webview_scrollbar">Eigene Bildlaufleiste der Seite ausblenden (WebView)</string>
+    <string name="pref_novel_webview_storage_enabled">Skripte dürfen Daten speichern</string>
+    <string name="pref_novel_webview_storage_enabled_summary">Deine JavaScript-Snippets können Werte und kleine Dateien zwischen Kapiteln behalten. Auch Skripte in einem Kapitel können sie lesen und ändern.</string>
+    <string name="pref_clear_webview_reader_data">Skriptdaten löschen</string>
+    <string name="pref_clear_webview_reader_data_summary">Was die Skripte im Roman-Reader gespeichert haben</string>
+    <string name="pref_clear_webview_reader_data_confirm">Alles löschen, was die Skripte im Roman-Reader gespeichert haben? Das lässt sich nicht rückgängig machen.</string>
+    <string name="webview_reader_data_cleared">Skriptdaten gelöscht</string>
+    <string name="action_edit_category">Kategorie bearbeiten</string>
+    <string name="category_content_type_change_title">Typ ändern?</string>
 </resources>

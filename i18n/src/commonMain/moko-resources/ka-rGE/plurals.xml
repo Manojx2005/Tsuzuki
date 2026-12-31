@@ -76,4 +76,7 @@
         <item quantity="one">%d რეპო</item>
         <item quantity="other">%d რეპო</item>
     </plurals>
+    <plurals name="cache_deleted">
+        <item quantity="other">ქეში გასუფთავებულია. წაიშალა %1$d ფაილი</item>
+    </plurals>
 </resources>

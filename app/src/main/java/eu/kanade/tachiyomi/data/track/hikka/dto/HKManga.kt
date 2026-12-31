@@ -4,10 +4,11 @@ import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.hikka.stringToNumber
 import eu.kanade.tachiyomi.data.track.hikka.toTrackStatus
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.text.SimpleDateFormat
-import java.util.Locale
+import kotlin.time.Instant
 
 @Serializable
 data class HKManga(
@@ -48,12 +49,8 @@ data class HKManga(
             publishing_type = this@HKManga.mediaType?.replace("_", " ").orEmpty()
 
             startDate?.takeIf { it != 0L }?.let {
-                val outputDf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                start_date = try {
-                    outputDf.format(it * 1000)
-                } catch (_: Exception) {
-                    ""
-                }
+                // A day without a time, sent as its midnight in UTC
+                start_date = Instant.fromEpochSeconds(it).toLocalDateTime(TimeZone.UTC).date.toString()
             }
 
             val userProgress = read?.firstOrNull()

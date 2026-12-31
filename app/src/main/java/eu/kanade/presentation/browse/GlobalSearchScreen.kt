@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
@@ -14,11 +15,16 @@ import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearchResults
 import eu.kanade.presentation.tsuzuki.browse.AnimeSearchFilterPills
-import eu.kanade.presentation.tsuzuki.browse.AnimeSearchMediaPills
+import eu.kanade.presentation.tsuzuki.browse.NoPinnedSourcesText
+import eu.kanade.presentation.tsuzuki.browse.SearchMediaPills
 import eu.kanade.presentation.tsuzuki.browse.TsuzukiGlobalSearchSummary
+import eu.kanade.presentation.tsuzuki.browse.animeSearchRows
 import eu.kanade.presentation.tsuzuki.browse.rememberAnimeGlobalSearch
+import eu.kanade.presentation.tsuzuki.browse.rememberAnimeSearchActions
+import eu.kanade.presentation.tsuzuki.browse.searchElapsed
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.nameWithTypeTag
+import eu.kanade.tachiyomi.tsuzuki.search.BookSearchKind
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
@@ -39,17 +45,20 @@ fun GlobalSearchScreen(
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     allowAnimeSearch: Boolean = false,
-    booksAreNovels: Boolean = false,
+    onChangeKind: (BookSearchKind) -> Unit = {},
     onRetrySource: ((Source) -> Unit)? = null,
 ) {
-    val animeSearch = rememberAnimeGlobalSearch(allowAnimeSearch)
+    val animeSearch = rememberAnimeGlobalSearch(allowAnimeSearch, state)
     val selectedAnimeSearch = animeSearch?.takeIf { it.selected }
+    // Novels, manga and anime in one list.
+    val together = animeSearch?.takeIf { !it.selected && state.kind == BookSearchKind.ALL }
+    val togetherActions = together?.let { rememberAnimeSearchActions(it) }
     Scaffold(
         topBar = { scrollBehavior ->
             GlobalSearchToolbar(
                 searchQuery = state.searchQuery,
-                progress = if (selectedAnimeSearch != null) 0 else state.progress,
-                total = state.total,
+                progress = if (selectedAnimeSearch != null) 0 else state.progress + (together?.finished ?: 0),
+                total = state.total + (together?.results?.size ?: 0),
                 navigateUp = navigateUp,
                 onChangeSearchQuery = onChangeSearchQuery,
                 onSearch = selectedAnimeSearch?.let { it::submit } ?: onSearch,
@@ -60,7 +69,11 @@ fun GlobalSearchScreen(
                 onlyShowHasResults = state.onlyShowHasResults,
                 onToggleResults = onToggleResults,
                 scrollBehavior = scrollBehavior,
-                mediaSelector = animeSearch?.let { { AnimeSearchMediaPills(it, state.searchQuery, booksAreNovels) } },
+                mediaSelector = if (allowAnimeSearch && TsuzukiTheme.tokens.style != TsuzukiStyle.NONE) {
+                    { SearchMediaPills(animeSearch, state, onChangeKind) }
+                } else {
+                    null
+                },
                 sourceFilters = selectedAnimeSearch?.let { { AnimeSearchFilterPills(it) } },
             )
         },
@@ -79,10 +92,22 @@ fun GlobalSearchScreen(
             onLongClickItem = onLongClickItem,
             onRetrySource = onRetrySource,
             header = if (TsuzukiTheme.tokens.style != TsuzukiStyle.NONE) {
-                { TsuzukiGlobalSearchSummary(state.resultCount, state.elapsedMillis) }
+                {
+                    val searchedNowhere = state.total == 0 && together?.results.isNullOrEmpty()
+                    if (searchedNowhere && state.submittedQuery != null &&
+                        state.sourceFilter == SourceFilter.PinnedOnly
+                    ) {
+                        NoPinnedSourcesText()
+                    }
+                    TsuzukiGlobalSearchSummary(
+                        state.resultCount + (together?.resultCount ?: 0),
+                        searchElapsed(state.elapsedMillis, together),
+                    )
+                }
             } else {
                 null
             },
+            afterMatches = togetherActions?.let { { animeSearchRows(it, state.onlyShowHasResults) } },
         )
     }
 }
@@ -99,12 +124,21 @@ internal fun GlobalSearchContent(
     header: (@Composable () -> Unit)? = null,
     operationKey: Any? = null,
     onRetrySource: ((Source) -> Unit)? = null,
+    afterMatches: (LazyListScope.() -> Unit)? = null,
 ) {
+    // Sources with results come first; the anime sources follow them, before those without.
+    val matches = if (afterMatches == null) {
+        0
+    } else {
+        items.values.count { it is SearchItemResult.Success && !it.isEmpty }
+    }
     LazyColumn(
         contentPadding = contentPadding,
     ) {
         header?.let { item(key = "tsz-summary") { it() } }
-        items.forEach { (source, result) ->
+        if (matches == 0) afterMatches?.invoke(this)
+        items.entries.forEachIndexed { index, (source, result) ->
+            if (index > 0 && index == matches) afterMatches?.invoke(this)
             item(key = source.id) {
                 val name = source.nameWithTypeTag()
                 GlobalSearchResultItem(
@@ -155,5 +189,6 @@ internal fun GlobalSearchContent(
                 }
             }
         }
+        if (matches > 0 && matches == items.size) afterMatches?.invoke(this)
     }
 }

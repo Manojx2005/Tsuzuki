@@ -179,8 +179,7 @@
     <string name="word_count_not_downloaded">챕터 %2$s개 중 %1$s개는 다운로드되지 않아 세지 않았습니다.</string>
     <string name="word_count_unreadable_some">챕터 %2$s개 중 %1$s개는 읽을 수 없어 건너뛰었습니다.</string>
     <string name="word_density_indicator">텍스트 밀도 %1$d</string>
-    <string name="word_density_indicator_range">텍스트 밀도 %2$d단계 중 %1$d: 챕터당 평균 %3$s~%4$s단어.</string>
-    <string name="word_density_indicator_range_top">텍스트 밀도 %2$d단계 중 %1$d: 챕터당 평균 %3$s단어 초과.</string>
+    <string name="word_density_indicator_range">텍스트 밀도 %1$d: 챕터당 평균 %2$s~%3$s단어.</string>
     <string name="action_clear_covers">표지 지우기</string>
     <string name="action_clear_descriptions">설명 지우기</string>
     <string name="action_clear_tags">태그 지우기</string>
@@ -902,4 +901,19 @@
     <string name="error_cant_edit_no_chapter">이 챕터에는 편집할 내용이 없습니다</string>
     <string name="pref_translation_models_failed">모델을 불러오지 못했습니다. 키, 주소, 연결을 확인하세요</string>
     <string name="selector_setup_language_hint">비워 두면 사이트에 지정된 언어를 사용합니다</string>
+    <string name="novel_category_add_item">이 카테고리에 추가</string>
+    <string name="novel_category_counts">%2$d개 중 %1$d개 켜짐</string>
+    <string name="novel_category_picker_label">카테고리</string>
+    <string name="novel_category_none">카테고리 없음</string>
+    <string name="novel_delete_category_confirm">이 카테고리를 삭제할까요? 안의 항목은 카테고리 없이 남습니다.</string>
+    <string name="novel_snippets_load_failed">저장된 목록을 읽을 수 없습니다. 내용이 사라지지 않도록 편집할 수 없습니다.</string>
+    <string name="pref_novel_hide_webview_scrollbar">페이지 자체 스크롤 막대 숨기기(웹 뷰)</string>
+    <string name="pref_novel_webview_storage_enabled">스크립트의 데이터 저장 허용</string>
+    <string name="pref_novel_webview_storage_enabled_summary">JavaScript 스니펫이 값과 작은 파일을 챕터 사이에 보관할 수 있습니다. 챕터 안의 스크립트도 읽고 바꿀 수 있습니다.</string>
+    <string name="pref_clear_webview_reader_data">스크립트 데이터 삭제</string>
+    <string name="pref_clear_webview_reader_data_summary">소설 리더의 스크립트가 저장한 내용</string>
+    <string name="pref_clear_webview_reader_data_confirm">소설 리더의 스크립트가 저장한 내용을 모두 삭제할까요? 되돌릴 수 없습니다.</string>
+    <string name="webview_reader_data_cleared">스크립트 데이터를 삭제했습니다</string>
+    <string name="action_edit_category">카테고리 편집</string>
+    <string name="category_content_type_change_title">유형을 바꿀까요?</string>
 </resources>

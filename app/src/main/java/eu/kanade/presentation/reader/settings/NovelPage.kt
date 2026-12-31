@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.novel.VolumeKeyScrollSlider
 import eu.kanade.tachiyomi.data.font.FontManager
+import eu.kanade.tachiyomi.ui.reader.setting.NovelReaderLimits
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import eu.kanade.tachiyomi.ui.reader.viewer.text.shared.RegexDisabledException
@@ -85,7 +86,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
@@ -98,34 +98,6 @@ import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.components.StepperItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-
-@Serializable
-data class CodeSnippet(
-    val title: String,
-    val code: String,
-    val enabled: Boolean = true,
-    // JS only. Default off so one-shot snippets don't re-run on every infinite-scroll append.
-    val runOnAppend: Boolean = false,
-    val id: String = "legacy-${java.util.Objects.hash(title, code)}",
-)
-
-private val UNSAFE_TITLE_CHARS = Regex("[^A-Za-z0-9._-]")
-
-fun safeTitleOf(title: String): String = title.replace(UNSAFE_TITLE_CHARS, "-")
-
-fun CodeSnippet.safeTitle(): String = safeTitleOf(title)
-
-@Serializable
-data class RegexReplacement(
-    val title: String,
-    val pattern: String,
-    val replacement: String,
-    val enabled: Boolean = true,
-    val isRegex: Boolean = true,
-    val matchWholeWord: Boolean = false,
-    val caseSensitive: Boolean = false,
-    val id: String = java.util.UUID.randomUUID().toString(),
-)
 
 // System fonts - always available
 private val systemFonts = listOf(
@@ -221,7 +193,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     StepperItem(
         label = stringResource(TDMR.strings.pref_font_size),
         pref = viewModel.preferences.novelFontSize,
-        valueRange = 10..40,
+        valueRange = NovelReaderLimits.FONT_SIZE,
     )
 
     // Line Height — 1..50 / 10 = 0.1x..5.0x. Below ~0.5x both TextView and
@@ -230,7 +202,7 @@ internal fun ColumnScope.NovelReadingTab(viewModel: ReaderSettingsViewModel, ren
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_line_height),
         pref = viewModel.preferences.novelLineHeight,
-        valueRange = 1..50,
+        valueRange = NovelReaderLimits.LINE_HEIGHT,
         multiplier = 10,
     )
 
@@ -270,7 +242,7 @@ internal fun NovelParagraphSettings(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_paragraph_indent),
         pref = viewModel.preferences.novelParagraphIndent,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.PARAGRAPH_INDENT,
         multiplier = 10,
     )
 
@@ -278,7 +250,7 @@ internal fun NovelParagraphSettings(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_paragraph_spacing),
         pref = viewModel.preferences.novelParagraphSpacing,
-        valueRange = 0..30,
+        valueRange = NovelReaderLimits.PARAGRAPH_SPACING,
         multiplier = 10,
     )
 }
@@ -289,22 +261,22 @@ internal fun NovelIndividualMargins(viewModel: ReaderSettingsViewModel) {
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_left),
         pref = viewModel.preferences.novelMarginLeft,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_right),
         pref = viewModel.preferences.novelMarginRight,
-        valueRange = 0..100,
+        valueRange = NovelReaderLimits.MARGIN_HORIZONTAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_top),
         pref = viewModel.preferences.novelMarginTop,
-        valueRange = 0..300,
+        valueRange = NovelReaderLimits.MARGIN_VERTICAL,
     )
     StepperItem(
         label = stringResource(TDMR.strings.pref_novel_margin_bottom),
         pref = viewModel.preferences.novelMarginBottom,
-        valueRange = 0..300,
+        valueRange = NovelReaderLimits.MARGIN_VERTICAL,
     )
 }
 
@@ -537,51 +509,25 @@ internal fun ColumnScope.NovelControlsTab(
     val showProgressSlider by viewModel.preferences.novelShowProgressSlider.collectAsState()
     val showVerticalScrollbar by viewModel.preferences.novelVerticalScrollbar.collectAsState()
     val verticalScrollbarPosition by viewModel.preferences.novelVerticalScrollbarPosition.collectAsState()
-    val scrollbarMode = when {
-        !showProgressSlider -> "none"
-        showVerticalScrollbar && verticalScrollbarPosition == "left" -> "vertical_left"
-        showVerticalScrollbar && verticalScrollbarPosition == "right" -> "vertical_right"
-        else -> "horizontal"
-    }
+    val scrollbarMode = NovelScrollbarMode.from(showProgressSlider, showVerticalScrollbar, verticalScrollbarPosition)
     val scrollbarModeOptions = listOf(
-        stringResource(TDMR.strings.novel_scrollbar_none) to "none",
-        stringResource(TDMR.strings.novel_scrollbar_horizontal) to "horizontal",
-        stringResource(TDMR.strings.novel_vertical_scrollbar_left) to "vertical_left",
-        stringResource(TDMR.strings.novel_vertical_scrollbar_right) to "vertical_right",
+        NovelScrollbarMode.NONE to TDMR.strings.novel_scrollbar_none,
+        NovelScrollbarMode.HORIZONTAL to TDMR.strings.novel_scrollbar_horizontal,
+        NovelScrollbarMode.VERTICAL_LEFT to TDMR.strings.novel_vertical_scrollbar_left,
+        NovelScrollbarMode.VERTICAL_RIGHT to TDMR.strings.novel_vertical_scrollbar_right,
     )
     SettingsChipRow(TDMR.strings.pref_novel_scrollbar_mode) {
-        scrollbarModeOptions.forEach { (label, value) ->
+        scrollbarModeOptions.forEach { (mode, labelRes) ->
             FilterChip(
-                selected = scrollbarMode == value,
-                onClick = {
-                    when (value) {
-                        "none" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(false)
-                            viewModel.preferences.novelVerticalScrollbar.set(false)
-                        }
-                        "horizontal" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbar.set(false)
-                        }
-                        "vertical_left" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbarPosition.set("left")
-                            viewModel.preferences.novelVerticalScrollbar.set(true)
-                        }
-                        "vertical_right" -> {
-                            viewModel.preferences.novelShowProgressSlider.set(true)
-                            viewModel.preferences.novelVerticalScrollbarPosition.set("right")
-                            viewModel.preferences.novelVerticalScrollbar.set(true)
-                        }
-                    }
-                },
-                label = { Text(label) },
+                selected = scrollbarMode == mode,
+                onClick = { viewModel.preferences.applyScrollbarMode(mode) },
+                label = { Text(stringResource(labelRes)) },
             )
         }
     }
 
     val verticalProgressSliderSize by viewModel.preferences.novelVerticalProgressSliderSize.collectAsState()
-    if (scrollbarMode == "vertical_left" || scrollbarMode == "vertical_right") {
+    if (scrollbarMode.isVertical) {
         val verticalSizeOptions = listOf(
             stringResource(TDMR.strings.novel_vertical_progress_slider_half) to "half",
             stringResource(TDMR.strings.novel_vertical_progress_slider_full) to "full",
@@ -595,6 +541,13 @@ internal fun ColumnScope.NovelControlsTab(
                 )
             }
         }
+    }
+
+    if (renderingMode == "webview" && scrollbarMode != NovelScrollbarMode.NONE) {
+        CheckboxItem(
+            label = stringResource(TDMR.strings.pref_novel_hide_webview_scrollbar),
+            pref = viewModel.preferences.novelHideWebViewScrollbar,
+        )
     }
 
     // Infinite Scroll - gated on isWebviewPaged (see Swipe Navigation above): stays fully
@@ -762,6 +715,13 @@ internal fun ColumnScope.NovelAdvancedTab(viewModel: ReaderSettingsViewModel, re
         label = stringResource(TDMR.strings.pref_novel_source_css_priority),
         pref = viewModel.preferences.novelSourceCssPriority,
     )
+
+    if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
+        eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
+    ) {
+        eu.kanade.presentation.tsuzuki.novel.TsuzukiSnippets(viewModel.preferences)
+        return
+    }
 
     val cssSnippetsJson by viewModel.preferences.novelCustomCssSnippets.collectAsState()
     val jsSnippetsJson by viewModel.preferences.novelCustomJsSnippets.collectAsState()
@@ -1046,7 +1006,7 @@ private fun SnippetSection(
 }
 
 @Composable
-private fun SnippetEditDialog(
+internal fun SnippetEditDialog(
     title: String,
     initialSnippet: CodeSnippet?,
     focusCodeFieldByDefault: Boolean,
@@ -1054,10 +1014,15 @@ private fun SnippetEditDialog(
     existingSafeTitles: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (CodeSnippet) -> Unit,
+    categories: List<SnippetCategory> = emptyList(),
+    newCategoryId: String? = null,
 ) {
     var snippetTitle by rememberSavedFor(initialSnippet?.id) { initialSnippet?.title ?: "" }
     var snippetCode by retain { mutableStateOf(initialSnippet?.code ?: "") }
     var runOnAppend by rememberSavedFor(initialSnippet?.id) { initialSnippet?.runOnAppend ?: false }
+    var categoryId by rememberSavedFor(initialSnippet?.id) {
+        if (initialSnippet != null) initialSnippet.categoryId else newCategoryId
+    }
     val codeFocusRequester = remember { FocusRequester() }
     val trimmedSafeTitle = safeTitleOf(snippetTitle.trim())
     val isDuplicateTitle = existingSafeTitles.contains(trimmedSafeTitle)
@@ -1072,7 +1037,7 @@ private fun SnippetEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = snippetTitle,
                     onValueChange = { snippetTitle = it },
@@ -1116,6 +1081,7 @@ private fun SnippetEditDialog(
                         )
                     }
                 }
+                eu.kanade.presentation.tsuzuki.novel.RuleCategoryChoice(categories, categoryId, { categoryId = it })
             }
         },
         confirmButton = {
@@ -1129,6 +1095,7 @@ private fun SnippetEditDialog(
                             enabled = initialSnippet?.enabled ?: true,
                             runOnAppend = runOnAppend,
                             id = initialSnippet?.id ?: java.util.UUID.randomUUID().toString(),
+                            categoryId = categoryId,
                         ),
                     )
                 },
@@ -1153,7 +1120,7 @@ private fun ColumnScope.RegexReplacementSection(viewModel: ReaderSettingsViewMod
     if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=
         eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle.NONE
     ) {
-        eu.kanade.presentation.tsuzuki.novel.TsuzukiReplaceRulesSection(viewModel.preferences.novelRegexReplacements)
+        eu.kanade.presentation.tsuzuki.novel.TsuzukiReplaceRulesSection(viewModel.preferences)
         return
     }
     val regexJson by viewModel.preferences.novelRegexReplacements.collectAsState()
@@ -1572,6 +1539,7 @@ private fun RegexEditDialog(
                                 matchWholeWord = if (isRegex) false else matchWholeWord,
                                 caseSensitive = if (isRegex) false else caseSensitive,
                                 id = initialRule?.id ?: java.util.UUID.randomUUID().toString(),
+                                categoryId = initialRule?.categoryId,
                             ),
                         )
                     }

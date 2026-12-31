@@ -37,6 +37,7 @@ import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.manga.MangaReaderFooter
+import eu.kanade.presentation.tsuzuki.manga.mangaReaderSideInsets
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import tachiyomi.presentation.core.components.material.padding
@@ -76,6 +77,7 @@ fun ReaderAppBars(
     cropEnabled: Boolean,
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
+    autoScroll: @Composable () -> Unit = {},
 ) {
     val tokens = TsuzukiTheme.tokens
     val themed = tokens.style != TsuzukiStyle.NONE
@@ -122,7 +124,7 @@ fun ReaderAppBars(
                         exit = slideOutHorizontally(readerBarsSlideAnimationSpec) { if (sliderOnLeft) -it else it } +
                             fadeOut(readerBarsFadeAnimationSpec),
                     ) {
-                        Row {
+                        Row(modifier = Modifier.mangaReaderSideInsets()) {
                             Spacer(modifier = Modifier.width(MaterialTheme.padding.small))
                             Box(
                                 modifier = Modifier.fillMaxHeight(),
@@ -156,6 +158,7 @@ fun ReaderAppBars(
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
             MangaReaderFooter {
+                autoScroll()
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,

@@ -16,13 +16,19 @@ abstract class BaseSmartSearchEngine<T>(
 
     protected abstract fun getTitle(result: T): String
 
-    protected suspend fun regularSearch(searchAction: SearchAction<T>, title: String): T? {
-        return baseSearch(searchAction, listOf(title)) {
-            normalizedLevenshtein.similarity(title, getTitle(it))
-        }
+    /** Searches the first of [titles], and compares what is found with all of them. */
+    protected suspend fun regularSearch(searchAction: SearchAction<T>, titles: List<String>): T? {
+        return baseSearch(searchAction, titles.take(1)) { closestSimilarity(titles, it) }
     }
 
-    protected suspend fun deepSearch(searchAction: SearchAction<T>, title: String): T? {
+    protected suspend fun deepSearch(searchAction: SearchAction<T>, titles: List<String>): T? {
+        if (titles.size > 1) {
+            baseSearch(searchAction, titles.take(MAX_TITLE_SEARCHES)) { result ->
+                closestSimilarity(titles, result).takeIf { it >= SAME_TITLE } ?: 0.0
+            }?.let { return it }
+        }
+
+        val title = titles.first()
         val cleanedTitle = cleanDeepSearchTitle(title)
 
         val queries = getDeepSearchQueries(cleanedTitle)
@@ -31,6 +37,11 @@ abstract class BaseSmartSearchEngine<T>(
             val cleanedMangaTitle = cleanDeepSearchTitle(getTitle(it))
             normalizedLevenshtein.similarity(cleanedTitle, cleanedMangaTitle)
         }
+    }
+
+    private fun closestSimilarity(titles: List<String>, result: T): Double {
+        val found = getTitle(result).lowercase()
+        return titles.maxOf { normalizedLevenshtein.similarity(it.lowercase(), found) }
     }
 
     private suspend fun baseSearch(
@@ -148,6 +159,8 @@ abstract class BaseSmartSearchEngine<T>(
 
     companion object {
         const val MIN_ELIGIBLE_THRESHOLD = 0.4
+        private const val SAME_TITLE = 0.8
+        private const val MAX_TITLE_SEARCHES = 3
 
         private val titleRegex = Regex("[^a-zA-Z0-9- ]")
         private val titleCyrillicRegex = Regex("[^\\p{L}0-9- ]")

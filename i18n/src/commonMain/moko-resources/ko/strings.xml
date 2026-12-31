@@ -142,7 +142,6 @@
     <string name="creating_backup">백업 생성중</string>
     <string name="pref_clear_chapter_cache">회차별 캐시 삭제</string>
     <string name="used_cache">%1$s 사용중</string>
-    <string name="cache_deleted">캐시 삭제됨, %1$d개의 파일이 삭제됨</string>
     <string name="cache_delete_error">지우는 동안 오류가 발생했습니다</string>
     <string name="pref_clear_cookies">쿠키 삭제</string>
     <string name="cookies_cleared">쿠키 삭제됨</string>
@@ -438,7 +437,6 @@
     <string name="backup_restore_missing_sources">없어진 소스:</string>
     <string name="backup_restore_missing_trackers">로그인 되지않은 트래커:</string>
     <string name="pref_auto_clear_chapter_cache">앱 실행 시 회차 캐시 삭제</string>
-    <string name="clear_database_source_item_count">서재에 없는 항목이 데이터베이스에 %1$d개 있습니다</string>
     <string name="about_dont_kill_my_app">일부 제조사는 백그라운드 서비스를 종료하는 추가적인 제한 사항이 있습니다. 자세한 사항은 웹사이트를 참조하세요.</string>
     <string name="pref_tablet_ui_mode">태블릿 UI</string>
     <string name="tabs_header">탭</string>
@@ -1812,6 +1810,7 @@
     <string name="tsz_no_novels_selected">선택한 소설이 없습니다</string>
     <string name="tsz_track_on_add">서재에 추가할 때 동기화 제안</string>
     <string name="tsz_track_on_add_summary">트래커에 로그인되어 있으면 새 책이나 애니메이션을 추가할 때 동기화 화면을 엽니다</string>
+    <string name="tsz_track_anilist_expired">AniList 로그인이 만료되었습니다. 설정의 동기화에서 다시 로그인하세요.</string>
     <string name="tsz_no_scanlator">스캔레이터 없음</string>
     <string name="label_extension_repos">확장 앱 저장소</string>
     <string name="information_empty_repos">설정된 저장소가 없습니다.</string>
@@ -2004,6 +2003,7 @@
     <string name="tsz_reader_quote_saved">인용문을 저장했습니다</string>
     <string name="tsz_reader_no_text_selected">선택한 텍스트가 없습니다</string>
     <string name="tsz_translation_failed">번역하지 못했습니다</string>
+    <string name="tsz_download_archive_failed">이 회차의 파일을 만들지 못했습니다</string>
     <string name="tsz_pages_load_range">페이지 범위 불러오기</string>
     <string name="tsz_pages_jump">페이지로 이동</string>
     <string name="tsz_pages_loaded_to">%1$d페이지까지 불러옴</string>
@@ -2113,4 +2113,14 @@
     <string name="tsz_duplicate_one_stays">책마다 한 권은 그대로 서재에 남습니다.</string>
     <string name="tsz_epub_other_file">EPUB 파일이 아닙니다: %1$s</string>
     <string name="tsz_translator_cut_off">답변이 중간에 잘렸습니다. 설정에서 ‘번역 묶음 크기’를 줄이세요</string>
+    <string name="tsz_auto_scroll_controls">자동 스크롤 버튼</string>
+    <string name="tsz_auto_scroll_controls_summary">리더 메뉴에 긴 스트립을 스크롤하거나 페이지를 자동으로 넘기는 버튼을 추가합니다. 화면을 터치하면 멈춥니다.</string>
+    <string name="tsz_auto_scroll_speed">자동 스크롤 속도</string>
+    <string name="tsz_auto_scroll_start">자동 스크롤 시작</string>
+    <string name="tsz_auto_scroll_faster">빠르게</string>
+    <string name="tsz_auto_scroll_slower">느리게</string>
+    <string name="tsz_volume_keys_hold">긴 스트립에서는 키를 누르고 있으면 계속 스크롤됩니다</string>
+    <string name="tsz_preset_include_search">검색어도 저장</string>
+    <string name="tsz_preset_search_text">검색: %1$s</string>
+    <string name="tsz_preset_search_not_default">검색어가 있어 기본값으로 설정할 수 없습니다</string>
 </resources>

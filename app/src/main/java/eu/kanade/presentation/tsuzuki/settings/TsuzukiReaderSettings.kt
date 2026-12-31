@@ -129,6 +129,8 @@ private fun mangaReaderPage(): SettingsHubPage {
                     SettingsPick(stringResource(MR.strings.pref_show_page_number), display),
                     SettingsPick(stringResource(MR.strings.pref_read_with_volume_keys), navigation),
                     SettingsPick(stringResource(MR.strings.pref_read_with_volume_keys_inverted), navigation),
+                    SettingsPick(stringResource(MR.strings.tsz_auto_scroll_controls), navigation),
+                    SettingsPick(stringResource(MR.strings.tsz_auto_scroll_speed), navigation),
                     SettingsPick(stringResource(MR.strings.pref_fullscreen), display),
                     SettingsPick(stringResource(MR.strings.pref_keep_screen_on), display),
                 ),

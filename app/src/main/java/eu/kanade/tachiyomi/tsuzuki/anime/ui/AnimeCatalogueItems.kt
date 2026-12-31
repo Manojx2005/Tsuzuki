@@ -1,26 +1,13 @@
 package eu.kanade.tachiyomi.tsuzuki.anime.ui
 
 import android.content.Context
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,23 +19,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.components.InLibraryBadge
 import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
+import eu.kanade.presentation.library.components.CommonMangaItemDefaults
+import eu.kanade.presentation.library.components.MangaComfortableGridItem
+import eu.kanade.presentation.library.components.MangaCompactGridItem
+import eu.kanade.presentation.library.components.MangaListItem
+import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
 import eu.kanade.presentation.tsuzuki.anime.openAnime
-import eu.kanade.presentation.tsuzuki.browse.TsuzukiInLibraryBadge
 import eu.kanade.presentation.tsuzuki.components.errorHeading
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -67,11 +48,11 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
-/** Grid cells for each catalogue display mode, as in the book catalogue (AP10). */
-internal fun animeCatalogueColumns(mode: LibraryDisplayMode): GridCells = when (mode) {
-    LibraryDisplayMode.List -> GridCells.Fixed(1)
-    LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> GridCells.Adaptive(104.dp)
-    LibraryDisplayMode.ComfortableGrid -> GridCells.Adaptive(112.dp)
+/** Grid cells of the book catalogue: the number set for the library, or as many as fit when it is 0. */
+internal fun animeCatalogueColumns(mode: LibraryDisplayMode, columns: Int = 0): GridCells = when {
+    mode == LibraryDisplayMode.List -> GridCells.Fixed(1)
+    columns == 0 -> GridCells.Adaptive(128.dp)
+    else -> GridCells.Fixed(columns)
 }
 
 /** Saved title IDs by URL, for the library badge and migration entry. */
@@ -86,7 +67,7 @@ internal fun rememberAnimeCatalogueLibrary(store: AnimeLibraryStore, sourceId: L
 internal fun catalogueMigrationId(savedId: Long?, sourceId: Long, availableSourceIds: Set<Long>): Long? =
     savedId?.takeIf { availableSourceIds.any { target -> target != sourceId } }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** A title drawn by the book catalogue's items, so both look and dim alike. */
 @Composable
 internal fun AnimeCatalogueItem(
     source: AnimeSource,
@@ -96,76 +77,43 @@ internal fun AnimeCatalogueItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    val tokens = TsuzukiTheme.tokens
-    val haptic = LocalHapticFeedback.current
-    val clickable = Modifier.combinedClickable(
-        role = Role.Button,
-        onClick = onClick,
-        onLongClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onLongClick()
-        },
-    )
-    // Covers of titles already in the library dim, as in the book catalogue.
-    val coverAlpha = if (inLibrary) 0.38f else 1f
+    val coverAlpha = if (inLibrary) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f
     when (mode) {
-        LibraryDisplayMode.List -> Row(
-            Modifier.fillMaxWidth().height(56.dp).then(clickable).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Box(Modifier.padding(vertical = 4.dp).fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(4.dp))) {
-                AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
-            }
-            Text(
-                text = tsuzukiMenuLabel(anime.title),
-                modifier = Modifier.weight(1f),
-                color = tokens.dotOn,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (inLibrary) TsuzukiInLibraryBadge()
-        }
-        LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> Box(clickable) {
-            AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
-            if (mode == LibraryDisplayMode.CompactGrid) {
-                Box(
-                    Modifier.matchParentSize().clip(RoundedCornerShape(6.dp)).background(
-                        Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f)),
-                    ),
+        LibraryDisplayMode.List -> MangaListItem(
+            title = anime.title,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            badge = { InLibraryBadge(enabled = inLibrary) },
+            coverAlpha = coverAlpha,
+            cover = {
+                MangaCover.Square(
+                    rememberAnimeImage(source, anime.thumbnail_url),
+                    modifier = it,
+                    generatedTitle = anime.title,
                 )
-                Text(
-                    text = tsuzukiMenuLabel(anime.title),
-                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (inLibrary) Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { TsuzukiInLibraryBadge() }
-        }
-        LibraryDisplayMode.ComfortableGrid -> Column(clickable, horizontalAlignment = Alignment.CenterHorizontally) {
-            Box {
-                AnimeCover(source, anime, Modifier.fillMaxWidth().graphicsAlpha(coverAlpha))
-                if (inLibrary) Box(Modifier.align(Alignment.TopStart).padding(4.dp)) { TsuzukiInLibraryBadge() }
-            }
-            Text(
-                text = tsuzukiMenuLabel(anime.title),
-                modifier = Modifier.padding(4.dp),
-                color = tokens.dotOn,
-                style = MaterialTheme.typography.titleSmall,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+            },
+            sidePadding = 8.dp,
+        )
+        LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> MangaCompactGridItem(
+            coverData = null,
+            title = anime.title.takeIf { mode == LibraryDisplayMode.CompactGrid },
+            onClick = onClick,
+            onLongClick = onLongClick,
+            coverAlpha = coverAlpha,
+            coverBadgeStart = { InLibraryBadge(enabled = inLibrary) },
+            cover = { AnimeCover(source, anime, it) },
+        )
+        LibraryDisplayMode.ComfortableGrid -> MangaComfortableGridItem(
+            coverData = null,
+            title = anime.title,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            coverAlpha = coverAlpha,
+            coverBadgeStart = { InLibraryBadge(enabled = inLibrary) },
+            cover = { AnimeCover(source, anime, it) },
+        )
     }
 }
-
-private fun Modifier.graphicsAlpha(alpha: Float): Modifier =
-    if (alpha >= 1f) this else alpha(alpha)
 
 /** The book catalogue's display menu: comfortable grid, compact grid, list, cover-only grid. */
 @Composable

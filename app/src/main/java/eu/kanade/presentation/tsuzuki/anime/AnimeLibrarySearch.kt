@@ -1,18 +1,12 @@
 package eu.kanade.presentation.tsuzuki.anime
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import eu.kanade.tachiyomi.tsuzuki.anime.AnimeSourceManager
 import eu.kanade.tachiyomi.ui.library.LibrarySearchSpec
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.domain.source.anime.repository.AnimeSourceRepository
 import tachiyomi.presentation.core.util.collectAsState
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 /**
  * The book library's search rules for an anime: comma-separated terms that must all match, `-` leaves a term out, and
@@ -61,11 +55,14 @@ internal fun matchesAnimeSearch(
 
 /** [matchesAnimeSearch] for the typed [query] with the book library's search settings; null while nothing is typed. */
 @Composable
-internal fun rememberAnimeSearch(query: String, preferences: LibraryPreferences): ((Anime) -> Boolean)? {
+internal fun rememberAnimeSearch(
+    query: String,
+    preferences: LibraryPreferences,
+    sourceNames: Map<Long, String>,
+): ((Anime) -> Boolean)? {
     val useRegex by preferences.useRegexSearch.collectAsState()
     val searchByUrl by preferences.searchByUrl.collectAsState()
     val alternativeTitles by preferences.searchAlternativeTitles.collectAsState()
-    val sourceNames = rememberAnimeSourceNames()
     return remember(query, useRegex, searchByUrl, alternativeTitles, sourceNames) {
         if (query.isEmpty()) {
             null
@@ -77,14 +74,4 @@ internal fun rememberAnimeSearch(query: String, preferences: LibraryPreferences)
             matches
         }
     }
-}
-
-/** Source names by id, uninstalled sources included. Read again when the anime extensions change. */
-@Composable
-private fun rememberAnimeSourceNames(): Map<Long, String> {
-    val changes by remember { AnimeSourceManager.extensionChanges }.collectAsState()
-    val names by produceState(emptyMap<Long, String>(), changes) {
-        value = Injekt.get<AnimeSourceRepository>().awaitAll().associate { it.id to it.name }
-    }
-    return names
 }

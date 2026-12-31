@@ -6,11 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.domain.source.interactor.ManageFilterPresets
 import eu.kanade.domain.source.model.FilterPreset
-import eu.kanade.domain.source.model.FilterPresetList
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
-import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.tsuzuki.anime.AnimeLog
 import eu.kanade.tachiyomi.ui.browse.source.browse.FilterPresetsDialog
 import kotlinx.serialization.json.Json
@@ -128,14 +126,15 @@ internal fun rememberAnimeFilterPresets(sourceId: Long): List<FilterPreset> {
     return remember(sourceId) { manager.getPresetsFlow(sourceId) }.collectAsState(saved).value
 }
 
-/** The books' filter preset sheet for an anime source. [onLoad] gets the picked preset's stored values. */
+/** The books' filter preset sheet for an anime source. [appliedQuery] is what the catalogue searches for now. */
 @Composable
 internal fun AnimeFilterPresetsSheet(
     sourceId: Long,
     presets: List<FilterPreset>,
     appliedFilters: AnimeFilterList,
+    appliedQuery: String?,
     onDismiss: () -> Unit,
-    onLoad: (String) -> Unit,
+    onLoad: (FilterPreset) -> Unit,
 ) {
     val preferences = remember { Injekt.get<SourcePreferences>() }
     val manager = remember { Injekt.get<ManageFilterPresets>() }
@@ -143,24 +142,13 @@ internal fun AnimeFilterPresetsSheet(
     FilterPresetsDialog(
         onDismissRequest = onDismiss,
         presets = presets,
-        // The sheet only names the current filters; the book type has no anime equivalent to pass.
-        currentFilters = FilterList(),
+        currentSearchQuery = appliedQuery,
         autoApplyEnabled = autoApply,
-        onSavePreset = { name, setAsDefault ->
-            val stored = preferences.filterPresets(sourceId)
-            val current = stored.get().presets
-            val added = FilterPreset(
-                id = System.currentTimeMillis(),
-                sourceId = sourceId,
-                name = name,
-                filterState = encodeAnimeFilters(appliedFilters),
-                isDefault = setAsDefault,
-            )
-            stored.set(
-                FilterPresetList((if (setAsDefault) current.map { it.copy(isDefault = false) } else current) + added),
-            )
+        onSavePreset = { name, setAsDefault, includeSearchText ->
+            val query = appliedQuery?.takeIf { includeSearchText && it.isNotBlank() }
+            manager.savePreset(sourceId, name, setAsDefault, query) { encodeAnimeFilters(appliedFilters) }
         },
-        onLoadPreset = { id -> presets.firstOrNull { it.id == id }?.let { onLoad(it.filterState) } },
+        onLoadPreset = { id -> presets.firstOrNull { it.id == id }?.let(onLoad) },
         onDeletePreset = { manager.deletePreset(sourceId, it) },
         onSetDefaultPreset = { manager.setDefaultPreset(sourceId, it) },
         onSetFavoritePreset = { id, favorite -> manager.setFavorite(sourceId, id, favorite) },

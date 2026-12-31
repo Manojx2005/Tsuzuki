@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
@@ -75,6 +76,7 @@ internal fun LibraryList(
                 } else {
                     null
                 },
+                coverAlpha = if (isTsuzukiStyle() && selection.isNotEmpty() && manga.id !in selection) 0.55f else 1f,
                 url = libraryItem.fullUrl,
                 showUrl = showUrl,
             )

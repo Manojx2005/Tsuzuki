@@ -29,15 +29,17 @@ class TsuzukiReplaceRulesLogicTest {
     }
 
     @Test
-    fun `bad or empty json decodes to an empty list`() {
-        assertTrue(ReplaceRulesLogic.decode("not json").isEmpty())
-        assertTrue(ReplaceRulesLogic.decode("[]").isEmpty())
+    fun `an empty list is empty and an unreadable one is reported`() {
+        assertNull(ReplaceRulesLogic.decode("not json"))
+        assertEquals(emptyList<RegexReplacement>(), ReplaceRulesLogic.decode("[]"))
     }
 
     @Test
-    fun `toggle flips only the matching rule`() {
-        val result = ReplaceRulesLogic.toggle(listOf(rule("1"), rule("2")), "2")
-        assertEquals(listOf(true, false), result.map { it.enabled })
+    fun `a rule saved before categories is still read and an edit keeps its category`() {
+        val old = """[{"title":"t","pattern":"p","replacement":"r","id":"x"}]"""
+        val rule = ReplaceRulesLogic.decode(old)!!.single()
+        assertNull(rule.categoryId)
+        assertEquals("c", ReplaceRulesLogic.build(rule, "t", "p", "r", true, false, false, "c").categoryId)
     }
 
     @Test
@@ -47,11 +49,6 @@ class TsuzukiReplaceRulesLogicTest {
         assertEquals("z", ReplaceRulesLogic.upsert(rules, edited, "2")[1].replacement)
         assertEquals(3, ReplaceRulesLogic.upsert(rules, rule("3"), null).size)
         assertEquals(3, ReplaceRulesLogic.upsert(rules, rule("3"), "gone").size)
-    }
-
-    @Test
-    fun `delete removes by id`() {
-        assertEquals(listOf("1"), ReplaceRulesLogic.delete(listOf(rule("1"), rule("2")), "2").map { it.id })
     }
 
     @Test

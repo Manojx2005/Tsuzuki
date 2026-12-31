@@ -62,4 +62,6 @@
     <string name="tsz_anime_player_mpv_conf">编辑 mpv.conf</string>
     <string name="tsz_anime_player_mpv_conf_warning">适合高级用户。错误的行可能导致视频无法播放。更改在下次打开播放器时生效，且本页设置优先于该文件。</string>
     <string name="tsz_anime_player_statistics">播放统计信息</string>
+    <string name="tsz_anime_player_second_subtitle_delay">第二字幕延迟</string>
+    <string name="tsz_anime_player_subtitle_speed">字幕速度</string>
 </resources>

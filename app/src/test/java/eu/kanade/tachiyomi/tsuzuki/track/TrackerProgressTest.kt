@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -51,7 +52,52 @@ class TrackerProgressTest {
         sent.lastChapterRead shouldBe 100.5
     }
 
-    private fun tracker(remoteChapter: Double) = mockk<Tracker> {
+    @Test
+    fun `the first chapter starts the book on the day it was read, whatever its number`() = runTest {
+        val tracker = tracker(remoteChapter = 0.0, dates = true)
+
+        val saved = tracker.raiseProgress(track(lastChapterRead = 0.0), 3.0, ReadDays(first = 10, last = 20))
+
+        saved.startDate shouldBe 10
+        saved.finishDate shouldBe 0
+    }
+
+    @Test
+    fun `a start date that is set stays`() = runTest {
+        val tracker = tracker(remoteChapter = 0.0, dates = true)
+
+        tracker.raiseProgress(track(0.0).copy(startDate = 5), 1.0, ReadDays(10, 20)).startDate shouldBe 5
+    }
+
+    @Test
+    fun `the last chapter finishes the book on the day it was read`() = runTest {
+        val tracker = tracker(remoteChapter = 5.0, dates = true)
+
+        val saved = tracker.raiseProgress(track(5.0).copy(totalChapters = 6), 6.0, ReadDays(10, 20))
+
+        saved.startDate shouldBe 0
+        saved.finishDate shouldBe 20
+    }
+
+    @Test
+    fun `a first chapter set by hand starts the book, a later one does not`() = runTest {
+        val sent = mutableListOf<Long>()
+        val tracker = tracker(remoteChapter = 0.0, dates = true)
+        coEvery { tracker.setRemoteLastChapterRead(any(), any()) } answers {
+            sent += firstArg<DbTrack>().started_reading_date
+        }
+
+        tracker.setLastChapterByHand(track(0.0), 4)
+        tracker.setLastChapterByHand(track(4.0), 5)
+
+        (sent[0] > 0) shouldBe true
+        sent[1] shouldBe 0
+    }
+
+    private fun tracker(remoteChapter: Double, dates: Boolean = false) = mockk<Tracker> {
+        every { supportsReadingDates } returns dates
+        every { getRereadingStatus() } returns REREADING
+        every { getCompletionStatus() } returns COMPLETED
         coEvery { refresh(any()) } answers {
             firstArg<DbTrack>().apply { last_chapter_read = remoteChapter }
         }
@@ -81,5 +127,6 @@ class TrackerProgressTest {
         const val PLANNED = 5L
         const val READING = 1L
         const val COMPLETED = 2L
+        const val REREADING = 6L
     }
 }

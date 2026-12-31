@@ -174,7 +174,6 @@
     <string name="restoring_backup">バックアップを復元中</string>
     <string name="creating_backup">バックアップを作成中</string>
     <string name="used_cache">サイズ: %1$s</string>
-    <string name="cache_deleted">キャッシュがクリアされ、%1$d 個のファイルが削除されました</string>
     <string name="pref_clear_cookies">Cookie を削除</string>
     <string name="cookies_cleared">Cookie を削除しました</string>
     <string name="clear_database_completed">エントリーを削除しました</string>
@@ -541,7 +540,6 @@
     <string name="connected_to_wifi">Wi-Fi 接続時のみ</string>
     <string name="ext_update_all">すべて更新</string>
     <string name="channel_app_updates">アプリ更新</string>
-    <string name="clear_database_source_item_count">データベース内に %1$d 件のライブラリにない項目があります</string>
     <string name="pref_auto_clear_chapter_cache">アプリ起動時に章のキャッシュを消去</string>
     <string name="database_clean">消去できるものはありませんでした</string>
     <string name="extension_api_error">利用可能な拡張機能を取得できませんでした</string>
@@ -2028,6 +2026,7 @@
     <string name="tsz_no_novels_selected">小説が選択されていません</string>
     <string name="tsz_track_on_add">ライブラリ追加時にトラッキングを提案</string>
     <string name="tsz_track_on_add_summary">トラッカーにログイン中は、本やアニメを追加するとトラッキング画面を開きます</string>
+    <string name="tsz_track_anilist_expired">AniListのログインの有効期限が切れました。設定の「同期」からもう一度ログインしてください。</string>
     <string name="tsz_no_scanlator">スキャンレーターなし</string>
     <string name="duplicate_listing_truncated_search">該当する %2$d 件のうち %1$d 件を表示しています。検索の対象は表示中の項目だけなので、「すべて選択」は表示中の一致項目に適用されます。</string>
     <string name="duplicate_hidden_entries_excluded">フィルターの使用中は、非表示の項目は「すべて選択」や一括操作に含まれません。含めるにはフィルターを解除してください。</string>
@@ -2039,6 +2038,7 @@
     <string name="tsz_reader_quote_saved">引用を保存しました</string>
     <string name="tsz_reader_no_text_selected">テキストが選択されていません</string>
     <string name="tsz_translation_failed">翻訳できませんでした</string>
+    <string name="tsz_download_archive_failed">この章のファイルを作成できませんでした</string>
     <string name="tsz_pages_load_range">ページ範囲を読み込む</string>
     <string name="tsz_pages_jump">ページへ移動</string>
     <string name="tsz_pages_loaded_to">%1$d ページまで読み込み済み</string>
@@ -2148,4 +2148,14 @@
     <string name="tsz_duplicate_one_stays">どの本も1冊はそのままライブラリに残ります。</string>
     <string name="tsz_epub_other_file">EPUB ファイルではありません: %1$s</string>
     <string name="tsz_translator_cut_off">回答が途中で切れました。設定の「翻訳の分割サイズ」を小さくしてください</string>
+    <string name="tsz_auto_scroll_controls">自動スクロールのボタン</string>
+    <string name="tsz_auto_scroll_controls_summary">リーダーのメニューに、縦長ページのスクロールやページめくりを自動で行うボタンを追加します。画面に触れると止まります。</string>
+    <string name="tsz_auto_scroll_speed">自動スクロールの速度</string>
+    <string name="tsz_auto_scroll_start">自動スクロールを開始</string>
+    <string name="tsz_auto_scroll_faster">速く</string>
+    <string name="tsz_auto_scroll_slower">遅く</string>
+    <string name="tsz_volume_keys_hold">縦長ページではキーを押し続けるとスクロールし続けます</string>
+    <string name="tsz_preset_include_search">検索語も保存する</string>
+    <string name="tsz_preset_search_text">検索：%1$s</string>
+    <string name="tsz_preset_search_not_default">検索語を含むため、既定にはできません</string>
 </resources>

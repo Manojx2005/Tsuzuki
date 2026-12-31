@@ -601,7 +601,6 @@
     <string name="available_disk_space_info">Available: %1$s / Total: %2$s</string>
     <string name="pref_clear_chapter_cache">Clear chapter cache</string>
     <string name="used_cache">Used: %1$s</string>
-    <string name="cache_deleted">Cache cleared, %1$d files deleted</string>
     <string name="cache_delete_error">Error occurred while clearing</string>
     <string name="pref_auto_clear_chapter_cache">Clear chapter cache on app launch</string>
     <string name="export">Export</string>
@@ -627,7 +626,6 @@
     <string name="download_cache_invalidated">Recreating download index</string>
     <string name="pref_clear_database">Clear database</string>
     <string name="pref_clear_database_summary">Delete history for entries that are not saved in your library</string>
-    <string name="clear_database_source_item_count">%1$d non-library entries in database</string>
     <string name="clear_database_text">You’re about to remove entries from the database</string>
     <string name="clear_database_history_warning">Read chapters and progress of non-library entries will be lost</string>
     <string name="clear_db_exclude_read">Keep entries with read chapters</string>
@@ -2194,12 +2192,14 @@
     <string name="tsz_no_novels_selected">No novels are selected</string>
     <string name="tsz_track_on_add">Offer tracking when adding to the library</string>
     <string name="tsz_track_on_add_summary">Opens the tracking sheet for a new book or show while you are signed in to a tracker</string>
+    <string name="tsz_track_anilist_expired">The AniList login has run out. Sign in again in Settings, Tracking.</string>
     <string name="tsz_no_scanlator">No scanlator</string>
     <string name="tsz_nav_library">Library</string>
     <string name="tsz_nav_updates">Updates</string>
     <string name="tsz_reader_quote_saved">Quote saved</string>
     <string name="tsz_reader_no_text_selected">No text selected</string>
     <string name="tsz_translation_failed">Translation failed</string>
+    <string name="tsz_download_archive_failed">Couldn\'t create the file for this chapter</string>
     <string name="tsz_pages_load_range">Load page range</string>
     <string name="tsz_pages_jump">Go to page</string>
     <string name="tsz_pages_loaded_to">Loaded up to page %1$d</string>
@@ -2309,4 +2309,14 @@
     <string name="tsz_duplicate_one_stays">One copy of each book stays in your library, unchanged.</string>
     <string name="tsz_epub_other_file">Not an EPUB file: %1$s</string>
     <string name="tsz_translator_cut_off">The answer was cut off. Lower “Translation chunk size” in the settings</string>
+    <string name="tsz_auto_scroll_controls">Auto scroll buttons</string>
+    <string name="tsz_auto_scroll_controls_summary">Adds buttons to the reader’s menu that scroll a long strip or turn the pages by themselves. Touch the screen to stop.</string>
+    <string name="tsz_auto_scroll_speed">Auto scroll speed</string>
+    <string name="tsz_auto_scroll_start">Start auto scroll</string>
+    <string name="tsz_auto_scroll_faster">Faster</string>
+    <string name="tsz_auto_scroll_slower">Slower</string>
+    <string name="tsz_volume_keys_hold">Hold a key to keep scrolling in a long strip</string>
+    <string name="tsz_preset_include_search">Also save the search text</string>
+    <string name="tsz_preset_search_text">Search: %1$s</string>
+    <string name="tsz_preset_search_not_default">Has search text, so it cannot be the default</string>
 </resources>

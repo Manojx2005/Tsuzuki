@@ -28,6 +28,26 @@ internal class UnfinishedDownloads(
         mangaDir.createDirectory(chapterDirName + TMP_DIR_SUFFIX)!!
     }
 
+    /**
+     * Whether the chapter is already complete in storage. That happens when Android stops the app after the chapter got
+     * its real name and before the queue knew: loading it again would save a second copy next to it.
+     */
+    fun isFinished(mangaDir: UniFile, chapterDirName: String): Boolean {
+        val folder = mangaDir.findFile(chapterDirName)
+        val finished = when {
+            listOf(".cbz", ".zip").any { mangaDir.findFile(chapterDirName + it) != null } -> true
+            folder == null -> false
+            // An empty folder is no chapter, and it would keep the finished one from getting its name
+            folder.listFiles()?.isEmpty() == true -> {
+                folder.delete()
+                false
+            }
+            else -> true
+        }
+        if (finished) unfinishedNames(chapterDirName).forEach { mangaDir.findFile(it)?.delete() }
+        return finished
+    }
+
     /** Deletes what was saved of the [canceled] chapters, once the [stopping] job no longer writes pages. */
     suspend fun delete(canceled: List<Download>, stopping: Job?) {
         stopping?.join()

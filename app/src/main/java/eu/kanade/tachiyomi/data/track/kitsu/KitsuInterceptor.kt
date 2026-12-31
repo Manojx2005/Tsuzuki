@@ -15,6 +15,7 @@ class KitsuInterceptor(private val kitsu: Kitsu) : Interceptor {
     /**
      * OAuth object used for authenticated requests.
      */
+    @Volatile
     private var oauth: KitsuOAuth? = kitsu.restoreToken()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -22,15 +23,18 @@ class KitsuInterceptor(private val kitsu: Kitsu) : Interceptor {
 
         val currAuth = oauth ?: throw Exception("Not authenticated with Kitsu")
 
-        val refreshToken = currAuth.refreshToken!!
-
-        // Refresh access token if expired.
+        // Refresh access token if expired, once for all requests that found it expired.
         if (currAuth.isExpired()) {
-            val response = chain.proceed(KitsuApi.refreshTokenRequest(refreshToken))
-            if (response.isSuccessful) {
-                newAuth(json.decodeFromString(response.body.string()))
-            } else {
-                response.close()
+            synchronized(this) {
+                val latest = oauth ?: throw Exception("Not authenticated with Kitsu")
+                if (latest.isExpired()) {
+                    val response = chain.proceed(KitsuApi.refreshTokenRequest(latest.refreshToken!!))
+                    if (response.isSuccessful) {
+                        newAuth(json.decodeFromString<KitsuOAuth>(response.body.string()))
+                    } else {
+                        response.close()
+                    }
+                }
             }
         }
 

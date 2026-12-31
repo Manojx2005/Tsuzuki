@@ -53,4 +53,22 @@ class AnimeDownloadQueueOrderTest {
         assertEquals(AnimeDownloadStatus.Removing, again.entries.first().status)
         assertEquals(listOf(entry(2), entry(1)), again.removed(1).entries)
     }
+
+    @Test
+    fun `reordering a show leaves other shows and finished episodes in their places`() {
+        val saved = entry(2).copy(status = AnimeDownloadStatus.Saved)
+        val queue = AnimeDownloadQueue(entries = listOf(entry(1), saved, entry(3), entry(4)))
+
+        val reordered = queue.reorder(listOf(4, 2, 1))
+
+        assertEquals(listOf(entry(4), saved, entry(3), entry(1)), reordered.entries)
+    }
+
+    @Test
+    fun `a whole show moves in its own order`() {
+        val queue = AnimeDownloadQueue(entries = listOf(entry(1), entry(2), entry(3), entry(4)))
+
+        assertEquals(listOf(3L, 4L, 1L, 2L), queue.moveAll(listOf(3, 4), top = true).entries.map { it.episodeId })
+        assertEquals(listOf(3L, 4L, 1L, 2L), queue.moveAll(listOf(1, 2), top = false).entries.map { it.episodeId })
+    }
 }

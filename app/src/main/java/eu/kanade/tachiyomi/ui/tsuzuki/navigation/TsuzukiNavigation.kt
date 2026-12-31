@@ -1,8 +1,18 @@
 package eu.kanade.tachiyomi.ui.tsuzuki.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import cafe.adriel.voyager.navigator.tab.TabNavigator
+import eu.kanade.presentation.theme.tsuzuki.TsuzukiMotion
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiScreenFade
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibraryTab
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
@@ -64,26 +74,40 @@ internal fun keepAnimeLibraryTabAvailable(tabNavigator: TabNavigator) {
 internal fun isAnimeLibraryKey(key: String?, animeEnabled: Boolean = TsuzukiAnime.enabled): Boolean =
     animeEnabled && key == AnimeLibraryTab.key
 
-/** Books library <-> anime library: the media segments change, the screen does not (owner 2026-11-28). */
+/**
+ * How the library tabs lie on each other (N31). The order never changes: Compose keeps the place a tab was given when
+ * it appeared, so a tab that comes back during its own fade would otherwise jump behind the other one.
+ */
+internal fun libraryLayer(tab: cafe.adriel.voyager.navigator.tab.Tab): Float = when (tab) {
+    NovelsTab -> 3f
+    LibraryTab -> 2f
+    AnimeLibraryTab -> 1f
+    else -> 0f
+}
+
+/** From one library to another: only the page inside changes, the header stays (owner 2026-11-28). */
 internal fun isLibraryMediaSwitch(
     from: cafe.adriel.voyager.navigator.tab.Tab,
     to: cafe.adriel.voyager.navigator.tab.Tab,
-): Boolean {
-    val books = setOf<cafe.adriel.voyager.navigator.tab.Tab>(NovelsTab, LibraryTab)
-    return (from in books && to == AnimeLibraryTab) || (from == AnimeLibraryTab && to in books)
-}
+): Boolean = from != to && libraryLayer(from) > 0f && libraryLayer(to) > 0f
 
-/** No transition for the books <-> anime library media switch; null keeps the normal tab fade. */
-internal fun libraryMediaTransition(
-    from: cafe.adriel.voyager.navigator.tab.Tab,
-    to: cafe.adriel.voyager.navigator.tab.Tab,
-): androidx.compose.animation.ContentTransform? = if (isLibraryMediaSwitch(from, to)) {
-    androidx.compose.animation.ContentTransform(
-        androidx.compose.animation.EnterTransition.None,
-        androidx.compose.animation.ExitTransition.None,
-    )
-} else {
-    null
+/**
+ * Tabs crossfade. Between libraries only the upper one fades, over the other one at full strength: two half transparent
+ * pages would dim the header they share, this way it stands still while title and covers change.
+ */
+internal fun AnimatedContentTransitionScope<cafe.adriel.voyager.navigator.tab.Tab>.tsuzukiTabTransition():
+    ContentTransform {
+    val layer = libraryLayer(targetState)
+    val fade = tween<Float>(TsuzukiMotion.SCREEN_MS, easing = LinearEasing)
+    val (enter, exit) = when {
+        !isLibraryMediaSwitch(initialState, targetState) -> {
+            val tabs = tsuzukiScreenFade(TsuzukiMotion.TAB_MS)
+            tabs.targetContentEnter to tabs.initialContentExit
+        }
+        layer > libraryLayer(initialState) -> fadeIn(fade) to ExitTransition.KeepUntilTransitionsFinished
+        else -> EnterTransition.None to fadeOut(fade)
+    }
+    return ContentTransform(enter, exit, targetContentZIndex = layer)
 }
 
 /**

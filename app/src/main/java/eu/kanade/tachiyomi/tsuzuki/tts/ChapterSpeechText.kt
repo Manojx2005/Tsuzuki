@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.download.ChapterContentReader
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.translation.TranslationService
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.tsuzuki.reader.removeBlankLines
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -99,7 +100,7 @@ private fun readerTranslator(manga: Manga, chapter: Chapter, source: Source): (s
                 service.translateChapterContent(
                     content = content,
                     locator = TranslationLocator(
-                        sourceName = source.toString(),
+                        sourceName = source.displayName,
                         novelTitle = manga.title,
                         chapterName = chapter.name,
                         chapterUrl = chapter.url,

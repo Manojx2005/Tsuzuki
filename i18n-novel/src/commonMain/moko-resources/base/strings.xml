@@ -245,8 +245,7 @@
     <string name="word_count_not_downloaded">%1$s of %2$s chapters are not downloaded and were not counted.</string>
     <string name="word_count_unreadable_some">%1$s of %2$s chapters could not be read and were skipped.</string>
     <string name="word_density_indicator">Word density %1$d</string>
-    <string name="word_density_indicator_range">Word density indicator %1$d of %2$d: averages of %3$s–%4$s words per chapter.</string>
-    <string name="word_density_indicator_range_top">Word density indicator %1$d of %2$d: averages above %3$s words per chapter.</string>
+    <string name="word_density_indicator_range">Word density indicator %1$d: averages of %2$s–%3$s words per chapter.</string>
     <string name="action_remove_chapters">Remove chapters</string>
     <string name="action_clear_covers">Clear covers</string>
     <string name="action_clear_descriptions">Clear descriptions</string>
@@ -1114,4 +1113,19 @@
     <string name="error_cant_edit_while_loading">Can\'t edit while the chapter is loading</string>
     <string name="error_cant_edit_no_chapter">Nothing to edit in this chapter</string>
     <string name="pref_translation_models_failed">Couldn\'t load the models. Check the key, the address and your connection</string>
+    <string name="novel_category_add_item">Add to this category</string>
+    <string name="novel_category_counts">%1$d of %2$d on</string>
+    <string name="novel_category_picker_label">Category</string>
+    <string name="novel_category_none">No category</string>
+    <string name="novel_delete_category_confirm">Delete this category? What is in it stays, without a category.</string>
+    <string name="novel_snippets_load_failed">The saved list could not be read. It can’t be edited, so that nothing in it is lost.</string>
+    <string name="pref_novel_hide_webview_scrollbar">Hide the page’s own scroll bar (web view)</string>
+    <string name="pref_novel_webview_storage_enabled">Let scripts keep data</string>
+    <string name="pref_novel_webview_storage_enabled_summary">Your JavaScript snippets can keep values and small files between chapters. Scripts inside a chapter can read and change them too.</string>
+    <string name="pref_clear_webview_reader_data">Delete script data</string>
+    <string name="pref_clear_webview_reader_data_summary">What the scripts in the novel reader have kept</string>
+    <string name="pref_clear_webview_reader_data_confirm">Delete everything the scripts in the novel reader have kept? This can’t be undone.</string>
+    <string name="webview_reader_data_cleared">Script data deleted</string>
+    <string name="action_edit_category">Edit category</string>
+    <string name="category_content_type_change_title">Change the type?</string>
 </resources>

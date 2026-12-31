@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +55,10 @@ import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.manga.components.DotSeparatorNoSpaceText
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiMenuLabel
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiExtensionButton
+import eu.kanade.presentation.tsuzuki.browse.TsuzukiExtensionUpdatesSummary
+import eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -158,7 +163,7 @@ private fun ExtensionContent(
     var failedState by remember { mutableStateOf<Extension.Failed?>(null) }
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
     // Tsuzuki themes: language pills over the list (board "Extensions")
-    val tsuzuki = eu.kanade.presentation.tsuzuki.settings.isTsuzukiStyle()
+    val tsuzuki = isTsuzukiStyle()
     var tsuzukiLanguage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val languages = eu.kanade.presentation.tsuzuki.browse.tsuzukiExtensionLanguages(state.items)
     if (tsuzukiLanguage != null && tsuzukiLanguage !in languages) tsuzukiLanguage = null
@@ -176,6 +181,13 @@ private fun ExtensionContent(
                         context.launchRequestPackageInstallsPermission()
                     },
                 )
+            }
+        }
+
+        val updates = state.items[ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending)].orEmpty()
+        if (tsuzuki && updates.isNotEmpty()) {
+            item(key = "tsuzuki-extension-updates") {
+                TsuzukiExtensionUpdatesSummary(count = updates.size, onUpdateAll = onClickUpdateAll)
             }
         }
 
@@ -203,7 +215,7 @@ private fun ExtensionContent(
                 when (header) {
                     is ExtensionUiModel.Header.Resource -> {
                         val action: @Composable RowScope.() -> Unit =
-                            if (header.textRes == MR.strings.ext_updates_pending) {
+                            if (header.textRes == MR.strings.ext_updates_pending && !tsuzuki) {
                                 {
                                     Button(onClick = { onClickUpdateAll() }) {
                                         Text(
@@ -441,10 +453,10 @@ private fun ExtensionItemContent(
         modifier = modifier.padding(start = MaterialTheme.padding.medium),
     ) {
         Text(
-            text = extension.name,
-            maxLines = 1,
+            text = tsuzukiMenuLabel(extension.name),
+            maxLines = if (isTsuzukiStyle()) 2 else 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.run { if (isTsuzukiStyle()) titleSmall else bodyMedium },
         )
         // Won't look good but it's not like we can ellipsize overflowing content
         FlowRow(
@@ -539,6 +551,7 @@ private fun ExtensionItemActions(
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
             !isIdle -> {
@@ -568,21 +581,21 @@ private fun ExtensionItemActions(
                         }
 
                         if (extension.hasUpdate) {
-                            IconButton(onClick = { onClickItemAction(extension) }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.GetApp,
-                                    contentDescription = stringResource(MR.strings.ext_update),
-                                )
-                            }
+                            ExtensionActionButton(
+                                icon = Icons.Outlined.GetApp,
+                                text = stringResource(MR.strings.ext_update),
+                                filled = true,
+                                onClick = { onClickItemAction(extension) },
+                            )
                         }
                     }
                     is Extension.Untrusted -> {
-                        IconButton(onClick = { onClickItemAction(extension) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.VerifiedUser,
-                                contentDescription = stringResource(MR.strings.ext_trust),
-                            )
-                        }
+                        ExtensionActionButton(
+                            icon = Icons.Outlined.VerifiedUser,
+                            text = stringResource(MR.strings.ext_trust),
+                            filled = true,
+                            onClick = { onClickItemAction(extension) },
+                        )
                     }
                     is Extension.Failed -> {
                         IconButton(onClick = { onClickItemAction(extension) }) {
@@ -604,15 +617,16 @@ private fun ExtensionItemActions(
                             }
                         }
 
-                        IconButton(onClick = { onClickItemAction(extension) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.GetApp,
-                                contentDescription = stringResource(MR.strings.ext_install),
-                            )
-                        }
+                        ExtensionActionButton(
+                            icon = Icons.Outlined.GetApp,
+                            text = stringResource(MR.strings.ext_install),
+                            filled = false,
+                            onClick = { onClickItemAction(extension) },
+                        )
                     }
                     is Extension.JsPlugin -> {
-                        if (extension.isInstalled) {
+                        // Tsuzuki: with an update waiting the gear would update too; tapping the row opens the settings.
+                        if (extension.isInstalled && !(extension.hasUpdate && isTsuzukiStyle())) {
                             // Settings gear for installed JS plugins - navigate to source preferences
                             IconButton(onClick = { onClickItemAction(extension) }) {
                                 Icon(
@@ -633,24 +647,35 @@ private fun ExtensionItemActions(
                         }
                         if (extension.isInstalled) {
                             if (extension.hasUpdate) {
-                                IconButton(onClick = { onClickItemAction(extension) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.GetApp,
-                                        contentDescription = stringResource(MR.strings.ext_update),
-                                    )
-                                }
-                            }
-                        } else {
-                            IconButton(onClick = { onClickItemAction(extension) }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.GetApp,
-                                    contentDescription = stringResource(MR.strings.ext_install),
+                                ExtensionActionButton(
+                                    icon = Icons.Outlined.GetApp,
+                                    text = stringResource(MR.strings.ext_update),
+                                    filled = true,
+                                    onClick = { onClickItemAction(extension) },
                                 )
                             }
+                        } else {
+                            ExtensionActionButton(
+                                icon = Icons.Outlined.GetApp,
+                                text = stringResource(MR.strings.ext_install),
+                                filled = false,
+                                onClick = { onClickItemAction(extension) },
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ExtensionActionButton(icon: ImageVector, text: String, filled: Boolean, onClick: () -> Unit) {
+    if (isTsuzukiStyle()) {
+        TsuzukiExtensionButton(icon, text, filled, onClick)
+    } else {
+        IconButton(onClick = onClick) {
+            Icon(imageVector = icon, contentDescription = text)
         }
     }
 }
@@ -675,7 +700,8 @@ private fun ExtensionHeader(
     action: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
-        modifier = modifier.padding(horizontal = MaterialTheme.padding.medium),
+        // The Tsuzuki label has its own side space.
+        modifier = modifier.padding(horizontal = if (isTsuzukiStyle()) 0.dp else MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme.tokens.style !=

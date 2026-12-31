@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.tsuzuki.backup.restoreMatch
 import tachiyomi.data.Database
 import tachiyomi.domain.category.interactor.GetCategories
-import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.service.LibraryPreferences
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -24,11 +24,7 @@ class CategoriesRestorer(
             val categories = backupCategories
                 .sortedBy { it.order }
                 .map {
-                    val dbCategory = if (it.contentType != Category.CONTENT_TYPE_ALL) {
-                        dbCategoriesByName[it.name]?.firstOrNull { db -> db.contentType == it.contentType }
-                    } else {
-                        dbCategoriesByName[it.name]?.firstOrNull()
-                    }
+                    val dbCategory = dbCategoriesByName[it.name].orEmpty().restoreMatch(it.contentType)
                     if (dbCategory != null) return@map dbCategory
                     val order = nextOrder++
                     database.categoriesQueries.insert(it.name, order, it.flags, it.contentType.toLong())

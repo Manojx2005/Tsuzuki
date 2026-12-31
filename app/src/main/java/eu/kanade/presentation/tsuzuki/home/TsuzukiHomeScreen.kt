@@ -1,5 +1,6 @@
 package eu.kanade.presentation.tsuzuki.home
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +46,8 @@ import eu.kanade.presentation.theme.tsuzuki.OneLineAutoSize
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.theme.tsuzuki.case
 import eu.kanade.presentation.theme.tsuzuki.tsuzukiBackground
+import eu.kanade.presentation.theme.tsuzuki.tsuzukiScreenFade
+import eu.kanade.presentation.tsuzuki.anime.PrewarmAnimeWatch
 import eu.kanade.presentation.tsuzuki.anime.TsuzukiAnimeWatch
 import eu.kanade.tachiyomi.tsuzuki.anime.TsuzukiAnime
 import eu.kanade.tachiyomi.ui.tsuzuki.home.HomeBook
@@ -159,15 +163,26 @@ fun TsuzukiHomeScreen(
                 .consumeWindowInsets(WindowInsets.statusBars),
         ) {
             val bottomPad = if (bottomBarOverlay) 110.dp else 24.dp
-            when {
-                showAnimeWatch(watching, animeEnabled) -> {
-                    TsuzukiAnimeWatch(bottomPad, actions.onBrowse)
+            val width = maxWidth
+            // Each side keeps its scroll position while the other one is shown.
+            val sides = rememberSaveableStateHolder()
+            PrewarmAnimeWatch()
+            AnimatedContent(
+                targetState = showAnimeWatch(watching, animeEnabled),
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = { tsuzukiScreenFade() using null },
+                label = "homeMedia",
+            ) { watch ->
+                sides.SaveableStateProvider(if (watch) "watch" else "read") {
+                    when {
+                        watch -> TsuzukiAnimeWatch(bottomPad, actions.onBrowse)
+                        state.loading -> Unit
+                        state.isEmpty -> EmptyHome(actions, compact = width < 600.dp, bottomPad = bottomPad)
+                        width < 600.dp -> PhoneHome(state, actions, bottomPad)
+                        width < 1000.dp -> TabletPortraitHome(state, actions)
+                        else -> TabletLandscapeHome(state, actions)
+                    }
                 }
-                state.loading -> Unit
-                state.isEmpty -> EmptyHome(actions, compact = maxWidth < 600.dp, bottomPad = bottomPad)
-                maxWidth < 600.dp -> PhoneHome(state, actions, bottomPad)
-                maxWidth < 1000.dp -> TabletPortraitHome(state, actions)
-                else -> TabletLandscapeHome(state, actions)
             }
         }
     }

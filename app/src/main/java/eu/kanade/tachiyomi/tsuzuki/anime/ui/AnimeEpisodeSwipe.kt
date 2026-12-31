@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.tachiyomi.tsuzuki.anime.download.AnimeDownloadStatus
 import me.saket.swipe.SwipeAction
 import me.saket.swipe.SwipeableActionsBox
@@ -79,7 +78,7 @@ internal fun AnimeEpisodeSwipe(
         ChapterSwipeAction.Disabled -> null
     }
     SwipeableActionsBox(
-        modifier = Modifier.clip(RoundedCornerShape(TsuzukiTheme.tokens.tileRadius)),
+        modifier = Modifier.clip(RoundedCornerShape(EpisodeTileRadius)),
         startActions = listOfNotNull(action(startAction)),
         endActions = listOfNotNull(action(endAction)),
         swipeThreshold = 56.dp,

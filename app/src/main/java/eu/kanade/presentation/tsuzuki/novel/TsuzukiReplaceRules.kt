@@ -5,18 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -41,15 +35,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.settings.RegexReplacement
+import eu.kanade.presentation.reader.settings.SnippetCategory
+import eu.kanade.presentation.reader.settings.decodeCategoriesOrNull
+import eu.kanade.presentation.reader.settings.withoutCategory
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiPill
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiSectionLabel
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
-import eu.kanade.presentation.theme.tsuzuki.TsuzukiTile
-import eu.kanade.presentation.theme.tsuzuki.tsuzukiClickable
 import eu.kanade.presentation.tsuzuki.components.rememberSavedFor
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiCase
 import eu.kanade.presentation.tsuzuki.settings.tsuzukiDialogColor
-import tachiyomi.core.common.preference.Preference
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -58,110 +53,100 @@ import tachiyomi.presentation.core.util.collectAsState
 /**
  * Find and replace rules in the Tsuzuki themes (board 06-reader "ReplaceRules"): one tile per rule showing
  * pattern → replacement as two mono chips, a type line and an enable switch; tapping a tile edits it; New rule
- * is the wide accent action. Reads and writes the same JSON preference as the stock section.
+ * is the wide accent action. The list has a switch and categories ([TsuzukiGroupedRules]).
  *
  * Left out (no data): the board's chapter preview and per-rule scope / match counts; rules here apply everywhere.
  */
 @Composable
-internal fun TsuzukiReplaceRulesSection(rulesPref: Preference<String>) {
+internal fun TsuzukiReplaceRulesSection(preferences: ReaderPreferences) {
+    val rulesPref = preferences.novelRegexReplacements
     val json by rulesPref.collectAsState()
+    val categoriesJson by preferences.novelRegexCategories.collectAsState()
     val rules = remember(json) { ReplaceRulesLogic.decode(json) }
+    val categories = remember(categoriesJson) { decodeCategoriesOrNull(categoriesJson) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var addingTo by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by retain { mutableStateOf<RegexReplacement?>(null) }
 
     fun save(updated: List<RegexReplacement>) = rulesPref.set(ReplaceRulesLogic.encode(updated))
 
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        TsuzukiSectionLabel(
-            text = stringResource(TDMR.strings.novel_regex_find_replace),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 4.dp, top = 4.dp, bottom = 0.dp),
-        )
-        rules.forEach { rule ->
-            RuleTile(
-                rule = rule,
-                onToggle = { save(ReplaceRulesLogic.toggle(rules, rule.id)) },
-                onEdit = { editing = rule },
-            )
-        }
-        if (rules.isEmpty()) {
-            Text(
-                text = stringResource(TDMR.strings.novel_no_rules),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-        }
-        NewRuleButton(onClick = { adding = true })
-    }
+    TsuzukiGroupedRules(
+        title = stringResource(TDMR.strings.novel_regex_find_replace),
+        enabledPref = preferences.novelRegexEnabled,
+        categoriesPref = preferences.novelRegexCategories,
+        items = rules,
+        spec = ruleSpec,
+        emptyText = stringResource(TDMR.strings.novel_no_rules),
+        addText = stringResource(TDMR.strings.novel_add_rule),
+        deleteText = stringResource(TDMR.strings.novel_delete_rule_confirm),
+        onSave = ::save,
+        onAdd = {
+            addingTo = it
+            adding = true
+        },
+        onEdit = { editing = it },
+    ) { rule, alpha -> RuleContent(rule, alpha) }
 
-    if (adding || editing != null) {
+    if (rules != null && categories != null && (adding || editing != null)) {
         val current = editing
+        fun close() {
+            adding = false
+            editing = null
+        }
         TsuzukiReplaceRuleDialog(
             initialRule = current,
-            onDismiss = {
-                adding = false
-                editing = null
-            },
+            onDismiss = ::close,
             onConfirm = { rule ->
                 save(ReplaceRulesLogic.upsert(rules, rule, current?.id))
-                adding = false
-                editing = null
+                close()
             },
             onDelete = current?.let { target ->
                 {
-                    save(ReplaceRulesLogic.delete(rules, target.id))
-                    adding = false
-                    editing = null
+                    save(rules.filterNot { it.id == target.id })
+                    close()
                 }
             },
+            categories = categories,
+            newCategoryId = addingTo,
         )
     }
 }
 
+private val ruleSpec = GroupedItemSpec<RegexReplacement>(
+    id = { it.id },
+    title = { it.title },
+    enabled = { it.enabled },
+    categoryId = { it.categoryId },
+    withEnabled = { rule, enabled -> rule.copy(enabled = enabled) },
+    withoutCategory = { rules, id -> rules.withoutCategory(id) },
+)
+
 @Composable
-private fun RuleTile(rule: RegexReplacement, onToggle: () -> Unit, onEdit: () -> Unit) {
-    val tokens = TsuzukiTheme.tokens
-    val dim = if (rule.enabled) 1f else 0.5f
-    TsuzukiTile(
-        modifier = Modifier.fillMaxWidth().tsuzukiClickable(role = Role.Button, onClick = onEdit),
-        padding = 14.dp,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Chip(
-                        text = if (rule.isRegex) "/${rule.pattern}/" else rule.pattern,
-                        modifier = Modifier.weight(1f, fill = false),
-                        alpha = dim,
-                    )
-                    Text("→", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f * dim))
-                    Chip(
-                        text = rule.replacement.ifEmpty { stringResource(TDMR.strings.novel_rule_remove) },
-                        modifier = Modifier.weight(1f, fill = false),
-                        alpha = dim,
-                    )
-                }
-                Text(
-                    text = tsuzukiCase(ruleMeta(rule)).orEmpty(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f * dim),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Switch(
-                checked = rule.enabled,
-                onCheckedChange = { onToggle() },
-                modifier = Modifier.semantics { contentDescription = rule.title },
-                colors = SwitchDefaults.colors(checkedTrackColor = tokens.accent, checkedThumbColor = tokens.onAccent),
+private fun RuleContent(rule: RegexReplacement, dim: Float) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Chip(
+                text = if (rule.isRegex) "/${rule.pattern}/" else rule.pattern,
+                modifier = Modifier.weight(1f, fill = false),
+                alpha = dim,
+            )
+            Text("→", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f * dim))
+            Chip(
+                text = rule.replacement.ifEmpty { stringResource(TDMR.strings.novel_rule_remove) },
+                modifier = Modifier.weight(1f, fill = false),
+                alpha = dim,
             )
         }
+        Text(
+            text = tsuzukiCase(ruleMeta(rule)).orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f * dim),
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -196,30 +181,6 @@ private fun Chip(text: String, modifier: Modifier = Modifier, alpha: Float = 1f)
     }
 }
 
-@Composable
-private fun NewRuleButton(onClick: () -> Unit) {
-    val tokens = TsuzukiTheme.tokens
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .tsuzukiClickable(role = Role.Button, onClick = onClick)
-            .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(tokens.accent),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, tint = tokens.onAccent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = tsuzukiCase(stringResource(TDMR.strings.novel_add_rule)).orEmpty(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = tokens.onAccent,
-        )
-    }
-}
-
 /**
  * Add / edit sheet for one rule. Same fields and validation as the stock dialog (title, pattern, replacement,
  * regex or text with whole-word / case options). The test line runs the rule over a sample typed here, with the
@@ -231,6 +192,8 @@ internal fun TsuzukiReplaceRuleDialog(
     onDismiss: () -> Unit,
     onConfirm: (RegexReplacement) -> Unit,
     onDelete: (() -> Unit)? = null,
+    categories: List<SnippetCategory> = emptyList(),
+    newCategoryId: String? = null,
 ) {
     val tokens = TsuzukiTheme.tokens
     var title by rememberSavedFor(initialRule?.id) { initialRule?.title ?: "" }
@@ -239,6 +202,9 @@ internal fun TsuzukiReplaceRuleDialog(
     var isRegex by rememberSavedFor(initialRule?.id) { initialRule?.isRegex ?: true }
     var wholeWord by rememberSavedFor(initialRule?.id) { initialRule?.matchWholeWord ?: false }
     var caseSensitive by rememberSavedFor(initialRule?.id) { initialRule?.caseSensitive ?: false }
+    var categoryId by rememberSavedFor(initialRule?.id) {
+        if (initialRule != null) initialRule.categoryId else newCategoryId
+    }
     var sample by rememberSavedFor(initialRule?.id) { "" }
     var tried by rememberSavedFor(initialRule?.id) { false }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -346,6 +312,7 @@ internal fun TsuzukiReplaceRuleDialog(
                         caseSensitive = it
                     }
                 }
+                RuleCategoryChoice(categories, categoryId, { categoryId = it })
                 TsuzukiSectionLabel(
                     text = stringResource(TDMR.strings.novel_test),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 6.dp),
@@ -397,6 +364,7 @@ internal fun TsuzukiReplaceRuleDialog(
                                 isRegex,
                                 wholeWord,
                                 caseSensitive,
+                                categoryId,
                             ),
                         )
                     }

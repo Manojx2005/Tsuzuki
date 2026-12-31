@@ -86,7 +86,7 @@ class LibraryCategoryJump {
  * category the title stays [libraryTitle].
  */
 internal fun libraryTitleText(libraryTitle: String, labels: List<String>, selected: Int, onlyDefault: Boolean): String =
-    if (onlyDefault) libraryTitle else labels.getOrNull(selected) ?: libraryTitle
+    if (onlyDefault) libraryTitle else labels.getOrNull(selected)?.ifBlank { null } ?: libraryTitle
 
 /** The title for the book Library. [firstPageExtra] counts the anime that All shows under its first category. */
 @Composable

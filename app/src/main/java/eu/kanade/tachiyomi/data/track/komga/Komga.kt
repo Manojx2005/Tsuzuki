@@ -94,6 +94,12 @@ class Komga(id: Long) : BaseTracker(id, "Komga"), EnhancedTracker {
 
     override fun getAcceptedSources() = listOf("eu.kanade.tachiyomi.extension.all.komga.Komga")
 
+    override fun getAcceptedSourceIds() = listOf(
+        4508733312114627536L,
+        8074481155021144106L,
+        5132811728275817394L,
+    )
+
     override suspend fun match(manga: Manga): TrackSearch? =
         try {
             api.getTrackSearch(manga.url)

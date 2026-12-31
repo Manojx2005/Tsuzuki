@@ -1,12 +1,14 @@
 package eu.kanade.tachiyomi.tsuzuki.anime
 
 import eu.kanade.presentation.tsuzuki.browse.AnimeGlobalSearch
+import eu.kanade.presentation.tsuzuki.browse.searchKinds
 import eu.kanade.presentation.tsuzuki.browse.selectAnimeSearchSources
 import eu.kanade.presentation.tsuzuki.browse.showAnimeGlobalSearch
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.tsuzuki.search.BookSearchKind
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -84,6 +86,44 @@ class AnimeGlobalSearchTest {
         assertEquals(5, peak.get())
         assertTrue(model.results.single { it.entry.source.id == 2L }.failed)
         assertTrue(model.results.filterNot { it.failed }.all { it.titles == listOf(title) })
+    }
+
+    @Test
+    fun aFinishedSearchIsKeptUntilTheTextChanges() = runBlocking {
+        val asked = AtomicInteger()
+        val source = entry(1, "Source")
+        every { source.source.getFilterList() } returns AnimeFilterList()
+        coEvery { source.source.getSearchAnime(1, any(), any()) } coAnswers {
+            asked.incrementAndGet()
+            AnimesPage(emptyList(), false)
+        }
+        val model = AnimeGlobalSearch()
+        model.search(listOf(source), "one")
+        model.search(listOf(source), "one")
+        assertEquals(1, asked.get())
+        model.search(listOf(source), "two")
+        assertEquals(2, asked.get())
+        assertEquals("two", model.asked)
+        model.retry(source)
+        assertEquals(3, asked.get())
+        assertEquals(1, model.finished)
+    }
+
+    @Test
+    fun allIsOfferedOnceThereIsMoreThanOneKind() {
+        val all = BookSearchKind.ALL
+        val novels = BookSearchKind.NOVELS
+        val manga = BookSearchKind.MANGA
+        assertEquals(listOf(all, novels, manga, null), searchKinds(hideManga = false, hasAnime = true))
+        assertEquals(listOf(all, novels, manga), searchKinds(hideManga = false, hasAnime = false))
+        assertEquals(listOf(all, novels, null), searchKinds(hideManga = true, hasAnime = true))
+        assertEquals(listOf(novels), searchKinds(hideManga = true, hasAnime = false))
+        assertTrue(all.includes(novelSource = true, hideManga = false))
+        assertTrue(all.includes(novelSource = false, hideManga = false))
+        assertTrue(all.includes(novelSource = true, hideManga = true))
+        assertFalse(all.includes(novelSource = false, hideManga = true))
+        assertFalse(novels.includes(novelSource = false, hideManga = false))
+        assertFalse(manga.includes(novelSource = true, hideManga = false))
     }
 
     private fun entry(id: Long, name: String): RegisteredAnimeSource {

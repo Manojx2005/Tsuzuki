@@ -326,7 +326,7 @@ done
   `NovelExtensionReposScreen.kt`, `JsPluginsTab.kt`, `FilterPresetsDialog.kt`, `SourceFilterDialog.kt`, `CustomSourcesScreen.kt`, `CreateCustomSourceScreen.kt`.
 - **Long EPUBs (2026-12-25):** `ArchiveReader.getInputStream` reads the archive from its start on every call, so **never call it once per
   chapter**. `EpubReader.kt` (`getFirstImageFromPages`), `EpubReaderExtensions.kt`, `LocalSource.kt`. `ImportEpub.kt` writes `details.json` for every
-  book through `MangaDetails`. `LibraryContent.kt`: one call to `presentation/tsuzuki/library/SearchShelfJump.kt`.
+  book through `MangaDetails`.
 - **Texts (G2, 2026-12-25):** every text a person sees or hears comes from the resources, also in notifications, messages and `contentDescription`.
   `SameWordForTwoChoicesTest` fails when two choices of one group read the same in a language. Texts moved to resources in:
   `BrowseSourceToolbar.kt`, `BrowseSourceScreen.kt`, `SettingsTrackingScreen.kt`, `NovelExtensionReposScreen.kt`, `NovelReaderAppBars.kt`, `NovelStatusBar.kt`,
@@ -386,3 +386,28 @@ done
   `app/src/test/resources/database/` and a line to `RELEASES` in `ReleasedDatabaseUpgradeTest`. Never edit a file already there.
 - **Q2 (2026-12-26):** `TranslationService.kt` (a run that ends looks at the queue once more, under the same lock as `start()`), `extension/installer/{Installer,ShizukuInstaller}.kt`. `novel-speech.js` walks the text once in
   reading order; after changing it run `node scripts/test-paged-recap.cjs`. Text the app adds to the page belongs outside `tsundoku-chapter`, or it is read aloud.
+- **N31 one design for all types (2026-12-31):** novels, manga and anime use the **same** composables; give anime its data through a slot (`cover = …`), never a copy
+  of the card. Downloads: `presentation/tsuzuki/download/TsuzukiQueue.kt`. Upstream files: `DownloadQueueScreen.kt`, `DownloadQueueViewModel.kt`, `TranslationQueueContent.kt`,
+  `ExtensionsScreen.kt`, `GlobalSearchCardRow.kt`, `HistoryDialogs.kt`, `CommonMangaItem.kt`, `LibraryComfortableGrid.kt`, `LibraryCompactGrid.kt`, `LibraryList.kt`,
+  `MangaChapterListItem.kt`, `MissingChapterCountListItem.kt`, `UpdatesUiItem.kt`.
+- **N31 switch between books and anime (2026-12-31):** `HomeScreen.kt`, `NovelsTab.kt`, `LibraryTab.kt`, `BrowseTab.kt`, `HistoryScreen.kt`. A tab is thrown away when another opens, so what it shows
+  first must come from `rememberWarm` / `WarmFlows` (`presentation/tsuzuki/components/`), **never from an empty list**: an empty first frame flashes and loses the scroll position.
+- **N31 Mihon screens and reader (2026-12-31), more upstream files touched:** `ReaderActivity.kt`, `ReaderViewModel.kt`, `ReaderPreferences.kt`, `ReaderPageImageView.kt`, `WebtoonViewer.kt`, `ReaderAppBars.kt`,
+  `ChapterNavigator.kt`, `GeneralSettingsPage.kt`, `SettingsReaderScreen.kt`, `SettingsSearchScreen.kt`, `SettingsDataScreen.kt`, `ClearDatabaseScreen.kt`, `App.kt`, `MainActivity.kt`, `SecureActivityDelegate.kt`,
+  `MangaCoverFetcher.kt`, `MangaCoverViewModel.kt`, `ui/manga/MangaScreen.kt`, `UpdatesViewModel.kt`, `UpcomingViewModel.kt`, `AppBar.kt`, both `AdaptiveSheet.kt`, `CircularProgressIndicator.kt`, `WheelPicker.kt`,
+  `TrackInfoDialog.kt`. Auto scroll: `tsuzuki/reader/MangaAutoScroll.kt`. **Measure how long something took with `SystemClock.elapsedRealtime()`**, never with the clock, which the user can set.
+- **N31 Tsundoku (2026-12-31), more upstream files touched:** `AndroidManifest.xml`, `DomainModule.kt`, `ManageFilterPresets.kt`, `FilterPreset.kt`, `SourcePreferences.kt`, `WordDensity.kt`, `WordCountDialog.kt`,
+  `BrowseSourceToolbar.kt`, `CategoryDialogs.kt`, `CategoryListItem.kt`, `Preference.kt`, `SettingsAdvancedScreen.kt`, `SettingsNovelReaderScreen.kt`, `NovelPage.kt`, `CategoriesRestorer.kt`, `MangaRestorer.kt`, `EpubExportJob.kt`,
+  `ExtensionManager.kt`, `MigrateSourceSearchScreen.kt`, `BrowseSourceScreen.kt`, `BrowseSourceViewModel.kt`, `FilterPresetsDialog.kt`, `SourceFilterDialog.kt`, `SearchViewModel.kt`, `CategoryScreen.kt`, `CategoryViewModel.kt`,
+  `MainActivity.kt`, `MangaViewModel.kt`, `ReaderPreferences.kt`, `RegexReplacementsProcessor.kt`, `ThemeUtils.kt`, `NovelTextViewPreferenceObserver.kt`, `NovelWebView{ChapterMeta,PreferenceObserver,Styler,Viewer}.kt`,
+  `CategoryRepository(Impl).kt`, `categories.sq` and `mangas_categories.sq` (queries), `SettingsItems.kt`. The type of a category can change, so a restore finds one through `restoreMatch` / `restoreTarget`
+  (`tsuzuki/backup/RestoredCategory.kt`). Data kept by scripts stays **off by default**: a chapter's own scripts could read it. Limits of the novel reader's sizes: `NovelReaderLimits`.
+- **N31 Mihon data (2026-12-31), more upstream files touched:** `domain/manga/model/Manga.kt`, `domain/track/interactor/{AddTracks,TrackChapter}.kt`, `DelayedTrackingStore.kt`, `SetReadStatus.kt`, `DeleteDownload.kt`,
+  `BackupNotifier.kt`, `NotificationReceiver.kt`, `data/track/` (`BaseTracker.kt`, `EnhancedTracker.kt` and most trackers and their interceptors), `PackageInstallerInstaller.kt`, `ExtensionLoader.kt`,
+  `SourceExtensions.kt`, `ExtensionFilterScreen.kt`, `MigrationJobFactory.kt`, `SmartSourceSearchEngine.kt`, `QuotesPortableMigrator.kt`, `TranslationsPortableMigrator.kt`, `CloudflareInterceptor.kt`,
+  `ExtensionStoreRepositoryImpl.kt`, `manga_sync.sq` (queries), `DeleteCategory.kt`, `EpubReaderExtensions.kt`.
+  **The name of a source in a folder or a stored key is `source.displayName`, never `source.toString()`**: a source without its own `toString()` gets a new name on every start.
+  A login is renewed inside `synchronized`, after looking again whether it is still expired.
+- **Search over everything (owner 2026-12-31):** `LibraryViewModel.kt`, `LibraryContent.kt`, `LibraryTab.kt`, `NovelsTab.kt`, `presentation/browse/GlobalSearchScreen.kt`, `ui/browse/source/globalsearch/`.
+  A library search has one page for all categories (`groupAllMatches`, `Category.isAllMatches`). **That page is not a stored category:** use `activeCategory` and `shownCategories` of the state
+  for anything that changes a category, `pageItems` for what is on screen. The kinds of the source search are in `tsuzuki/search/BookSearchKind.kt`.

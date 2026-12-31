@@ -11,6 +11,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -21,7 +22,7 @@ import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiStyle
 import eu.kanade.presentation.theme.tsuzuki.TsuzukiTheme
 import eu.kanade.presentation.tsuzuki.anime.AnimeLibrarySelection
-import eu.kanade.presentation.tsuzuki.library.OpenShelfWithMatches
+import eu.kanade.presentation.tsuzuki.library.isAllMatches
 import eu.kanade.presentation.tsuzuki.library.rememberPaginatedShelfCounts
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import kotlinx.coroutines.delay
@@ -72,23 +73,17 @@ internal fun LibraryContent(
             end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
         ),
     ) {
-        val pagerState = rememberPagerState(currentPage) { categories.size }
+        // A search has one page for all categories. Its own pager, so the open category is back afterwards.
+        val allMatches = categories.singleOrNull()?.isAllMatches == true
+        val pagerState = key(allMatches) { rememberPagerState(currentPage) { categories.size } }
         categoryJump?.Follow { pagerState.scrollToPage(it) }
-        // Paged shelves only know their loaded books, and All shows anime on its first page that is not counted here.
-        if (!paginationEnabled) {
-            OpenShelfWithMatches(
-                searchQuery = searchQuery,
-                isQueryRunning = isQueryRunning,
-                matches = { categories.map { getItemsForCategory(it).size } },
-                open = { pagerState.currentPage },
-                scrollTo = { if (!mixedLibrary || pagerState.currentPage != 0) pagerState.scrollToPage(it) },
-            )
-        }
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
 
-        if (showPageTabs && categories.isNotEmpty() && (categories.size > 1 || !categories.first().isSystemCategory)) {
+        if (showPageTabs && !allMatches && categories.isNotEmpty() &&
+            (categories.size > 1 || !categories.first().isSystemCategory)
+        ) {
             LaunchedEffect(categories) {
                 if (categories.size <= pagerState.currentPage) {
                     pagerState.scrollToPage(categories.size - 1)
@@ -118,7 +113,8 @@ internal fun LibraryContent(
 
         PullRefresh(
             refreshing = isRefreshing,
-            enabled = !selecting,
+            // No category is open during a search, so there is none to update.
+            enabled = !selecting && !allMatches,
             onRefresh = {
                 val started = onRefresh()
                 if (!started) return@PullRefresh
@@ -168,8 +164,8 @@ internal fun LibraryContent(
             )
         }
 
-        LaunchedEffect(pagerState.currentPage) {
-            onChangeCurrentPage(pagerState.currentPage)
+        LaunchedEffect(pagerState, pagerState.currentPage) {
+            if (!allMatches) onChangeCurrentPage(pagerState.currentPage)
         }
     }
 }

@@ -67,6 +67,7 @@ import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.novel.TDMR
 import tachiyomi.presentation.core.components.BaseSliderItem
+import tachiyomi.presentation.core.components.StepperItem
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -259,7 +260,7 @@ private fun ResetButton(owner: SearchableSettings, what: String) {
     }
 }
 
-/** A slider as a row with its value; the slider itself opens in a dialog and works live. */
+/** A slider as a row with its value; the slider, or the minus and plus buttons, open in a dialog and work live. */
 @Composable
 internal fun TsuzukiSliderPreferenceRow(item: Preference.PreferenceItem.SliderPreference) {
     var open by remember { mutableStateOf(false) }
@@ -268,6 +269,20 @@ internal fun TsuzukiSliderPreferenceRow(item: Preference.PreferenceItem.SliderPr
     TsuzukiValuePreferenceRow(item.title, value, icon = null) { open = true }
     if (open) {
         ValueDialog(item.title, onDismiss = { open = false }) {
+            val stepper = item.stepper
+            if (stepper != null) {
+                StepperItem(
+                    label = "",
+                    value = item.value,
+                    onChange = { scope.launch { item.onValueChanged(it) } },
+                    valueRange = item.valueRange.first..item.valueRange.last,
+                    defaultValue = stepper.default,
+                    displayValue = value,
+                    decimalInput = stepper.tenths,
+                    inputTitle = item.title,
+                )
+                return@ValueDialog
+            }
             BaseSliderItem(
                 value = item.value,
                 valueRange = item.valueRange,
