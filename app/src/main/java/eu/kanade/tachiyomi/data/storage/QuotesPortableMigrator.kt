@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.storage
 
 import android.app.Application
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.ui.reader.quote.NovelQuotes
 import eu.kanade.tachiyomi.ui.reader.quote.QuoteManager
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ object QuotesPortableMigrator {
                     continue
                 }
                 val manga = mangaRepository.getMangaByIdOrNull(novelId) ?: continue
-                val sourceName = sourceManager.getOrStub(manga.source).toString()
+                val sourceName = sourceManager.getOrStub(manga.source).displayName
                 // Only drop the legacy file once the new one is confirmed written,
                 // so a failed write can't lose quotes.
                 if (quoteManager.saveQuotes(sourceName, manga.title, quotes)) {

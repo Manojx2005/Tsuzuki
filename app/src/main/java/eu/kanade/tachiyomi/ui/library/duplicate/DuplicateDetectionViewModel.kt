@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryClearJob
 import eu.kanade.tachiyomi.jsplugin.source.JsSource
 import eu.kanade.tachiyomi.source.custom.CustomNovelSource
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.source.isNovelSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -1356,7 +1357,7 @@ class DuplicateDetectionViewModel(
                 selectedManga.forEach { manga ->
                     try {
                         translatedChapterRepository.deleteAllForManga(
-                            sourceManager.getOrStub(manga.source).toString(),
+                            sourceManager.getOrStub(manga.source).displayName,
                             manga.title,
                         )
                     } catch (e: CancellationException) {

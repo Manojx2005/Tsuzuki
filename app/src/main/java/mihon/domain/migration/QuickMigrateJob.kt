@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.track.source.SourceTrackerDispatcher
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.displayName
 import eu.kanade.tachiyomi.tsuzuki.migration.PendingSourceChanges
 import eu.kanade.tachiyomi.tsuzuki.migration.WaitingDownloads
 import eu.kanade.tachiyomi.tsuzuki.migration.splitQuickMigration
@@ -194,12 +195,12 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
             val progressCount = java.util.concurrent.atomic.AtomicInteger(0)
 
             val withTranslations = runCatching {
-                translatedChapterRepository.filterNovelsWithTranslations(oldSource.toString(), targetTitles)
+                translatedChapterRepository.filterNovelsWithTranslations(oldSource.displayName, targetTitles)
             }.onFailure {
                 logcat(LogPriority.ERROR, it) { "Failed to list translations on quick migrate" }
             }.getOrNull()
             val withQuotes = runCatching {
-                quoteManager.filterNovelsWithQuotes(oldSource.toString(), targetTitles)
+                quoteManager.filterNovelsWithQuotes(oldSource.displayName, targetTitles)
             }.onFailure {
                 logcat(LogPriority.ERROR, it) { "Failed to list quotes on quick migrate" }
             }.getOrNull()
@@ -245,9 +246,9 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                             // Its book follows even when the job is cancelled now, so it has to move completely
                             withContext(NonCancellable) {
                                 translatedChapterRepository.moveNovel(
-                                    oldSource.toString(),
+                                    oldSource.displayName,
                                     manga.title,
-                                    newSource.toString(),
+                                    newSource.displayName,
                                     manga.title,
                                 )
                             }
@@ -258,9 +259,9 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                     if (withQuotes == null || manga.title in withQuotes) {
                         runCatching {
                             quoteManager.moveNovel(
-                                oldSource.toString(),
+                                oldSource.displayName,
                                 manga.title,
-                                newSource.toString(),
+                                newSource.displayName,
                                 manga.title,
                             )
                         }.onFailure {
@@ -380,12 +381,12 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
         if (skipped.isEmpty()) return SkippedRemoval(removed = 0, touchedDownloads = false)
         val titles = skipped.mapTo(mutableSetOf()) { it.title }
         val withTranslations = runCatching {
-            translatedChapterRepository.filterNovelsWithTranslations(oldSource.toString(), titles)
+            translatedChapterRepository.filterNovelsWithTranslations(oldSource.displayName, titles)
         }.onFailure {
             logcat(LogPriority.ERROR, it) { "Failed to list translations for skipped entries" }
         }.getOrNull()
         val withQuotes = runCatching {
-            quoteManager.filterNovelsWithQuotes(oldSource.toString(), titles)
+            quoteManager.filterNovelsWithQuotes(oldSource.displayName, titles)
         }.onFailure {
             logcat(LogPriority.ERROR, it) { "Failed to list quotes for skipped entries" }
         }.getOrNull()
@@ -427,9 +428,9 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 if (withTranslations == null || manga.title in withTranslations) {
                     runCatching {
                         translatedChapterRepository.moveNovel(
-                            oldSource.toString(),
+                            oldSource.displayName,
                             manga.title,
-                            newSource.toString(),
+                            newSource.displayName,
                             keptTitle,
                         )
                     }.onFailure {
@@ -439,9 +440,9 @@ class QuickMigrateJob(private val context: Context, workerParams: WorkerParamete
                 if (withQuotes == null || manga.title in withQuotes) {
                     runCatching {
                         quoteManager.moveNovel(
-                            oldSource.toString(),
+                            oldSource.displayName,
                             manga.title,
-                            newSource.toString(),
+                            newSource.displayName,
                             keptTitle,
                         )
                     }.onFailure {
