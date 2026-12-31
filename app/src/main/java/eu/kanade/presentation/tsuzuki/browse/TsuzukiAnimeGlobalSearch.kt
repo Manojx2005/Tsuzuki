@@ -224,12 +224,7 @@ internal fun rememberAnimeGlobalSearch(allowed: Boolean, books: SearchViewModel.
             !together -> selectAnimeSearchSources(available, pins, model.pinnedOnly)
             // Groups are made of book sources.
             filter is SourceFilter.Group -> emptyList()
-            // Without a pinned anime source all are searched, as on the Anime pill.
-            else -> selectAnimeSearchSources(
-                available,
-                pins,
-                pinnedOnly = filter == SourceFilter.PinnedOnly && available.any { it.source.id.toString() in pins },
-            )
+            else -> selectAnimeSearchSources(available, pins, pinnedOnly = filter == SourceFilter.PinnedOnly)
         }
     }
     LaunchedEffect(alone, together, submitted, model.revision, sources) {

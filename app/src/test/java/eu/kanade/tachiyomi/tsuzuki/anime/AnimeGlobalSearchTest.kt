@@ -9,6 +9,8 @@ import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.tsuzuki.search.BookSearchKind
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.startFilter
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -124,6 +126,13 @@ class AnimeGlobalSearchTest {
         assertFalse(all.includes(novelSource = false, hideManga = true))
         assertFalse(novels.includes(novelSource = false, hideManga = false))
         assertFalse(manga.includes(novelSource = true, hideManga = false))
+    }
+
+    @Test
+    fun allStartsOnEverySourceAndOneKindOnItsPinnedOnes() {
+        assertEquals(SourceFilter.All, startFilter(BookSearchKind.ALL, hasPinned = true))
+        assertEquals(SourceFilter.PinnedOnly, startFilter(BookSearchKind.NOVELS, hasPinned = true))
+        assertEquals(SourceFilter.All, startFilter(BookSearchKind.MANGA, hasPinned = false))
     }
 
     private fun entry(id: Long, name: String): RegisteredAnimeSource {
